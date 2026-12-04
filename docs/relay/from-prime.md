@@ -1,6 +1,6 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-11-20
+Updated: 2026-12-03
 
 ## Now
 
@@ -12,6 +12,13 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Rule: inside useAnimatedStyle, use plain numbers and shared values only. No function calls.
 
 ## Shipped
+
+- Search answers are kept for good (owner, 3 Dec):
+  - Every AI answer with places is saved in the web database (table ask_answers, made on first use; migration 0008 matches). Anyone who asks the same thing later, anywhere, gets it straight back with no AI call.
+  - The edge cache now keeps answers 30 days instead of an hour.
+  - "I'm bored?" and "im bored" count as one question (punctuation and apostrophes ignored, app and server).
+  - Common questions are answered ahead of time: server/warm-ask.ts asks Gemini about 490 everyday searches (feelings, life, worship, prophets, stories, surahs, ruling questions) and writes server/ask-book.ts. Rerun it to add more.
+  - A wrong answer now stays until its row is deleted from ask_answers.
 
 - Search loader words no longer float or scale: they stay in place and only crossfade (owner).
 

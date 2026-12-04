@@ -260,8 +260,15 @@ export async function fetchWordMeanings(keys: string[]): Promise<Record<string, 
 export type AskAnswer = { line: string; results: { ref: string; reason: string }[] };
 const asked = new Map<string, AskAnswer>();
 
+/* Same as the server's normalizeQuery: "I'm bored?" and "im bored" are one question. */
 export function askKey(q: string): string {
-  return q.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 200);
+  return q
+    .toLowerCase()
+    .replace(/['\u2019`]/g, "")
+    .replace(/[?!.,;"()]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
 }
 
 export async function askQuran(q: string): Promise<AskAnswer | null> {

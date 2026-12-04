@@ -14,7 +14,7 @@
   call this (anyone, signed-in users via Clerk, or an app key) is still the
   owner's decision; until then the key is the switch.
 */
-import { ask } from "./ask";
+import { ask, type AskStore } from "./ask";
 import { QfClient, configFromEnv } from "./qf";
 
 let client: QfClient | null = null;
@@ -23,6 +23,7 @@ function qf(env: Record<string, string | undefined>): QfClient {
   return client;
 }
 
+const ASK_CACHE = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800";
 const json = (body: unknown, status = 200, cache = "public, max-age=3600") =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": cache } });
 
@@ -68,7 +69,7 @@ function clientIp(req: Request): string {
   return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 }
 
-export async function handle(req: Request, env: Record<string, string | undefined> = process.env): Promise<Response> {
+export async function handle(req: Request, env: Record<string, string | undefined> = process.env, store?: AskStore): Promise<Response> {
   if (req.method !== "GET") return json({ error: "method" }, 405, "no-store");
   if (env.DURUS_APP_KEY && req.headers.get("x-durus-key") !== env.DURUS_APP_KEY) return json({ error: "forbidden" }, 403, "no-store");
 
@@ -86,9 +87,11 @@ export async function handle(req: Request, env: Record<string, string | undefine
     }
     if (route[0] === "ask") {
       const q = url.searchParams.get("q") ?? "";
-      const answer = await ask(q, env);
-      /* An empty answer is not kept at the edge, so the next try asks again. */
-      return answer.results.length > 0 ? json(answer) : json(answer, 200, "no-store");
+      const answer = await ask(q, env, store);
+      /* An answer with places stays at the edge for 30 days, so everyone who asks
+         the same thing after the first person gets it back in a blink. An empty
+         answer is not kept, so the next try asks again. */
+      return answer.results.length > 0 ? json(answer, 200, ASK_CACHE) : json(answer, 200, "no-store");
     }
     if (route[0] === "verses") {
       /* Up to 20 keys like 13:28, for search results. */

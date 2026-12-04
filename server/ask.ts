@@ -13,6 +13,7 @@
   response is edge cached for a day, so a popular question costs one call.
 */
 
+import { BOOK } from "./ask-book";
 import { ASK_INDEX } from "./ask-index";
 
 /* Ayahs per surah, 1 to 114 (Tanzil). */
@@ -25,8 +26,15 @@ export const AYAH_COUNTS = [
 export type AskResult = { ref: string; reason: string };
 export type AskAnswer = { line: string; results: AskResult[] };
 
+/* "I'm bored?" and "im bored" are the same question, so they share one answer. Keep in step with askKey in src/quran/remote.ts. */
 export function normalizeQuery(q: string): string {
-  return q.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 200);
+  return q
+    .toLowerCase()
+    .replace(/['\u2019`]/g, "")
+    .replace(/[?!.,;"()]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
 }
 
 /* "2:255", "2:255-257" or "36". Returns the cleaned ref, or null if it is not a real place. */
@@ -159,11 +167,26 @@ function geminiAllowed(env: Record<string, string | undefined>): boolean {
 const cache = new Map<string, AskAnswer>();
 const MAX_CACHE = 2000;
 
-export async function ask(raw: string, env: Record<string, string | undefined>): Promise<AskAnswer> {
+/* Where answers are kept for good (the web server's database). Optional: without
+   one, answers live only in this instance's memory and the edge cache. */
+export type AskStore = {
+  get(q: string): Promise<AskAnswer | null>;
+  put(q: string, answer: AskAnswer): Promise<void>;
+};
+
+export async function ask(raw: string, env: Record<string, string | undefined>, store?: AskStore): Promise<AskAnswer> {
   const q = normalizeQuery(raw);
   if (q.length < 2) return { line: "", results: [] };
-  const hit = cache.get(q);
+  /* Common questions are answered ahead of time (ask-book.ts): instant, and free. */
+  const hit = BOOK[q] ?? cache.get(q);
   if (hit) return hit;
+  /* Anyone, anywhere, who asked this before: the answer is kept for good. */
+  const kept = store ? await store.get(q).catch(() => null) : null;
+  if (kept && kept.results?.length > 0) {
+    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
+    cache.set(q, kept);
+    return kept;
+  }
 
   /* Gemini first: it knows where things are in the Quran far better. Groq is the fallback. */
   const tries: (() => Promise<AskAnswer>)[] = [];
@@ -191,6 +214,7 @@ export async function ask(raw: string, env: Record<string, string | undefined>):
       }
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
       cache.set(q, answer);
+      if (store) await store.put(q, answer).catch(() => {});
       return answer;
     } catch (e) {
       last = e;
