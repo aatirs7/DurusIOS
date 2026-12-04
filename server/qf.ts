@@ -97,6 +97,12 @@ export class QfClient {
     );
   }
 
+  /* One ayah's recitation by one reciter, for the play button on search results. Relative to the verse audio host. */
+  async ayahAudio(key: string, reciterId: number): Promise<string | null> {
+    const j = await this.get<{ verse: RawVerse }>(`verses/by_key/${key}?words=false&audio=${reciterId}`);
+    return j.verse.audio?.url ?? null;
+  }
+
   /*
     English word-by-word meanings for specific ayahs, for the Quranic Words
     track. Quran Foundation does not allow these to ship inside the app, so the

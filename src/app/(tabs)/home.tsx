@@ -1,7 +1,7 @@
-import { useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { PageTip } from "@/components/PageTip";
@@ -16,11 +16,13 @@ import { Text } from "@/components/Text";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
-import { askKey, askQuran, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { localAudio } from "@/quran/offlineAudio";
+import { askKey, askQuran, ayahAudioUrl, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
 import { haptics } from "@/lib/haptics";
+import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
 import { usePrefs } from "@/state/prefs";
 import { FONTS } from "@/theme/typography";
@@ -50,7 +52,6 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 const MAX_RESULTS = 30;
 /* Height of the mark and question above the bar, folded away while searching. */
 const HEAD = 118;
-const PER_REF = 3;
 /* Heights used to centre the idle search: the greeting row, the bar, and the
    room the floating tab bar takes at the bottom. */
 const TOP_ROW = TOP_BAR_HEIGHT;
@@ -59,8 +60,13 @@ const TAB_ROOM = 88;
 
 
 
-/* `reason` is set on AI picks: one line on why this place answers the search. */
-type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number }) & { reason?: string };
+/* `reason` is set on AI picks: one line on why this place answers the search.
+   A passage is a run of ayahs (3:121 to 175, Uhud) shown as one card. */
+type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number } | { kind: "passage"; surah: number; from: number; to: number }) & { reason?: string };
+
+const itemId = (it: Item) => (it.kind === "ayah" ? `a${it.index}` : it.kind === "surah" ? `s${it.n}` : `p${it.surah}:${it.from}`);
+/* Global index of a passage's first ayah. */
+const passageStart = (it: { surah: number; from: number }) => SURAHS[it.surah - 1].start + it.from - 1;
 
 const useStyles = makeStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.paper },
@@ -73,6 +79,8 @@ const useStyles = makeStyles((t) => ({
   caption: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(0.75), paddingTop: space(2), paddingBottom: space(0.5), paddingHorizontal: space(1) },
   item: { paddingVertical: space(2), gap: space(0.75) },
   rule: { height: 1, backgroundColor: t.colors.rule },
+  foot: { flexDirection: "row", alignItems: "center", gap: space(1) },
+  play: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   ayah: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 46, color: t.colors.ink, textAlign: "right", writingDirection: "rtl" },
   english: { fontSize: 15, lineHeight: 22, color: t.colors.inkSoft },
   ar: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 42, color: t.colors.ink, writingDirection: "rtl" },
@@ -91,19 +99,48 @@ function SearchIcon({ color }: { color: string }) {
   );
 }
 
-/* Expand a topic reference: "2:155-157" to its ayahs (a few at most), "93" to the surah. */
+/* A reference as a result: "93" the surah, "13:28" the ayah, "2:155-157" one passage card. */
 function expandRef(ref: string): Item[] {
   const [sn, range] = ref.split(":");
   const surah = SURAHS[Number(sn) - 1];
   if (!surah) return [];
   if (!range) return [{ kind: "surah", n: surah.n }];
   const [a, b] = range.split("-").map(Number);
-  const out: Item[] = [];
-  for (let k = a; k <= (b || a) && out.length < PER_REF; k++) if (k >= 1 && k <= surah.ayahs) out.push({ kind: "ayah", index: surah.start + k - 1 });
-  return out;
+  if (!(a >= 1 && a <= surah.ayahs)) return [];
+  const to = Math.min(b || a, surah.ayahs);
+  if (to > a) return [{ kind: "passage", surah: surah.n, from: a, to }];
+  return [{ kind: "ayah", index: surah.start + a - 1 }];
+}
+
+function PlayButton({ on, color, label, onPress }: { on: boolean; color: string; label: string; onPress: () => void }) {
+  const s = useStyles();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop" : label} onPress={onPress} hitSlop={10} style={[s.play, { borderColor: color }]}>
+      <Svg width={12} height={12} viewBox="0 0 12 12">
+        {on ? <Path d="M2.5 2.5h7v7h-7z" fill={color} /> : <Path d="M3.2 1.6v8.8L10.4 6z" fill={color} />}
+      </Svg>
+    </Pressable>
+  );
 }
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/*
+  The chip above the search: something small for today. On Friday, Al Kahf;
+  any other day, one well loved ayah, the same all day and new tomorrow.
+*/
+const DAILY: [number, number][] = [
+  [94, 5], [13, 28], [2, 286], [2, 152], [65, 3], [39, 53], [2, 186], [3, 139], [20, 25], [93, 5],
+  [50, 16], [2, 153], [29, 69], [3, 173], [8, 46], [17, 82], [21, 87], [14, 7], [65, 2], [11, 115],
+  [40, 60], [57, 4], [3, 159], [16, 97], [2, 201], [25, 74], [9, 40], [12, 87], [55, 13], [3, 8],
+];
+const CHIP_H = 40;
+function todayPick(d: Date): { label: string; surah: number; ayah?: number } {
+  if (d.getDay() === 5) return { label: "It's Friday: read Al Kahf", surah: 18 };
+  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000);
+  const [surah, ayah] = DAILY[day % DAILY.length];
+  return { label: `Today's ayah: ${SURAHS[surah - 1].en} ${surah}:${ayah}`, surah, ayah };
+}
 
 export default function Home() {
   const s = useStyles();
@@ -177,8 +214,10 @@ export default function Home() {
     if (waiting) return { items: out, caption: null };
     const seen = new Set<string>();
     const add = (it: Item) => {
-      const k = it.kind === "ayah" ? `a${it.index}` : `s${it.n}`;
+      const k = itemId(it);
       if (seen.has(k) || out.length >= MAX_RESULTS) return;
+      /* An ayah already inside a passage card is not listed again. */
+      if (it.kind === "ayah" && out.some((o) => o.kind === "passage" && it.index >= passageStart(o) && it.index < passageStart(o) + o.to - o.from + 1)) return;
       seen.add(k);
       out.push(it);
     };
@@ -203,9 +242,11 @@ export default function Home() {
   /* English under each ayah: from the phone if fetched before, else the server. */
   const [english, setEnglish] = useState<Record<string, string>>({});
   useEffect(() => {
-    const keys = items.filter((i) => i.kind === "ayah").map((i) => {
-      const r = refOf((i as { index: number }).index);
-      return `${r.surah}:${r.ayah}`;
+    const keys = items.flatMap((i) => {
+      if (i.kind === "passage") return [`${i.surah}:${i.from}`];
+      if (i.kind !== "ayah") return [];
+      const r = refOf(i.index);
+      return [`${r.surah}:${r.ayah}`];
     });
     if (keys.length === 0) return;
     let alive = true;
@@ -225,12 +266,59 @@ export default function Home() {
   const hold = (item: Item) => {
     haptics.hold();
     Keyboard.dismiss();
-    const surah = item.kind === "surah" ? item.n : refOf(item.index).surah;
+    const surah = item.kind === "surah" ? item.n : item.kind === "passage" ? item.surah : refOf(item.index).surah;
+    const at = item.kind === "ayah" ? item.index : item.kind === "passage" ? passageStart(item) : undefined;
     const related = items
-      .filter((it): it is Item & { kind: "ayah"; index: number } => it.kind === "ayah" && refOf(it.index).surah === surah && !(item.kind === "ayah" && it.index === item.index))
+      .filter((it): it is Item & { kind: "ayah"; index: number } => it.kind === "ayah" && refOf(it.index).surah === surah && it.index !== at)
       .map((it) => it.index)
       .slice(0, 5);
-    setPreview({ surah, index: item.kind === "ayah" ? item.index : undefined, why: item.reason ?? caption, related });
+    setPreview({ surah, index: at, why: item.reason ?? caption, related });
+  };
+
+  /*
+    Hear it: the play button on an ayah or passage streams the recitation in
+    the learner's reciter (a downloaded surah plays from the phone). A passage
+    plays on, ayah after ayah, to its end. Stops on a new search, a second tap,
+    or leaving the screen.
+  */
+  const reciterId = usePrefs((st) => st.reciterId) ?? 7;
+  const canPlay = canPlayWordAudio() && quranApiConfigured();
+  const [playing, setPlaying] = useState<string | null>(null);
+  const playRun = useRef(0);
+  const stopPlaying = useCallback(() => {
+    playRun.current++;
+    stopAudio();
+    setPlaying(null);
+  }, []);
+  useEffect(() => stopPlaying, [query, stopPlaying]);
+  useFocusEffect(useCallback(() => stopPlaying, [stopPlaying]));
+  const play = (item: Item) => {
+    if (item.kind === "surah") return;
+    const id = itemId(item);
+    if (playing === id) return stopPlaying();
+    const run = ++playRun.current;
+    stopAudio();
+    setPlaying(id);
+    const surah = item.kind === "passage" ? item.surah : refOf(item.index).surah;
+    let ayah = item.kind === "passage" ? item.from : refOf(item.index).ayah;
+    const last = item.kind === "passage" ? item.to : ayah;
+    const step = async () => {
+      const key = `${surah}:${ayah}`;
+      const url = await ayahAudioUrl(key, reciterId);
+      if (run !== playRun.current) return;
+      if (!url) return setPlaying(null);
+      const next = () => {
+        if (run !== playRun.current) return;
+        if (ayah < last) {
+          ayah++;
+          void step();
+        } else setPlaying(null);
+      };
+      if (!playThen(localAudio(reciterId, key, url) ?? url, next)) return setPlaying(null);
+      /* Ready the next ayah while this one plays, so there is no gap. */
+      if (ayah < last) void ayahAudioUrl(`${surah}:${ayah + 1}`, reciterId);
+    };
+    void step();
   };
 
   const openTo = (surah: number, ayah?: number) => {
@@ -262,6 +350,33 @@ export default function Home() {
         </Pressable>
       );
     }
+    if (item.kind === "passage") {
+      const x = SURAHS[item.surah - 1];
+      const key = `${item.surah}:${item.from}`;
+      const count = item.to - item.from + 1;
+      const where = `${x.en} ${item.surah}:${item.from} to ${item.to}`;
+      return (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${where}, ${count} ayahs`} accessibilityHint="Opens at the start of the passage. Press and hold for why it came up" onPress={() => open(item.surah, item.from)} onLongPress={() => hold(item)} delayLongPress={350} style={s.item}>
+          {item.reason ? (
+            <Text variant="label" color="lapis">
+              {item.reason}
+            </Text>
+          ) : null}
+          <Text selectable={false} numberOfLines={3} style={s.ayah}>
+            {ayahForDisplay(passageStart(item))}
+          </Text>
+          {english[key] ? (
+            <Text numberOfLines={3} style={s.english}>
+              {english[key]}
+            </Text>
+          ) : null}
+          <View style={s.foot}>
+            <Text variant="label" color="inkFaint" style={{ flex: 1 }}>{`${where}, ${count} ayahs`}</Text>
+            {canPlay ? <PlayButton on={playing === itemId(item)} color={theme.colors.lapis} label={`Play ${where}`} onPress={() => play(item)} /> : null}
+          </View>
+        </Pressable>
+      );
+    }
     const r = refOf(item.index);
     const key = `${r.surah}:${r.ayah}`;
     const x = SURAHS[r.surah - 1];
@@ -280,7 +395,10 @@ export default function Home() {
             {english[key]}
           </Text>
         ) : null}
-        <Text variant="label" color="inkFaint">{`${x.en} ${key}`}</Text>
+        <View style={s.foot}>
+          <Text variant="label" color="inkFaint" style={{ flex: 1 }}>{`${x.en} ${key}`}</Text>
+          {canPlay ? <PlayButton on={playing === itemId(item)} color={theme.colors.lapis} label={`Play ${x.en} ${key}`} onPress={() => play(item)} /> : null}
+        </View>
       </Pressable>
     );
   };
@@ -309,6 +427,7 @@ export default function Home() {
     };
   }, []);
   const idleTop = Math.max(space(2), Math.round((bodyH - TOP_ROW - TAB_ROOM - HEAD - BAR_H) / 2));
+  const today = useMemo(() => todayPick(now), [now]);
   const activeTop = space(1);
   /* The group stays centred while the bar is only tapped, lifting just
      enough to clear the keyboard. Once typing starts the mark and question
@@ -358,6 +477,23 @@ export default function Home() {
         <PageTip id="search" />
         <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} />
         <Animated.View style={spacer} />
+        {/* Today's chip, centred in the room above the mark. Glass, so it grows in by scale, never by opacity. */}
+        {!active && idleTop > CHIP_H + space(4) ? (
+          <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
+            <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
+              <Pressable accessibilityRole="button" accessibilityLabel={today.label} onPress={() => openTo(today.surah, today.ayah)}>
+                <Glass interactive style={[s.pill, { height: CHIP_H, paddingVertical: 0 }]}>
+                  <Text variant="label" style={{ color: theme.colors.lapis }}>
+                    {"✦"}
+                  </Text>
+                  <Text variant="label" color="inkSoft">
+                    {today.label}
+                  </Text>
+                </Glass>
+              </Pressable>
+            </Animated.View>
+          </View>
+        ) : null}
         <Animated.View style={[s.head, head]} pointerEvents={fold ? "none" : "auto"}>
           <Arabic variant="title" color="lapis">
             دُرُوس
@@ -397,7 +533,8 @@ export default function Home() {
             <FlatList
             style={{ flex: 1 }}
             data={items}
-            keyExtractor={(it) => (it.kind === "ayah" ? `a${it.index}` : `s${it.n}`)}
+            keyExtractor={itemId}
+            extraData={playing}
             renderItem={renderItem}
             ItemSeparatorComponent={() => <View style={s.rule} />}
             keyboardShouldPersistTaps="handled"

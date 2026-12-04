@@ -1,6 +1,6 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-12-03
+Updated: 2026-12-04
 
 ## Now
 
@@ -12,6 +12,11 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Rule: inside useAnimatedStyle, use plain numbers and shared values only. No function calls.
 
 ## Shipped
+
+- Search results, per the owner (4 Dec):
+  - Passages are one card: a range like 3:121-175 shows its first ayah, its English, and "Al Imran 3:121 to 175, 55 ayahs"; tapping opens at the start. Before, a range showed its first three ayahs as separate results.
+  - Play button on every ayah and passage result: streams the recitation in the learner's reciter (a downloaded surah plays from the phone); a passage plays on to its end. Stops on a second tap, a new search, or leaving the tab. New server route GET /quran/audio?key=&reciter= (both copies).
+  - A small glass chip in the empty space above the search: "Today's ayah" (one of 30 well loved ayahs, changing daily), or "It's Friday: read Al Kahf" on Fridays.
 
 - Search answers are kept for good (owner, 3 Dec):
   - Every AI answer with places is saved in the web database (table ask_answers, made on first use; migration 0008 matches). Anyone who asks the same thing later, anywhere, gets it straight back with no AI call.

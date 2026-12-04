@@ -8,6 +8,7 @@
     GET /quran/chapter/:n?translation=20&reciter=7
     GET /quran/verses?keys=13:28,94:5&translation=20
     GET /quran/words?keys=2:255,1:2   English word meanings, by ayah
+    GET /quran/audio?key=2:255&reciter=7   one ayah's recitation
     GET /quran/ask?q=i feel hopeless   free AI picks, refs checked (ask.ts)
 
   Access: if DURUS_APP_KEY is set, callers must send it as x-durus-key. Who may
@@ -103,6 +104,13 @@ export async function handle(req: Request, env: Record<string, string | undefine
       if (keys.length === 0) return json({ verses: [] });
       const verses = await qf(env).verses(keys, t && /^\d+$/.test(t) ? Number(t) : 20);
       return json({ verses });
+    }
+    if (route[0] === "audio") {
+      /* One ayah's recitation, like ?key=2:255&reciter=7: { url }, relative to the verse audio host. */
+      const key = url.searchParams.get("key") ?? "";
+      const r = url.searchParams.get("reciter") ?? "7";
+      if (!/^\d{1,3}:\d{1,3}$/.test(key) || !/^\d{1,4}$/.test(r)) return json({ error: "key" }, 400, "no-store");
+      return json({ url: await qf(env).ayahAudio(key, Number(r)) }, 200, "public, max-age=86400, s-maxage=604800");
     }
     if (route[0] === "words") {
       /* Up to 60 ayah keys like 2:255: each ayah's English word meanings, in word order. */

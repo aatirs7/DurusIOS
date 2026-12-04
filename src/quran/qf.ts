@@ -73,7 +73,7 @@ export type RawVerse = {
   audio?: { url: string; segments?: [number, number, number, number][] };
 };
 
-const absolute = (base: string, path: string) => (/^https?:\/\//.test(path) ? path : base + path.replace(/^\//, ""));
+export const absolute = (base: string, path: string) => (/^https?:\/\//.test(path) ? path : base + path.replace(/^\//, ""));
 
 /*
   Translation text to parts. Footnote marks become their own parts so the app

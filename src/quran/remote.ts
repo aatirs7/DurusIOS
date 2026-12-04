@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from "expo-file-system";
 
-import { RESYNC_MS, isStale, type QfChapter } from "./qf";
+import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
 
 /*
   Quran Foundation content on the phone: fetched from the Durus server one
@@ -257,6 +257,28 @@ export async function fetchWordMeanings(keys: string[]): Promise<Record<string, 
   typing back to an earlier question is instant. Offline it returns nothing
   and search stays local.
 */
+/*
+  One ayah's recitation, for the play button on search results: a streamed
+  link, never stored (a downloaded surah is used instead when there is one).
+  Kept in memory for the session.
+*/
+const ayahAudios = new Map<string, string | null>();
+export async function ayahAudioUrl(key: string, reciterId: number): Promise<string | null> {
+  const k = `${reciterId}/${key}`;
+  if (ayahAudios.has(k)) return ayahAudios.get(k) ?? null;
+  if (!quranApiConfigured()) return null;
+  try {
+    const res = await fetch(`${API.replace(/\/$/, "")}/quran/audio?key=${key}&reciter=${reciterId}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { url: string | null };
+    const url = j.url ? absolute(VERSE_AUDIO_BASE, j.url) : null;
+    ayahAudios.set(k, url);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 export type AskAnswer = { line: string; results: { ref: string; reason: string }[] };
 const asked = new Map<string, AskAnswer>();
 

@@ -18,6 +18,7 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => params,
   usePathname: () => "/home",
+  useFocusEffect: () => {},
 }));
 
 jest.mock("react-native-safe-area-context", () => {
@@ -44,7 +45,8 @@ describe("search home", () => {
 
     await fireEvent.changeText(screen.getByLabelText("Search the Quran"), "verses about parents");
     expect(screen.getByText("For parents")).toBeTruthy();
-    expect(screen.getByLabelText("Al-Israa 17:23")).toBeTruthy();
+    /* A range is one passage card. */
+    expect(screen.getByLabelText("Al-Israa 17:23 to 24, 2 ayahs")).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText("Search the Quran"), "meccan surahs");
     expect(screen.getByText("Meccan surahs")).toBeTruthy();

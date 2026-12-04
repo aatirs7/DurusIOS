@@ -78,8 +78,34 @@ export function playWordAudio(url: string | null): boolean {
 /* Any Quran Foundation recording (a word, or a whole ayah from the reader). */
 export const playAudio = playWordAudio;
 
+/*
+  Play a recording and hear back when it finishes on its own (not when it is
+  stopped or replaced), so a list can move to the next ayah or reset its icon.
+*/
+let endSub: { remove(): void } | null = null;
+export function playThen(url: string, onEnd: () => void): boolean {
+  endSub?.remove();
+  endSub = null;
+  if (!playWordAudio(url) || !player) return false;
+  try {
+    const p = player as unknown as { addListener(e: string, f: (s: { didJustFinish?: boolean }) => void): { remove(): void } };
+    const sub = p.addListener("playbackStatusUpdate", (s) => {
+      if (!s.didJustFinish) return;
+      sub.remove();
+      if (endSub === sub) endSub = null;
+      onEnd();
+    });
+    endSub = sub;
+  } catch {
+    /* No status events: the icon is reset by the next tap. */
+  }
+  return true;
+}
+
 /* Stop whatever is playing, for example when the reader's zoom closes. */
 export function stopAudio() {
+  endSub?.remove();
+  endSub = null;
   if (clipTimer) clearTimeout(clipTimer);
   clipTimer = null;
   try {
