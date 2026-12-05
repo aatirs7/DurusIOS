@@ -15,6 +15,7 @@ import { useQuranStatus } from "@/state/quranStatus";
 
 const params: { n: string; ayah?: string } = { n: "1" };
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => params,
   usePathname: () => "/home",

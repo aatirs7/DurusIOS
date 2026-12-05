@@ -10,7 +10,8 @@ import { SURAHS } from "@/quran/tanzil";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }), usePathname: () => "/barakah", useLocalSearchParams: () => ({ time: "evening" }) }));
+jest.mock("expo-router", () => ({
+  useSegments: () => [], useRouter: () => ({ push: jest.fn(), back: jest.fn() }), usePathname: () => "/barakah", useLocalSearchParams: () => ({ time: "evening" }) }));
 
 /* Reading the goal's worth of ayahs ticks the daily Quran portion, once. */
 describe("barakah reading link", () => {

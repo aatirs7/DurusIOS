@@ -33,6 +33,7 @@ jest.mock("@/data/client", () => {
 jest.mock("@/data/boot", () => ({ bootOnce: () => ({ ok: true, profileId: 1, deviceId: "device-test" }) }));
 
 jest.mock("expo-router", () => ({
+  useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({}),
   usePathname: () => "/today",
