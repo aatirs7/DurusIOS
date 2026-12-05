@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Keyboard, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { PageTip } from "@/components/PageTip";
@@ -161,6 +161,35 @@ function todayPick(d: Date): { label: string; surah: number; ayah?: number } {
   const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000);
   const [surah, ayah] = DAILY[day % DAILY.length];
   return { label: `Today's ayah: ${SURAHS[surah - 1].en} ${surah}:${ayah}`, surah, ayah };
+}
+
+/* Spoken words, each fading in as it arrives; the line keeps its end in view. */
+function HeardWords({ text, still }: { text: string; still: boolean }) {
+  const theme = useTheme();
+  const ref = useRef<ScrollView>(null);
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <ScrollView
+        ref={ref}
+        horizontal
+        scrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        onContentSizeChange={() => ref.current?.scrollToEnd({ animated: !still })}
+        contentContainerStyle={{ alignItems: "center", flexGrow: 1 }}
+      >
+        {words.map((w, i) => (
+          <Animated.Text
+            key={`${i}-${w}`}
+            entering={still ? undefined : FadeIn.duration(320).easing(Easing.out(Easing.cubic))}
+            style={{ fontFamily: FONTS.uiRegular, fontSize: 17, color: theme.colors.ink }}
+          >
+            {i === 0 ? w : ` ${w}`}
+          </Animated.Text>
+        ))}
+      </ScrollView>
+    </View>
+  );
 }
 
 export default function Home() {
@@ -575,13 +604,17 @@ export default function Home() {
                 </View>
               </View>
             ) : null}
+            {/* While listening, the words fade in one by one as they are heard
+                (the owner's ask, 4 Dec 2026), over the field's own text, which
+                is hidden meanwhile; the search still runs on every word. */}
+            {listening && query.length > 0 ? <HeardWords text={query} still={still} /> : null}
             <TextInput
               ref={input}
               value={query}
               onChangeText={setQuery}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              style={s.input}
+              style={[s.input, listening && query.length > 0 && { color: "transparent" }]}
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"
