@@ -266,7 +266,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Blocked on the owner
 
-- **Test build 13 on your iPhone** (TestFlight). Settings, This phone, Recitation test: download (33 MB, Wi-Fi), then try "Find where I am" and "Check a passage" with your own voice, and report time to find and any wrong marks. Also try the mic in the search bar. The recitation features go out over the air only after this works.
+- Build 13 was refused by Apple (ITMS-90683: no NSPhotoLibraryUsageDescription; a bundled audio library mentions the photo library). String added; build 14 started 4 Dec and auto-submits to TestFlight. Apple also warned that from April 2027 builds need the iOS 27 SDK (Xcode 27); nothing to do yet.
+- **Test build 14 on your iPhone** (TestFlight), once it arrives. Settings, This phone, Recitation test: download (33 MB, Wi-Fi), then try "Find where I am" and "Check a passage" with your own voice, and report time to find and any wrong marks. Also try the mic in the search bar. The recitation features go out over the air only after this works.
 - App Privacy answers in App Store Connect need the microphone added: audio is not collected (recitation stays on the phone); voice search uses Apple speech recognition.
 - App Store (see docs/app-store-audit.md): move Clerk to a production instance with Apple and Google sign in and the review@durus.space account; screenshots, App Privacy answers (search text to an AI service, not linked to identity), age rating and review notes in App Store Connect. Guest mode, credits, privacy pages and rate limits are done.
 - Rotate the Groq key later; it was shared in chat.
