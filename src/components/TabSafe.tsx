@@ -2,6 +2,8 @@ import { useContext, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, initialWindowMetrics } from "react-native-safe-area-context";
 
+import { TabSwipe } from "@/components/TabSwipe";
+
 /*
   The top safe area for the five tabs, as a fixed number from launch.
 
@@ -21,5 +23,11 @@ export function useTabTop(): number {
 
 export function TabSafe({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const top = useTabTop();
-  return <View style={[style, { paddingTop: top }]}>{children}</View>;
+  return (
+    <View style={[style, { paddingTop: top }]}>
+      {children}
+      {/* Edge swipes to the neighbouring tab (src/components/TabSwipe.tsx). */}
+      <TabSwipe />
+    </View>
+  );
 }
