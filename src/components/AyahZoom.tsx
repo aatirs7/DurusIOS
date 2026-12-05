@@ -12,6 +12,7 @@ import { usePrefs } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
 import { RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { Backdrop } from "@/components/Backdrop";
 
 /*
   Long press an ayah and it lifts off the page into a Liquid Glass zoom: the
@@ -49,7 +50,6 @@ type Props = {
 };
 
 const useStyles = makeStyles((t) => ({
-  scrim: { flex: 1, backgroundColor: t.dark ? "rgba(8,10,16,0.62)" : "rgba(20,30,60,0.32)" },
   frame: { borderRadius: 30, padding: space(1.25), overflow: "hidden" },
   panel: { borderRadius: 22, backgroundColor: t.colors.paper, padding: space(2.25), gap: space(2) },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -114,7 +114,7 @@ export function AyahZoom(p: Props) {
 
   return (
     <Modal visible={p.visible} transparent animationType="fade" onRequestClose={p.onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" style={s.scrim} onPress={p.onClose}>
+      <Backdrop onPress={p.onClose} dark={theme.dark}>
         <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: space(1.5), paddingTop: insets.top + space(2), paddingBottom: insets.bottom + space(2) }}>
           {/* Taps inside the card must not close it. */}
           <Pressable onPress={() => {}} accessible={false}>
@@ -268,7 +268,7 @@ export function AyahZoom(p: Props) {
             </Animated.View>
           </Pressable>
         </View>
-      </Pressable>
+      </Backdrop>
     </Modal>
   );
 }
