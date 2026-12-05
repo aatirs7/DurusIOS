@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Keyboard, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { Alert, FlatList, Keyboard, Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -22,6 +22,8 @@ import { search } from "@/quran/search";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
 import { haptics } from "@/lib/haptics";
+import { canSpeak } from "@/recite/native";
+import { startVoice, type Voice } from "@/recite/voice";
 import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
 import { usePrefs } from "@/state/prefs";
@@ -90,6 +92,24 @@ const useStyles = makeStyles((t) => ({
   quietRule: { borderTopWidth: 1, borderTopColor: t.colors.rule },
 }));
 
+/* The mic in the search bar: speak a search (voice search, December 2026 build). */
+function MicButton({ on, level, color, onPress }: { on: boolean; level: number; color: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Search by voice"} onPress={onPress} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
+      {on ? (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", width: 34, height: 34, borderRadius: 17, backgroundColor: color, opacity: 0.14 + level * 0.3, transform: [{ scale: 0.8 + level * 0.35 }] }}
+        />
+      ) : null}
+      <Svg width={20} height={20} viewBox="0 0 24 24">
+        <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z" stroke={color} strokeWidth={1.8} fill={on ? color : "none"} />
+        <Path d="M6 11a6 6 0 0 0 12 0M12 17v3.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" fill="none" />
+      </Svg>
+    </Pressable>
+  );
+}
+
 function SearchIcon({ color }: { color: string }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24">
@@ -150,6 +170,29 @@ export default function Home() {
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
+
+  /* Voice search: what is said types itself into the bar, and the search runs as usual. */
+  const speakable = canSpeak();
+  const [listening, setListening] = useState(false);
+  const [voiceLevel, setVoiceLevel] = useState(0);
+  const voice = useRef<Voice | null>(null);
+  const toggleVoice = async () => {
+    if (voice.current) return voice.current.stop();
+    Keyboard.dismiss();
+    setListening(true);
+    voice.current = await startVoice({
+      onText: (text) => text && setQuery(text),
+      onLevel: setVoiceLevel,
+      onEnd: (error) => {
+        voice.current = null;
+        setListening(false);
+        setVoiceLevel(0);
+        if (error === "permission") Alert.alert("Voice search", "Allow the microphone and speech recognition for Durus in Settings to search by voice.");
+      },
+    }).catch(() => null);
+    if (!voice.current) setListening(false);
+  };
+  useEffect(() => () => voice.current?.cancel(), []);
   const still = useReducedMotion();
   const lastRead = usePrefs((st) => st.lastRead);
   /* Their name from onboarding (or, failing that, the account's first name,
@@ -509,7 +552,13 @@ export default function Home() {
             {query.length === 0 ? (
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 <View style={{ flex: 1, justifyContent: "center" }}>
-                  <Typewriter style={{ fontSize: 17 }} />
+                  {listening ? (
+                    <Text color="inkSoft" style={{ fontSize: 17 }}>
+                      Listening…
+                    </Text>
+                  ) : (
+                    <Typewriter style={{ fontSize: 17 }} />
+                  )}
                 </View>
               </View>
             ) : null}
@@ -526,6 +575,7 @@ export default function Home() {
               accessibilityLabel="Search the Quran"
             />
           </View>
+          {speakable && (query.length === 0 || listening) ? <MicButton on={listening} level={voiceLevel} color={listening ? theme.colors.lapis : theme.colors.inkSoft} onPress={toggleVoice} /> : null}
         </Glass>
 
         {typing ? (

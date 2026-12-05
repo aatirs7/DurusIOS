@@ -9,6 +9,7 @@ import { BackBar } from "@/components/BackBar";
 import { Field, Segmented, Stepper } from "@/components/Field";
 import { Screen } from "@/components/Screen";
 import { Group, LinkRow } from "@/components/Group";
+import { canRecite } from "@/recite/native";
 import { Text } from "@/components/Text";
 import { DB_NAME, db, sqlite } from "@/data/client";
 import { FONTS } from "@/theme/typography";
@@ -334,6 +335,8 @@ export default function SettingsScreen() {
           />
           {/* The new-learner flow, seen from this account, with nothing saved. */}
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
+          {/* TestFlight: the recitation engine on this phone (only on a build that has it). */}
+          {canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
         </Group>
 
         <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account your progress lives only on this phone."}>

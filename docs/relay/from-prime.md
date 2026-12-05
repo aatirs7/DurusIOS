@@ -13,6 +13,14 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- Recitation (Tilawa, tilawa.dev) and voice search, per the owner (4 Dec): native build under way, features to follow over the air.
+  - Tested Tilawa's phone model on a laptop with Alafasy recitations: found the place in 2 to 11 s every time (Al Mulk, Ayat al Kursi, Ar Rahman's refrain, Al Ikhlas), no false marks on clean recitation, caught a skipped ayah and a swapped ayah, about 8x faster than real time. Studio audio, so real voices will do worse; the phone test decides.
+  - New native pieces: onnxruntime-react-native 1.24.3, react-native-audio-api 1.0.2 (microphone stream), expo-speech-recognition 3.1.3 (voice search), @tilawa/core 2.1.0. Microsoft's pod host is broken (bad TLS), so plugins/withOrtPodMirror.js points onnxruntime-c at a sha256-pinned mirror (owner approved 4 Dec; hash checked by hand).
+  - src/recite/: capability checks (older builds take the same updates and never load these), opt-in model download (33 MB, resumable in small ranges because tilawa.dev cuts long transfers, sha256 checked), microphone stream, engine sessions, voice search.
+  - Voice search: a mic in the search bar on the new build; Apple speech recognition, on the phone where supported.
+  - Settings, This phone, Recitation test (new build only): download, recite, and see time to find, speed, and marks.
+  - Next, after the phone test: recite to find on search, follow along in the reader, hidden-text practice, and reciting memorized passages for revision. Before release: privacy policy and App Privacy answers for the microphone, and the Tilawa credit in About.
+
 - Search results, per the owner (4 Dec):
   - Passages are one card: a range like 3:121-175 shows its first ayah, its English, and "Al Imran 3:121 to 175, 55 ayahs"; tapping opens at the start. Before, a range showed its first three ayahs as separate results.
   - Play button on every ayah and passage result: streams the recitation in the learner's reciter (a downloaded surah plays from the phone); a passage plays on to its end. Stops on a second tap, a new search, or leaving the tab. New server route GET /quran/audio?key=&reciter= (both copies).
