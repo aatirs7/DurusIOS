@@ -589,6 +589,14 @@ export default function Home() {
               accessibilityLabel="Search the Quran"
             />
           </View>
+          {/* Recite to find (the waveform), beside the mic that speaks a search, on a build with the recitation engine (the owner's pick, 4 Dec 2026). */}
+          {canRecite() && query.length === 0 && !listening ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Recite an ayah to find it" onPress={() => setFinding(true)} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
+              <Svg width={20} height={20} viewBox="0 0 24 24">
+                <Path d="M3.5 10.5v3M7.5 7v10M11.5 4v16M15.5 8v8M19.5 10.5v3" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" fill="none" />
+              </Svg>
+            </Pressable>
+          ) : null}
           {speakable && (query.length === 0 || listening) ? <MicButton on={listening} level={voiceLevel} color={listening ? theme.colors.lapis : theme.colors.inkSoft} onPress={toggleVoice} /> : null}
         </Glass>
         </View>
@@ -631,25 +639,6 @@ export default function Home() {
           </Animated.View>
         ) : (
           <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
-            {/* Recite to find, on a build with the recitation engine: a quiet
-                line under the bar, another way to search, so it does not read
-                as a third pill beside Today and Continue (the owner, 4 Dec 2026). */}
-            {!active && canRecite() ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Recite to find an ayah"
-                onPress={() => setFinding(true)}
-                hitSlop={10}
-                style={{ alignSelf: "center", marginTop: space(1.5), flexDirection: "row", alignItems: "center", gap: space(0.75) }}
-              >
-                <Svg width={14} height={14} viewBox="0 0 24 24">
-                  <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" fill="none" />
-                </Svg>
-                <Text variant="label" color="inkSoft">
-                  or <Text variant="label" style={{ color: theme.colors.lapis }}>recite an ayah</Text> to find it
-                </Text>
-              </Pressable>
-            ) : null}
             {!active && lastRead ? (
               <Pressable
                 accessibilityRole="button"
