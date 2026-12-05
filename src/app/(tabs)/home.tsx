@@ -631,15 +631,23 @@ export default function Home() {
           </Animated.View>
         ) : (
           <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
-            {/* Recite to find, on a build with the recitation engine. */}
+            {/* Recite to find, on a build with the recitation engine: a quiet
+                line under the bar, another way to search, so it does not read
+                as a third pill beside Today and Continue (the owner, 4 Dec 2026). */}
             {!active && canRecite() ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Recite to find an ayah" onPress={() => setFinding(true)} style={{ alignSelf: "center", marginTop: space(2) }}>
-                <Glass interactive style={s.pill}>
-                  <Svg width={16} height={16} viewBox="0 0 24 24">
-                    <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" stroke={theme.colors.lapis} strokeWidth={1.7} strokeLinecap="round" fill="none" />
-                  </Svg>
-                  <Text variant="label">Recite to find</Text>
-                </Glass>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Recite to find an ayah"
+                onPress={() => setFinding(true)}
+                hitSlop={10}
+                style={{ alignSelf: "center", marginTop: space(1.5), flexDirection: "row", alignItems: "center", gap: space(0.75) }}
+              >
+                <Svg width={14} height={14} viewBox="0 0 24 24">
+                  <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" fill="none" />
+                </Svg>
+                <Text variant="label" color="inkSoft">
+                  or <Text variant="label" style={{ color: theme.colors.lapis }}>recite an ayah</Text> to find it
+                </Text>
               </Pressable>
             ) : null}
             {!active && lastRead ? (
