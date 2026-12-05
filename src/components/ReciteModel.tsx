@@ -7,8 +7,9 @@ import { space } from "@/theme/layout";
 import { makeStyles } from "@/theme/useTheme";
 
 /*
-  The one-time download every recitation feature needs, offered where it is
-  needed and never started on its own (downloads are the learner's choice).
+  The one-time download every recitation feature needs. It starts on its own
+  after launch (src/recite/model.ts syncModel); this card shows its progress
+  where it is needed, and a button if it has not started or failed.
 */
 
 const useStyles = makeStyles((t) => ({
@@ -25,7 +26,9 @@ export function ReciteModel() {
     <View style={s.card}>
       <Text style={{ textAlign: "center" }}>Durus can listen as you recite.</Text>
       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-        {`It needs a one-time download of ${downloadMegabytes()} MB. It stays on this phone and works offline, and nothing you recite leaves your phone.`}
+        {model.kind === "downloading"
+          ? `Getting it ready (${downloadMegabytes()} MB, once). It stays on this phone and works offline, and nothing you recite leaves your phone.`
+          : `It needs a one-time download of ${downloadMegabytes()} MB. It stays on this phone and works offline, and nothing you recite leaves your phone.`}
       </Text>
       {model.kind === "downloading" ? (
         <>

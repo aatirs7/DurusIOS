@@ -7,8 +7,9 @@ import { canRecite } from "./native";
   The recitation model and its Quran reference, kept on the phone.
 
   About 33 MB in all (the 25 MB lite model, the only tier phones run, and the
-  8.5 MB reference), so it is the learner's choice to download, never
-  automatic. Downloads resume after a dropped connection (tilawa.dev's host
+  8.5 MB reference). Downloaded quietly after launch, like the Quran text
+  (the owner's call, 4 Dec 2026: recitation should just work), on builds
+  that can recite. Downloads resume after a dropped connection (tilawa.dev's host
   drops long transfers; seen on 4 Dec 2026), and each file is checked against
   the sha256 Tilawa publishes before it is used. Credit: Tilawa (tilawa.dev),
   model weights CC BY 4.0.
@@ -168,6 +169,13 @@ export function downloadModel(): Promise<void> {
     }
   })();
   return running;
+}
+
+/* Started quietly after launch (src/app/_layout.tsx): fetches the model if it is not on the phone yet. */
+export function syncModel() {
+  if (!canRecite()) return;
+  const s = modelState();
+  if (s.kind === "none" || s.kind === "error") void downloadModel().catch(() => undefined);
 }
 
 export function removeModel() {

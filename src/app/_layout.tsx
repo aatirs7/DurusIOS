@@ -39,6 +39,7 @@ import { syncWordGlosses } from "@/data/wordGlosses";
    weekly re-synced records (replaced or deleted when their URL changes). */
 import { syncOfflineRecitation } from "@/quran/offlineAudio";
 import { syncAllChapters } from "@/quran/remote";
+import { syncModel } from "@/recite/model";
 import { usePrefs } from "@/state/prefs";
 import { refreshWordsKnown } from "@/data/words";
 import { useSession } from "@/state/session";
@@ -203,6 +204,8 @@ export default function RootLayout() {
       void syncAllChapters(translationId, reciterId).then(() => {
         const st = usePrefs.getState();
         if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.reciterId ?? 7);
+        /* The recitation model (33 MB, once), so reciting just works (src/recite/model.ts). */
+        syncModel();
       });
     };
     const later = setTimeout(syncQuran, 4000);
