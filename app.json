@@ -15,7 +15,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
         "NSMicrophoneUsageDescription": "Durus listens while you recite or speak a search. Recitation is heard on your phone and never uploaded.",
-        "NSSpeechRecognitionUsageDescription": "Durus turns what you say into a search."
+        "NSSpeechRecognitionUsageDescription": "Durus turns what you say into a search.",
+        "NSPhotoLibraryUsageDescription": "Durus does not use your photos. An audio library it includes mentions the photo library, so Apple asks for this note."
       },
       "icon": {
         "light": "./assets/brand/icon.png",
