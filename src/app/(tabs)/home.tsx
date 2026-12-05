@@ -178,6 +178,7 @@ export default function Home() {
   const [listening, setListening] = useState(false);
   const [voiceLevel, setVoiceLevel] = useState(0);
   const voice = useRef<Voice | null>(null);
+  const input = useRef<TextInput>(null);
   const toggleVoice = async () => {
     if (voice.current) return voice.current.stop();
     Keyboard.dismiss();
@@ -518,7 +519,15 @@ export default function Home() {
     <TabSafe style={s.safe}>
       <Breath />
       {typing ? null : <Glyphs />}
-      <View style={s.body} onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}>
+      {/* A tap on any empty part of the screen, above the bar or below it,
+          puts the keyboard away (the owner's ask, 4 Dec 2026). Buttons, the
+          bar and the results claim their own taps first. */}
+      <View
+        style={s.body}
+        onLayout={(e) => setBodyH(e.nativeEvent.layout.height)}
+        onStartShouldSetResponder={() => focused}
+        onResponderRelease={() => Keyboard.dismiss()}
+      >
         <PageTip id="search" />
         <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} />
         <Animated.View style={spacer} />
@@ -548,6 +557,8 @@ export default function Home() {
           </Text>
         </Animated.View>
 
+        {/* The whole bar focuses the field, so a tap near its edge never closes the keyboard. */}
+        <View onStartShouldSetResponder={() => true} onResponderRelease={() => input.current?.focus()}>
         <Glass interactive style={s.bar}>
           <SearchIcon color={theme.colors.inkSoft} />
           <View style={{ flex: 1, justifyContent: "center" }}>
@@ -565,6 +576,7 @@ export default function Home() {
               </View>
             ) : null}
             <TextInput
+              ref={input}
               value={query}
               onChangeText={setQuery}
               onFocus={() => setFocused(true)}
@@ -579,6 +591,7 @@ export default function Home() {
           </View>
           {speakable && (query.length === 0 || listening) ? <MicButton on={listening} level={voiceLevel} color={listening ? theme.colors.lapis : theme.colors.inkSoft} onPress={toggleVoice} /> : null}
         </Glass>
+        </View>
 
         {typing ? (
           <Animated.View style={reveal}>
