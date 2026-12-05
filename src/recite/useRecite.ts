@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
 import { useModelState } from "./model";
+import type { Mark, RecitePhase } from "./marks";
+import { ayahKey } from "./marks";
 import { canRecite } from "./native";
 
 /*
@@ -21,14 +23,10 @@ import { canRecite } from "./native";
   the learner decides.
 */
 
-export type Mark = { id: string; kind: "wrong" | "missed" | "added" | "skipped"; at: WordRef; confirmed: boolean };
-
-export type RecitePhase = "idle" | "starting" | "listening" | "stopping" | "denied" | "error";
+export { ayahKey, type Mark, type RecitePhase } from "./marks";
 
 const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: "missed", added_word: "added", skipped_passage: "skipped" };
 
-/* "67:3" keys for per-ayah lookups. */
-export const ayahKey = (w: { surah: number; ayah: number }) => `${w.surah}:${w.ayah}`;
 
 export function useRecite(passage: Passage | null) {
   const model = useModelState();

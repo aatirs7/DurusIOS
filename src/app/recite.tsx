@@ -65,7 +65,7 @@ export default function Recite() {
   const setAyahs = useQuranStatus((st) => st.setAyahs);
 
   const ayahs = useMemo(() => Array.from({ length: to - from + 1 }, (_, i) => ({ n: from + i, words: ayahForDisplay(meta.start + from + i - 1).split(" ") })), [meta.start, from, to]);
-  const on = r.phase === "listening" || r.phase === "starting";
+  const on = (r.phase === "listening" || r.phase === "starting") && !done;
 
   /* Said through to the last word: finish on its own. */
   const last = ayahs[ayahs.length - 1];

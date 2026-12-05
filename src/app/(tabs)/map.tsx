@@ -16,6 +16,7 @@ import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
+import { quizPool } from "@/quiz/ayahQuiz";
 import { canRecite } from "@/recite/native";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { rangePath } from "@/onboarding/field";
@@ -352,9 +353,12 @@ function SurahSheet({
   surah,
   onClose,
   onRead,
+  onTest,
 }: {
   surah: number | null;
   onClose: () => void;
+  /* Test yourself on this surah's memorized and understood ayahs. */
+  onTest: (n: number) => void;
   /* Open the surah in Read: the screen closes every sheet first. */
   onRead: (n: number) => void;
 }) {
@@ -370,6 +374,7 @@ function SurahSheet({
   const map = maps[mode];
   const m = countRange(maps.memorized, x.start, x.start + x.ayahs);
   const u = countRange(maps.understood, x.start, x.start + x.ayahs);
+  const both = quizPool(maps.memorized, maps.understood, x.n).length;
   const color =
     mode === "memorized" ? theme.colors.saffron : theme.colors.verdigris;
 
@@ -503,6 +508,15 @@ function SurahSheet({
         >
           <Text color="lapis">Open in Read</Text>
         </Pressable>
+        {both > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onTest(x.n)}
+            style={{ alignSelf: "center", paddingVertical: space(1.5) }}
+          >
+            <Text color="lapis">{`Test yourself on ${both} ${both === 1 ? "ayah" : "ayahs"}`}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </Sheet>
   );
@@ -679,6 +693,13 @@ export default function ProgressTab() {
     setPick((x) => ({ ...x, open: false }));
     setTimeout(() => router.push(`/surah/${n}`), 600);
   };
+  const openTest = (n?: number) => {
+    setSheet(null);
+    setPick((x) => ({ ...x, open: false }));
+    setTimeout(() => router.push(n ? `/quiz?surah=${n}` : "/quiz"), n ? 600 : 0);
+  };
+  /* Ayahs both memorized and understood: what Test yourself asks about. */
+  const testable = useMemo(() => quizPool(maps.memorized, maps.understood).length, [maps]);
 
   const inner = area.w - MARGIN * 2;
   /* One plain sentence of where you are, in words rather than dots. */
@@ -814,10 +835,11 @@ export default function ProgressTab() {
                     onPress={() => openPick(null)}
                   />
                 </View>
-              ) : canRecite() ? (
-                /* Revise what you know by reciting it (the recitation build). */
-                <View style={{ alignSelf: "stretch" }}>
-                  <GlassButton label="Revise by reciting" onPress={() => router.push("/revise")} />
+              ) : testable > 0 || canRecite() ? (
+                <View style={{ alignSelf: "stretch", gap: space(1) }}>
+                  {testable > 0 ? <GlassButton primary label="Test yourself" onPress={() => openTest()} /> : null}
+                  {/* Revise what you know by reciting it (the recitation build). */}
+                  {canRecite() ? <GlassButton label="Revise by reciting" onPress={() => router.push("/revise")} /> : null}
                 </View>
               ) : null}
             </View>
@@ -1131,6 +1153,7 @@ export default function ProgressTab() {
           surah={sheet}
           onClose={() => setSheet(null)}
           onRead={openRead}
+          onTest={openTest}
         />
       </PickSheet>
     </TabSafe>

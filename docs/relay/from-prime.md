@@ -13,6 +13,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- Test yourself, per the owner (4 Dec): a quiz on ayahs marked both memorized and understood, laid out like the Learn drills. Four kinds of question: what this ayah means, which ayah says this meaning, which ayah comes next, which word is missing. Wrong options come from the same surah, so it takes knowing the ayah. Ten at a time; a missed ayah comes back at the end and comes first next time (src/quiz/ayahQuiz.ts, src/state/ayahQuiz.ts, src/app/quiz.tsx). Without translations on the phone it asks only next-ayah and missing-word. Opened from Progress ("Test yourself") and from a surah's sheet ("Test yourself on N ayahs"). Works on every build. Committed, NOT published: waiting with the recitation features.
+  - Owner asked for screenshots first, then said to skip them (the web target could not be made to run reliably). Web support fixes kept: src/data/client.web.ts and migrate.web.ts, zustand and wasm in metro.config.js.
 - Recitation features written and committed, not yet published over the air (4 Dec). They wait for the owner's phone test on build 13 (in TestFlight now).
   - Recite to find: a "Recite to find" pill on the search screen opens a sheet; recite anywhere, the word you are on lights up, then Open at the ayah.
   - Recite along in the reader: a mic in the reader's top bar follows you from the ayah on screen, current word in lapis, words to check underlined in clay, scrolling as you go, with a Stop bar.

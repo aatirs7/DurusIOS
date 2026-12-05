@@ -1,6 +1,7 @@
 import { DEFAULT_TRACKED } from "@/engine/barakah";
 import { removeAllRecitations } from "@/quran/offlineAudio";
 
+import { useAyahQuiz } from "./ayahQuiz";
 import { useBarakah } from "./barakah";
 import { usePrefs } from "./prefs";
 import { useQuranStatus } from "./quranStatus";
@@ -14,6 +15,7 @@ export function clearDeviceStores() {
   useBarakah.setState({ events: [], tracked: DEFAULT_TRACKED, since: null });
   useQuranStatus.setState({ events: [] });
   useRevision.setState({ log: {} });
+  useAyahQuiz.setState({ history: {} });
   /* Downloaded recitation goes with the account. */
   removeAllRecitations();
   usePrefs.setState({ adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], readLog: {}, recentSearches: [] });

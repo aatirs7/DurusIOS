@@ -24,14 +24,23 @@ config.resolver.sourceExts.push('sql');
  * without a TestFlight round trip.
  */
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (platform === 'web' && moduleName.startsWith('zustand')) {
-    return context.resolveRequest(
-      { ...context, unstable_conditionNames: ['require', 'default'] },
-      moduleName,
-      platform,
-    );
+  if (platform === 'web' && /^zustand(\/|$)/.test(moduleName)) {
+    /* Node's resolver takes the "require" condition: the CommonJS build. */
+    return { type: 'sourceFile', filePath: require.resolve(moduleName, { paths: [__dirname] }) };
   }
   return context.resolveRequest(context, moduleName, platform);
+};
+
+/**
+ * expo-sqlite on web loads a .wasm file and needs a cross-origin isolated
+ * page (SharedArrayBuffer). Web only, for laying out screens; native ignores
+ * both.
+ */
+config.resolver.assetExts.push('wasm');
+config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
+  res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  middleware(req, res, next);
 };
 
 module.exports = config;

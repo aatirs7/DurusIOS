@@ -166,9 +166,9 @@ export default function RootLayout() {
       /* null is the documented way to hand appearance back to the system.
          React Native's ColorSchemeName type omits it, so the cast is about a
          narrow type rather than an unsafe call. */
-      Appearance.setColorScheme(null as unknown as "light");
+      Appearance.setColorScheme?.(null as unknown as "light");
     } else {
-      Appearance.setColorScheme(choice);
+      Appearance.setColorScheme?.(choice);
     }
   }, [theme, choice]);
 
