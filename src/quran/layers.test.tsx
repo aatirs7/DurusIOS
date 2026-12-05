@@ -37,6 +37,7 @@ jest.mock("@/quran/remote", () => ({
   onChapterRefreshed: jest.fn(),
 }));
 jest.mock("expo-router", () => ({
+  useFocusEffect: () => {},
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({ n: "1" }),

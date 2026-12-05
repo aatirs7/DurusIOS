@@ -11,6 +11,7 @@ import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 
 jest.mock("expo-router", () => ({
+  useFocusEffect: () => {},
   useSegments: () => [], useRouter: () => ({ push: jest.fn(), back: jest.fn() }), usePathname: () => "/barakah", useLocalSearchParams: () => ({ time: "evening" }) }));
 
 /* Reading the goal's worth of ayahs ticks the daily Quran portion, once. */

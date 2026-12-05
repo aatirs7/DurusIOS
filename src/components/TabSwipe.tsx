@@ -12,7 +12,7 @@ import { haptics } from "@/lib/haptics";
   strips at mid height, so lists, pagers and the bar keep their own touches.
 */
 
-const TABS = ["home", "read", "map", "today", "barakah"] as const;
+export const TABS = ["home", "read", "map", "today", "barakah"] as const;
 const EDGE = 22;
 
 export function TabSwipe() {
