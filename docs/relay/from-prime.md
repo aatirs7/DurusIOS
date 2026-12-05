@@ -13,7 +13,14 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
-- Recitation (Tilawa, tilawa.dev) and voice search, per the owner (4 Dec): native build under way, features to follow over the air.
+- Recitation features written and committed, not yet published over the air (4 Dec). They wait for the owner's phone test on build 13 (in TestFlight now).
+  - Recite to find: a "Recite to find" pill on the search screen opens a sheet; recite anywhere, the word you are on lights up, then Open at the ayah.
+  - Recite along in the reader: a mic in the reader's top bar follows you from the ayah on screen, current word in lapis, words to check underlined in clay, scrolling as you go, with a Stop bar.
+  - Practice (src/app/recite.tsx): from the ayah bar's mic, or Revise. "Hide the words" shows blanks that fill in as you say them. At the end the marks are listed as hints and the learner picks "I had it" or "Needs work" (the engine is not the grade). "I had it" with words hidden also marks the ayahs memorized.
+  - Revise (src/app/revise.tsx, from Progress): memorized ayahs as passages of up to ten, most due first; spacing 1, 3, 7, 14, 30 days, "Needs work" brings it back tomorrow (src/state/revision.ts, device only, cleared with the account).
+  - Tilawa credit in About. Privacy policy (durus-web) has a Microphone section, and Search now says answers are kept without saying who asked.
+  - All of it only shows on build 13 and later; older builds get the same update and see nothing new.
+- Recitation (Tilawa, tilawa.dev) and voice search, per the owner (4 Dec): build 13 done and submitted to TestFlight.
   - Tested Tilawa's phone model on a laptop with Alafasy recitations: found the place in 2 to 11 s every time (Al Mulk, Ayat al Kursi, Ar Rahman's refrain, Al Ikhlas), no false marks on clean recitation, caught a skipped ayah and a swapped ayah, about 8x faster than real time. Studio audio, so real voices will do worse; the phone test decides.
   - New native pieces: onnxruntime-react-native 1.24.3, react-native-audio-api 1.0.2 (microphone stream), expo-speech-recognition 3.1.3 (voice search), @tilawa/core 2.1.0. Microsoft's pod host is broken (bad TLS), so plugins/withOrtPodMirror.js points onnxruntime-c at a sha256-pinned mirror (owner approved 4 Dec; hash checked by hand).
   - src/recite/: capability checks (older builds take the same updates and never load these), opt-in model download (33 MB, resumable in small ranges because tilawa.dev cuts long transfers, sha256 checked), microphone stream, engine sessions, voice search.
@@ -257,6 +264,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Blocked on the owner
 
+- **Test build 13 on your iPhone** (TestFlight). Settings, This phone, Recitation test: download (33 MB, Wi-Fi), then try "Find where I am" and "Check a passage" with your own voice, and report time to find and any wrong marks. Also try the mic in the search bar. The recitation features go out over the air only after this works.
+- App Privacy answers in App Store Connect need the microphone added: audio is not collected (recitation stays on the phone); voice search uses Apple speech recognition.
 - App Store (see docs/app-store-audit.md): move Clerk to a production instance with Apple and Google sign in and the review@durus.space account; screenshots, App Privacy answers (search text to an AI service, not linked to identity), age rating and review notes in App Store Connect. Guest mode, credits, privacy pages and rate limits are done.
 - Rotate the Groq key later; it was shared in chat.
 

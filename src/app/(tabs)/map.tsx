@@ -16,6 +16,7 @@ import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
+import { canRecite } from "@/recite/native";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { rangePath } from "@/onboarding/field";
 import { ago, progress, readingWeek, recentMarks } from "@/quran/progress";
@@ -812,6 +813,11 @@ export default function ProgressTab() {
                     primary
                     onPress={() => openPick(null)}
                   />
+                </View>
+              ) : canRecite() ? (
+                /* Revise what you know by reciting it (the recitation build). */
+                <View style={{ alignSelf: "stretch" }}>
+                  <GlassButton label="Revise by reciting" onPress={() => router.push("/revise")} />
                 </View>
               ) : null}
             </View>

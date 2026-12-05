@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { AyahZoom } from "@/components/AyahZoom";
+import { RecitedAyah } from "@/components/RecitedAyah";
 import { PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
 import { FootnoteCard, TranslationLine, TransliterationLine, WordGrid } from "@/components/QuranLayers";
@@ -22,6 +23,9 @@ import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
+import { canRecite } from "@/recite/native";
+import { ayahKey, useRecite } from "@/recite/useRecite";
+import { passageFrom } from "@/state/revision";
 import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -244,6 +248,46 @@ export default function SurahReader() {
   const [navOpen, setNavOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
 
+  /*
+    Recite along: the reader follows your recitation from the ayah on screen
+    to the end of the surah, the word you are on in lapis, anything to check
+    underlined in clay, scrolling as you go. Heard on the phone.
+  */
+  const reciteReady = canRecite();
+  const [followFrom, setFollowFrom] = useState<number | null>(null);
+  const followPassage = useMemo(() => (followFrom ? { surah: n, fromAyah: followFrom, toAyah: meta.ayahs } : null), [followFrom, n, meta.ayahs]);
+  const follow = useRecite(followPassage);
+  const following = followFrom !== null;
+  const { phase: followPhase, start: followStart, stop: followStop } = follow;
+  useEffect(() => {
+    if (followFrom !== null && followPhase === "idle") void followStart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followFrom]);
+  useEffect(() => {
+    if (followPhase === "denied" || followPhase === "error") setFollowFrom(null);
+  }, [followPhase]);
+  const stopFollowing = () => {
+    void followStop();
+    setFollowFrom(null);
+  };
+  const toggleFollow = () => {
+    if (following) return stopFollowing();
+    /* No model yet: the recite screen offers the download. */
+    if (follow.model.kind !== "ready") return router.push(`/recite?surah=${n}&from=${visibleAyah}&to=${Math.min(meta.ayahs, visibleAyah + 4)}`);
+    haptics.hold();
+    setSelected(null);
+    setFollowFrom(visibleAyah);
+  };
+  /* A new surah, or leaving the reader, ends reciting along. */
+  useEffect(
+    () => () => {
+      void followStop();
+      setFollowFrom(null);
+    },
+    [n, followStop],
+  );
+  const followAyah = following && follow.word && follow.word.surah === n ? follow.word.ayah : null;
+
   /* Jump to the ayah search or the Map asked for. Heights vary, so this asks
      FlatList and retries once its estimate has laid out. */
   useEffect(() => {
@@ -278,6 +322,13 @@ export default function SurahReader() {
     }, 800);
     return () => clearTimeout(id);
   }, [n, visibleAyah, setLastRead, logRead, meta.start]);
+
+  /* Following: keep the ayah being recited in view. */
+  useEffect(() => {
+    if (followAyah === null) return;
+    list.current?.scrollToIndex({ index: rowOf(followAyah), viewPosition: 0.25, animated: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followAyah]);
 
   const surahActions = useCallback(() => {
     let mAll = true;
@@ -406,10 +457,17 @@ export default function SurahReader() {
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
-        style={[s.ayah, (highlight === ayah || isSel) && { backgroundColor: selColor }]}
+        style={[s.ayah, (highlight === ayah || isSel || followAyah === ayah) && { backgroundColor: selColor }]}
       >
         {qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
           <WordGrid ayah={qa} under={view === "wordTranslation" ? "meaning" : "translit"} colors={colors} quran={quran} />
+        ) : following && (followAyah === ayah || follow.shownMarks.some((m) => ayahKey(m.at) === `${n}:${ayah}`)) ? (
+          <RecitedAyah
+            words={ayahs[index].split(" ")}
+            style={quran}
+            current={followAyah === ayah ? (follow.word?.word ?? null) : null}
+            marks={follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`)}
+          />
         ) : (
           <Text selectable={false} style={quran}>
             {aw?.tokens
@@ -492,7 +550,7 @@ export default function SurahReader() {
       {indexes.map((index) => {
         const ayah = index + 1;
         const g = meta.start + index;
-        const lit = selected === ayah || highlight === ayah;
+        const lit = selected === ayah || highlight === ayah || followAyah === ayah;
         return (
           <Text key={index} selectable={false}>
             <Text
@@ -544,7 +602,7 @@ export default function SurahReader() {
         initialNumToRender={Math.max(12, (startAyah ? rowOf(startAyah) : 0) + 4)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords]}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks]}
         renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
       />
 
@@ -564,16 +622,49 @@ export default function SurahReader() {
             <Text variant="label">{`${meta.en}, Juz ${juz}`}</Text>
           </Glass>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
-          <Glass interactive style={s.round}>
-            <Text>Aa</Text>
-          </Glass>
-        </Pressable>
+        <View style={{ flexDirection: "row", gap: space(1) }}>
+          {reciteReady ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={following ? "Stop reciting along" : "Recite along"} onPress={toggleFollow}>
+              <Glass interactive style={s.round}>
+                <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={following ? theme.colors.lapis : theme.colors.ink} size={20} />
+              </Glass>
+            </Pressable>
+          ) : null}
+          <Pressable accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
+            <Glass interactive style={s.round}>
+              <Text>Aa</Text>
+            </Glass>
+          </Pressable>
+        </View>
       </View>
 
       {/* The ayah bar: floats on glass at the bottom while an ayah is chosen.
           Mounted plainly, never faded, so the glass always draws. */}
-      {selected && sel !== null ? (
+      {/* While reciting along: where you are, what to check, and Stop. Mounted plainly, never faded. */}
+      {following ? (
+        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
+          <Glass interactive style={s.toolbar}>
+            <View style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: 0.35 + follow.level * 0.65 }} />
+              <Text variant="label">
+                {followPhase === "starting"
+                  ? "Starting…"
+                  : followAyah
+                    ? `Following you, ${n}:${followAyah}`
+                    : `Recite from ${n}:${followFrom}`}
+              </Text>
+              {follow.shownMarks.length > 0 ? <Text variant="label" color="clay">{`${follow.shownMarks.length} to check`}</Text> : null}
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Stop reciting along" onPress={stopFollowing} style={s.tool}>
+              <Text variant="label" color="lapis">
+                Stop
+              </Text>
+            </Pressable>
+          </Glass>
+        </View>
+      ) : null}
+
+      {selected && sel !== null && !following ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
           <Glass interactive style={s.toolbar}>
             <View style={s.toolLabel}>
@@ -613,6 +704,20 @@ export default function SurahReader() {
             >
               <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={selB ? theme.colors.paper : theme.colors.lapis} />
             </Pressable>
+            {reciteReady ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Recite from here"
+                onPress={() => {
+                  const p = passageFrom(n, selected, maps.memorized);
+                  setSelected(null);
+                  router.push(`/recite?surah=${n}&from=${p.from}&to=${p.to}${maps.memorized[sel] === 1 ? "&hide=1" : ""}`);
+                }}
+                style={s.tool}
+              >
+                <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Share reference"

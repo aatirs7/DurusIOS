@@ -170,6 +170,24 @@ export default function About() {
           </View>
         </View>
 
+        {/* Tilawa's model weights are CC BY 4.0: credit "Tilawa (tilawa.dev)". */}
+        <View style={s.group}>
+          <Text variant="eyebrow" color="inkSoft">
+            Listening to recitation
+          </Text>
+          <View style={s.credit}>
+            <Text>Tilawa (tilawa.dev)</Text>
+            <Text variant="label" color="inkFaint" style={s.centred}>
+              Following your recitation and marking what to check is done on
+              your phone by Tilawa. Code under the MIT licence, model under CC BY
+              4.0. Nothing you recite leaves your phone.
+            </Text>
+            <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://tilawa.dev")}>
+              <Text color="lapis">tilawa.dev</Text>
+            </Pressable>
+          </View>
+        </View>
+
         <View style={s.group}>
           <Text variant="eyebrow" color="inkSoft">
             Typefaces

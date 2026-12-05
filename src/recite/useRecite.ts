@@ -1,0 +1,126 @@
+import type { EngineEvent, WordRef } from "@tilawa/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { listen, type Listening, type Passage } from "./engine";
+import { micPermission } from "./mic";
+import { useModelState } from "./model";
+import { canRecite } from "./native";
+
+/*
+  One hook for every recitation feature: recite to find, follow along,
+  hidden-text practice and revision. It owns the microphone and the session
+  and hands back plain state: where the reciter is, what they have said, and
+  what was marked.
+
+  Word numbers are Tilawa's, which match the reader's words one to one
+  (ayahForDisplay split on spaces, basmala split off; checked for all 6,236
+  ayahs on 4 Dec 2026).
+
+  Marks are hints, never verdicts: the engine catches about four in five
+  mistakes and is sometimes wrong, so the screens say "check this word" and
+  the learner decides.
+*/
+
+export type Mark = { id: string; kind: "wrong" | "missed" | "added" | "skipped"; at: WordRef; confirmed: boolean };
+
+export type RecitePhase = "idle" | "starting" | "listening" | "stopping" | "denied" | "error";
+
+const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: "missed", added_word: "added", skipped_passage: "skipped" };
+
+/* "67:3" keys for per-ayah lookups. */
+export const ayahKey = (w: { surah: number; ayah: number }) => `${w.surah}:${w.ayah}`;
+
+export function useRecite(passage: Passage | null) {
+  const model = useModelState();
+  const [phase, setPhase] = useState<RecitePhase>("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [level, setLevel] = useState(0);
+  const [tracker, setTracker] = useState<string>("acquiring");
+  const [word, setWord] = useState<WordRef | null>(null);
+  /* The furthest word heard in each ayah, for revealing hidden text. */
+  const [heard, setHeard] = useState<Record<string, number>>({});
+  const [marks, setMarks] = useState<Mark[]>([]);
+  const live = useRef<Listening | null>(null);
+  const passageRef = useRef(passage);
+  passageRef.current = passage;
+
+  const onEvent = useCallback((e: EngineEvent) => {
+    if (e.type === "position") {
+      setTracker(e.state);
+      /* In a passage the engine says where the reciter should be; free recitation, where they are. */
+      const w = (passageRef.current && e.state === "locked" ? e.expected : null) ?? (e.state === "locked" || e.state === "ambiguous" ? e.observed[0]?.word : null) ?? null;
+      if (!w) return;
+      setWord(w);
+      setHeard((h) => {
+        const k = ayahKey(w);
+        if ((h[k] ?? 0) >= w.word) return h;
+        const next = { ...h, [k]: w.word };
+        /* Moving into a later ayah means the earlier ones were said through. */
+        const p = passageRef.current;
+        if (p && w.surah === p.surah) for (let a = p.fromAyah; a < w.ayah; a++) next[`${p.surah}:${a}`] = Math.max(next[`${p.surah}:${a}`] ?? 0, 999);
+        return next;
+      });
+    } else if (e.type === "checker") {
+      const kind = KIND[e.errorClass];
+      if (!kind) return;
+      setMarks((m) => {
+        const rest = m.filter((x) => x.id !== e.id);
+        if (e.state === "resolved" || e.state === "uncertain") return rest;
+        return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed" }];
+      });
+    }
+  }, []);
+
+  const start = useCallback(async () => {
+    if (live.current || !canRecite() || model.kind !== "ready") return;
+    setPhase("starting");
+    setError(null);
+    setWord(null);
+    setHeard({});
+    setMarks([]);
+    setTracker("acquiring");
+    try {
+      if ((await micPermission(true)) !== "granted") return setPhase("denied");
+      live.current = await listen(passageRef.current, onEvent, setLevel);
+      setPhase("listening");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Listening did not start.");
+      setPhase("error");
+    }
+  }, [model.kind, onEvent]);
+
+  const stop = useCallback(async () => {
+    const l = live.current;
+    if (!l) return;
+    setPhase("stopping");
+    await l.stop();
+    live.current = null;
+    setLevel(0);
+    setPhase("idle");
+  }, []);
+
+  /* Leaving the screen stops the microphone. */
+  useEffect(
+    () => () => {
+      void live.current?.stop();
+      live.current = null;
+    },
+    [],
+  );
+
+  return {
+    available: canRecite(),
+    model,
+    phase,
+    error,
+    level,
+    tracker,
+    word,
+    heard,
+    marks,
+    /* Confirmed marks only: the ones worth showing. */
+    shownMarks: marks.filter((m) => m.confirmed),
+    start,
+    stop,
+  };
+}

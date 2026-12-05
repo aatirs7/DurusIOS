@@ -9,6 +9,7 @@ import { Arabic } from "@/components/Arabic";
 import { Breath } from "@/components/Breath";
 import { Glyphs } from "@/components/Glyphs";
 import { Glass } from "@/components/Glass";
+import { ReciteFind } from "@/components/ReciteFind";
 import { ResultPreview, type Preview } from "@/components/ResultPreview";
 import { Seeking } from "@/components/Seeking";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
@@ -22,7 +23,7 @@ import { search } from "@/quran/search";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
 import { haptics } from "@/lib/haptics";
-import { canSpeak } from "@/recite/native";
+import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
 import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
@@ -173,6 +174,7 @@ export default function Home() {
 
   /* Voice search: what is said types itself into the bar, and the search runs as usual. */
   const speakable = canSpeak();
+  const [finding, setFinding] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceLevel, setVoiceLevel] = useState(0);
   const voice = useRef<Voice | null>(null);
@@ -616,6 +618,17 @@ export default function Home() {
           </Animated.View>
         ) : (
           <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
+            {/* Recite to find, on a build with the recitation engine. */}
+            {!active && canRecite() ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Recite to find an ayah" onPress={() => setFinding(true)} style={{ alignSelf: "center", marginTop: space(2) }}>
+                <Glass interactive style={s.pill}>
+                  <Svg width={16} height={16} viewBox="0 0 24 24">
+                    <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" stroke={theme.colors.lapis} strokeWidth={1.7} strokeLinecap="round" fill="none" />
+                  </Svg>
+                  <Text variant="label">Recite to find</Text>
+                </Glass>
+              </Pressable>
+            ) : null}
             {!active && lastRead ? (
               <Pressable
                 accessibilityRole="button"
@@ -635,6 +648,14 @@ export default function Home() {
           </Pressable>
         )}
       </View>
+      <ReciteFind
+        visible={finding}
+        onClose={() => setFinding(false)}
+        onOpen={(surah, ayah) => {
+          setFinding(false);
+          openTo(surah, ayah);
+        }}
+      />
       <ResultPreview
         preview={preview}
         english={english}

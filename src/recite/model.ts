@@ -1,6 +1,8 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 
+import { canRecite } from "./native";
+
 /*
   The recitation model and its Quran reference, kept on the phone.
 
@@ -50,6 +52,8 @@ function set(s: ModelState) {
 }
 
 function onDisk(): boolean {
+  /* Older builds never load Tilawa's code just to say no. */
+  if (!canRecite()) return false;
   try {
     const { tier, ref } = registry();
     const m = fileFor(tierKey(tier));
