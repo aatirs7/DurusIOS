@@ -757,6 +757,16 @@ export default function SurahReader() {
           onMemorized={() => setAyah(meta.start + zoom - 1, "memorized", maps.memorized[meta.start + zoom - 1] !== 1)}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
+          onRecite={
+            reciteReady
+              ? () => {
+                  const g = meta.start + zoom - 1;
+                  const p = passageFrom(n, zoom, maps.memorized);
+                  setZoom(null);
+                  router.push(`/recite?surah=${n}&from=${p.from}&to=${p.to}${maps.memorized[g] === 1 ? "&hide=1" : ""}`);
+                }
+              : undefined
+          }
         />
       ) : null}
 

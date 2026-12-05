@@ -44,6 +44,8 @@ type Props = {
   onMemorized: () => void;
   onUnderstood: () => void;
   onBookmark: () => void;
+  /* Practise this passage by reciting; only on a build that can listen. */
+  onRecite?: () => void;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -253,6 +255,11 @@ export function AyahZoom(p: Props) {
                   >
                     <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={p.bookmarked ? theme.colors.paper : theme.colors.lapis} />
                   </Pressable>
+                  {p.onRecite ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Recite from here" onPress={p.onRecite} style={s.tool}>
+                      <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
+                    </Pressable>
+                  ) : null}
                   <Pressable accessibilityRole="button" accessibilityLabel="Share reference" onPress={() => void Share.share({ message: p.title })} style={s.tool}>
                     <Icon d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6" color={theme.colors.lapis} />
                   </Pressable>
