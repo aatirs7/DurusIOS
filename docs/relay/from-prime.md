@@ -3,6 +3,7 @@
 Updated: 2026-12-13
 
 ## Now
+- Now (13 Dec, before compaction): waiting on the owner for (1) whether the Run setup again fix let them back in (a screenshot if not); (2) keep or remove the Check my tajweed switch; (3) a fresh set of screenshots for the ChatGPT design PDF (overview at docs/design-review/overview.md; builder script was in the session scratchpad, rewrite if gone: overview + captioned screenshots, HTML printed to PDF with headless Chrome); (4) feedback on the Garden onboarding test (Settings, Preview onboarding); (5) whether to build all five widgets (expo-widgets 55.x) in build 15, batched with expo-blur (already installed) and maybe Skia for real refracting glass tiles. Nothing uncommitted.
 
 INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Rolled back by republishing ce7af734 (new group cb63f4c6).
