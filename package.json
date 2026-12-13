@@ -28,7 +28,7 @@
     "@expo-google-fonts/scheherazade-new": "^0.4.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-navigation/native": "7.3.17",
-    "@tilawa/core": "^2.1.0",
+    "@tilawa/core": "^2.4.0",
     "drizzle-orm": "^0.45.2",
     "expo": "~55.0.29",
     "expo-asset": "~55.0.20",

@@ -15,6 +15,7 @@ import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
+import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
 import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
@@ -57,7 +58,9 @@ export default function Recite() {
   const to = Math.min(meta.ayahs, Math.max(from, Number(q.to) || from));
   const [hide, setHide] = useState(q.hide === "1");
   const passage = useMemo(() => ({ surah, fromAyah: from, toAyah: to }), [surah, from, to]);
-  const r = useRecite(passage);
+  const tajweed = usePrefs((st) => st.reciteTajweed);
+  const setTajweed = usePrefs((st) => st.setReciteTajweed);
+  const r = useRecite(passage, { tajweed });
   const [done, setDone] = useState(false);
   const [saved, setSaved] = useState<null | "good" | "work">(null);
   const record = useRevision((st) => st.record);
@@ -140,6 +143,16 @@ export default function Recite() {
                 </Text>
               </View>
               <Switch value={hide} onValueChange={setHide} disabled={on} trackColor={{ true: theme.colors.lapis, false: theme.colors.rule }} />
+            </View>
+            {/* Tajweed notes as well as memorization slips (Tilawa's Pronunciation Mode), dotted in saffron. */}
+            <View style={s.row}>
+              <View style={{ flex: 1 }}>
+                <Text>Check my tajweed</Text>
+                <Text variant="label" color="inkSoft">
+                  Notes on letters, madd, shadda and ghunna
+                </Text>
+              </View>
+              <Switch value={tajweed} onValueChange={setTajweed} disabled={on} trackColor={{ true: theme.colors.lapis, false: theme.colors.rule }} />
             </View>
 
             {done && !on ? (

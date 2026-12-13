@@ -33,6 +33,8 @@ export function loadEngine(): Promise<Tilawa> {
         keys: async () => [key],
       },
       pathOf: () => path,
+      /* Tilawa 2.3 sends anonymous usage counts by default; Durus keeps everything on the phone. */
+      telemetry: false,
     });
     loadMs = Date.now() - t0;
     return tilawa;
@@ -57,9 +59,12 @@ export type Listening = {
   Listen from the microphone. Free recitation finds where the reciter is
   anywhere in the Quran; a passage checks it word by word.
 */
-export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void): Promise<Listening> {
+export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void, opts: { tajweed?: boolean } = {}): Promise<Listening> {
   const tilawa = await loadEngine();
-  const session = passage ? tilawa.startMemorization(passage, { confirm: { after: "next-word" } }) : tilawa.startFreeRecitation();
+  /* Tajweed: Tilawa's Pronunciation Mode (makharij, harakat, shadda, obligatory madd, tafkheem, ghunna, qalqalah), only in a passage. */
+  const session = passage
+    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.tajweed ? { pronunciation: true } : {}) })
+    : tilawa.startFreeRecitation();
   const unsubscribe = session.subscribe(onEvent);
   let busyMs = 0;
   let audioMs = 0;

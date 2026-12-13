@@ -5,7 +5,7 @@ import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
 import { useModelState } from "./model";
 import type { Mark, RecitePhase } from "./marks";
-import { ayahKey } from "./marks";
+import { TAJWEED, ayahKey } from "./marks";
 import { canRecite } from "./native";
 
 /*
@@ -28,7 +28,9 @@ export { ayahKey, type Mark, type RecitePhase } from "./marks";
 const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: "missed", added_word: "added", skipped_passage: "skipped" };
 
 
-export function useRecite(passage: Passage | null) {
+export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } = {}) {
+  const tajweedRef = useRef(!!opts.tajweed);
+  tajweedRef.current = !!opts.tajweed;
   const model = useModelState();
   const [phase, setPhase] = useState<RecitePhase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -59,12 +61,13 @@ export function useRecite(passage: Passage | null) {
         return next;
       });
     } else if (e.type === "checker") {
-      const kind = KIND[e.errorClass];
+      const note = TAJWEED[e.errorClass];
+      const kind = KIND[e.errorClass] ?? (note ? "tajweed" : undefined);
       if (!kind) return;
       setMarks((m) => {
         const rest = m.filter((x) => x.id !== e.id);
         if (e.state === "resolved" || e.state === "uncertain") return rest;
-        return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed" }];
+        return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed", note }];
       });
     }
   }, []);
@@ -79,7 +82,7 @@ export function useRecite(passage: Passage | null) {
     setTracker("acquiring");
     try {
       if ((await micPermission(true)) !== "granted") return setPhase("denied");
-      live.current = await listen(passageRef.current, onEvent, setLevel);
+      live.current = await listen(passageRef.current, onEvent, setLevel, { tajweed: tajweedRef.current });
       setPhase("listening");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Listening did not start.");

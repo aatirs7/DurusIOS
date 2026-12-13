@@ -8,7 +8,8 @@ import { useTheme } from "@/theme/useTheme";
 
 /*
   One ayah drawn word by word as it is recited: the word being said in
-  lapis, words marked to check underlined in clay, and, for practice from
+  lapis, words marked to check underlined in clay (a tajweed note: dotted,
+  in saffron, so a memorization slip and a pronunciation note read apart), and, for practice from
   memory, words not yet said kept hidden as soft blanks the size of the word
   (the word itself, in transparent ink), revealed as they are said.
 
@@ -36,7 +37,9 @@ export function RecitedAyah({
   marks?: Mark[];
 }) {
   const theme = useTheme();
-  const markAt = new Map(marks.map((m) => [m.at.word, m]));
+  /* A memorization mark wins over a tajweed note on the same word. */
+  const markAt = new Map<number, Mark>();
+  for (const m of marks) if (!markAt.has(m.at.word) || markAt.get(m.at.word)!.kind === "tajweed") markAt.set(m.at.word, m);
   return (
     <Text selectable={false} style={style}>
       {words.map((w, i) => {
@@ -45,8 +48,10 @@ export function RecitedAyah({
         const hidden = hide && n > heard && !mark;
         const look: TextStyle | undefined = hidden
           ? { color: "transparent", backgroundColor: withAlpha(theme.colors.inkFaint, 0.16), borderRadius: 6 }
-          : mark
-            ? { color: theme.colors.clay, textDecorationLine: "underline", textDecorationColor: theme.colors.clay }
+          : mark?.kind === "tajweed"
+            ? { textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
+            : mark
+              ? { color: theme.colors.clay, textDecorationLine: "underline", textDecorationColor: theme.colors.clay }
             : n === current
               ? { color: theme.colors.lapis }
               : undefined;
@@ -77,6 +82,8 @@ export function markLine(m: Mark): string {
       return `${where}, word ${m.at.word}: a word may have been left out`;
     case "added":
       return `${where}, word ${m.at.word}: a word may have been added`;
+    case "tajweed":
+      return `${where}, word ${m.at.word}: ${m.note ?? "check the tajweed"}`;
     default:
       return `${where}, word ${m.at.word}: check this word`;
   }

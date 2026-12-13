@@ -6,8 +6,10 @@ import { canRecite } from "./native";
 /*
   The recitation model and its Quran reference, kept on the phone.
 
-  About 33 MB in all (the 25 MB lite model, the only tier phones run, and the
-  8.5 MB reference). Downloaded quietly after launch, like the Quran text
+  About 33 MB in all (the 25 MB v3 lite model, the only tier phones run, and
+  the 8.5 MB reference; v3 from @tilawa/core 2.2, moved to on 13 Dec 2026).
+  Kept in its own folder per model generation, so a new generation downloads
+  beside nothing stale: the v2 files (folder "tilawa") are removed. Downloaded quietly after launch, like the Quran text
   (the owner's call, 4 Dec 2026: recitation should just work), on builds
   that can recite. Downloads resume after a dropped connection (tilawa.dev's host
   drops long transfers; seen on 4 Dec 2026), and each file is checked against
@@ -28,8 +30,11 @@ function registry(): { tier: Tier; ref: Ref; assetBase: string } {
 
 export const tierKey = (t: Tier) => `${t.id}@${t.version}/${t.manifest.file}`;
 
+const FOLDER = "tilawa-v3";
+const OLD_FOLDERS = ["tilawa"];
+
 function dir(): Directory {
-  const d = new Directory(Paths.document, "tilawa");
+  const d = new Directory(Paths.document, FOLDER);
   if (!d.exists) d.create({ intermediates: true });
   return d;
 }
@@ -174,13 +179,21 @@ export function downloadModel(): Promise<void> {
 /* Started quietly after launch (src/app/_layout.tsx): fetches the model if it is not on the phone yet. */
 export function syncModel() {
   if (!canRecite()) return;
+  for (const f of OLD_FOLDERS) {
+    try {
+      const d = new Directory(Paths.document, f);
+      if (d.exists) d.delete();
+    } catch {
+      /* Tried again next launch. */
+    }
+  }
   const s = modelState();
   if (s.kind === "none" || s.kind === "error") void downloadModel().catch(() => undefined);
 }
 
 export function removeModel() {
   try {
-    const d = new Directory(Paths.document, "tilawa");
+    const d = new Directory(Paths.document, FOLDER);
     if (d.exists) d.delete();
   } catch {
     /* Already gone. */
