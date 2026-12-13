@@ -41,6 +41,23 @@ let queue: { surahs: number[]; translationId: number | null; reciterId: number }
 let cancelled = false;
 let version = 0;
 const listeners = new Set<() => void>();
+/*
+  Bytes on disk per reciter. Counted once (one pass over the folder), then kept
+  current as files arrive and leave, so Settings never walks thousands of files
+  while it draws.
+*/
+const bytesOnDisk = new Map<number, number>();
+const addBytes = (reciterId: number, n: number) => {
+  const had = bytesOnDisk.get(reciterId);
+  if (had !== undefined) bytesOnDisk.set(reciterId, Math.max(0, had + n));
+};
+const sizeOf = (f: File) => {
+  try {
+    return f.exists ? (f.size ?? 0) : 0;
+  } catch {
+    return 0;
+  }
+};
 const emit = () => {
   version += 1;
   for (const f of listeners) f();
@@ -92,7 +109,10 @@ function save(reciterId: number) {
 function remove(reciterId: number, key: string) {
   try {
     const f = fileFor(reciterId, key);
-    if (f.exists) f.delete();
+    if (f.exists) {
+      addBytes(reciterId, -sizeOf(f));
+      f.delete();
+    }
   } catch {
     /* Already gone. */
   }
@@ -118,8 +138,12 @@ async function fetchAyah(reciterId: number, a: QfAyah): Promise<void> {
   const ix = index(reciterId);
   if (ix.files[a.key] === url && fileFor(reciterId, a.key).exists) return;
   const target = fileFor(reciterId, a.key);
-  if (target.exists) target.delete();
+  if (target.exists) {
+    addBytes(reciterId, -sizeOf(target));
+    target.delete();
+  }
   await File.downloadFileAsync(url, target, { idempotent: true });
+  addBytes(reciterId, sizeOf(target));
   ix.files[a.key] = url;
 }
 
@@ -199,6 +223,7 @@ export function removeAllRecitations() {
     /* Nothing stored. */
   }
   indexes.clear();
+  bytesOnDisk.clear();
   emit();
 }
 
@@ -216,11 +241,19 @@ export function surahDownload(surah: number, reciterId: number, ayahs: number): 
 /* How many surahs are fully downloaded, and the space they take. */
 export function downloadSummary(reciterId: number): { surahs: number; bytes: number; active: Progress; queued: number } {
   const ix = index(reciterId);
-  let bytes = 0;
-  try {
-    for (const x of dir(reciterId).list()) if (x instanceof File) bytes += x.size ?? 0;
-  } catch {
+  let bytes = bytesOnDisk.get(reciterId);
+  if (bytes === undefined) {
+    /* One native call for the folder total; the file walk is only a fallback. */
     bytes = 0;
+    try {
+      const d = dir(reciterId);
+      const native = d.size;
+      if (typeof native === "number") bytes = native;
+      else for (const x of d.list()) if (x instanceof File) bytes += x.size ?? 0;
+    } catch {
+      bytes = 0;
+    }
+    bytesOnDisk.set(reciterId, bytes);
   }
   return { surahs: ix.surahs.length, bytes, active: progress, queued: queue?.surahs.length ?? 0 };
 }

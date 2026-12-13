@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/clerk-expo";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -193,7 +193,8 @@ function Chevron() {
 }
 
 /* Back on the left, theme on the right. Only on the question steps. */
-function TopBar({ onBack }: { onBack?: () => void }) {
+/* `exit` is the Cancel / Exit preview pill; it sits beside the theme toggle, not on it. */
+function TopBar({ onBack, exit }: { onBack?: () => void; exit?: ReactNode }) {
   const s = useStyles();
   return (
     <View style={s.top}>
@@ -209,8 +210,11 @@ function TopBar({ onBack }: { onBack?: () => void }) {
           </Pressable>
         ) : null}
       </View>
-      <View style={s.corner}>
-        <ThemeToggle />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
+        {exit}
+        <View style={s.corner}>
+          <ThemeToggle />
+        </View>
       </View>
     </View>
   );
@@ -600,7 +604,7 @@ export default function Onboarding() {
   const markSurahs = useQuranStatus((st) => st.markSurahs);
   const { isSignedIn } = useAuth();
 
-  const [step, setStep] = useState<Step>(rerun ? "name" : "open");
+  const [step, setStep] = useState<Step>(rerun ? "story" : "open");
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [adhkar, setAdhkar] = useState(true);
   const [review, setReview] = useState(true);
@@ -702,12 +706,12 @@ export default function Onboarding() {
     toSignin("reminders", granted);
   }, [adhkar, review, toSignin]);
 
-  const exitPreview = preview || rerun ? (
+  const exitPill = (inline: boolean) => (
     <Pressable
       accessibilityRole="button"
       onPress={() => router.back()}
       hitSlop={10}
-      style={s.exitPreview}
+      style={inline ? undefined : s.exitPreview}
     >
       <Glass style={s.exitPreviewPill}>
         <Text variant="label" color="lapis">
@@ -715,7 +719,8 @@ export default function Onboarding() {
         </Text>
       </Glass>
     </Pressable>
-  ) : null;
+  );
+  const exitPreview = preview || rerun ? exitPill(false) : null;
 
   if (step === "open") {
     return (
@@ -733,8 +738,8 @@ export default function Onboarding() {
     return (
       <View style={s.safe}>
         {/* No Exit preview pill here: it sat on the progress bars and Skip. */}
-        {/* The Garden welcome pages are a test copy (src/onboarding/Garden.tsx), shown only in the preview; new learners get the Story. */}
-        {preview ? <Garden onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
+        {/* The Garden welcome pages are a test copy (src/onboarding/Garden.tsx), shown in the preview and in Run setup again; new learners get the Story. */}
+        {preview || rerun ? <Garden onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
       </View>
     );
   }
@@ -744,6 +749,7 @@ export default function Onboarding() {
       {step === "hifz" ? <WordField /> : null}
       <View style={s.pad}>
         <TopBar
+          exit={preview || rerun ? exitPill(true) : undefined}
           onBack={
             step === "name"
               ? () => setStep("story")
@@ -950,7 +956,6 @@ export default function Onboarding() {
           ) : null}
         </View>
       </View>
-      {exitPreview}
     </SafeAreaView>
   );
 }
