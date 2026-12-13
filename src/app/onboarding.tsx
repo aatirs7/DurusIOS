@@ -581,7 +581,15 @@ export default function Onboarding() {
     reminders or completion is written, sign in is shown but skipped, and
     the last button or "Exit preview" goes back to Settings.
   */
-  const preview = useLocalSearchParams<{ preview?: string }>().preview === "1";
+  const q = useLocalSearchParams<{ preview?: string; rerun?: string }>();
+  const preview = q.preview === "1";
+  /*
+    Run setup again (Settings): the questions again, saved, but setup stays
+    done the whole time, so closing the app midway changes nothing (the
+    owner, 13 Dec 2026: it used to forget setup first, and quitting midway
+    looked like being signed out). Starts at your name; no sign in step.
+  */
+  const rerun = q.rerun === "1";
   const profileId = useSession((st) => st.activeProfileId);
   const completeOnboarding = useSession((st) => st.completeOnboarding);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
@@ -592,7 +600,7 @@ export default function Onboarding() {
   const markSurahs = useQuranStatus((st) => st.markSurahs);
   const { isSignedIn } = useAuth();
 
-  const [step, setStep] = useState<Step>("open");
+  const [step, setStep] = useState<Step>(rerun ? "name" : "open");
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [adhkar, setAdhkar] = useState(true);
   const [review, setReview] = useState(true);
@@ -671,13 +679,18 @@ export default function Onboarding() {
   const toSignin = useCallback(
     (from: Step, notifyNow?: boolean) => {
       setSigninFrom(from);
+      if (rerun) {
+        /* returning: keep their lesson and pace, which a new learner's defaults would overwrite. */
+        void finish({ returning: true, notifyNow, from });
+        return;
+      }
       if (!preview && afterReminders(!!isSignedIn) === "finish") {
         void finish({ returning: true, notifyNow, from });
         return;
       }
       setStep("signin");
     },
-    [isSignedIn, finish, preview],
+    [isSignedIn, finish, preview, rerun],
   );
 
   /* Permission is asked as this step is LEFT, next to the question that motivates it. */
@@ -689,7 +702,7 @@ export default function Onboarding() {
     toSignin("reminders", granted);
   }, [adhkar, review, toSignin]);
 
-  const exitPreview = preview ? (
+  const exitPreview = preview || rerun ? (
     <Pressable
       accessibilityRole="button"
       onPress={() => router.back()}
@@ -698,7 +711,7 @@ export default function Onboarding() {
     >
       <Glass style={s.exitPreviewPill}>
         <Text variant="label" color="lapis">
-          Exit preview
+          {rerun ? "Cancel" : "Exit preview"}
         </Text>
       </Glass>
     </Pressable>

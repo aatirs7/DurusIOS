@@ -65,7 +65,6 @@ export default function SettingsScreen() {
   const router = useRouter();
   const profileId = useSession((st) => st.activeProfileId);
   const resetSession = useSession((st) => st.reset);
-  const restartOnboarding = useSession((st) => st.restartOnboarding);
   const resetTips = usePrefs((st) => st.resetTips);
   const themeChoice = useThemeChoice((st) => st.choice);
   const adhkarReminder = usePrefs((st) => st.adhkarReminder);
@@ -420,21 +419,18 @@ export default function SettingsScreen() {
           <LinkRow label="About Durus" tone="ink" onPress={() => router.push("/about")} />
           <LinkRow label="Privacy policy" tone="ink" onPress={() => void Linking.openURL("https://durus.space/privacy")} />
           <LinkRow label="Support" tone="ink" onPress={() => void Linking.openURL("https://durus.space/support")} />
-          {/* Setup again, keeping the account: forgets only that setup was done. */}
+          {/* Setup again, keeping the account; setup stays done, so quitting midway changes nothing. */}
           <LinkRow
             label="Run setup again"
             onPress={() =>
               Alert.alert(
                 "Run setup again?",
-                "Durus will ask about your book, your lesson and your reminders again. Nothing you have answered is lost.",
+                "Durus will ask your name, what you have memorized and your reminders again. Nothing is lost, and you stay signed in.",
                 [
                   { text: "Cancel", style: "cancel" },
                   {
                     text: "Run setup",
-                    onPress: () => {
-                      restartOnboarding();
-                      router.replace("/onboarding");
-                    },
+                    onPress: () => router.push("/onboarding?rerun=1"),
                   },
                 ],
               )

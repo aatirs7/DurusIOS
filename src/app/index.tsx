@@ -1,5 +1,8 @@
 import { Redirect } from "expo-router";
+import { useEffect, useMemo } from "react";
 
+import { db } from "@/data/client";
+import { activeAccount } from "@/data/session";
 import { useSession } from "@/state/session";
 
 /*
@@ -23,7 +26,25 @@ import { useSession } from "@/state/session";
 */
 export default function Boot() {
   const onboardedAt = useSession((s) => s.onboardedAt);
+  const completeOnboarding = useSession((s) => s.completeOnboarding);
+  /*
+    A signed in account on this phone has been set up, whatever the flag
+    says. Until 13 Dec 2026 "Run setup again" cleared the flag first, so
+    closing the app midway sent a signed in learner back to the start, which
+    looked like being signed out. This lets them straight back in.
+  */
+  const rescued = useMemo(() => {
+    if (onboardedAt !== null) return false;
+    try {
+      return activeAccount(db) !== null;
+    } catch {
+      return false;
+    }
+  }, [onboardedAt]);
+  useEffect(() => {
+    if (rescued) completeOnboarding();
+  }, [rescued, completeOnboarding]);
 
-  if (onboardedAt === null) return <Redirect href="/onboarding" />;
+  if (onboardedAt === null && !rescued) return <Redirect href="/onboarding" />;
   return <Redirect href="/home" />;
 }
