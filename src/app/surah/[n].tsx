@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, Share, View, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -82,11 +82,15 @@ const useStyles = makeStyles((t) => ({
     borderRadius: RADIUS.card,
     gap: space(1),
   },
-  meta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", flexShrink: 1, gap: space(0.75) },
-  chip: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  /* The status line sits centred, small and faint under the ayah; the number keeps the right edge (the owner, 13 Dec 2026). */
+  meta: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 30 },
+  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.7, paddingHorizontal: 40 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4 },
+  chipText: { fontSize: 12, lineHeight: 16 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   marker: {
+    position: "absolute",
+    right: 0,
     minWidth: 30,
     height: 30,
     borderRadius: 15,
@@ -332,37 +336,9 @@ export default function SurahReader() {
     if (first?.index != null) setVisibleAyah(flowRef.current ? first.index * FLOW_CHUNK + 1 : first.index + 1);
   }).current;
 
-  /*
-    Switching layers or layout keeps the ayah you were on where it was (the
-    owner, 13 Dec 2026: the page jumped). Held until the layer has loaded, then
-    scrolled back under the top bar, and the page fades up over the change.
-  */
-  const visibleRef = useRef(visibleAyah);
-  visibleRef.current = visibleAyah;
-  const anchor = useRef<number | null>(null);
-  const lookKey = `${view}|${flow}`;
-  const lastLook = useRef(lookKey);
-  const fade = useSharedValue(1);
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
-  useEffect(() => {
-    if (lookKey !== lastLook.current) {
-      lastLook.current = lookKey;
-      anchor.current = visibleRef.current;
-      fade.value = 0.15;
-    }
-    const a = anchor.current;
-    if (a === null) return;
-    if (wantsLayers && !qf && qfState === "loading") return;
-    const id = requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        list.current?.scrollToIndex({ index: flow ? Math.floor((a - 1) / FLOW_CHUNK) : a - 1, viewPosition: 0, viewOffset: insets.top + space(1) + TOP_BAR + space(1), animated: false });
-        anchor.current = null;
-        fade.value = withTiming(1, { duration: 280 });
-      }),
-    );
-    return () => cancelAnimationFrame(id);
-  }, [lookKey, qf, qfState, wantsLayers, flow, insets.top, fade]);
-
+  /* Switching layers keeps the ayah you were on in place (FlatList
+     maintainVisibleContentPosition below) and its new text fades in (the owner,
+     13 Dec 2026: the page jumped). */
   /* The reading position is saved a moment after scrolling settles, not on
      every ayah that passes. */
   useEffect(() => {
@@ -510,6 +486,7 @@ export default function SurahReader() {
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
         style={[s.ayah, (highlight === ayah || isSel) && { backgroundColor: selColor }]}
       >
+        <Animated.View key={qa ? view : "arabic"} entering={FadeIn.duration(360)}>
         {recited(ayah) ? (
           <RecitedAyah style={quran} {...recitedProps(ayah)} />
         ) : qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
@@ -550,13 +527,14 @@ export default function SurahReader() {
           ) : null
         ) : null}
         {shown >= 2 && view !== "transliteration" && layer ? <TransliterationLine ayah={layer} colors={colors} /> : null}
+        </Animated.View>
         {look.numbers || m || u || aw || bookmarks.includes(g) ? (
           <View style={s.meta}>
             <View style={s.chips}>
               {m ? (
                 <View style={s.chip}>
                   <View style={[s.dot, { backgroundColor: theme.colors.saffron }]} />
-                  <Text variant="label" style={{ color: colors.soft }}>
+                  <Text variant="label" style={[s.chipText, { color: colors.soft }]}>
                     Memorized
                   </Text>
                 </View>
@@ -564,14 +542,14 @@ export default function SurahReader() {
               {u ? (
                 <View style={s.chip}>
                   <View style={[s.dot, { backgroundColor: theme.colors.verdigris }]} />
-                  <Text variant="label" style={{ color: colors.soft }}>
+                  <Text variant="label" style={[s.chipText, { color: colors.soft }]}>
                     Understood
                   </Text>
                 </View>
               ) : null}
               {bookmarks.includes(g) ? <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={theme.colors.lapis} size={14} /> : null}
               {aw ? (
-                <Text variant="label" color="inkFaint">
+                <Text variant="label" color="inkFaint" style={s.chipText}>
                   {`You know ${aw.known} of ${aw.total} ${aw.total === 1 ? "word" : "words"}`}
                 </Text>
               ) : null}
@@ -632,12 +610,12 @@ export default function SurahReader() {
 
   return (
     <View style={[s.page, { backgroundColor: colors.page }]}>
-      <Animated.View style={[{ flex: 1 }, fadeStyle]}>
       <FlatList<number | number[]>
         key={look.layout}
         ref={list}
         data={flow ? chunks : ayahs.map((_, i) => i)}
         keyExtractor={(_, i) => String(i)}
+        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         ItemSeparatorComponent={flow ? null : () => <View style={[s.rule, { backgroundColor: colors.rule }]} />}
@@ -653,7 +631,6 @@ export default function SurahReader() {
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks]}
         renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
       />
-      </Animated.View>
 
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">

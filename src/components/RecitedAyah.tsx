@@ -49,7 +49,8 @@ export function RecitedAyah({
         /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026):
            the word being said sits on a lapis wash, a word to check on a clay one. */
         const look: TextStyle | undefined = hidden
-          ? { color: "transparent", backgroundColor: withAlpha(theme.colors.inkFaint, 0.16), borderRadius: 6 }
+          ? /* A faint line where the word will appear, not a grey block (the owner, 13 Dec 2026). */
+            { color: "transparent", textDecorationLine: "underline", textDecorationStyle: "solid", textDecorationColor: withAlpha(theme.colors.inkFaint, 0.55) }
           : mark?.kind === "tajweed"
             ? { backgroundColor: withAlpha(theme.colors.saffron, theme.dark ? 0.3 : 0.2), textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
             : mark

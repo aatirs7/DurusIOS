@@ -25,6 +25,8 @@ import { useTheme } from "@/theme/useTheme";
 const PAD = 4;
 const BUBBLE = 40;
 const H = BUBBLE + PAD * 2;
+/* Wide enough for the longest label, so stepping through layers never moves the bar. */
+const LAYER_W = 150;
 
 function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number }) {
   return (
@@ -96,13 +98,15 @@ export function QuickBar({
       ]}
     >
       <Glass interactive style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(full, H), borderRadius: H / 2, overflow: "hidden" }} />
-      {/* Absolutely placed, so it keeps its natural width while the clip narrows. */}
+      {/* Laid out in a screen-wide box, so the row keeps its natural width while
+          the clip narrows (a squeezed row re-centred the bar and slid the bubble). */}
+      <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, height: H, width: screen, flexDirection: "row", alignItems: "flex-start" }}>
       <View
         onLayout={(e) => {
           const next = Math.ceil(e.nativeEvent.layout.width);
           if (next !== full) setFull(next);
         }}
-        style={{ position: "absolute", left: 0, top: 0, height: H, flexDirection: "row", alignItems: "center", padding: PAD, gap: 2 }}
+        style={{ height: H, flexDirection: "row", alignItems: "center", padding: PAD, gap: 2 }}
       >
         <Pressable
           accessibilityRole="button"
@@ -143,7 +147,7 @@ export function QuickBar({
                     haptics.select();
                     onView(nextLayer(view));
                   }}
-                  style={[tool, { paddingHorizontal: space(1.25), gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
+                  style={[tool, { width: LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
                 >
                   <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
                   <Text variant="label" color={on ? "paper" : "ink"}>
@@ -153,20 +157,21 @@ export function QuickBar({
               );
             })()
           : null}
-        {flow !== null ? (
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityLabel="Page view"
-            accessibilityState={{ checked: flow }}
-            onPress={() => {
-              haptics.select();
-              onFlow();
-            }}
-            style={[tool, { width: BUBBLE }, flow && { backgroundColor: theme.colors.lapisWash }]}
-          >
-            <Icon d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" color={theme.colors.lapis} />
-          </Pressable>
-        ) : null}
+        {/* Always there, so the bar never changes size; faded while a layer needs one ayah per row. */}
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Page view"
+          accessibilityState={{ checked: flow === true, disabled: flow === null }}
+          disabled={flow === null}
+          onPress={() => {
+            haptics.select();
+            onFlow();
+          }}
+          style={[tool, { width: BUBBLE, opacity: flow === null ? 0.35 : 1 }, flow === true && { backgroundColor: theme.colors.lapisWash }]}
+        >
+          <Icon d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" color={theme.colors.lapis} />
+        </Pressable>
+      </View>
       </View>
     </Animated.View>
   );
