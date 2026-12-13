@@ -66,19 +66,23 @@ export const BOOK: Record<string, AskAnswer> = {
   ]
  },
  "ad": {
-  "line": "Here are some places in the Quran that speak about justice and fairness.",
+  "line": "Here is where the Quran tells of the people of 'Ad and the prophet Hud.",
   "results": [
    {
-    "ref": "4:135",
-    "reason": "Standing firmly for fairness and truth as a witness, even against close relatives."
+    "ref": "7:65-72",
+    "reason": "Hud calls his people 'Ad to worship God alone, and they refuse."
    },
    {
-    "ref": "5:8",
-    "reason": "Maintaining unwavering fairness and impartiality in testimony without letting animosity deter justice."
+    "ref": "11:50-60",
+    "reason": "The longer account of Hud's call and the end that came to 'Ad."
    },
    {
-    "ref": "16:90",
-    "reason": "Commanding justice, good conduct, and generosity toward family while forbidding wrongdoing."
+    "ref": "46:21-26",
+    "reason": "The brother of 'Ad warns his people among the sand dunes."
+   },
+   {
+    "ref": "89:6-8",
+    "reason": "'Ad and Iram of the pillars, a people unlike any other in the land."
    }
   ]
  },

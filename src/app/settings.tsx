@@ -20,7 +20,6 @@ import { syncReminders } from "@/data/reminders";
 import { getSettingsFor, updateSettings } from "@/data/settings";
 import { TOTAL_LESSONS } from "@/engine/constants";
 import { setHapticsEnabled } from "@/lib/haptics";
-import { useOpenTiming } from "@/lib/perf";
 import {
   remindersAvailable,
   requestPermission,
@@ -129,7 +128,6 @@ export default function SettingsScreen() {
     }
   }, [getToken, signOut, router, resetSession]);
   const [syncTick, setSyncTick] = useState(0);
-  const timing = useOpenTiming("settings");
   /* The top of the page draws first; the rest follows a frame later, so the
      page slides in at once (the owner: Settings took seconds to open). */
   const [rest, setRest] = useState(false);
@@ -491,12 +489,6 @@ export default function SettingsScreen() {
           </Group>
         ) : null}
         </>
-        ) : null}
-        {/* Temporary: where the opening time goes (src/lib/perf.ts). */}
-        {timing ? (
-          <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
-            {timing}
-          </Text>
         ) : null}
       </ScrollView>
       <EdgeFade edge="top" height={insets.top + 64} />
