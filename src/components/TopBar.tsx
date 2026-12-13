@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Text } from "@/components/Text";
+import { haptics } from "@/lib/haptics";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
@@ -37,7 +38,11 @@ function SettingsGear() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Settings"
-      onPress={() => router.push("/settings")}
+      onPress={() => {
+        /* A tap you can feel at once, so a slow first open is not tapped twice; the stack keeps one Settings anyway. */
+        haptics.select();
+        router.push("/settings");
+      }}
       style={({ pressed }) => ({
         width: 40,
         height: 40,
