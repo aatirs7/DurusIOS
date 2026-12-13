@@ -44,15 +44,8 @@ import {
   saveOnboarding,
   shouldAskPermission,
 } from "@/onboarding/save";
-import { Daylight } from "@/onboarding/Daylight";
+import { Garden } from "@/onboarding/Garden";
 import { Story } from "@/onboarding/Story";
-
-/*
-  Which welcome pages to show: "daylight" (the prayer-day sky, an experiment
-  from 13 Dec 2026) or "story" (the original five page story). Set back to
-  "story" to revert; the whole original flow is also at git tag onboarding-original.
-*/
-const ONBOARDING_LOOK: "daylight" | "story" = "daylight";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
@@ -727,7 +720,8 @@ export default function Onboarding() {
     return (
       <View style={s.safe}>
         {/* No Exit preview pill here: it sat on the progress bars and Skip. */}
-        {ONBOARDING_LOOK === "daylight" ? <Daylight onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
+        {/* The Garden welcome pages are a test copy (src/onboarding/Garden.tsx), shown only in the preview; new learners get the Story. */}
+        {preview ? <Garden onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
       </View>
     );
   }
