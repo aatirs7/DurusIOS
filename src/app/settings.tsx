@@ -3,11 +3,13 @@ import { deleteDatabaseSync } from "expo-sqlite";
 import { useAuth, useUser } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Linking, ScrollView, Share, Switch, TextInput } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, Switch, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 
-import { BackBar } from "@/components/BackBar";
+import { EdgeFade } from "@/components/EdgeFade";
+import { Glass } from "@/components/Glass";
 import { Field, Segmented, Stepper } from "@/components/Field";
-import { Screen } from "@/components/Screen";
 import { Group, LinkRow } from "@/components/Group";
 import { canRecite } from "@/recite/native";
 import { Text } from "@/components/Text";
@@ -30,7 +32,7 @@ import { useSession } from "@/state/session";
 import { useThemeChoice, type ThemeChoice } from "@/state/theme";
 import { deleteAccount } from "@/sync/deleteAccount";
 import { pendingCount, syncNow } from "@/sync/engine";
-import { space } from "@/theme/layout";
+import { MARGIN, space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
 import { canPlayWordAudio } from "@/lib/wordAudio";
 import {
@@ -64,6 +66,7 @@ function hourLabel(h: number): string {
 export default function SettingsScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const profileId = useSession((st) => st.activeProfileId);
   const resetSession = useSession((st) => st.reset);
   const resetTips = usePrefs((st) => st.resetTips);
@@ -163,10 +166,16 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen>
-      <BackBar />
+    <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
+      {/* The page runs edge to edge under soft fades, with Back floating on glass,
+          instead of being cut by hard bands at the top and bottom (the owner, 13 Dec 2026). */}
       <ScrollView
-        contentContainerStyle={{ paddingBottom: space(6), gap: space(3) }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 60,
+          paddingBottom: insets.bottom + space(6),
+          paddingHorizontal: MARGIN,
+          gap: space(3),
+        }}
         showsVerticalScrollIndicator={false}
       >
         <Text variant="pageTitle" style={{ textAlign: "center", fontSize: 30, lineHeight: 36 }}>
@@ -490,7 +499,23 @@ export default function SettingsScreen() {
           </Text>
         ) : null}
       </ScrollView>
-    </Screen>
+      <EdgeFade edge="top" height={insets.top + 64} />
+      <EdgeFade edge="bottom" height={insets.bottom + 36} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        hitSlop={8}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/today"))}
+        style={{ position: "absolute", top: insets.top + 6, left: MARGIN }}
+      >
+        <Glass interactive style={{ height: 40, borderRadius: 20, paddingLeft: 10, paddingRight: 16, flexDirection: "row", alignItems: "center", gap: 4, overflow: "hidden" }}>
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+            <Path d="M15 5l-7 7 7 7" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+          <Text color="lapis">Back</Text>
+        </Glass>
+      </Pressable>
+    </View>
   );
 }
 

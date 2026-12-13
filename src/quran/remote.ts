@@ -310,3 +310,23 @@ export async function askQuran(q: string): Promise<AskAnswer | null> {
     return null;
   }
 }
+
+/*
+  Show more: new places for the same question, none sharing an ayah with
+  the refs in `not` (what is already on screen). Not kept: each tap asks.
+  Returns null when offline or the server fails.
+*/
+export async function askMore(q: string, not: string[]): Promise<AskAnswer | null> {
+  const k = askKey(q);
+  if (k.length < 3 || !quranApiConfigured()) return null;
+  try {
+    const list = not.slice(0, 60).join(",");
+    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&not=${encodeURIComponent(list)}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    if (!res.ok) return null;
+    const a = (await res.json()) as AskAnswer;
+    if (!a || !Array.isArray(a.results)) return null;
+    return a;
+  } catch {
+    return null;
+  }
+}

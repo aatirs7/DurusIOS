@@ -20,7 +20,7 @@ import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
-import { usePrefs } from "@/state/prefs";
+import { usePrefs, type ReaderView } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
 import { canRecite } from "@/recite/native";
@@ -115,6 +115,12 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
 }
 
 const TOP_BAR = 44;
+/* The quick bar's three ways to read; transliteration stays in Aa. */
+const QUICK_VIEWS: { key: ReaderView; label: string }[] = [
+  { key: "arabic", label: "Arabic" },
+  { key: "translation", label: "Meaning" },
+  { key: "wordTranslation", label: "Words" },
+];
 const FLOW_CHUNK = 8;
 
 export default function SurahReader() {
@@ -167,6 +173,10 @@ export default function SurahReader() {
   const type = useQuranType();
   const look = type.look;
   const view = usePrefs((st) => st.readerView);
+  const setReaderView = usePrefs((st) => st.setReaderView);
+  const setReader = usePrefs((st) => st.setReader);
+  const barHidden = usePrefs((st) => st.readerBarHidden) === true;
+  const setBarHidden = usePrefs((st) => st.setReaderBarHidden);
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   /* Offline recitation for this surah, if the learner downloaded it. */
@@ -631,13 +641,6 @@ export default function SurahReader() {
           </Glass>
         </Pressable>
         <View style={{ flexDirection: "row", gap: space(1) }}>
-          {reciteReady ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={following ? "Stop reciting along" : "Recite along"} onPress={toggleFollow}>
-              <Glass interactive style={s.round}>
-                <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={following ? theme.colors.lapis : theme.colors.ink} size={20} />
-              </Glass>
-            </Pressable>
-          ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
             <Glass interactive style={s.round}>
               <Text>Aa</Text>
@@ -645,6 +648,86 @@ export default function SurahReader() {
           </Pressable>
         </View>
       </View>
+
+      {/*
+        Quick options (the owner, 13 Dec 2026: the reader's features were hard to
+        find). What to show, page or verses, and recite along, one tap each; the
+        rest stays in Aa. Folds down to one round button, and stays folded.
+        Mounted plainly, never faded, so the glass always draws.
+      */}
+      {!following && !(selected && sel !== null) && footnote === null ? (
+        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
+          {barHidden ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Show reading options"
+              onPress={() => {
+                haptics.select();
+                setBarHidden(false);
+              }}
+              style={{ alignSelf: "flex-end", marginRight: MARGIN - space(1) }}
+            >
+              <Glass interactive style={s.round}>
+                <Icon d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" color={theme.colors.lapis} size={20} />
+              </Glass>
+            </Pressable>
+          ) : (
+            <Glass interactive style={s.toolbar}>
+              {quranApiConfigured()
+                ? QUICK_VIEWS.map((v) => {
+                    const on = view === v.key;
+                    return (
+                      <Pressable
+                        key={v.key}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => {
+                          haptics.select();
+                          setReaderView(v.key);
+                        }}
+                        style={[s.tool, { paddingHorizontal: space(1.5) }, on && { backgroundColor: theme.colors.lapis }]}
+                      >
+                        <Text variant="label" color={on ? "paper" : "ink"}>
+                          {v.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })
+                : null}
+              {!wantsLayers ? (
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityLabel="Page view"
+                  accessibilityState={{ checked: flow }}
+                  onPress={() => {
+                    haptics.select();
+                    setReader({ layout: flow ? "ayah" : "flow" });
+                  }}
+                  style={[s.tool, { paddingHorizontal: space(1.25) }, flow && { backgroundColor: theme.colors.lapisWash }]}
+                >
+                  <Icon d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" color={theme.colors.lapis} />
+                </Pressable>
+              ) : null}
+              {reciteReady ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Recite along" onPress={toggleFollow} style={[s.tool, { paddingHorizontal: space(1.25) }]}>
+                  <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Fold the options away"
+                onPress={() => {
+                  haptics.select();
+                  setBarHidden(true);
+                }}
+                style={[s.tool, { paddingHorizontal: space(1.25) }]}
+              >
+                <Icon d="M6 9.5l6 6 6-6" color={theme.colors.inkSoft} size={16} />
+              </Pressable>
+            </Glass>
+          )}
+        </View>
+      ) : null}
 
       {/* The ayah bar: floats on glass at the bottom while an ayah is chosen.
           Mounted plainly, never faded, so the glass always draws. */}

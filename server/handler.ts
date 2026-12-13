@@ -88,7 +88,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
     }
     if (route[0] === "ask") {
       const q = url.searchParams.get("q") ?? "";
-      const answer = await ask(q, env, store);
+      /* `not` lists the places already shown, for Show more. */
+      const answer = await ask(q, env, store, url.searchParams.get("not") ?? undefined);
       /* An answer with places stays at the edge for 30 days, so everyone who asks
          the same thing after the first person gets it back in a blink. An empty
          answer is not kept, so the next try asks again. */

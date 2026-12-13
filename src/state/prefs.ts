@@ -25,6 +25,9 @@ type PrefsState = Hydratable & {
   setOfflineAudio: (on: boolean) => void;
   /* Recitation practice also checks tajweed (Tilawa's Pronunciation Mode). */
   reciteTajweed: boolean;
+  /* The reader's quick options bar, folded down to one round button. */
+  readerBarHidden: boolean;
+  setReaderBarHidden: (v: boolean) => void;
   setReciteTajweed: (on: boolean) => void;
   /* Where each surah was left, so reopening one resumes it. */
   surahPos: Record<number, number>;
@@ -91,6 +94,8 @@ export const usePrefs = create<PrefsState>()(
       offlineAudio: null,
       setOfflineAudio: (offlineAudio) => set({ offlineAudio }),
       reciteTajweed: false,
+      readerBarHidden: false,
+      setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),
       setReciteTajweed: (reciteTajweed) => set({ reciteTajweed }),
       readerView: "arabic",
       setReaderView: (readerView) => set({ readerView }),

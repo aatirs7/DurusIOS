@@ -2,6 +2,8 @@
   Ask: type anything, get surahs and ayahs suggested by a free AI.
 
   GET /quran/ask?q=... returns { line, results: [{ ref, reason }] }.
+  GET /quran/ask?q=...&not=2:255,94:5-6 is Show more: up to 6 new places for
+  the same question, none sharing an ayah with the refs listed (at most 60).
 
   The AI only names places, it never writes Quran text: the app shows each
   place with its own Tanzil Arabic and the cached translation. Every ref is
@@ -51,6 +53,46 @@ export function checkRef(raw: string): string | null {
   /* A long passage (a whole story) starts at its first ten ayahs. */
   if (b - a > 9) b = a + 9;
   return a === b ? `${s}:${a}` : `${s}:${a}-${b}`;
+}
+
+/* A ref as [surah, first ayah, last ayah], with no trimming; a whole surah covers every ayah. */
+function span(raw: string): [number, number, number] | null {
+  const m = String(raw).trim().match(/^(\d{1,3})(?::(\d{1,3})(?:\s*-\s*(\d{1,3}))?)?$/);
+  if (!m) return null;
+  const s = Number(m[1]);
+  if (s < 1 || s > 114) return null;
+  const n = AYAH_COUNTS[s - 1];
+  if (!m[2]) return [s, 1, n];
+  const a = Number(m[2]);
+  const b = Math.min(m[3] ? Number(m[3]) : a, n);
+  if (a < 1 || a > n || b < a) return null;
+  return [s, a, b];
+}
+
+/* True when two refs share any ayah ("2:255" and "2:254-256", or "94" and "94:5"). */
+export function overlaps(x: string, y: string): boolean {
+  const a = span(x);
+  const b = span(y);
+  return !!a && !!b && a[0] === b[0] && a[1] <= b[2] && b[1] <= a[2];
+}
+
+/* The `not` list for Show more: "2:255,94:5-6,36" cleaned, deduped, at most 60 refs. */
+export const MAX_NOT = 60;
+export function cleanNot(raw: string | string[]): string[] {
+  const parts = Array.isArray(raw) ? raw : String(raw).split(",");
+  const out: string[] = [];
+  for (const p of parts) {
+    const t = String(p).trim().replace(/\s+/g, "");
+    if (!t || !span(t) || out.includes(t)) continue;
+    out.push(t);
+    if (out.length >= MAX_NOT) break;
+  }
+  return out;
+}
+
+/* Drops every result that shares an ayah with a place already shown. */
+export function withoutShown(answer: AskAnswer, not: string[]): AskAnswer {
+  return { line: answer.line, results: answer.results.filter((r) => !not.some((n) => overlaps(r.ref, n))) };
 }
 
 const SYSTEM = `You help people find places in the Quran. The user types anything: a feeling, a topic, a story, a question, a half-remembered verse, a situation in their life.
@@ -174,47 +216,35 @@ export type AskStore = {
   put(q: string, answer: AskAnswer): Promise<void>;
 };
 
-export async function ask(raw: string, env: Record<string, string | undefined>, store?: AskStore): Promise<AskAnswer> {
-  const q = normalizeQuery(raw);
-  if (q.length < 2) return { line: "", results: [] };
-  /* Common questions are answered ahead of time (ask-book.ts): instant, and free. */
-  const hit = BOOK[q] ?? cache.get(q);
-  if (hit) return hit;
-  /* Anyone, anywhere, who asked this before: the answer is kept for good. */
-  const kept = store ? await store.get(q).catch(() => null) : null;
-  if (kept && kept.results?.length > 0) {
-    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
-    cache.set(q, kept);
-    return kept;
-  }
-
-  /* Gemini first: it knows where things are in the Quran far better. Groq is the fallback. */
+/* Gemini first: it knows where things are in the Quran far better. Groq is the fallback. */
+function models(prompt: string, env: Record<string, string | undefined>): (() => Promise<AskAnswer>)[] {
   const tries: (() => Promise<AskAnswer>)[] = [];
   if (env.GEMINI_API_KEY && geminiAllowed(env))
     tries.push(() => {
       capUsed++;
-      return gemini(q, env.GEMINI_API_KEY!, env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
+      return gemini(prompt, env.GEMINI_API_KEY!, env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
     });
   if (env.GROQ_API_KEY) {
-    tries.push(() => groq(q, env.GROQ_API_KEY!, env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
-    tries.push(() => groq(q, env.GROQ_API_KEY!, "openai/gpt-oss-20b"));
+    tries.push(() => groq(prompt, env.GROQ_API_KEY!, env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
+    tries.push(() => groq(prompt, env.GROQ_API_KEY!, "openai/gpt-oss-20b"));
   }
   if (tries.length === 0) throw new Error("ask_not_configured");
+  return tries;
+}
 
+/* The first answer with places, after `keep` has had its say. An empty answer is
+   often the model being shy, not the question being unanswerable, so the next
+   model is tried; empty comes back only when every model says so. */
+async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a): Promise<AskAnswer> {
   let last: unknown;
   let empty: AskAnswer | null = null;
-  for (const t of tries) {
+  for (const t of models(prompt, env)) {
     try {
-      const answer = await t();
-      /* An empty answer is often the model being shy, not the question being
-         unanswerable: try the next model, and never keep an empty answer. */
+      const answer = keep(await t());
       if (answer.results.length === 0) {
         empty = answer;
         continue;
       }
-      if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value as string);
-      cache.set(q, answer);
-      if (store) await store.put(q, answer).catch(() => {});
       return answer;
     } catch (e) {
       last = e;
@@ -222,4 +252,54 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   }
   if (empty) return empty;
   throw last instanceof Error ? last : new Error("ask_failed");
+}
+
+function remember(map: Map<string, AskAnswer>, k: string, a: AskAnswer) {
+  if (map.size >= MAX_CACHE) map.delete(map.keys().next().value as string);
+  map.set(k, a);
+}
+
+/* Show more answers, kept apart from the main answers so they never replace them. */
+const moreCache = new Map<string, AskAnswer>();
+
+/*
+  Show more: the same question again, with the places already on screen.
+  The model is asked for new places only, and anything that shares an ayah
+  with a place shown is dropped here as well. Never kept in the store.
+*/
+async function askMore(q: string, not: string[], env: Record<string, string | undefined>): Promise<AskAnswer> {
+  const k = `${q}|${[...not].sort().join(",")}`;
+  const hit = moreCache.get(k);
+  if (hit) return hit;
+  const prompt = `${q}
+
+Places already shown to the user: ${not.join(", ")}.
+Give up to 6 NEW places for the same request, the best first. Never repeat or overlap a place already shown. Cite only places you are certain are correct and relevant. If there are no more such places, reply {"line": "", "results": []}.`;
+  const answer = await firstAnswer(prompt, env, (a) => withoutShown(a, not));
+  if (answer.results.length > 0) remember(moreCache, k, answer);
+  return answer;
+}
+
+export async function ask(raw: string, env: Record<string, string | undefined>, store?: AskStore, notRaw?: string | string[]): Promise<AskAnswer> {
+  const q = normalizeQuery(raw);
+  if (q.length < 2) return { line: "", results: [] };
+  const not = notRaw ? cleanNot(notRaw) : [];
+  if (not.length > 0) return askMore(q, not, env);
+  /* Common questions are answered ahead of time (ask-book.ts): instant, and free. */
+  const hit = BOOK[q] ?? cache.get(q);
+  if (hit) return hit;
+  /* Anyone, anywhere, who asked this before: the answer is kept for good. */
+  const kept = store ? await store.get(q).catch(() => null) : null;
+  if (kept && kept.results?.length > 0) {
+    remember(cache, q, kept);
+    return kept;
+  }
+
+  const answer = await firstAnswer(q, env);
+  /* Never keep an empty answer. */
+  if (answer.results.length > 0) {
+    remember(cache, q, answer);
+    if (store) await store.put(q, answer).catch(() => {});
+  }
+  return answer;
 }

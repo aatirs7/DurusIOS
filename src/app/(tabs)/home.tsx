@@ -18,7 +18,7 @@ import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
-import { askKey, askQuran, ayahAudioUrl, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { askKey, askMore, askQuran, ayahAudioUrl, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
@@ -70,6 +70,13 @@ type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number } | { 
 const itemId = (it: Item) => (it.kind === "ayah" ? `a${it.index}` : it.kind === "surah" ? `s${it.n}` : `p${it.surah}:${it.from}`);
 /* Global index of a passage's first ayah. */
 const passageStart = (it: { surah: number; from: number }) => SURAHS[it.surah - 1].start + it.from - 1;
+/* An item as a ref the server reads: "36", "2:255" or "3:121-175". */
+const itemRef = (it: Item) => {
+  if (it.kind === "surah") return String(it.n);
+  if (it.kind === "passage") return `${it.surah}:${it.from}-${it.to}`;
+  const r = refOf(it.index);
+  return `${r.surah}:${r.ayah}`;
+};
 
 const useStyles = makeStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.paper },
@@ -91,6 +98,7 @@ const useStyles = makeStyles((t) => ({
   chip: { borderRadius: RADIUS.pill, backgroundColor: t.colors.surfaceSunk, paddingVertical: space(0.875), paddingHorizontal: space(1.5) },
   quiet: { flexDirection: "row", alignItems: "center", gap: space(1), paddingVertical: space(1.25), paddingHorizontal: space(0.5) },
   quietRule: { borderTopWidth: 1, borderTopColor: t.colors.rule },
+  more: { borderTopWidth: 1, borderTopColor: t.colors.rule, paddingTop: space(2.5), paddingBottom: space(1), alignItems: "center" },
 }));
 
 /* The mic in the search bar: speak a search (voice search, December 2026 build). */
@@ -283,14 +291,22 @@ export default function Home() {
   /* A question is out and its answer is not in yet. */
   const waiting = askable && quranApiConfigured() && settled !== askKey(query);
 
+  /* Show more: extra AI places for this query, added after the list. `done`
+     once a round finds nothing new. Belongs to one query, so a new search starts clean. */
+  const [more, setMore] = useState<{ q: string; results: AskAnswer["results"]; done: boolean } | null>(null);
+  const [moreBusy, setMoreBusy] = useState<string | null>(null);
+  const extra = askable && more && more.q === askKey(query) ? more : null;
+  const loadingMore = askable && moreBusy === askKey(query);
+
   /* Results as one list of ayahs and surahs, plus one line saying what they are. */
   const { items, caption } = useMemo(() => {
     const out: Item[] = [];
     if (waiting) return { items: out, caption: null };
     const seen = new Set<string>();
+    let limit = MAX_RESULTS;
     const add = (it: Item) => {
       const k = itemId(it);
-      if (seen.has(k) || out.length >= MAX_RESULTS) return;
+      if (seen.has(k) || out.length >= limit) return;
       /* An ayah already inside a passage card is not listed again. */
       if (it.kind === "ayah" && out.some((o) => o.kind === "passage" && it.index >= passageStart(o) && it.index < passageStart(o) + o.to - o.from + 1)) return;
       seen.add(k);
@@ -303,6 +319,11 @@ export default function Home() {
       if (h.kind === "surah") add({ kind: "surah", n: h.surah });
       else if (h.kind === "ayah" || h.kind === "text" || h.kind === "juz") add({ kind: "ayah", index: h.index });
     }
+    /* Show more picks come last, with room made for each. */
+    if (extra) {
+      limit = out.length + extra.results.length;
+      for (const r of extra.results) expandRef(r.ref).forEach((it, i) => add(i === 0 ? { ...it, reason: r.reason } : it));
+    }
     let cap: string | null = null;
     const first = themes[0];
     if (picks && picks.results.length > 0) cap = (picks.line || "Suggested for you").replace(/[:\s]+$/, "");
@@ -312,7 +333,7 @@ export default function Home() {
     else if (typing && out.length === 0 && asking) cap = null;
     else if (typing && out.length === 0) cap = "Nothing found";
     return { items: out, caption: cap };
-  }, [result, query, typing, picks, asking, waiting]);
+  }, [result, query, typing, picks, asking, waiting, extra]);
 
   /* English under each ayah: from the phone if fetched before, else the server. */
   const [english, setEnglish] = useState<Record<string, string>>({});
@@ -333,6 +354,25 @@ export default function Home() {
       clearTimeout(id);
     };
   }, [items, translationId]);
+
+  const queryNow = useRef(query);
+  queryNow.current = query;
+  const showMore = () => {
+    if (loadingMore) return;
+    haptics.select();
+    const k = askKey(query);
+    setMoreBusy(k);
+    askMore(k, items.map(itemRef)).then((a) => {
+      setMoreBusy((b) => (b === k ? null : b));
+      /* Offline or a failed call: leave the button so it can be tried again. */
+      if (!a || askKey(queryNow.current) !== k) return;
+      setMore((m) => {
+        const before = m && m.q === k ? m.results : [];
+        return { q: k, results: [...before, ...a.results], done: a.results.length === 0 };
+      });
+    });
+  };
+  const canMore = askable && !waiting && items.length > 0 && quranApiConfigured();
 
   const completions = useMemo(() => (items.length === 0 && !waiting ? complete(query, 4) : []), [query, items.length, waiting]);
 
@@ -667,6 +707,27 @@ export default function Home() {
                   </Pressable>
                 ))}
               </View>
+            }
+            ListFooterComponent={
+              canMore ? (
+                <View style={s.more}>
+                  {extra?.done ? (
+                    <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+                      That is everything we found.
+                    </Text>
+                  ) : loadingMore ? (
+                    <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+                      Looking for more places
+                    </Text>
+                  ) : (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Show more places" onPress={showMore} style={{ alignSelf: "center" }}>
+                      <Glass interactive style={s.pill}>
+                        <Text variant="label">Show more</Text>
+                      </Glass>
+                    </Pressable>
+                  )}
+                </View>
+              ) : null
             }
             />
           </Animated.View>
