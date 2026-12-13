@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, Share, View, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -278,12 +279,14 @@ export default function SurahReader() {
     void followStop();
     setFollowFrom(null);
   };
-  const toggleFollow = () => {
+  const toggleFollow = (hide = false) => {
     if (following) return stopFollowing();
     /* No model yet: the recite screen offers the download. */
-    if (follow.model.kind !== "ready") return router.push(`/recite?surah=${n}&from=${visibleAyah}&to=${Math.min(meta.ayahs, visibleAyah + 4)}`);
+    if (follow.model.kind !== "ready")
+      return router.push(`/recite?surah=${n}&from=${visibleAyah}&to=${Math.min(meta.ayahs, visibleAyah + 4)}${hide ? "&hide=1" : ""}`);
     haptics.hold();
     setSelected(null);
+    setFollowHide(hide);
     setFollowFrom(visibleAyah);
   };
   /* A new surah, or leaving the reader, ends reciting along. */
@@ -328,6 +331,37 @@ export default function SurahReader() {
     const first = viewableItems.find((v) => v.index !== null);
     if (first?.index != null) setVisibleAyah(flowRef.current ? first.index * FLOW_CHUNK + 1 : first.index + 1);
   }).current;
+
+  /*
+    Switching layers or layout keeps the ayah you were on where it was (the
+    owner, 13 Dec 2026: the page jumped). Held until the layer has loaded, then
+    scrolled back under the top bar, and the page fades up over the change.
+  */
+  const visibleRef = useRef(visibleAyah);
+  visibleRef.current = visibleAyah;
+  const anchor = useRef<number | null>(null);
+  const lookKey = `${view}|${flow}`;
+  const lastLook = useRef(lookKey);
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+  useEffect(() => {
+    if (lookKey !== lastLook.current) {
+      lastLook.current = lookKey;
+      anchor.current = visibleRef.current;
+      fade.value = 0.15;
+    }
+    const a = anchor.current;
+    if (a === null) return;
+    if (wantsLayers && !qf && qfState === "loading") return;
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        list.current?.scrollToIndex({ index: flow ? Math.floor((a - 1) / FLOW_CHUNK) : a - 1, viewPosition: 0, viewOffset: insets.top + space(1) + TOP_BAR + space(1), animated: false });
+        anchor.current = null;
+        fade.value = withTiming(1, { duration: 280 });
+      }),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [lookKey, qf, qfState, wantsLayers, flow, insets.top, fade]);
 
   /* The reading position is saved a moment after scrolling settles, not on
      every ayah that passes. */
@@ -598,6 +632,7 @@ export default function SurahReader() {
 
   return (
     <View style={[s.page, { backgroundColor: colors.page }]}>
+      <Animated.View style={[{ flex: 1 }, fadeStyle]}>
       <FlatList<number | number[]>
         key={look.layout}
         ref={list}
@@ -618,6 +653,7 @@ export default function SurahReader() {
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks]}
         renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
       />
+      </Animated.View>
 
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">
@@ -653,7 +689,8 @@ export default function SurahReader() {
             showViews={quranApiConfigured()}
             flow={wantsLayers ? null : flow}
             onFlow={() => setReader({ layout: flow ? "ayah" : "flow" })}
-            onRecite={reciteReady ? toggleFollow : undefined}
+            onRecite={reciteReady ? () => toggleFollow(false) : undefined}
+            onReveal={reciteReady ? () => toggleFollow(true) : undefined}
             folded={barHidden}
             onFold={setBarHidden}
           />

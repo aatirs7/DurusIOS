@@ -11,7 +11,10 @@ import { RADIUS, space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
 
 /*
-  The reader's quick options: what to show, page or verses, recite along.
+  The reader's quick options (the owner, 13 Dec 2026): the features first.
+  Recite along, Reveal (recite with the page hidden; each ayah appears as you
+  say it), one button that steps through the layers (translation, word by
+  word, transliteration by word, then Arabic again), and page view.
 
   Folding it (the owner, 13 Dec 2026) is one glass motion: the bar's right edge
   slides left until only its first bubble is left, and tapping that bubble
@@ -31,11 +34,17 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
   );
 }
 
-const VIEWS: { key: ReaderView; label: string }[] = [
-  { key: "arabic", label: "Arabic" },
-  { key: "translation", label: "Meaning" },
-  { key: "wordTranslation", label: "Words" },
+/* One tap each, in this order, then back to Arabic alone. */
+const LAYERS: { key: ReaderView; label: string }[] = [
+  { key: "arabic", label: "Translate" },
+  { key: "translation", label: "Translation" },
+  { key: "wordTranslation", label: "Word by word" },
+  { key: "wordTransliteration", label: "Transliteration" },
 ];
+export function nextLayer(v: ReaderView): ReaderView {
+  const i = LAYERS.findIndex((l) => l.key === v);
+  return LAYERS[(i + 1) % LAYERS.length].key;
+}
 
 export function QuickBar({
   view,
@@ -44,6 +53,7 @@ export function QuickBar({
   flow,
   onFlow,
   onRecite,
+  onReveal,
   folded,
   onFold,
 }: {
@@ -54,6 +64,7 @@ export function QuickBar({
   flow: boolean | null;
   onFlow: () => void;
   onRecite?: () => void;
+  onReveal?: () => void;
   folded: boolean;
   onFold: (folded: boolean) => void;
 }) {
@@ -104,26 +115,43 @@ export function QuickBar({
         >
           <Icon d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4" color={theme.colors.lapis} size={20} />
         </Pressable>
+        {onRecite ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Recite along" onPress={onRecite} style={[tool, { width: BUBBLE }]}>
+            <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
+          </Pressable>
+        ) : null}
+        {onReveal ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reveal: recite with the page hidden"
+            onPress={onReveal}
+            style={[tool, { paddingHorizontal: space(1.25), gap: 6 }]}
+          >
+            <Icon d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.3 9.3 0 0 0 4.4-1.1" color={theme.colors.lapis} />
+            <Text variant="label">Reveal</Text>
+          </Pressable>
+        ) : null}
         {showViews
-          ? VIEWS.map((v) => {
-              const on = view === v.key;
+          ? (() => {
+              const at = LAYERS.find((l) => l.key === view) ?? LAYERS[0];
+              const on = at.key !== "arabic";
               return (
                 <Pressable
-                  key={v.key}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${on ? at.label : "Arabic only"}. Tap for the next layer`}
                   onPress={() => {
                     haptics.select();
-                    onView(v.key);
+                    onView(nextLayer(view));
                   }}
-                  style={[tool, { paddingHorizontal: space(1.5) }, on && { backgroundColor: theme.colors.lapis }]}
+                  style={[tool, { paddingHorizontal: space(1.25), gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
                 >
+                  <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
                   <Text variant="label" color={on ? "paper" : "ink"}>
-                    {v.label}
+                    {at.label}
                   </Text>
                 </Pressable>
               );
-            })
+            })()
           : null}
         {flow !== null ? (
           <Pressable
@@ -137,11 +165,6 @@ export function QuickBar({
             style={[tool, { width: BUBBLE }, flow && { backgroundColor: theme.colors.lapisWash }]}
           >
             <Icon d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" color={theme.colors.lapis} />
-          </Pressable>
-        ) : null}
-        {onRecite ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Recite along" onPress={onRecite} style={[tool, { width: BUBBLE }]}>
-            <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
           </Pressable>
         ) : null}
       </View>
