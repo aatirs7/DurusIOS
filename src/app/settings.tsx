@@ -2,7 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useAuth, useUser } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Linking, ScrollView, Share, Switch, TextInput } from "react-native";
 
 import { BackBar } from "@/components/BackBar";
@@ -18,6 +18,7 @@ import { syncReminders } from "@/data/reminders";
 import { getSettingsFor, updateSettings } from "@/data/settings";
 import { TOTAL_LESSONS } from "@/engine/constants";
 import { setHapticsEnabled } from "@/lib/haptics";
+import { useOpenTiming } from "@/lib/perf";
 import {
   remindersAvailable,
   requestPermission,
@@ -125,6 +126,14 @@ export default function SettingsScreen() {
     }
   }, [getToken, signOut, router, resetSession]);
   const [syncTick, setSyncTick] = useState(0);
+  const timing = useOpenTiming("settings");
+  /* The top of the page draws first; the rest follows a frame later, so the
+     page slides in at once (the owner: Settings took seconds to open). */
+  const [rest, setRest] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setRest(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   if (profileId === null || !config) return null;
 
@@ -238,6 +247,8 @@ export default function SettingsScreen() {
           </Field>
         </Group>
 
+        {rest ? (
+        <>
         <Group title="Speed drill">
           <Field label="Time per word">
             <Stepper
@@ -469,6 +480,14 @@ export default function SettingsScreen() {
               }
             />
           </Group>
+        ) : null}
+        </>
+        ) : null}
+        {/* Temporary: where the opening time goes (src/lib/perf.ts). */}
+        {timing ? (
+          <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+            {timing}
+          </Text>
         ) : null}
       </ScrollView>
     </Screen>

@@ -5,6 +5,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
+import { markTap } from "@/lib/perf";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
@@ -40,6 +41,7 @@ function SettingsGear() {
       accessibilityLabel="Settings"
       onPress={() => {
         /* A tap you can feel at once, so a slow first open is not tapped twice; the stack keeps one Settings anyway. */
+        markTap("settings");
         haptics.select();
         router.push("/settings");
       }}

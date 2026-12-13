@@ -40,6 +40,10 @@ import { syncWordGlosses } from "@/data/wordGlosses";
 import { syncOfflineRecitation } from "@/quran/offlineAudio";
 import { syncAllChapters } from "@/quran/remote";
 import { syncModel } from "@/recite/model";
+import { startWatchdog } from "@/lib/perf";
+
+/* Notes JS thread freezes for the Settings timing line (temporary). */
+startWatchdog();
 import { usePrefs } from "@/state/prefs";
 import { refreshWordsKnown } from "@/data/words";
 import { useSession } from "@/state/session";
