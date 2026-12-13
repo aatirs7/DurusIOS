@@ -18,6 +18,7 @@ import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
+import { correct } from "@/quran/spell";
 import { askKey, askMore, askQuran, ayahAudioUrl, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
 import { SURAHS } from "@/quran/tanzil";
@@ -96,8 +97,8 @@ const useStyles = makeStyles((t) => ({
   ar: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 42, color: t.colors.ink, writingDirection: "rtl" },
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1) },
   chip: { borderRadius: RADIUS.pill, backgroundColor: t.colors.surfaceSunk, paddingVertical: space(0.875), paddingHorizontal: space(1.5) },
-  quiet: { flexDirection: "row", alignItems: "center", gap: space(1), paddingVertical: space(1.25), paddingHorizontal: space(0.5) },
-  quietRule: { borderTopWidth: 1, borderTopColor: t.colors.rule },
+  typeChips: { gap: space(1), paddingVertical: space(1), paddingHorizontal: space(0.5) },
+  typeChip: { paddingVertical: space(0.75), paddingHorizontal: space(1.5), borderRadius: 999, backgroundColor: t.colors.lapisWash },
   more: { borderTopWidth: 1, borderTopColor: t.colors.rule, paddingTop: space(2.5), paddingBottom: space(1), alignItems: "center" },
 }));
 
@@ -374,7 +375,17 @@ export default function Home() {
   };
   const canMore = askable && !waiting && items.length > 0 && quranApiConfigured();
 
-  const completions = useMemo(() => (items.length === 0 && !waiting ? complete(query, 4) : []), [query, items.length, waiting]);
+  /* Suggestions as you type (the owner, 13 Dec 2026): a few, in a row under the bar, whatever the results. */
+  const completions = useMemo(() => (typing && !listening ? complete(query, 3) : []), [query, typing, listening]);
+
+  /* Did you mean: offered only when the corrected words find a topic or surah the typed ones did not. */
+  const fix = useMemo(() => {
+    if (!typing || listening) return null;
+    const c = correct(query);
+    if (!c) return null;
+    const useful = (r: typeof result) => r.hits.some((h) => h.kind === "theme" || h.kind === "surah");
+    return !useful(result) && useful(search(c, searchKeys)) ? c : null;
+  }, [query, typing, listening, result]);
 
   /* Press and hold a result: what it is, why it came up, and its neighbours from this search. */
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -690,6 +701,37 @@ export default function Home() {
             contentContainerStyle={{ paddingBottom: space(12) }}
             ListHeaderComponent={
               <View>
+                {completions.length > 0 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.typeChips}>
+                    {completions.map((c) => (
+                      <Pressable
+                        key={c}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Search ${c}`}
+                        onPress={() => {
+                          haptics.select();
+                          setQuery(c);
+                        }}
+                        style={s.typeChip}
+                      >
+                        <Text variant="label" color="lapis" numberOfLines={1}>
+                          {c}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                ) : null}
+                {fix ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Did you mean ${fix}`} onPress={() => setQuery(fix)} style={s.caption}>
+                    <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                      {"Did you mean "}
+                      <Text variant="label" color="lapis">
+                        {fix}
+                      </Text>
+                      {"?"}
+                    </Text>
+                  </Pressable>
+                ) : null}
                 {waiting ? <Seeking /> : null}
                 {caption ? (
                   <View style={s.caption} accessible accessibilityLabel={picks && picks.results.length > 0 ? `Suggested by AI. ${caption}` : caption}>
@@ -700,12 +742,6 @@ export default function Home() {
                     </Text>
                   </View>
                 ) : null}
-                {completions.map((c, i) => (
-                  <Pressable key={c} accessibilityRole="button" onPress={() => setQuery(c)} style={[s.quiet, i > 0 && s.quietRule]}>
-                    <SearchIcon color={theme.colors.inkFaint} />
-                    <Text color="inkSoft">{c}</Text>
-                  </Pressable>
-                ))}
               </View>
             }
             ListFooterComponent={
