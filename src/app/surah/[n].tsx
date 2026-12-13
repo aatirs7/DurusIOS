@@ -256,7 +256,10 @@ export default function SurahReader() {
   const reciteReady = canRecite();
   const [followFrom, setFollowFrom] = useState<number | null>(null);
   const followPassage = useMemo(() => (followFrom ? { surah: n, fromAyah: followFrom, toAyah: meta.ayahs } : null), [followFrom, n, meta.ayahs]);
-  const follow = useRecite(followPassage);
+  const tajweed = usePrefs((st) => st.reciteTajweed);
+  const follow = useRecite(followPassage, { tajweed });
+  /* Hide the page: words from where you started stay blank until you say them (Tarteel calls it hidden verses). */
+  const [followHide, setFollowHide] = useState(false);
   const following = followFrom !== null;
   const { phase: followPhase, start: followStart, stop: followStop } = follow;
   useEffect(() => {
@@ -287,6 +290,15 @@ export default function SurahReader() {
     [n, followStop],
   );
   const followAyah = following && follow.word && follow.word.surah === n ? follow.word.ayah : null;
+  /* Ayahs drawn word by word while reciting along: from where you started on. */
+  const recited = (ayah: number) => following && followFrom !== null && ayah >= followFrom;
+  const recitedProps = (ayah: number) => ({
+    words: ayahs[ayah - 1].split(" "),
+    current: followAyah === ayah ? (follow.word?.word ?? null) : null,
+    marks: follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`),
+    hide: followHide,
+    heard: follow.heard[`${n}:${ayah}`] ?? 0,
+  });
 
   /* Jump to the ayah search or the Map asked for. Heights vary, so this asks
      FlatList and retries once its estimate has laid out. */
@@ -457,17 +469,12 @@ export default function SurahReader() {
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
-        style={[s.ayah, (highlight === ayah || isSel || followAyah === ayah) && { backgroundColor: selColor }]}
+        style={[s.ayah, (highlight === ayah || isSel) && { backgroundColor: selColor }]}
       >
-        {qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
+        {recited(ayah) ? (
+          <RecitedAyah style={quran} {...recitedProps(ayah)} />
+        ) : qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
           <WordGrid ayah={qa} under={view === "wordTranslation" ? "meaning" : "translit"} colors={colors} quran={quran} />
-        ) : following && (followAyah === ayah || follow.shownMarks.some((m) => ayahKey(m.at) === `${n}:${ayah}`)) ? (
-          <RecitedAyah
-            words={ayahs[index].split(" ")}
-            style={quran}
-            current={followAyah === ayah ? (follow.word?.word ?? null) : null}
-            marks={follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`)}
-          />
         ) : (
           <Text selectable={false} style={quran}>
             {aw?.tokens
@@ -550,7 +557,7 @@ export default function SurahReader() {
       {indexes.map((index) => {
         const ayah = index + 1;
         const g = meta.start + index;
-        const lit = selected === ayah || highlight === ayah || followAyah === ayah;
+        const lit = selected === ayah || highlight === ayah;
         return (
           <Text key={index} selectable={false}>
             <Text
@@ -563,7 +570,8 @@ export default function SurahReader() {
               }}
               style={[quran, lit && { backgroundColor: selColor }]}
             >
-              {ayahs[index]}
+              {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
+              {recited(ayah) ? <RecitedAyah style={quran} {...recitedProps(ayah)} /> : ayahs[index]}
             </Text>
             {look.numbers ? (
               <Text selectable={false} style={[quran, { color: markColor(g) }]}>{` ﴿${toArabicDigits(ayah)}﴾ `}</Text>
@@ -655,6 +663,18 @@ export default function SurahReader() {
               </Text>
               {follow.shownMarks.length > 0 ? <Text variant="label" color="clay">{`${follow.shownMarks.length} to check`}</Text> : null}
             </View>
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityLabel="Hide the page"
+              accessibilityState={{ checked: followHide }}
+              onPress={() => setFollowHide((h) => !h)}
+              style={[s.tool, followHide && { backgroundColor: theme.colors.lapis }]}
+            >
+              <Icon
+                d={followHide ? "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.3 9.3 0 0 0 4.4-1.1" : "M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"}
+                color={followHide ? theme.colors.paper : theme.colors.lapis}
+              />
+            </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Stop reciting along" onPress={stopFollowing} style={s.tool}>
               <Text variant="label" color="lapis">
                 Stop

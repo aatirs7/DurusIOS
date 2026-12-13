@@ -46,15 +46,17 @@ export function RecitedAyah({
         const n = i + 1;
         const mark = markAt.get(n);
         const hidden = hide && n > heard && !mark;
+        /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026):
+           the word being said sits on a lapis wash, a word to check on a clay one. */
         const look: TextStyle | undefined = hidden
           ? { color: "transparent", backgroundColor: withAlpha(theme.colors.inkFaint, 0.16), borderRadius: 6 }
           : mark?.kind === "tajweed"
-            ? { textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
+            ? { backgroundColor: withAlpha(theme.colors.saffron, theme.dark ? 0.3 : 0.2), textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
             : mark
-              ? { color: theme.colors.clay, textDecorationLine: "underline", textDecorationColor: theme.colors.clay }
-            : n === current
-              ? { color: theme.colors.lapis }
-              : undefined;
+              ? { color: theme.colors.clay, backgroundColor: withAlpha(theme.colors.clay, theme.dark ? 0.28 : 0.16), textDecorationLine: "underline", textDecorationColor: theme.colors.clay }
+              : n === current
+                ? { color: theme.colors.lapis, backgroundColor: withAlpha(theme.colors.lapis, theme.dark ? 0.38 : 0.18) }
+                : undefined;
         return (
           <Fragment key={i}>
             {i > 0 ? " " : null}
