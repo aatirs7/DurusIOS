@@ -42,7 +42,7 @@ describe("search home", () => {
     /* A feeling expands into the ayahs and surahs it points to. */
     expect(screen.getByText("For anxiety, worry")).toBeTruthy();
     expect(screen.getByLabelText("Ar-Ra'd 13:28")).toBeTruthy();
-    expect(screen.getByLabelText("Ash-Sharh, the whole surah, 8 ayahs")).toBeTruthy();
+    expect(screen.getByLabelText("Surah Ash-Sharh")).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText("Search the Quran"), "verses about parents");
     expect(screen.getByText("For parents")).toBeTruthy();

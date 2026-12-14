@@ -134,10 +134,7 @@ function expandRef(ref: string): Item[] {
   const [sn, range] = ref.split(":");
   const surah = SURAHS[Number(sn) - 1];
   if (!surah) return [];
-  /* A short surah reads like the other results, its opening ayah and a play
-     button, rather than a bare name row (the owner, 13 Dec 2026). Long ones
-     stay a surah row. */
-  if (!range) return surah.ayahs <= 20 ? [{ kind: "passage", surah: surah.n, from: 1, to: surah.ayahs }] : [{ kind: "surah", n: surah.n }];
+  if (!range) return [{ kind: "surah", n: surah.n }];
   const [a, b] = range.split("-").map(Number);
   if (!(a >= 1 && a <= surah.ayahs)) return [];
   const to = Math.min(b || a, surah.ayahs);
@@ -483,8 +480,7 @@ export default function Home() {
       const x = SURAHS[item.surah - 1];
       const key = `${item.surah}:${item.from}`;
       const count = item.to - item.from + 1;
-      const whole = item.from === 1 && item.to === x.ayahs;
-      const where = whole ? `${x.en}, the whole surah` : `${x.en} ${item.surah}:${item.from} to ${item.to}`;
+      const where = `${x.en} ${item.surah}:${item.from} to ${item.to}`;
       return (
         <Pressable accessibilityRole="button" accessibilityLabel={`${where}, ${count} ayahs`} accessibilityHint="Opens at the start of the passage. Press and hold for why it came up" onPress={() => open(item.surah, item.from)} onLongPress={() => hold(item)} delayLongPress={350} style={s.item}>
           {item.reason ? (
