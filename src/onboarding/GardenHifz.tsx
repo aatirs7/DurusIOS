@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-syntax -- painted illustration: cream pills and flower colours drawn on the sky, not UI tokens. */
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import Svg, { Circle, Ellipse } from "react-native-svg";
@@ -58,37 +59,86 @@ function Pill({ label, ar, on, onPress, ink }: { label: string; ar?: string; on:
   );
 }
 
-export function GardenHifz({ chosen, toggle, setMany, ayahs }: { chosen: Set<number>; toggle: (n: number) => void; setMany: (ns: number[], on: boolean) => void; ayahs: number }) {
+/* A few honest starting points instead of 38 buttons (owner, 13 Dec: so many options looked cluttered). */
+const PRESETS: { key: string; title: string; sub: string; surahs: number[] }[] = [
+  { key: "none", title: "Not yet", sub: "Start fresh, mark surahs as you learn them", surahs: [] },
+  { key: "fatiha", title: "Al-Fatiha", sub: "The opening", surahs: [1] },
+  { key: "short", title: "Al-Fatiha and the short surahs", sub: "Ad-Duha to An-Nas", surahs: [1, ...Array.from({ length: 22 }, (_, i) => 93 + i)] },
+  { key: "amma", title: "All of Juz Amma", sub: "With Al-Fatiha", surahs: [1, ...JUZ_AMMA] },
+];
+const ayahsOf = (ns: number[]) => ns.reduce((n, x) => n + (SURAHS[x - 1]?.ayahs ?? 0), 0);
+const same = (a: Set<number>, b: number[]) => a.size === b.length && b.every((n) => a.has(n));
+
+function Option({ title, sub, count, on, onPress, ink, soft }: { title: string; sub: string; count: string; on: boolean; onPress: () => void; ink: string; soft: string }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={title} onPress={onPress}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: space(1.5),
+          paddingVertical: space(1.5),
+          paddingHorizontal: space(2),
+          borderRadius: 20,
+          backgroundColor: withAlpha(CREAM, on ? 0.92 : 0.38),
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: withAlpha(CREAM, 0.95),
+        }}
+      >
+        <Bud on={on} color={on ? "#8B7BD8" : ink} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: on ? "#16202E" : ink }}>{title}</Text>
+          <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 13, color: on ? "#4C5868" : soft }}>{sub}</Text>
+        </View>
+        {count ? <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: on ? "#4C5868" : soft }}>{count}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+export function GardenHifz({ chosen, toggle, replace, ayahs }: { chosen: Set<number>; toggle: (n: number) => void; replace: (ns: number[]) => void; ayahs: number }) {
   const theme = useTheme();
   const ink = theme.colors.ink;
-  const allAmma = JUZ_AMMA.every((n) => chosen.has(n));
+  const soft = theme.colors.inkSoft;
+  const preset = PRESETS.find((x) => same(chosen, x.surahs))?.key;
+  const [each, setEach] = useState(false);
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: space(16) }} showsVerticalScrollIndicator={false}>
-      <View style={{ alignItems: "center", gap: space(1), paddingTop: space(1) }}>
+    <ScrollView contentContainerStyle={{ paddingBottom: space(16), gap: space(1.25) }} showsVerticalScrollIndicator={false}>
+      <View style={{ alignItems: "center", gap: space(1), paddingTop: space(1), paddingBottom: space(1.5) }}>
         <Text variant="pageTitle" style={{ fontSize: 34, lineHeight: 40, textAlign: "center" }}>
           What have you memorized?
         </Text>
         <Text color="inkSoft" style={{ fontSize: 16, lineHeight: 22, textAlign: "center", maxWidth: 320 }}>
-          Each surah you know plants a flower. You can add more later on the Map.
+          Pick the closest. You can mark exactly what you know on the Map later.
         </Text>
       </View>
-      <Animated.View key={`${chosen.size}`} entering={FadeIn.duration(250)} style={{ alignItems: "center", paddingTop: space(2) }}>
-        <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 15, color: ink }}>
-          {chosen.size ? `${chosen.size} ${chosen.size === 1 ? "surah" : "surahs"}, ${ayahs} ayahs` : "Nothing chosen yet"}
-        </Text>
-      </Animated.View>
-      <View style={{ flexDirection: "row", justifyContent: "center", gap: space(1), paddingTop: space(2) }}>
-        <Pill label="Al-Fatiha" ar={SURAHS[0].ar} on={chosen.has(1)} onPress={() => toggle(1)} ink={ink} />
-        <Pill label="All of Juz Amma" on={allAmma} onPress={() => setMany(JUZ_AMMA, !allAmma)} ink={ink} />
-      </View>
-      <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center", paddingTop: space(3), paddingBottom: space(1.25) }}>
-        Juz Amma
-      </Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(0.75) }}>
-        {JUZ_AMMA.map((n) => (
-          <Pill key={n} label={SURAHS[n - 1].en} on={chosen.has(n)} onPress={() => toggle(n)} ink={ink} />
-        ))}
-      </View>
+      {PRESETS.map((x) => (
+        <Option
+          key={x.key}
+          title={x.title}
+          sub={x.sub}
+          count={x.surahs.length ? `${x.surahs.length} ${x.surahs.length === 1 ? "surah" : "surahs"}, ${ayahsOf(x.surahs)} ayahs` : ""}
+          on={preset === x.key}
+          onPress={() => replace(x.surahs)}
+          ink={ink}
+          soft={soft}
+        />
+      ))}
+      {!preset && chosen.size ? (
+        <Animated.View entering={FadeIn.duration(250)} style={{ alignItems: "center", paddingTop: space(0.5) }}>
+          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 14, color: ink }}>{`Your own pick: ${chosen.size} ${chosen.size === 1 ? "surah" : "surahs"}, ${ayahs} ayahs`}</Text>
+        </Animated.View>
+      ) : null}
+      <Pressable accessibilityRole="button" onPress={() => setEach((v) => !v)} style={{ alignSelf: "center", paddingVertical: space(1.25) }}>
+        <Text color="lapis">{each ? "Hide the list" : "Choose surah by surah"}</Text>
+      </Pressable>
+      {each ? (
+        <Animated.View entering={FadeIn.duration(300)} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(0.75) }}>
+          {[1, ...JUZ_AMMA].map((n) => (
+            <Pill key={n} label={SURAHS[n - 1].en} on={chosen.has(n)} onPress={() => toggle(n)} ink={ink} />
+          ))}
+        </Animated.View>
+      ) : null}
     </ScrollView>
   );
 }

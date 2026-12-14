@@ -506,7 +506,7 @@ const CAPTIONS: Record<string, string> = {
   search: "Ask in your own words.",
   read: "Every word, explained.",
   progress: "A little more each day.",
-  learn: "A few minutes a day is enough.",
+  learn: "One word at a time.",
   barakah: "Small deeds, done daily.",
 };
 

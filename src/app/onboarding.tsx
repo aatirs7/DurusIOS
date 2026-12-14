@@ -638,17 +638,6 @@ export default function Onboarding() {
     });
   }, []);
 
-  const setMany = useCallback((ns: number[], on: boolean) => {
-    haptics.select();
-    setChosen((prev) => {
-      const next = new Set(prev);
-      for (const n of ns) {
-        if (on) next.add(n);
-        else next.delete(n);
-      }
-      return next;
-    });
-  }, []);
   const chosenAyahs = useMemo(() => [...chosen].reduce((sum, n) => sum + (SURAHS[n - 1]?.ayahs ?? 0), 0), [chosen]);
 
   /*
@@ -863,7 +852,7 @@ export default function Onboarding() {
 
           {step === "theme" ? <ThemePick value={look} onPick={pickLook} /> : null}
 
-          {step === "hifz" ? flowery ? <GardenHifz chosen={chosen} toggle={toggle} setMany={setMany} ayahs={chosenAyahs} /> : <Hifz chosen={chosen} toggle={toggle} /> : null}
+          {step === "hifz" ? flowery ? <GardenHifz chosen={chosen} toggle={toggle} replace={(ns) => { haptics.select(); setChosen(new Set(ns)); }} ayahs={chosenAyahs} /> : <Hifz chosen={chosen} toggle={toggle} /> : null}
 
           {step === "reminders" ? (
             <View style={{ flex: 1, justifyContent: "center", gap: space(4) }}>
