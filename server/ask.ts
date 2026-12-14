@@ -331,10 +331,11 @@ async function judge(prompt: string, env: Record<string, string | undefined>): P
   if (env.GEMINI_API_KEY && geminiAllowed(env))
     tries.push(() => {
       capUsed++;
-      return viaGemini(env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
+      /* GEMINI_VET_MODEL: a different model for the check, when it is worth it (server/eval-ask.ts compares). */
+      return viaGemini(env.GEMINI_VET_MODEL ?? env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
     });
   if (env.GROQ_API_KEY) tries.push(() => viaGroq(env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
-  if (env.GEMINI_API_KEY) tries.push(() => viaGemini(GEMINI_BACKUP));
+  if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none") tries.push(() => viaGemini(env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP));
   if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => viaGroq(m));
   if (tries.length === 0) throw new Error("vet_not_configured");
   const parsed = (t: () => Promise<string>) => t().then((text) => JSON.parse(text) as unknown);
@@ -410,6 +411,10 @@ export async function vet(q: string, answer: AskAnswer, env: Record<string, stri
 }
 
 const cache = new Map<string, AskAnswer>();
+/* For server/eval-ask.ts: each model is measured from a cold start. */
+export function clearAskCache(): void {
+  cache.clear();
+}
 const MAX_CACHE = 2000;
 
 /* Where answers are kept for good (the web server's database). Optional: without
@@ -529,7 +534,7 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
       return gemini(prompt, env.GEMINI_API_KEY!, env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
     });
   if (env.GROQ_API_KEY) tries.push(() => groq(prompt, env.GROQ_API_KEY!, env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
-  if (env.GEMINI_API_KEY) tries.push(() => gemini(prompt, env.GEMINI_API_KEY!, GEMINI_BACKUP));
+  if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none") tries.push(() => gemini(prompt, env.GEMINI_API_KEY!, env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP));
   if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => groq(prompt, env.GROQ_API_KEY!, m));
   if (tries.length === 0) throw new Error("ask_not_configured");
   return tries;

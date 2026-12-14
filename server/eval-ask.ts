@@ -12,7 +12,7 @@
 */
 import { readFileSync } from "node:fs";
 
-import { ask } from "./ask";
+import { ask, clearAskCache } from "./ask";
 
 type Case = { q: string; ok: string[]; none?: boolean; ruling?: boolean };
 
@@ -168,5 +168,17 @@ async function run(name: string, e: Record<string, string | undefined>, filter?:
   const filter = process.argv[3];
   if (which === "gemini" || which === "both") await run("gemini", { GEMINI_API_KEY: env.GEMINI_API_KEY, GEMINI_MODEL: env.GEMINI_MODEL }, filter);
   if (which === "groq" || which === "both") await run("groq", { GROQ_API_KEY: env.GROQ_API_KEY }, filter);
+  /* Setups side by side, Gemini only, no backup model, each from a cold cache (owner, 14 Dec: choose before paying). */
+  if (which === "models") {
+    const setups: [string, Record<string, string>][] = [
+      ["now: flash-lite-latest", { GEMINI_MODEL: "gemini-flash-lite-latest" }],
+      ["3.5 flash-lite", { GEMINI_MODEL: "gemini-3.5-flash-lite" }],
+      ["3.5 flash-lite, checked by 3.5 flash", { GEMINI_MODEL: "gemini-3.5-flash-lite", GEMINI_VET_MODEL: "gemini-3.5-flash" }],
+    ];
+    for (const [name, extra] of setups) {
+      clearAskCache();
+      await run(name, { GEMINI_API_KEY: env.GEMINI_API_KEY, GEMINI_BACKUP_MODEL: "none", GEMINI_DAILY_CAP: "100000", ...extra }, filter);
+    }
+  }
   process.exit(0);
 })();
