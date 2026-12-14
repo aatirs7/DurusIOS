@@ -1,4 +1,4 @@
-import { Directory, File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "@/lib/fs";
 import { useSyncExternalStore } from "react";
 
 import { canRecite } from "./native";

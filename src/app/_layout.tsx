@@ -19,20 +19,22 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppState, Appearance, Text as RNText, View } from "react-native";
+import { AppState, Appearance, Platform, Text as RNText, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AlertHost } from "@/components/AlertHost";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ThemeFade } from "@/components/ThemeFade";
+import { WebBootGate } from "@/components/WebBootGate";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { bootOnce } from "@/data/boot";
-import { DB_NAME, db, sqlite } from "@/data/client";
+import { db, resetLocalData } from "@/data/client";
 import { useDurusMigrations } from "@/data/migrate";
 import { syncReminders } from "@/data/reminders";
 import { syncWordGlosses } from "@/data/wordGlosses";
@@ -204,6 +206,9 @@ export default function RootLayout() {
     /* Every surah's translation, words and timings, downloaded quietly a few
        seconds after launch and kept fresh weekly (src/quran/remote.ts). */
     const syncQuran = () => {
+      /* The web build fetches each surah when it is opened and keeps it in the
+         browser; it has no offline recitation and no recitation model. */
+      if (Platform.OS === "web") return;
       const { translationId, reciterId } = usePrefs.getState();
       /* Then, if the learner turned on offline recitation, any surah not yet
          fully on the phone downloads too (src/quran/offlineAudio.ts). */
@@ -273,20 +278,17 @@ export default function RootLayout() {
             <Text variant="pageTitle">Durus could not start.</Text>
             <Text color="inkSoft">{failure.message}</Text>
             <Text color="inkFaint" variant="label">
-              Your progress is on the server. Resetting this device downloads it
-              again.
+              {Platform.OS === "web"
+                ? "Resetting clears what this browser keeps. If you are signed in, your progress downloads again."
+                : "Your progress is on the server. Resetting this device downloads it again."}
             </Text>
             <Button
               label="Reset local data"
               onPress={() => {
-                try {
-                  sqlite.closeSync();
-                  // eslint-disable-next-line @typescript-eslint/no-require-imports
-                  require("expo-sqlite").deleteDatabaseSync(DB_NAME);
-                } catch {
+                resetLocalData().catch(() => {
                   /* Nothing useful to do: the next launch re-runs migrations
                      against whatever is there. */
-                }
+                });
               }}
             />
           </View>
@@ -295,7 +297,8 @@ export default function RootLayout() {
     );
   }
 
-  if (!ready) return null;
+  /* The web build explains a wait a person can act on (another tab, an unsupported browser). */
+  if (!ready) return <WebBootGate />;
 
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -366,6 +369,8 @@ export default function RootLayout() {
             <OfflinePrompt />
             {/* Page guides dim the real page over everything, tab bar included. */}
             <GuideHost />
+            {/* Draws alerts on the web; nothing on the phone (src/lib/alert.ts). */}
+            <AlertHost />
             {introDone ? null : <AnimatedSplash onDone={endIntro} />}
           </NavThemeProvider>
         </SafeAreaProvider>

@@ -1,5 +1,5 @@
 import { drizzle } from "drizzle-orm/expo-sqlite";
-import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
+import { deleteDatabaseSync, openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 
 import * as schema from "./schema";
 
@@ -48,3 +48,11 @@ export const sqlite = openDurusDb();
 export const db = drizzle(sqlite, { schema });
 
 export type Db = typeof db;
+
+/* The boot failure screen's reset: closes and deletes the file; the next
+   launch migrates and seeds a clean one. The web build has its own
+   (client.web.ts), which reloads the page. */
+export async function resetLocalData(): Promise<void> {
+  sqlite.closeSync();
+  deleteDatabaseSync(DB_NAME);
+}

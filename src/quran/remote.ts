@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Directory, File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "@/lib/fs";
 
 import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
 
