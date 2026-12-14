@@ -671,8 +671,9 @@ export default function Onboarding() {
             notify: opts?.notifyNow ?? notify,
             returning: opts?.returning ?? (opts?.from ?? signinFrom) === "open",
             /* `from` is passed on the keychain path, where setSigninFrom has
-               not landed yet either. */
-            askedReminders: (opts?.from ?? signinFrom) !== "open",
+               not landed yet either. The web never asks about reminders,
+               so it must not write an answer that would sync to the phone. */
+            askedReminders: Platform.OS !== "web" && (opts?.from ?? signinFrom) !== "open",
           },
           {
             updateSettings: (patch) => updateSettings(db, profileId, patch),
