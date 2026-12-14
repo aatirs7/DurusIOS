@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Switch } from "react-native";
+import { Platform, Pressable, Switch } from "react-native";
 
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
@@ -10,6 +10,8 @@ import { liveAvailable } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
 import { asrFor, METHODS, methodFor } from "./times";
+
+const WEB = Platform.OS === "web";
 
 /*
   Prayer times in Settings (owner, 14 Dec): the place, the calculation
@@ -33,11 +35,15 @@ export function PrayerSettings() {
   return (
     <Group
       title="Prayer times"
-      footer="Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus."
+      footer={
+        WEB
+          ? "Worked out in this browser from where you are."
+          : "Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus."
+      }
     >
       <LinkRow
         label={place ? place.name : "Use my location"}
-        hint={busy ? "Finding where you are" : place ? "Tap to update" : "For prayer times and the widgets"}
+        hint={busy ? "Finding where you are" : place ? "Tap to update" : WEB ? "For prayer times" : "For prayer times and the widgets"}
         onPress={async () => {
           setBusy(true);
           const r = await locate();
