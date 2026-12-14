@@ -261,7 +261,8 @@ function MiniSearch({ p, still, compact }: { p: SkyT; still: boolean; compact?: 
   const typed = useCount(QUESTION.length, 45, 500, still);
   /* One result at a time, slowly, after the question is typed. */
   const shown = useCount(FOUND.length, 700, 500 + QUESTION.length * 45 + 600, still);
-  const rows = compact ? 2 : h < 760 ? 2 : 3;
+  /* Three results; on a short phone under a flower, two. */
+  const rows = compact && h < 760 ? 2 : 3;
   return (
     <View style={{ gap: space(0.5) }}>
       <View style={[pill(p.ink), { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(1.5), marginBottom: space(0.5) }]}>
@@ -274,12 +275,15 @@ function MiniSearch({ p, still, compact }: { p: SkyT; still: boolean; compact?: 
       {FOUND.slice(0, Math.min(shown, rows)).map((r, i) => {
         const [sn, an] = r.ref.split(":").map(Number);
         return (
-          <Appear key={r.ref} still={still} style={{ paddingVertical: space(0.75), paddingHorizontal: space(0.5), borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: withAlpha(p.ink as `#${string}`, 0.18) }}>
-            <Text numberOfLines={1} style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.8 }}>{r.reason}</Text>
-            <Text selectable={false} numberOfLines={1} style={[arabicStyles.title, { color: p.ink, fontSize: 21, lineHeight: 40, textAlign: "right" }]}>
+          <Appear key={r.ref} still={still} style={{ paddingVertical: space(0.6), paddingHorizontal: space(0.5), borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: withAlpha(p.ink as `#${string}`, 0.18) }}>
+            {/* The reason and where it is share one line, so three results fit. */}
+            <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space(1) }}>
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.85 }}>{r.reason}</Text>
+              <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>{`${SURAHS[sn - 1].en} ${r.ref}`}</Text>
+            </View>
+            <Text selectable={false} numberOfLines={1} style={[arabicStyles.title, { color: p.ink, fontSize: 20, lineHeight: 36, textAlign: "right" }]}>
               {ayahForDisplay(globalIndex(sn, an))}
             </Text>
-            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>{`${SURAHS[sn - 1].en} ${r.ref}`}</Text>
           </Appear>
         );
       })}
@@ -472,7 +476,7 @@ function StemBloom({ pageKey, still }: { pageKey: string; still: boolean }) {
 }
 
 /* Room for the tallest mini demo (the search with two results), kept whether or not it is filled yet. */
-const DEMO_H = 236;
+const DEMO_H = 250;
 
 type LookConfig = {
   center: boolean;
