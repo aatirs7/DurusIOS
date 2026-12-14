@@ -8,8 +8,10 @@ import { Alert, Share } from "react-native";
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
+import { bootOnce, resetBootCache } from "@/data/boot";
 import { DB_NAME, db, sqlite } from "@/data/client";
 import { exportAll } from "@/data/export";
+import { wipeAllTables } from "@/data/wipe";
 import { SettingsPage, syncLine } from "@/settings/kit";
 import { clearDeviceStores } from "@/state/clear";
 import { usePrefs } from "@/state/prefs";
@@ -22,6 +24,7 @@ export default function AccountSettings() {
   const router = useRouter();
   const profileId = useSession((st) => st.activeProfileId);
   const resetSession = useSession((st) => st.reset);
+  const setActiveProfile = useSession((st) => st.setActiveProfile);
   const devTools = usePrefs((st) => st.devTools);
   const { isSignedIn, getToken, signOut } = useAuth();
   const { user } = useUser();
@@ -38,10 +41,12 @@ export default function AccountSettings() {
     someone whose signal dropped with nothing here and an account that still
     exists - the worst of both outcomes.
 
-    The database file is deleted rather than its rows: reviews, card states,
-    hearts, suspensions and settings are six tables plus a derived one, and
-    "delete everything" that misses a table is worse than not offering it.
-    Migrations and the seed run again on the next launch against a clean file.
+    Every table is emptied in place (src/data/wipe.ts) rather than the file
+    deleted: "delete everything" that misses a table is worse than not
+    offering it, and the open connection means no restart. Boot's own steps
+    then run again (seed, device id, a fresh local profile), exactly as on a
+    new install, and the app fades to the sign in screen (the owner, 14 Dec
+    2026: the restart was a jolt).
   */
   const removeAccount = useCallback(async () => {
     setDeleting(true);
@@ -56,18 +61,37 @@ export default function AccountSettings() {
       }
 
       await signOut();
+      let fresh: number | null = null;
+      try {
+        wipeAllTables({
+          all: (q) => sqlite.getAllSync<{ name: string }>(q),
+          exec: (q) => sqlite.execSync(q),
+        });
+        resetBootCache();
+        const boot = bootOnce();
+        if (boot.ok) fresh = boot.profileId;
+      } catch {
+        /* Fall through to the old way below. */
+      }
+      resetSession();
+      clearDeviceStores();
+
+      if (fresh !== null) {
+        setActiveProfile(fresh);
+        /* Nothing of the old app is left underneath: the sign in screen is the whole stack. */
+        router.dismissAll();
+        router.replace("/welcome?fade=1");
+        return;
+      }
+
+      /* The in place wipe failed. The account is already gone from the server,
+         which is the part that matters, so delete the file and start again. */
       try {
         sqlite.closeSync();
         deleteDatabaseSync(DB_NAME);
       } catch {
-        /* The account is already gone from the server, which is the part that
-           matters. A file that would not close is cleaned up by the migration
-           path on the next launch. */
+        /* Cleaned up by the migration path on the next launch. */
       }
-      resetSession();
-      clearDeviceStores();
-      /* The database was closed and deleted above and is only opened at launch,
-         so start the app again rather than carry on with no database. */
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const Updates: typeof import("expo-updates") = require("expo-updates");
@@ -78,7 +102,7 @@ export default function AccountSettings() {
     } finally {
       setDeleting(false);
     }
-  }, [getToken, signOut, router, resetSession]);
+  }, [getToken, signOut, router, resetSession, setActiveProfile]);
 
   if (profileId === null) return null;
 
@@ -124,6 +148,10 @@ export default function AccountSettings() {
                     onPress: () => {
                       void (async () => {
                         await signOut();
+                        /* Off this page first, so Welcome replaces Settings as it did
+                           when sign out lived there, and a back swipe does not land
+                           on a signed out Settings. */
+                        if (router.canDismiss()) router.dismiss();
                         router.replace("/welcome");
                       })();
                     },

@@ -216,7 +216,8 @@ export default function RootLayout() {
     const later = setTimeout(syncQuran, 4000);
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
-      void syncReminders(db, profileId);
+      /* The profile live now: deleting the account makes a fresh one without a restart. */
+      void syncReminders(db, useSession.getState().activeProfileId ?? profileId);
       void syncWordGlosses();
       syncQuran();
     });
@@ -344,6 +345,11 @@ export default function RootLayout() {
               {/* Pages that swipe sideways themselves keep the edge-only back swipe. */}
               <Stack.Screen name="adhkar/[time]" options={{ fullScreenGestureEnabled: false }} />
               <Stack.Screen name="onboarding" options={{ fullScreenGestureEnabled: false }} />
+              {/* After deleting the account the app fades to Welcome rather than sliding (the owner, 14 Dec 2026). */}
+              <Stack.Screen
+                name="welcome"
+                options={({ route }) => ((route.params as { fade?: string } | undefined)?.fade ? { animation: "fade" } : {})}
+              />
               {/* Spec section 7.4: motion is limited to four animations, so
                 entering a drill does not slide. */}
               <Stack.Screen name="review" options={{ animation: "none" }} dangerouslySingular />
