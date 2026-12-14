@@ -25,8 +25,9 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 
 export const TOP_BAR_HEIGHT = 72;
 
-/* Room for the guide, the toggle and the gear; the left slot matches so the title stays centred. */
-const SLOT = 112;
+const SLOT = 88;
+/* With the guide's "?" beside them, the three glyphs sit a little closer so the title keeps its room. */
+const TIGHT = 32;
 
 const useStyles = makeStyles(() => ({
   bar: { height: TOP_BAR_HEIGHT, flexDirection: "row", alignItems: "center", paddingTop: space(2.5) },
@@ -36,7 +37,7 @@ const useStyles = makeStyles(() => ({
 }));
 
 /* Settings, from every tab: a flat glyph like the theme toggle beside it. */
-function SettingsGear() {
+function SettingsGear({ width = 40 }: { width?: number }) {
   const theme = useTheme();
   const router = useRouter();
   return (
@@ -48,8 +49,9 @@ function SettingsGear() {
         haptics.select();
         router.push("/settings");
       }}
+      hitSlop={width < 40 ? 4 : undefined}
       style={({ pressed }) => ({
-        width: 40,
+        width,
         height: 40,
         alignItems: "center",
         justifyContent: "center",
@@ -88,8 +90,8 @@ export function TopBar({ title, subtitle, left, inset = false, guide }: { title:
       </View>
       <View style={[s.slot, { justifyContent: "flex-end", marginRight: -8 }]}>
         {guide ? <GuideButton id={guide} /> : null}
-        <ThemeToggle />
-        <SettingsGear />
+        <ThemeToggle width={guide ? TIGHT : 40} />
+        <SettingsGear width={guide ? TIGHT : 40} />
       </View>
     </View>
   );

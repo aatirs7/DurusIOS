@@ -21,7 +21,7 @@ const NAMES = { flower: "Flower", light: "Light", dark: "Dark" } as const;
   round again (owner, 14 Dec): in Flower it shows the moon, in Dark the sun,
   in Light the flower. System stays available in Settings.
 */
-export function ThemeToggle() {
+export function ThemeToggle({ width = 40 }: { width?: number } = {}) {
   const theme = useTheme();
   const toggle = useThemeChoice((s) => s.toggle);
   const pathname = usePathname();
@@ -38,8 +38,9 @@ export function ThemeToggle() {
       accessibilityRole="button"
       accessibilityLabel={`Switch to ${NAMES[next]}`}
       onPress={() => switchTheme(now, next, () => toggle(now), still)}
+      hitSlop={width < 40 ? 4 : undefined}
       style={({ pressed }) => ({
-        width: 40,
+        width,
         height: 40,
         alignItems: "center",
         justifyContent: "center",

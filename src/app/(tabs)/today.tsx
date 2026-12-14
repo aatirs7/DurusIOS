@@ -217,7 +217,8 @@ export default function Today() {
               : "Learn"
         }
         subtitle={dateLine(now, config.timezone)}
-        guide="learn"
+        /* The guide shows the overview, so its "?" lives there. */
+        guide={mode === "home" ? "learn" : undefined}
         left={
           mode === "home" ? null : (
             <Pressable

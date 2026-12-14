@@ -21,14 +21,14 @@ const useStyles = makeStyles((t) => ({
   card: {
     marginTop: space(2),
     marginHorizontal: space(0.5),
-    padding: space(2.5),
-    gap: space(1.25),
+    padding: space(2),
+    gap: space(1),
     borderRadius: 20,
     backgroundColor: t.colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: t.colors.rule,
   },
-  actions: { gap: space(1), paddingTop: space(1) },
+  actions: { flexDirection: "row", gap: space(1), paddingTop: space(0.5) },
   off: { flexDirection: "row", justifyContent: "center", gap: space(0.75), paddingTop: space(2) },
 }));
 
@@ -41,14 +41,16 @@ export function AiNotice({ onContinue, onLater }: { onContinue: () => void; onLa
         Search uses AI
       </Text>
       <Text color="inkSoft">
-        To find places in the Quran, Durus sends what you type to an AI service (Google Gemini, or Groq as a backup). Your name and account are never sent.
+        To find places in the Quran, Durus sends what you type to an AI service (Google Gemini, or Groq as a backup), never your name or account. The AI only points to ayahs and never gives rulings. The Quran text and translation are never AI.
       </Text>
-      <Text color="inkSoft">
-        The AI only points to ayahs. It never gives rulings. The Quran text and translation always come from a verified source.
-      </Text>
+      {/* Side by side, so the whole card stays above the keyboard. */}
       <View style={s.actions}>
-        <Button label="Continue" onPress={onContinue} />
-        <Button label="Not now" variant="quiet" onPress={onLater} />
+        <View style={{ flex: 1 }}>
+          <Button label="Not now" variant="quiet" onPress={onLater} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label="Continue" onPress={onContinue} />
+        </View>
       </View>
     </Animated.View>
   );

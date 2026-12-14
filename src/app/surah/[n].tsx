@@ -676,25 +676,21 @@ export default function SurahReader() {
 
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">
-        {/* Both sides as wide as the two round buttons on the right, so the pill stays centred. */}
-        <View style={{ width: 44 * 2 + space(1) }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back"
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/read"))}
-          style={{ alignSelf: "flex-start" }}
         >
           <Glass interactive style={s.round}>
             <Icon d="M15 6l-6 6 6 6" color={theme.colors.ink} size={20} />
           </Glass>
         </Pressable>
-        </View>
         <Pressable ref={spot("reader.nav")} accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
           <Glass interactive style={s.pill}>
             <Text variant="label">{`${meta.en}, Juz ${juz}`}</Text>
           </Glass>
         </Pressable>
-        <View style={{ flexDirection: "row", gap: space(1), width: 44 * 2 + space(1), justifyContent: "flex-end" }}>
+        <View style={{ flexDirection: "row", gap: space(1) }}>
           <GuideButton id="reader" round />
           <Pressable ref={spot("reader.view")} accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
             <Glass interactive style={s.round}>

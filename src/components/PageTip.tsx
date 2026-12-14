@@ -16,7 +16,7 @@ import { useTheme } from "@/theme/useTheme";
   bar plays it again any time. Settings > Show tips again (resetTips) makes
   every page show its guide on the next visit.
 
-  Only while the page is focused, never with the keyboard up, and never over
+  Only while the page is focused, not once typing has started, and never over
   another card: the offline question takes turns with it through
   claimOverlay. Leaving the page puts its guide away.
 */
@@ -49,8 +49,9 @@ export function PageTip({ id }: { id: TipId }) {
   useEffect(() => {
     if (!hydrated || seen || !focused) return;
     const tryOpen = () => {
-      const busy = useGuide.getState().open !== null || Keyboard.isVisible?.();
-      if (!busy && claimOverlay("guide")) useGuide.getState().show(id);
+      /* Already typing: the page is in use, so it waits for the next visit. */
+      if (Keyboard.isVisible?.()) return;
+      if (useGuide.getState().open === null && claimOverlay("guide")) useGuide.getState().show(id);
       else timer = setTimeout(tryOpen, RETRY_MS);
     };
     let timer = setTimeout(tryOpen, SETTLE_MS);

@@ -32,6 +32,11 @@ const useStyles = makeStyles((t) => ({
   card: { borderRadius: 28, padding: space(3), gap: space(1.5) },
 }));
 
+/* Arriving in the reader is the moment, once its guide is out of the way and this is a second visit or recitation has played. */
+export function offlineMoment(p: { readerGuideSeen: boolean; readerOpens: number; played: boolean }): boolean {
+  return p.readerGuideSeen && (p.readerOpens >= 2 || p.played);
+}
+
 export function OfflinePrompt() {
   const s = useStyles();
   const asked = usePrefs((st) => st.offlineAudio);
@@ -54,8 +59,7 @@ export function OfflinePrompt() {
   useEffect(() => {
     if (!arrival || !inReader || !hydrated || asked !== null || !onboarded || !canPlayWordAudio() || !quranApiConfigured()) return;
     const st = usePrefs.getState();
-    if (!(st.tipsSeen ?? []).includes("reader")) return;
-    if ((st.readerOpens ?? 0) < 2 && !playedThisLaunch()) return;
+    if (!offlineMoment({ readerGuideSeen: (st.tipsSeen ?? []).includes("reader"), readerOpens: st.readerOpens ?? 0, played: playedThisLaunch() })) return;
     /* Waits its turn if a page guide is showing. */
     const tryOpen = () => {
       if (claimOverlay("offline")) setShow(true);
