@@ -1,0 +1,292 @@
+/*
+  The prayer widgets and the Live Activity, drawn in SwiftUI through
+  expo-widgets (owner, 14 Dec: creative, clean prayer time widgets, a Lock
+  Screen widget and a Live Activity).
+
+  Each function marked 'widget' is turned into a string at build time
+  (babel-preset-expo) and run inside the widget extension's own JavaScript
+  context, where VStack, Text, font() and the rest are globals. So these
+  functions may use only their props, the environment, those globals, Date
+  and Math: nothing else from this file or the app. The `declare const`s
+  below exist for type checking only and emit nothing. Colours arrive in the
+  props (tokens.ts WIDGET_SKIES), so no colour is written here.
+
+  The layouts are sent to the extension each time the app starts, so a
+  change to them ships in an update, not a build.
+*/
+import type * as UI from "@expo/ui/swift-ui";
+import type * as M from "@expo/ui/swift-ui/modifiers";
+import type { WidgetEnvironment } from "expo-widgets";
+
+declare const VStack: typeof UI.VStack;
+declare const HStack: typeof UI.HStack;
+declare const ZStack: typeof UI.ZStack;
+declare const Text: typeof UI.Text;
+declare const Image: typeof UI.Image;
+declare const Spacer: typeof UI.Spacer;
+declare const Rectangle: typeof UI.Rectangle;
+declare const Circle: typeof UI.Circle;
+declare const ProgressView: typeof UI.ProgressView;
+declare const AccessoryWidgetBackground: typeof UI.AccessoryWidgetBackground;
+declare const font: typeof M.font;
+declare const foregroundStyle: typeof M.foregroundStyle;
+declare const padding: typeof M.padding;
+declare const frame: typeof M.frame;
+declare const opacity: typeof M.opacity;
+declare const monospacedDigit: typeof M.monospacedDigit;
+declare const lineLimit: typeof M.lineLimit;
+declare const tint: typeof M.tint;
+declare const multilineTextAlignment: typeof M.multilineTextAlignment;
+
+export type Sky = { top: string; low: string; ink: string; soft: string; glow: string };
+
+/* One moment's view of the day, computed in the app (sync.ts) for each timeline entry. */
+export type PrayerProps = {
+  place: string;
+  /* Fajr, Dhuhr, Asr, Maghrib, Isha. */
+  names: string[];
+  arabic: string[];
+  /* Today's five times, epoch ms. */
+  times: number[];
+  /* The prayer whose time has begun (-1 before Fajr), the next one, and when. */
+  current: number;
+  next: number;
+  nextAt: number;
+  prevAt: number;
+  sky: Sky;
+};
+
+/* ---------- Prayer times: home screen and Lock Screen ---------- */
+
+export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
+  "widget";
+  const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
+  if (!p.nextAt) {
+    /* No place yet (sync.ts placeholder). */
+    if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
+    return (
+      <ZStack>
+        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
+        <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
+          <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Open Durus and tap Show prayer times</Text>
+        </VStack>
+      </ZStack>
+    );
+  }
+  const fam = env.widgetFamily;
+  const at = new Date(p.nextAt);
+  const name = p.names[p.next];
+  const sky = p.sky;
+
+  if (fam === "accessoryInline") {
+    /* One line of text only: the time is written out here, in the phone's own format. */
+    return <Text>{`${name} ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>;
+  }
+
+  if (fam === "accessoryCircular") {
+    return (
+      <ZStack>
+        <AccessoryWidgetBackground />
+        <VStack spacing={1}>
+          <Image systemName={SYMBOLS[p.next] as never} size={13} />
+          <Text modifiers={[font({ size: 12, weight: "semibold" })]}>{name}</Text>
+          <Text date={at} dateStyle="time" modifiers={[font({ size: 10 }), lineLimit(1)]} />
+        </VStack>
+      </ZStack>
+    );
+  }
+
+  if (fam === "accessoryRectangular") {
+    return (
+      <VStack alignment="leading" spacing={2}>
+        <HStack spacing={4}>
+          <Image systemName={SYMBOLS[p.next] as never} size={12} />
+          <Text modifiers={[font({ size: 14, weight: "semibold" })]}>{name}</Text>
+          <Spacer />
+          <Text date={at} dateStyle="time" modifiers={[font({ size: 13 })]} />
+        </HStack>
+        <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 20, weight: "semibold", design: "rounded" }), monospacedDigit()]} />
+        <ProgressView timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown={false} />
+      </VStack>
+    );
+  }
+
+  const sky_ = (
+    <Rectangle
+      modifiers={[
+        foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }),
+      ]}
+    />
+  );
+
+  /* The five prayers as dots: begun ones full, the next one in the glow colour, the rest faint. */
+  const dots = (
+    <HStack spacing={6}>
+      {p.names.map((n, i) => (
+        <Circle
+          key={n}
+          modifiers={[
+            frame({ width: 7, height: 7 }),
+            foregroundStyle(i === p.next ? sky.glow : sky.ink),
+            opacity(i === p.next ? 1 : i <= p.current ? 0.9 : 0.28),
+          ]}
+        />
+      ))}
+    </HStack>
+  );
+
+  const nextBlock = (
+    <VStack alignment="leading" spacing={2}>
+      <HStack spacing={5}>
+        <Image systemName={SYMBOLS[p.next] as never} size={13} color={sky.glow} />
+        <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{p.place.toUpperCase()}</Text>
+      </HStack>
+      <Spacer />
+      <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
+      <Text date={at} dateStyle="time" modifiers={[font({ size: 15, weight: "medium" }), foregroundStyle(sky.soft)]} />
+      <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 13, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]} />
+    </VStack>
+  );
+
+  if (fam === "systemMedium" || fam === "systemLarge") {
+    return (
+      <ZStack>
+        {sky_}
+        <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
+          <VStack alignment="leading">
+            {nextBlock}
+            <Spacer />
+            {dots}
+          </VStack>
+          <Spacer />
+          <VStack alignment="trailing" spacing={5}>
+            {p.names.map((n, i) => (
+              <HStack key={n} spacing={10} modifiers={[opacity(i === p.next ? 1 : i <= p.current ? 0.55 : 0.85)]}>
+                <Text modifiers={[font({ size: 14, weight: i === p.next ? "bold" : "regular" }), foregroundStyle(i === p.next ? sky.glow : sky.ink)]}>{n}</Text>
+                <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === p.next ? "bold" : "regular" }), foregroundStyle(i === p.next ? sky.glow : sky.ink), monospacedDigit()]} />
+              </HStack>
+            ))}
+          </VStack>
+        </HStack>
+      </ZStack>
+    );
+  }
+
+  return (
+    <ZStack>
+      {sky_}
+      <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 15 })]}>
+        <HStack>
+          {nextBlock}
+          <Spacer />
+        </HStack>
+        {dots}
+      </VStack>
+    </ZStack>
+  );
+};
+
+/* ---------- Prayer sky: the next prayer's name in Arabic, large, on the hour's sky ---------- */
+
+export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
+  "widget";
+  const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
+  if (!p.nextAt) {
+    /* No place yet (sync.ts placeholder). */
+    if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
+    return (
+      <ZStack>
+        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
+        <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
+          <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Open Durus and tap Show prayer times</Text>
+        </VStack>
+      </ZStack>
+    );
+  }
+  const sky = p.sky;
+  const at = new Date(p.nextAt);
+  const wide = env.widgetFamily === "systemMedium";
+  return (
+    <ZStack>
+      <Rectangle
+        modifiers={[
+          foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.2, y: 0 }, endPoint: { x: 0.8, y: 1 } }),
+        ]}
+      />
+      <VStack spacing={4} modifiers={[padding({ all: 14 })]}>
+        <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />
+        <Text modifiers={[font({ size: wide ? 46 : 38, weight: "semibold" }), foregroundStyle(sky.ink), lineLimit(1)]}>{p.arabic[p.next]}</Text>
+        <HStack spacing={6}>
+          <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]}>{p.names[p.next]}</Text>
+          <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} />
+        </HStack>
+        <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: wide ? 22 : 18, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), multilineTextAlignment("center")]} />
+      </VStack>
+    </ZStack>
+  );
+};
+
+/* ---------- Live Activity: the next prayer on the Lock Screen and in the Dynamic Island ---------- */
+
+export const nextPrayerActivity = (p: PrayerProps) => {
+  "widget";
+  const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
+  const sky = p.sky;
+  const at = new Date(p.nextAt);
+  const range = { lower: new Date(p.prevAt), upper: at };
+  const symbol = SYMBOLS[p.next] as never;
+  const countdown = (size: number) => (
+    <Text timerInterval={range} countsDown modifiers={[font({ size, weight: "semibold", design: "rounded" }), monospacedDigit(), foregroundStyle(sky.glow)]} />
+  );
+  return {
+    banner: (
+      <ZStack>
+        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } })]} />
+        <VStack spacing={10} modifiers={[padding({ all: 16 })]}>
+          <HStack>
+            <VStack alignment="leading" spacing={2}>
+              <HStack spacing={6}>
+                <Image systemName={symbol} size={15} color={sky.glow} />
+                <Text modifiers={[font({ size: 12, weight: "semibold" }), foregroundStyle(sky.soft)]}>{`NEXT PRAYER, ${p.place.toUpperCase()}`}</Text>
+              </HStack>
+              <HStack spacing={8}>
+                <Text modifiers={[font({ size: 26, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink)]}>{p.names[p.next]}</Text>
+                <Text date={at} dateStyle="time" modifiers={[font({ size: 16, weight: "medium" }), foregroundStyle(sky.soft)]} />
+              </HStack>
+            </VStack>
+            <Spacer />
+            {countdown(28)}
+          </HStack>
+          <ProgressView timerInterval={range} countsDown={false} modifiers={[tint(sky.glow)]} />
+          <HStack>
+            {p.names.map((n, i) => (
+              <HStack key={n} spacing={0} modifiers={[frame({ maxWidth: 1000 })]}>
+                <Text modifiers={[font({ size: 11, weight: i === p.next ? "bold" : "regular" }), foregroundStyle(i === p.next ? sky.glow : sky.ink), opacity(i <= p.current && i !== p.next ? 0.55 : 1)]}>{n}</Text>
+              </HStack>
+            ))}
+          </HStack>
+        </VStack>
+      </ZStack>
+    ),
+    compactLeading: <Image systemName={symbol} color={sky.glow} />,
+    compactTrailing: (
+      <Text timerInterval={range} countsDown modifiers={[font({ size: 14, weight: "semibold", design: "rounded" }), monospacedDigit(), frame({ maxWidth: 56 })]} />
+    ),
+    minimal: <Image systemName={symbol} color={sky.glow} />,
+    expandedLeading: (
+      <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 6 })]}>
+        <Text modifiers={[font({ size: 12 }), foregroundStyle({ type: "hierarchical", style: "secondary" })]}>Next prayer</Text>
+        <Text modifiers={[font({ size: 22, weight: "bold", design: "rounded" })]}>{p.names[p.next]}</Text>
+      </VStack>
+    ),
+    expandedTrailing: (
+      <VStack alignment="trailing" spacing={2} modifiers={[padding({ trailing: 6 })]}>
+        <Text date={at} dateStyle="time" modifiers={[font({ size: 12 }), foregroundStyle({ type: "hierarchical", style: "secondary" })]} />
+        {countdown(22)}
+      </VStack>
+    ),
+    expandedBottom: <ProgressView timerInterval={range} countsDown={false} modifiers={[tint(sky.glow), padding({ horizontal: 6 })]} />,
+  };
+};

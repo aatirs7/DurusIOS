@@ -1,0 +1,122 @@
+import { requireOptionalNativeModule } from "expo";
+
+import { asrFor, methodFor, type AsrRule, type Method, type Place } from "@/prayer/times";
+import { momentAt, placeholder, timeline } from "@/prayer/timeline";
+import { usePrayer } from "@/state/prayer";
+
+import { nextPrayerActivity, prayerSkyLayout, prayerTimesLayout } from "./layouts";
+
+/*
+  Feeds the prayer widgets and the Live Activity (owner, 14 Dec).
+
+  The widget extension cannot work anything out itself: it shows timeline
+  entries the app hands it. So on every launch and every return to the app,
+  this writes one entry for now and one for each prayer time over the next
+  three days, each a complete picture of that moment (which prayer has
+  begun, which is next, when, and the hour's sky). The countdowns tick on
+  their own between entries.
+
+  expo-widgets is native and arrives in build 15. An update lands on builds
+  12 to 14 too, so nothing here touches it unless its native module is
+  present: there, every call is a quiet no-op.
+*/
+
+type WidgetsModule = typeof import("expo-widgets");
+
+let mod: WidgetsModule | null | undefined;
+function widgets(): WidgetsModule | null {
+  if (mod !== undefined) return mod;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- loaded only when the native module is in this build
+    mod = requireOptionalNativeModule("ExpoWidgets") ? (require("expo-widgets") as WidgetsModule) : null;
+  } catch {
+    mod = null;
+  }
+  return mod;
+}
+
+export function widgetsAvailable(): boolean {
+  return widgets() !== null;
+}
+
+type Handles = {
+  times: InstanceType<WidgetsModule["Widget"]>;
+  sky: InstanceType<WidgetsModule["Widget"]>;
+  live: InstanceType<WidgetsModule["LiveActivityFactory"]>;
+};
+let handles: Handles | null = null;
+function made(): Handles | null {
+  if (handles) return handles;
+  const w = widgets();
+  if (!w) return null;
+  try {
+    /* The names match app.json's expo-widgets plugin entries. The layouts are strings by now (see layouts.tsx). */
+    handles = {
+      times: w.createWidget("PrayerTimes", prayerTimesLayout as never),
+      sky: w.createWidget("PrayerSky", prayerSkyLayout as never),
+      live: w.createLiveActivity("NextPrayer", nextPrayerActivity as never),
+    };
+  } catch {
+    handles = null;
+  }
+  return handles;
+}
+
+function settings(): { place: Place; method: Method; asr: AsrRule } | null {
+  const st = usePrayer.getState();
+  if (!st.place) return null;
+  return { place: st.place, method: st.method ?? methodFor(st.place.country), asr: st.asr ?? asrFor(st.place.country) };
+}
+
+/* Brings the widgets and the Live Activity up to date. Safe to call often. */
+export function syncPrayerWidgets(now = Date.now()): void {
+  const h = made();
+  if (!h) return;
+  const s = settings();
+  try {
+    const entries = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: placeholder(now) }];
+    h.times.updateTimeline(entries);
+    h.sky.updateTimeline(entries);
+  } catch {
+    /* A widget that cannot update keeps its last entries. */
+  }
+  void syncLive(now);
+}
+
+/*
+  The Live Activity: the next prayer and a countdown, on the Lock Screen and
+  in the Dynamic Island, while the learner has it on (Settings or Barakah).
+  Started and moved on from inside the app; iOS keeps one for up to eight
+  hours. Between visits its countdown runs on its own, and it moves to the
+  following prayer the next time the app opens.
+*/
+async function syncLive(now: number): Promise<void> {
+  const h = made();
+  const s = settings();
+  if (!h) return;
+  const on = usePrayer.getState().live && s !== null;
+  let running: ReturnType<Handles["live"]["getInstances"]> = [];
+  try {
+    running = h.live.getInstances();
+  } catch {
+    return;
+  }
+  try {
+    if (!on || !s) {
+      await Promise.all(running.map((a) => a.end("immediate")));
+      return;
+    }
+    const props = momentAt(s.place, s.method, s.asr, now);
+    if (running.length === 0) h.live.start(props, "durus://barakah");
+    else {
+      await running[0].update(props);
+      await Promise.all(running.slice(1).map((a) => a.end("immediate")));
+    }
+  } catch {
+    /* Live Activities turned off for Durus in iOS Settings, or not supported: nothing to show. */
+  }
+}
+
+export function liveAvailable(): boolean {
+  return made() !== null;
+}

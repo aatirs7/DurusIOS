@@ -3,6 +3,7 @@ import { removeAllRecitations } from "@/quran/offlineAudio";
 
 import { useAyahQuiz } from "./ayahQuiz";
 import { useBarakah } from "./barakah";
+import { usePrayer } from "./prayer";
 import { usePrefs } from "./prefs";
 import { useQuranStatus } from "./quranStatus";
 import { useRevision } from "./revision";
@@ -18,5 +19,7 @@ export function clearDeviceStores() {
   useAyahQuiz.setState({ history: {} });
   /* Downloaded recitation goes with the account. */
   removeAllRecitations();
+  /* The saved place goes too; the widgets then ask for one again. */
+  usePrayer.setState({ place: null, method: null, asr: null, live: false });
   usePrefs.setState({ adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], readLog: {}, recentSearches: [] });
 }

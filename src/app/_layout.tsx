@@ -45,6 +45,7 @@ import { usePrefs } from "@/state/prefs";
 import { refreshWordsKnown } from "@/data/words";
 import { useSession } from "@/state/session";
 import { useThemeChoice } from "@/state/theme";
+import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
 import { tokenCache } from "@/lib/tokenCache";
 import { useLiveUpdates } from "@/lib/updates";
 import { space } from "@/theme/layout";
@@ -109,6 +110,8 @@ export function ErrorBoundary({
 
 export default function RootLayout() {
   useLiveUpdates();
+  /* Prayer widgets and the Live Activity (build 15 on; a no-op before it). */
+  usePrayerWidgets();
   const theme = useTheme();
   const choice = useThemeChoice((s) => s.choice);
   const migration = useDurusMigrations();

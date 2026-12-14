@@ -126,3 +126,20 @@ export function withAlpha(hex: Hex, alpha: number): string {
   const n = parseInt(hex.slice(1, 7), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
+
+/*
+  The prayer widgets' skies (owner, 14 Dec): the widget wears the sky of the
+  hour it is in, the way the onboarding garden walks the day. Index by the
+  prayer whose time has begun: night (before Fajr), Fajr, Dhuhr, Asr,
+  Maghrib, Isha. `ink` and `soft` are the text on that sky; `glow` marks the
+  next prayer.
+*/
+export type WidgetSky = Readonly<{ top: Hex; low: Hex; ink: Hex; soft: Hex; glow: Hex }>;
+export const WIDGET_SKIES: readonly WidgetSky[] = [
+  { top: "#1b1f45", low: "#33326b", ink: "#f4f2fb", soft: "#b9b6dc", glow: "#f1d27a" },
+  { top: "#97a3d2", low: "#f1d2c2", ink: "#16203a", soft: "#3f4a68", glow: "#9c454d" },
+  { top: "#7fa9e4", low: "#dce8f2", ink: "#16202e", soft: "#4c5868", glow: "#2a4a8b" },
+  { top: "#f0d08e", low: "#c9d2b4", ink: "#1f2116", soft: "#4e513f", glow: "#8c6216" },
+  { top: "#e7a9a6", low: "#7c76b4", ink: "#221a2a", soft: "#4f4459", glow: "#f6f4ef" },
+  { top: "#2b2d63", low: "#4b4888", ink: "#f7f5fc", soft: "#d9d6ee", glow: "#f1d27a" },
+];

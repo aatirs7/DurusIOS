@@ -26,6 +26,7 @@ import {
   sendTestReminder,
 } from "@/lib/notifications";
 import { clearDeviceStores } from "@/state/clear";
+import { PrayerSettings } from "@/prayer/PrayerSettings";
 import { usePrefs } from "@/state/prefs";
 import { useSession } from "@/state/session";
 import { useThemeChoice, type ThemeChoice } from "@/state/theme";
@@ -327,6 +328,8 @@ export default function SettingsScreen() {
         </Group>
 
         <OfflineRecitation />
+
+        <PrayerSettings />
 
         <Group title="This phone">
           <Field label="Haptics" hint="A tap when you choose an answer">

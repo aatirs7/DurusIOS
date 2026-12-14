@@ -43,6 +43,8 @@ import {
 import { gregorianDate, hijriDate } from "@/lib/time";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
+import { PrayerLine } from "@/prayer/PrayerLine";
+import { clock, usePrayerDay } from "@/prayer/usePrayerDay";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
@@ -416,6 +418,8 @@ export default function Barakah() {
   const lastRead = usePrefs((st) => st.lastRead);
   const readOn = (d: string) => readLog[d]?.length ?? 0;
   const [day, setDay] = useState(today);
+  /* Today's prayer times, once a place is set (src/prayer). */
+  const prayerDay = usePrayerDay();
   const [sheet, setSheet] = useState<"month" | "edit" | null>(null);
   /* Long press on a tile: what the practice is and how the app counts it. */
   const [info, setInfo] = useState<Practice | null>(null);
@@ -772,8 +776,10 @@ export default function Barakah() {
           )}
         </ScrollView>
 
+        {/* The next prayer and where, or the button that asks for a place (src/prayer). */}
+        {day === today ? <PrayerLine /> : null}
         <Glass style={s.prayers}>
-          {PRAYERS.map((pr) => {
+          {PRAYERS.map((pr, k) => {
             /* One tap: prayed late (half). Two: on time (full). Three: clear. */
             const v = valueOn(values, day, pr.id);
             const done = v >= 1;
@@ -806,6 +812,15 @@ export default function Barakah() {
                 >
                   {pr.name}
                 </Text>
+                {prayerDay && day === today ? (
+                  <Text
+                    variant="label"
+                    color={k === prayerDay.next ? "lapis" : "inkFaint"}
+                    style={{ fontSize: 11, lineHeight: 14 }}
+                  >
+                    {clock(prayerDay.today.times[k])}
+                  </Text>
+                ) : null}
               </Pressable>
             );
           })}
