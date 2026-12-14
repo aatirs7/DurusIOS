@@ -3,6 +3,7 @@
 Updated: 2026-12-14 (night)
 
 ## Now
+- 14 Dec night: OTAs ed1562ab (Search: frost over the meadow while results show; the "Places suggested with AI" line arrives with its list instead of flashing under the loader) and 4b655568 (helpline card above results when a search sounds like someone at risk: src/lib/crisis.ts phrases, tested; Find a Helpline and 988 US; ayahs still follow). Web app LIVE at app.durus.space: durus-web web-cors merged (CORS on /api/v1, preflight 204 checked on production, app search with and without Origin 200), domain attached to Vercel project durus-app, boots with production Clerk, no console errors. durus.space "Use Durus on the web" button still off, waiting on the owner. web-app branch not merged into DurusIOS main yet (deploys by CLI: node web/build.js dist-web, vercel deploy --prod). Question to owner: pre-answer how many questions overnight (rough cost below in Questions).
 - 14 Dec night: OTA b9142c19. Top bar: the page guide "?" moved to the left slot (before Progress's Mark); theme toggle and Settings gear back to full 40 pt boxes; toggle icon 18 to 22 (owner: toggle too small). durus.space phone hero reverted to words and flowers only, now 100lvh so it fills the screen under Safari's toolbar.
 - 14 Dec night: durus.space phone layout fixed (owner: "not mobile optimized"). The ayah map forced its column to 600 px and ran off screen (now minmax(0, 1fr)); the hero phone shows under the words on phones instead of an empty gap; sections 64 px apart on phones; the closing line about the browser shows only once the web app is live. Checked at 390 px wide, live on main.
 - 14 Dec night: durus.space now opens in Flower for every first visit (no longer follows system dark mode), and in Flower the sky and tile grid sit fixed behind the whole page, not only the hero (components/site/site.css .site::before/::after). Live on main.
@@ -325,6 +326,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
+- Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
 - Turn on billing for the Gemini API key (Google AI Studio, the Durus project)? Free tiers cap search at a few hundred new questions a day and Gemini free often hangs. Flash-Lite costs about a tenth of a cent per new question; a budget alert can be set.
 
 - Issue #4 copy: say "500 words, about 80% of the Quran's words" (true in frequency order), or keep the thematic path and say "about 540"? And may I send the Quran.com email and post the QUL issue as drafted?
