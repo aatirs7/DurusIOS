@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Share, View, useWindowDimensions } from "react-native";
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
+import { ShareSheet } from "@/components/ShareSheet";
 import { Text } from "@/components/Text";
 import { getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
@@ -39,6 +40,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   title: string;
+  /* The ayah shown, for Share. */
+  at: { surah: number; ayah: number };
   arabic: string;
   quran: { fontFamily: string };
   layer: QfAyah | null;
@@ -93,6 +96,8 @@ export function AyahZoom(p: Props) {
   const { height } = useWindowDimensions();
   const still = useReducedMotion();
   const [focus, setFocus] = useState<QfWord | null>(null);
+  /* Share opens its sheet inside this modal: a second modal beside it may not present. */
+  const [sharing, setSharing] = useState(false);
   /* Sound needs the build with the audio module; older builds stay silent. */
   const canHear = canPlayWordAudio();
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
@@ -126,6 +131,7 @@ export function AyahZoom(p: Props) {
   useEffect(() => {
     if (!p.visible) {
       setFocus(null);
+      setSharing(false);
       stopOwnSound();
       scale.value = still ? 1 : 0.88;
       return;
@@ -307,7 +313,7 @@ export function AyahZoom(p: Props) {
                       <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
                     </Pressable>
                   ) : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Share reference" onPress={() => void Share.share({ message: p.title })} style={s.tool}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => setSharing(true)} style={s.tool}>
                     <Icon d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6" color={theme.colors.lapis} />
                   </Pressable>
                 </Glass>
@@ -316,6 +322,13 @@ export function AyahZoom(p: Props) {
           </Pressable>
         </View>
       </Backdrop>
+      <ShareSheet
+        visible={sharing && p.visible}
+        onClose={() => setSharing(false)}
+        surah={p.at.surah}
+        from={p.at.ayah}
+        translations={p.layer ? [p.layer.translation] : null}
+      />
     </Modal>
   );
 }
