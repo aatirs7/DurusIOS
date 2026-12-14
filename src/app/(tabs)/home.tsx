@@ -20,7 +20,7 @@ import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
-import { askKey, askMore, askQuran, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { askKey, askMore, askQuran, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
@@ -284,6 +284,12 @@ export default function Home() {
       return;
     }
     const k = askKey(query);
+    /* Asked before on this phone: shown at once, nothing to wait for. */
+    if (askedBefore(query)) {
+      setAsking(false);
+      setSettled(k);
+      return;
+    }
     let alive = true;
     let done = false;
     setAsking(true);
@@ -319,9 +325,14 @@ export default function Home() {
       clearTimeout(giveUp);
     };
   }, [query, askable]);
-  const picks = askable && ai && ai.q === askKey(query) ? ai.a : null;
+  /* The phone's saved answers load once, early, so a repeat search needs no network. */
+  useEffect(() => {
+    void warmAsked();
+  }, []);
+  const saved = askable ? askedBefore(query) : null;
+  const picks = saved ?? (askable && ai && ai.q === askKey(query) ? ai.a : null);
   /* A question is out and its answer is not in yet. */
-  const waiting = askable && quranApiConfigured() && settled !== askKey(query);
+  const waiting = askable && !saved && quranApiConfigured() && settled !== askKey(query);
 
   /* Show more: extra AI places for this query, added after the list. `done`
      once a round finds nothing new. Belongs to one query, so a new search starts clean. */

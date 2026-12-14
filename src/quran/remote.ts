@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Directory, File, Paths } from "expo-file-system";
 
 import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
@@ -280,7 +281,60 @@ export async function ayahAudioUrl(key: string, reciterId: number): Promise<stri
 }
 
 export type AskAnswer = { line: string; results: { ref: string; reason: string }[]; vetted?: boolean };
+
+/*
+  Answers already seen on this phone, kept for a week (owner, 14 Dec: as fast
+  as possible). A search asked before opens at once, even offline. A week, so
+  a better answer on the server (a reader's flag) reaches the phone in time.
+*/
+const ASKED_KEY = "durus:asked";
+const ASKED_TTL = 7 * 24 * 3600 * 1000;
+const ASKED_MAX = 300;
 const asked = new Map<string, AskAnswer>();
+const askedAt = new Map<string, number>();
+let askedLoad: Promise<void> | null = null;
+function loadAsked(): Promise<void> {
+  return (askedLoad ??= (async () => {
+    try {
+      const raw = await AsyncStorage.getItem(ASKED_KEY);
+      const rows = raw ? (JSON.parse(raw) as [string, AskAnswer, number][]) : [];
+      const now = Date.now();
+      for (const [k, a, at] of rows) {
+        if (now - at < ASKED_TTL && !asked.has(k) && Array.isArray(a?.results)) {
+          asked.set(k, a);
+          askedAt.set(k, at);
+        }
+      }
+    } catch {
+      /* A bad saved list is ignored; the server still answers. */
+    }
+  })());
+}
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+function saveAsked(): void {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const rows = [...asked.entries()]
+      .map(([k, a]) => [k, a, askedAt.get(k) ?? Date.now()] as [string, AskAnswer, number])
+      .sort((x, y) => y[2] - x[2])
+      .slice(0, ASKED_MAX);
+    AsyncStorage.setItem(ASKED_KEY, JSON.stringify(rows)).catch(() => {});
+  }, 1000);
+}
+function keepAsked(k: string, a: AskAnswer): void {
+  asked.set(k, a);
+  askedAt.set(k, Date.now());
+  saveAsked();
+}
+
+/* The saved answer for this search, if the phone has one: lets the list skip the loader entirely. */
+export function askedBefore(q: string): AskAnswer | null {
+  return asked.get(askKey(q)) ?? null;
+}
+/* Loads the phone's saved answers early (Search tab mount), so the first search can use them. */
+export function warmAsked(): Promise<void> {
+  return loadAsked();
+}
 
 /* Same as the server's normalizeQuery: "I'm bored?" and "im bored" are one question. */
 export function askKey(q: string): string {
@@ -296,6 +350,7 @@ export function askKey(q: string): string {
 export async function askQuran(q: string): Promise<AskAnswer | null> {
   const k = askKey(q);
   if (k.length < 3 || !quranApiConfigured()) return null;
+  await loadAsked();
   const hit = asked.get(k);
   if (hit) return hit;
   try {
@@ -304,7 +359,7 @@ export async function askQuran(q: string): Promise<AskAnswer | null> {
     const a = (await res.json()) as AskAnswer;
     if (!a || !Array.isArray(a.results)) return null;
     /* Only answers with places are kept; an empty one is asked again next time. */
-    if (a.results.length > 0) asked.set(k, a);
+    if (a.results.length > 0) keepAsked(k, a);
     return a;
   } catch {
     return null;
@@ -319,13 +374,14 @@ export async function askQuran(q: string): Promise<AskAnswer | null> {
 export async function flagAsk(q: string, ref: string): Promise<AskAnswer | null> {
   const k = askKey(q);
   asked.delete(k);
+  saveAsked();
   if (!quranApiConfigured()) return null;
   try {
     const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask/flag?q=${encodeURIComponent(k)}&ref=${encodeURIComponent(ref)}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
     if (!res.ok) return null;
     const a = (await res.json()) as AskAnswer;
     if (!a || !Array.isArray(a.results)) return null;
-    if (a.results.length > 0) asked.set(k, { ...a, results: a.results.filter((r) => r.ref !== ref) });
+    if (a.results.length > 0) keepAsked(k, { ...a, results: a.results.filter((r) => r.ref !== ref) });
     return a;
   } catch {
     return null;

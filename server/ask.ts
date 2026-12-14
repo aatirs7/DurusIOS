@@ -41,6 +41,20 @@ export function normalizeQuery(q: string): string {
     .slice(0, 200);
 }
 
+/*
+  The question without pure framing, so "what does the quran say about
+  music", "verses about music" and "music in the quran" find the answer kept
+  for "music". Only words that ask for places are dropped; anything that
+  changes the question (ruling, haram, can, my, not, a person) stays, so a
+  personal question never lands on a general one (owner, 14 Dec).
+*/
+const FRAME_START = /^(?:please |can you |could you )?(?:(?:tell me |show me )?(?:what|where) (?:does|do|did) (?:the )?(?:quran|quraan|koran|allah|god|islam) (?:say|says|talk|speak|mention)(?: anything)? (?:about|on|regarding) |(?:what|where) (?:the )?(?:quran|allah) (?:says|said) (?:about|on) |where (?:in|does) the quran (?:talk about|mention|speak about) |where in the quran (?:is|are) |(?:show me |give me |find )?(?:quran |quranic )?(?:verses|ayahs|ayat|ayaat|ayah|ayat|passages) (?:about|on|for|regarding) |(?:the )?quran on |tell me about )/;
+const FRAME_END = / (?:in the quran|in quran|in the quraan|according to the quran)$/;
+export function canonicalQuery(q: string): string {
+  const c = q.replace(FRAME_START, "").replace(FRAME_END, "").trim();
+  return c.length >= 3 ? c : q;
+}
+
 /* "2:255", "2:255-257" or "36". Returns the cleaned ref, or null if it is not a real place. */
 export function checkRef(raw: string): string | null {
   const m = String(raw).trim().match(/^(\d{1,3})(?::(\d{1,3})(?:\s*-\s*(\d{1,3}))?)?$/);
@@ -459,18 +473,21 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   if (q.length < 2) return { line: "", results: [] };
   const not = notRaw ? cleanNot(notRaw) : [];
   if (not.length > 0) return askMore(q, not, env);
-  const mem = cache.get(q);
+  const canon = canonicalQuery(q);
+  const mem = cache.get(q) ?? cache.get(canon);
   if (mem) return mem;
   /* Anyone, anywhere, who asked this before: the answer is kept for good. A
-     checked one wins over the book, since a reader's flag lands there. */
-  const kept = store ? await store.get(q).catch(() => null) : null;
+     checked one wins over the book, since a reader's flag lands there. The
+     words as typed first, then without framing ("verses about hope" is "hope"). */
+  let kept = store ? await store.get(q).catch(() => null) : null;
+  if (store && canon !== q && !(kept && kept.results?.length > 0)) kept = await store.get(canon).catch(() => null);
   if (kept && kept.results?.length > 0 && kept.vetted) {
     remember(cache, q, kept);
     return kept;
   }
   /* Common questions are answered ahead of time (ask-book.ts): instant, and free.
      The book is checked offline by server/vet-book.ts. */
-  const book = BOOK[q];
+  const book = BOOK[q] ?? BOOK[canon];
   if (book && book.vetted) {
     remember(cache, q, book);
     return book;
