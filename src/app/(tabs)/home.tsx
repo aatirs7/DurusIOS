@@ -9,6 +9,7 @@ import { Arabic } from "@/components/Arabic";
 import { Breath } from "@/components/Breath";
 import { Rustle } from "@/components/FlowerGround";
 import { Glyphs } from "@/components/Glyphs";
+import { CrisisCard } from "@/components/CrisisCard";
 import { Glass } from "@/components/Glass";
 import { ReciteFind } from "@/components/ReciteFind";
 import { ResultPreview, type Preview } from "@/components/ResultPreview";
@@ -26,6 +27,7 @@ import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
 import { spot } from "@/lib/guide";
+import { soundsLikeCrisis } from "@/lib/crisis";
 import { haptics } from "@/lib/haptics";
 import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
@@ -800,6 +802,7 @@ export default function Home() {
                     </Text>
                   </Pressable>
                 ) : null}
+                {soundsLikeCrisis(query) ? <CrisisCard /> : null}
                 {noticeUp ? aiLater ? <AiOff onUse={() => setAiLater(false)} /> : <AiNotice onContinue={setAiNoticeSeen} onLater={() => setAiLater(true)} /> : null}
                 {waiting || holding ? <Seeking /> : null}
                 {caption ? (
