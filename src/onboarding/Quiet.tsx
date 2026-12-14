@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepe
 import Svg, { Circle, Ellipse, G, Path } from "react-native-svg";
 
 import { Flower, PAGES, SkyLayer } from "./Garden";
+import { windPush, windX } from "./wind";
 
 /*
   Shared pieces for the onboarding looks: each tab's three things, the sky,
@@ -67,10 +68,16 @@ export function Stem({ k, w, h, still, short = 1 }: { k: number; w: number; h: n
     if (still) return;
     g.value = withDelay((k % PER_PAGE) * 110, withTiming(1, { duration: 1100, easing: Easing.out(Easing.back(1.2)) }));
   }, [still, g, k]);
-  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - g.value) * boxH }] }));
+  /* The stem leans from its foot when a finger brushes past (./wind); nearer stems lean more, each a little its own way. */
+  const x0 = s.x * w;
+  const give = 16 + ((k * 37) % 11);
+  const rise = useAnimatedStyle(() => {
+    const d = (x0 - windX.value) / 70;
+    return { transform: [{ translateY: (1 - g.value) * boxH }, { rotate: `${windPush.value * Math.exp(-d * d) * give}deg` }] };
+  });
   const cx = boxW / 2;
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", bottom: 0, left: s.x * w - cx, width: boxW, height: boxH }, rise]}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", bottom: 0, left: s.x * w - cx, width: boxW, height: boxH, transformOrigin: "50% 100%" }, rise]}>
       <Svg width={boxW} height={boxH}>
         <Path d={`M${cx} ${boxH} Q${cx + (k % 2 ? 6 : -6)} ${boxH - stemH / 2} ${cx} ${s.r + 2}`} stroke="#5E8B4A" strokeWidth={2} fill="none" opacity={0.85} />
         {s.bell ? (

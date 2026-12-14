@@ -12,10 +12,10 @@ jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
 describe("flower theme", () => {
   afterEach(() => useThemeChoice.setState({ choice: "system" }));
 
-  it("walks flower, light, dark and round again", () => {
-    expect(nextLook("flower")).toBe("light");
-    expect(nextLook("light")).toBe("dark");
-    expect(nextLook("dark")).toBe("flower");
+  it("walks flower, dark, light and round again", () => {
+    expect(nextLook("flower")).toBe("dark");
+    expect(nextLook("dark")).toBe("light");
+    expect(nextLook("light")).toBe("flower");
   });
 
   it("is its own palette, light to the system", async () => {
@@ -35,6 +35,6 @@ describe("flower theme", () => {
   it("offers the next look in the corner", async () => {
     useThemeChoice.setState({ choice: "flower" });
     await render(<ThemeToggle />);
-    expect(screen.getByLabelText("Switch to Light")).toBeTruthy();
+    expect(screen.getByLabelText("Switch to Dark")).toBeTruthy();
   });
 });

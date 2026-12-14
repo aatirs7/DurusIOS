@@ -17,9 +17,9 @@ const NAMES = { flower: "Flower", light: "Light", dark: "Dark" } as const;
   circle. It is a glyph rather than a control competing with the primary
   button, and the 40pt box is only there so a thumb has something to land on.
 
-  It shows the look a tap takes you to, and walks Flower, Light, Dark and
-  round again (owner, 14 Dec): in Flower it shows the sun, in Light the moon,
-  in Dark the flower. System stays available in Settings.
+  It shows the look a tap takes you to, and walks Flower, Dark, Light and
+  round again (owner, 14 Dec): in Flower it shows the moon, in Dark the sun,
+  in Light the flower. System stays available in Settings.
 */
 export function ThemeToggle() {
   const theme = useTheme();

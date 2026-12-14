@@ -2,13 +2,14 @@
 import { NavigationContext } from "@react-navigation/native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { useReducedMotion } from "react-native-reanimated";
+import { useReducedMotion, withSpring, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { useTabTop } from "@/components/TabSafe";
 import { Flower, GlassGrid } from "@/onboarding/Garden";
 import { Meadow } from "@/onboarding/Hybrid";
 import { Petal } from "@/onboarding/Quiet";
+import { windPush, windX } from "@/onboarding/wind";
 import { FLOWER_SKY } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
@@ -46,6 +47,8 @@ function useFocused(): boolean {
 }
 
 const PETALS = 9;
+/* How tall the meadow grows, as a share of the screen per stem (owner: a little higher, 14 Dec). */
+const MEADOW = 0.46;
 
 /* A blossom branch coming in from the left edge under the status bar, in the empty upper corner. */
 const SPRIG = [
@@ -100,7 +103,7 @@ export function FlowerGround({ calm = false }: { calm?: boolean }) {
         </Svg>
         {calm ? null : <Sprig top={top} />}
         {calm || still || !focused ? null : Array.from({ length: PETALS }, (_, k) => <Petal key={k} k={k} w={w} h={h} />)}
-        {calm ? null : <Meadow page={0} count={21} short={0.3} still={!!still} />}
+        {calm ? null : <Meadow page={0} count={21} short={MEADOW} still={!!still} />}
         <GlassGrid w={w} h={h} />
       </View>
     </View>
@@ -111,4 +114,44 @@ export function FlowerGround({ calm = false }: { calm?: boolean }) {
 export function FlowerOnly() {
   const theme = useTheme();
   return theme.key === "flower" ? <FlowerGround /> : null;
+}
+
+/*
+  Run a finger through the flowers and they rustle (owner, 14 Dec). A clear
+  strip over the meadow's band at the foot of the screen, put on top of the
+  page by the screen that wants it (Search, when idle). Dragging leans the
+  stems near the finger the way it moves; letting go springs them back with
+  a little wobble. Flower theme only, and still under Reduce Motion.
+*/
+export function Rustle() {
+  const theme = useTheme();
+  const still = useReducedMotion();
+  const { height: h } = useWindowDimensions();
+  const last = useRef(0);
+  if (theme.key !== "flower" || still) return null;
+  return (
+    <View
+      accessible={false}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: Math.round(h * 0.2) }}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={(e) => {
+        last.current = e.nativeEvent.pageX;
+        windX.value = e.nativeEvent.pageX;
+      }}
+      onResponderMove={(e) => {
+        const x = e.nativeEvent.pageX;
+        const push = Math.max(-1, Math.min(1, (x - last.current) / 10));
+        last.current = x;
+        windX.value = x;
+        windPush.value = withTiming(push, { duration: 90 });
+      }}
+      onResponderRelease={() => {
+        windPush.value = withSpring(0, { damping: 4, stiffness: 70, mass: 0.6 });
+      }}
+      onResponderTerminate={() => {
+        windPush.value = withSpring(0, { damping: 4, stiffness: 70, mass: 0.6 });
+      }}
+    />
+  );
 }

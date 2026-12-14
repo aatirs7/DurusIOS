@@ -7,6 +7,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { PageTip } from "@/components/PageTip";
 import { Arabic } from "@/components/Arabic";
 import { Breath } from "@/components/Breath";
+import { Rustle } from "@/components/FlowerGround";
 import { Glyphs } from "@/components/Glyphs";
 import { Glass } from "@/components/Glass";
 import { ReciteFind } from "@/components/ReciteFind";
@@ -807,6 +808,8 @@ export default function Home() {
           open(surah, ayah);
         }}
       />
+      {/* Flower theme: run a finger through the meadow and it rustles. Idle only, so it never sits over results. */}
+      {active || typing ? null : <Rustle />}
     </TabSafe>
   );
 }

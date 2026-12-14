@@ -61,6 +61,7 @@ jest.mock('react-native-reanimated', () => {
     // Shared values are read synchronously in tests, so a plain object with a
     // mutable .value is enough and keeps assertions honest.
     useSharedValue: (initial) => ({ value: initial }),
+    makeMutable: (initial) => ({ value: initial }),
     useAnimatedStyle: (fn) => {
       try {
         return fn();
