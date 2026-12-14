@@ -1,5 +1,5 @@
 /*
-  A copy of expo-sqlite 55.0.19's web/WorkerChannel.ts with one line fixed,
+  A copy of expo-sqlite 55.0.19's web/WorkerChannel.ts with two fixes,
   swapped in for the web build by metro.config.js. Remove it once
   expo-sqlite ships the fix.
 
@@ -10,11 +10,17 @@
   cut short, and JSON.parse threw "Unterminated string". The length is now
   written through a Uint32Array view, which is how invokeWorkerSync reads it.
 
+  The second fix, a real time limit on synchronous calls, is in
+  invokeWorkerSync below.
+
   Its own imports (./Deferred and the rest) resolve into expo-sqlite/web.
 */
 /* eslint-disable import/no-unresolved -- metro.config.js resolves these inside expo-sqlite/web. */
 import { Deferred } from './Deferred';
 import { serialize, deserialize } from './SyncSerializer';
+
+/* How long the main thread waits for the worker on a synchronous call. */
+const SYNC_TIMEOUT_MS = 10000;
 
 let messageId = 0;
 const deferredMap = new Map();
@@ -103,22 +109,19 @@ export function invokeWorkerSync(worker, type, data) {
     resultBuffer,
   });
 
-  let i = 0;
+  /*
+    Durus fix 2: upstream gives up after a fixed number of spins (a million
+    Atomics.pause() calls, a few milliseconds), so a busy moment, such as
+    another tab closing or the first query after opening, failed with "Sync
+    operation timeout" and the app could not start. Wait on the clock instead.
+  */
+  const deadline = performance.now() + SYNC_TIMEOUT_MS;
   const useAtomicsPause = typeof Atomics.pause === 'function';
+  let i = 0;
   while (Atomics.load(lock, 0) === PENDING) {
-    ++i;
-
-    if (useAtomicsPause) {
-      if (i > 1_000_000) {
-        throw new Error('Sync operation timeout');
-      }
-      Atomics.pause();
-    } else {
-      // NOTE(kudo): Unfortunate for the busy loop,
-      // because we don't have a way for main thread to yield its execution to other callbacks.
-      if (i > 1000_000_000) {
-        throw new Error('Sync operation timeout');
-      }
+    if (useAtomicsPause) Atomics.pause();
+    if (++i % 1024 === 0 && performance.now() > deadline) {
+      throw new Error('Sync operation timeout');
     }
   }
 

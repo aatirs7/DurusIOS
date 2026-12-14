@@ -281,6 +281,8 @@ export default function RootLayout() {
           <View style={{ flex: 1, justifyContent: "center", gap: space(2) }}>
             <Text variant="pageTitle">Durus could not start.</Text>
             <Text color="inkSoft">{failure.message}</Text>
+            {/* The query wrapper's message names the query, not what went wrong; the cause does. */}
+            {failure.cause instanceof Error ? <Text color="inkSoft">{failure.cause.message}</Text> : null}
             <Text color="inkFaint" variant="label">
               {Platform.OS === "web"
                 ? "Resetting clears what this browser keeps. If you are signed in, your progress downloads again."
