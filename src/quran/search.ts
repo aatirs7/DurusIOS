@@ -177,7 +177,8 @@ const FILLER = new Set(
   or by meaning ("the cave"). Best matches first; empty for an empty query.
 */
 export function findSurahs(raw: string): number[] {
-  const q = raw.trim();
+  /* "2:" on the way to "2:255" still shows the surah. */
+  const q = raw.trim().replace(/\s*[:.\-]$/, "");
   if (!q) return [];
   const num = /^(?:surah|surat|sura)?\s*(\d{1,3})$/i.exec(q);
   if (num) {
@@ -201,6 +202,23 @@ export function findSurahs(raw: string): number[] {
     if (score) scored.push({ surah: i + 1, score });
   });
   return scored.sort((a, b) => b.score - a.score || a.surah - b.surah).map((x) => x.surah);
+}
+
+/*
+  A place typed as surah and ayah on the Read tab (owner, 14 Dec): "2:255",
+  "2 255", "2.255", or a name and a number, "kahf 10", "al-kahf:10".
+  `ayah` is null when the number runs past the surah's end, so the page can
+  say how many ayahs it has. Null when the text is not a place.
+*/
+export function findAyah(raw: string): { surah: number; ayah: number | null } | null {
+  const m = /^(.+?)\s*(?:[:.\-]\s*|\s+)(\d{1,3})$/.exec(raw.trim());
+  if (!m) return null;
+  const left = m[1].trim();
+  if (/^(?:surah|surat|sura)$/i.test(left)) return null;
+  const surah = /^\d{1,3}$/.test(left) ? Number(left) : (findSurahs(left)[0] ?? 0);
+  if (surah < 1 || surah > 114) return null;
+  const a = Number(m[2]);
+  return { surah, ayah: a >= 1 && a <= SURAHS[surah - 1].ayahs ? a : null };
 }
 
 export function stem(w: string): string {

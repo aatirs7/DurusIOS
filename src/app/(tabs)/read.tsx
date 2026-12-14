@@ -9,7 +9,7 @@ import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
-import { findSurahs } from "@/quran/search";
+import { findAyah, findSurahs } from "@/quran/search";
 import { countRange, foldStatus } from "@/quran/status";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
 import { refOf } from "@/quran/text";
@@ -139,7 +139,17 @@ export default function Read() {
   /* Find a surah (owner, 14 Dec: there was no way to look one up here): by number, name or meaning. */
   const [find, setFind] = useState("");
   const finding = find.trim().length > 0;
-  const found = useMemo(() => findSurahs(find).map((n) => SURAHS[n - 1]), [find]);
+  /* "2:255" or "kahf 10": a place to go straight to, with its surah as the only row. */
+  const place = useMemo(() => findAyah(find), [find]);
+  const found = useMemo(
+    () => (place ? [SURAHS[place.surah - 1]] : findSurahs(find).map((n) => SURAHS[n - 1])),
+    [find, place],
+  );
+  const goToPlace = () => {
+    if (!place || place.ayah === null) return;
+    Keyboard.dismiss();
+    router.push(`/surah/${place.surah}?ayah=${place.ayah}`);
+  };
   const juzRows = useMemo(
     () => JUZ_STARTS.map((start, i) => ({ juz: i + 1, ...refOf(start) })),
     [],
@@ -162,7 +172,8 @@ export default function Read() {
       <TextInput
         value={find}
         onChangeText={setFind}
-        placeholder="Find a surah"
+        onSubmitEditing={goToPlace}
+        placeholder="Find a surah, or 2:255"
         placeholderTextColor={theme.colors.inkFaint}
         autoCorrect={false}
         autoCapitalize="none"
@@ -176,7 +187,30 @@ export default function Read() {
 
   /* While finding, the list is just the matches. */
   const header = finding ? (
-    found.length === 0 ? (
+    place ? (
+      place.ayah === null ? (
+        <Text color="inkSoft" style={{ textAlign: "center", paddingVertical: space(2) }}>
+          {`${SURAHS[place.surah - 1].en} has ${SURAHS[place.surah - 1].ayahs} ayahs`}
+        </Text>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Go to ${SURAHS[place.surah - 1].en}, ayah ${place.ayah}`}
+          onPress={goToPlace}
+          style={{ marginTop: space(1.5), marginBottom: space(2) }}
+        >
+          <Glass interactive style={s.resume}>
+            <Text variant="eyebrow" color="inkSoft">
+              {`Go to ${place.surah}:${place.ayah}`}
+            </Text>
+            <Text selectable={false} style={[s.ar, { fontSize: 28, lineHeight: 52 }]}>
+              {SURAHS[place.surah - 1].ar}
+            </Text>
+            <Text>{`${SURAHS[place.surah - 1].en}, ayah ${place.ayah}`}</Text>
+          </Glass>
+        </Pressable>
+      )
+    ) : found.length === 0 ? (
       <Text color="inkSoft" style={{ textAlign: "center", paddingTop: space(3) }}>
         No surah by that name or number
       </Text>

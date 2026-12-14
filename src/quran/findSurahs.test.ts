@@ -1,5 +1,5 @@
 /* The Read tab's surah finder: number, loose name, Arabic, meaning. */
-import { findSurahs } from "./search";
+import { findAyah, findSurahs } from "./search";
 
 describe("findSurahs", () => {
   test("by number, digit by digit", () => {
@@ -21,5 +21,26 @@ describe("findSurahs", () => {
   test("nothing for nothing", () => {
     expect(findSurahs("  ")).toEqual([]);
     expect(findSurahs("zzzzqq")).toEqual([]);
+  });
+});
+
+describe("findAyah", () => {
+  it("reads surah and ayah in the usual ways", () => {
+    expect(findAyah("2:255")).toEqual({ surah: 2, ayah: 255 });
+    expect(findAyah("2 255")).toEqual({ surah: 2, ayah: 255 });
+    expect(findAyah(" 18.10 ")).toEqual({ surah: 18, ayah: 10 });
+    expect(findAyah("kahf 10")).toEqual({ surah: 18, ayah: 10 });
+    expect(findAyah("al-kahf:10")).toEqual({ surah: 18, ayah: 10 });
+  });
+  it("says when the ayah is past the surah's end", () => {
+    expect(findAyah("1:8")).toEqual({ surah: 1, ayah: null });
+  });
+  it("leaves plain numbers and names to the surah finder", () => {
+    expect(findAyah("2")).toBeNull();
+    expect(findAyah("surah 2")).toBeNull();
+    expect(findAyah("kahf")).toBeNull();
+    expect(findAyah("115:1")).toBeNull();
+    expect(findAyah("2:")).toBeNull();
+    expect(findSurahs("2:")[0]).toBe(2);
   });
 });
