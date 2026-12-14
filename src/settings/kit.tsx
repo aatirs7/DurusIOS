@@ -4,8 +4,9 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import { EdgeFade } from "@/components/EdgeFade";
+import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
+import { GroupGlass } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { db } from "@/data/client";
 import { syncReminders } from "@/data/reminders";
@@ -14,6 +15,7 @@ import { requestPermission } from "@/lib/notifications";
 import { useSession } from "@/state/session";
 import { pendingCount } from "@/sync/engine";
 import { MARGIN, space } from "@/theme/layout";
+import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -24,17 +26,29 @@ import { useTheme } from "@/theme/useTheme";
 */
 
 /*
-  A Settings page: paper running edge to edge under soft fades, Back floating
-  on glass, a centred title, and everything drawn in one pass.
+  A Settings page on the app's own ground (Breath: the washes in Light and
+  Dark, the garden in Flower), its groups on glass, and everything drawn in
+  one pass (the owner, 14 Dec 2026: Settings should look like the rest of
+  Durus, not a stock list).
+
+  Built like the tabs and the adhkar page: a bar at the top holds Back on
+  glass and the title, and the page scrolls in the space below it, so
+  nothing runs up under the status bar and no paper band covers the ground.
+  `hub` is the Settings hub: the garden keeps its meadow and petals there,
+  and the pages behind it keep a calm ground.
 */
+export const BAR_H = 52;
+
 export function SettingsPage({
   title,
   fallback,
+  hub = false,
   children,
 }: {
   title: string;
   /* Where Back goes when there is nothing to go back to. */
   fallback: Href;
+  hub?: boolean;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -42,39 +56,44 @@ export function SettingsPage({
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
-      <ScrollView
-        /* A page that fits stays still; one that does not (a small phone, large text) still scrolls. */
-        alwaysBounceVertical={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: insets.top + 60,
-          paddingBottom: insets.bottom + space(6),
-          paddingHorizontal: MARGIN,
-          gap: space(3),
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="pageTitle" style={{ textAlign: "center", fontSize: 30, lineHeight: 36 }}>
-          {title}
-        </Text>
-        {children}
-      </ScrollView>
-      <EdgeFade edge="top" height={insets.top + 64} />
-      <EdgeFade edge="bottom" height={insets.bottom + 36} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        hitSlop={8}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
-        style={{ position: "absolute", top: insets.top + 6, left: MARGIN }}
-      >
-        <Glass interactive style={{ height: 40, borderRadius: 20, paddingLeft: 10, paddingRight: 16, flexDirection: "row", alignItems: "center", gap: 4, overflow: "hidden" }}>
-          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-            <Path d="M15 5l-7 7 7 7" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-          <Text color="lapis">Back</Text>
-        </Glass>
-      </Pressable>
+      <Breath calm={!hub} />
+      <View style={{ height: insets.top + BAR_H, paddingTop: insets.top + 6, paddingHorizontal: MARGIN, flexDirection: "row", alignItems: "flex-start" }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          hitSlop={8}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace(fallback))}
+        >
+          <Glass interactive style={{ height: 40, borderRadius: 20, paddingLeft: 10, paddingRight: 16, flexDirection: "row", alignItems: "center", gap: 4, overflow: "hidden" }}>
+            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+              <Path d="M15 5l-7 7 7 7" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+            <Text color="lapis">Back</Text>
+          </Glass>
+        </Pressable>
+        <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 6, left: 0, right: 0, height: 40, alignItems: "center", justifyContent: "center" }}>
+          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 22, maxWidth: "50%" }}>
+            {title}
+          </Text>
+        </View>
+      </View>
+      <GroupGlass.Provider value>
+        <ScrollView
+          style={{ flex: 1 }}
+          /* A page that fits stays still; one that does not (a small phone, large text) still scrolls. */
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingTop: space(1),
+            paddingBottom: insets.bottom + (hub ? space(1) : space(4)),
+            paddingHorizontal: MARGIN,
+            gap: hub ? space(2) : space(3),
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      </GroupGlass.Provider>
     </View>
   );
 }

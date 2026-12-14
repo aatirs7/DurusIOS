@@ -27,7 +27,11 @@ export { LookIcon };
 const FLOWER = { ...FLOWER_SKY, ink: THEMES.flower.colors.ink, soft: THEMES.flower.colors.inkSoft, card: THEMES.flower.colors.surface } as const;
 
 /* A tiny Search tab: greeting, search bar, three results, tab bar. */
+/* The onboarding card width the fixed sizes below were drawn at; smaller cards (Settings) scale them down. */
+const BASE_W = 107;
+
 function Mini({ look, w, h }: { look: Look; w: number; h: number }) {
+  const k = Math.min(1, w / BASE_W);
   const pal: Palette = look === "dark" ? THEMES.dark.colors : THEMES.light.colors;
   const ink = look === "flower" ? FLOWER.ink : pal.ink;
   const soft = look === "flower" ? FLOWER.soft : pal.inkFaint;
@@ -63,19 +67,19 @@ function Mini({ look, w, h }: { look: Look; w: number; h: number }) {
         </>
       )}
       {/* greeting */}
-      <Rect x={w * 0.22} y={h * 0.08} width={w * 0.56} height={5} rx={2.5} fill={ink} opacity={0.75} />
-      <Rect x={w * 0.34} y={h * 0.08 + 9} width={w * 0.32} height={3.5} rx={1.75} fill={soft} opacity={0.7} />
+      <Rect x={w * 0.22} y={h * 0.08} width={w * 0.56} height={5 * k} rx={2.5 * k} fill={ink} opacity={0.75} />
+      <Rect x={w * 0.34} y={h * 0.08 + 9 * k} width={w * 0.32} height={3.5 * k} rx={1.75 * k} fill={soft} opacity={0.7} />
       {/* search bar */}
       <Rect x={w * 0.08} y={h * 0.18} width={w * 0.84} height={h * 0.07} rx={h * 0.035} fill={bar} />
-      <Circle cx={w * 0.16} cy={h * 0.215} r={3} stroke={soft} strokeWidth={1.2} fill="none" />
+      <Circle cx={w * 0.16} cy={h * 0.215} r={3 * k} stroke={soft} strokeWidth={1.2 * k} fill="none" />
       {/* results */}
       {[0, 1, 2].map((i) => {
         const y = h * (0.33 + i * 0.15);
         return (
           <G key={i}>
-            <Rect x={w * 0.1} y={y} width={w * 0.5} height={3.5} rx={1.75} fill={look === "dark" ? pal.lapis : ink} opacity={0.55} />
-            <Rect x={w * 0.25} y={y + 9} width={w * 0.65} height={5} rx={2.5} fill={ink} opacity={0.8} />
-            <Rect x={w * 0.1} y={y + 20} width={w * 0.3} height={3} rx={1.5} fill={soft} opacity={0.6} />
+            <Rect x={w * 0.1} y={y} width={w * 0.5} height={3.5 * k} rx={1.75 * k} fill={look === "dark" ? pal.lapis : ink} opacity={0.55} />
+            <Rect x={w * 0.25} y={y + 9 * k} width={w * 0.65} height={5 * k} rx={2.5 * k} fill={ink} opacity={0.8} />
+            <Rect x={w * 0.1} y={y + 20 * k} width={w * 0.3} height={3 * k} rx={1.5 * k} fill={soft} opacity={0.6} />
           </G>
         );
       })}
@@ -117,7 +121,7 @@ const LOOKS: { look: Look; label: string; line: string }[] = [
   { look: "dark", label: "Dark", line: "Easy on the eyes at night" },
 ];
 
-function Card({ look, label, line, on, w, onPress }: { look: Look; label: string; line: string; on: boolean; w: number; onPress: () => void }) {
+function Card({ look, label, line, on, w, onPress }: { look: Look; label: string; line?: string; on: boolean; w: number; onPress: () => void }) {
   const theme = useTheme();
   const h = Math.round(w * 1.9);
   /* The chosen card lifts and grows a little; only the shared value goes into the worklet. */
@@ -151,7 +155,7 @@ function Card({ look, label, line, on, w, onPress }: { look: Look; label: string
             : MINI_WORDS.map((x) => (
                 <Text
                   key={x.word}
-                  style={{ position: "absolute", top: x.top * h, left: x.left * w, fontFamily: FONTS.arabicRegular, fontSize: x.size, color: (look === "dark" ? THEMES.dark : THEMES.light).colors.lapis, opacity: look === "dark" ? 0.16 : 0.2 }}
+                  style={{ position: "absolute", top: x.top * h, left: x.left * w, fontFamily: FONTS.arabicRegular, fontSize: x.size * Math.min(1, w / BASE_W), color: (look === "dark" ? THEMES.dark : THEMES.light).colors.lapis, opacity: look === "dark" ? 0.16 : 0.2 }}
                 >
                   {x.word}
                 </Text>
@@ -162,10 +166,36 @@ function Card({ look, label, line, on, w, onPress }: { look: Look; label: string
         <LookIcon look={look} color={on ? theme.colors.lapis : theme.colors.inkSoft} size={16} />
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 15, color: on ? theme.colors.lapis : theme.colors.ink }}>{label}</Text>
       </View>
-      <Text variant="label" color="inkSoft" style={{ textAlign: "center", maxWidth: w + 10, opacity: on ? 1 : 0.7 }}>
-        {line}
-      </Text>
+      {line ? (
+        <Text variant="label" color="inkSoft" style={{ textAlign: "center", maxWidth: w + 10, opacity: on ? 1 : 0.7 }}>
+          {line}
+        </Text>
+      ) : null}
     </Pressable>
+  );
+}
+
+/* The three cards on their own, each picks on tap. Settings shows these smaller, without the lines under them. */
+/* `repick`: a tap on the chosen card still picks it (Settings, where it pins a look while following the phone). */
+export function ThemeCards({ value, onPick, w, lines = true, repick = false }: { value: Look; onPick: (l: Look) => void; w: number; lines?: boolean; repick?: boolean }) {
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "center", gap: space(1.5) }}>
+      {LOOKS.map((x) => (
+        <Card
+          key={x.look}
+          look={x.look}
+          label={x.label}
+          line={lines ? x.line : undefined}
+          w={w}
+          on={value === x.look}
+          onPress={() => {
+            if (value === x.look && !repick) return;
+            haptics.select();
+            onPick(x.look);
+          }}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -182,21 +212,7 @@ export function ThemePick({ value, onPick }: { value: Look; onPick: (l: Look) =>
           Durus opens in the one you pick.
         </Text>
       </View>
-      <View style={{ flexDirection: "row", justifyContent: "center", gap: space(1.5) }}>
-        {LOOKS.map((x) => (
-          <Card
-            key={x.look}
-            {...x}
-            w={w}
-            on={value === x.look}
-            onPress={() => {
-              if (value === x.look) return;
-              haptics.select();
-              onPick(x.look);
-            }}
-          />
-        ))}
-      </View>
+      <ThemeCards value={value} onPick={onPick} w={w} />
       <Text color="inkSoft" style={{ fontSize: 14, lineHeight: 20, textAlign: "center", alignSelf: "center", maxWidth: 300 }}>
         You can change it any time with the button at the top of Search, or in Settings.
       </Text>
