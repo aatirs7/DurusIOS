@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -23,6 +23,7 @@ import { releaseOverlay } from "@/lib/overlay";
 import { usePrefs } from "@/state/prefs";
 import { MARGIN, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { COLUMN, TAB_PATHS, WIDE, columnLeft } from "@/theme/web";
 
 /*
   The page guide overlay. It sits over the whole app (tab bar included) and
@@ -158,7 +159,7 @@ function Overlay({ steps, onClose }: { steps: { step: GuideStep; rect: Box }[]; 
       <Animated.View
         key={`card-${i}`}
         entering={still ? undefined : FadeIn.duration(260)}
-        style={[s.card, { top }]}
+        style={[s.card, { top }, Platform.OS === "web" ? webCardSides(win.width) : null]}
         onLayout={(e) => setCardH(e.nativeEvent.layout.height)}
       >
         <Text style={s.line} accessibilityLiveRegion="polite">
@@ -187,6 +188,17 @@ function Overlay({ steps, onClose }: { steps: { step: GuideStep; rect: Box }[]; 
 }
 
 /* The whole window, less a rounded hole. */
+/*
+  Web only: on a wide window the card keeps to the page column (src/theme/web.ts),
+  rather than stretching edge to edge.
+*/
+function webCardSides(winW: number) {
+  if (winW < WIDE) return null;
+  const path = typeof window === "undefined" ? "" : window.location.pathname;
+  const left = columnLeft(winW, TAB_PATHS.includes(path)) + MARGIN;
+  return { left, right: undefined, width: Math.min(COLUMN, winW) - 2 * MARGIN };
+}
+
 function dimWithHole(win: { width: number; height: number }, h: Box, r: number) {
   const { x, y, width: w, height: ht } = h;
   return [

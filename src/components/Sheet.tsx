@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Modal } from "@/components/Modal";
 import { space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 

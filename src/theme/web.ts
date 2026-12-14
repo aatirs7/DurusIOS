@@ -5,3 +5,13 @@
 */
 export const WIDE = 900;
 export const COLUMN = 720;
+/* The tabs' sidebar on a wide window. */
+export const SIDEBAR = 220;
+/* The tabs, by path: beside the sidebar their column sits right of it. */
+export const TAB_PATHS = ["/home", "/read", "/map", "/today", "/barakah"];
+
+/* Where the page column sits across a wide window: beside the sidebar, or centred. */
+export function columnLeft(winW: number, besideSidebar: boolean): number {
+  const from = besideSidebar ? SIDEBAR : 0;
+  return from + Math.max(0, (winW - from - COLUMN) / 2);
+}

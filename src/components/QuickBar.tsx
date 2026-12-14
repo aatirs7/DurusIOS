@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
@@ -10,6 +10,7 @@ import type { ReaderView } from "@/state/prefs";
 import { RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
+import { usePageWidth } from "@/theme/pageWidth";
 
 /*
   The reader's quick options (the owner, 13 Dec 2026): the features first.
@@ -72,7 +73,7 @@ export function QuickBar({
   onFold: (folded: boolean) => void;
 }) {
   const theme = useTheme();
-  const { width: screen } = useWindowDimensions();
+  const screen = usePageWidth();
   const [full, setFull] = useState(0);
   const closed = H;
   const w = useSharedValue(folded ? closed : 0);
