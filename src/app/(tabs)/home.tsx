@@ -666,7 +666,7 @@ export default function Home() {
 
   return (
     <TabSafe style={s.safe}>
-      <Breath />
+      <Breath frost={typing && items.length > 0} />
       {typing ? null : <Glyphs />}
       {/* A tap on any empty part of the screen, above the bar or below it,
           puts the keyboard away (the owner's ask, 4 Dec 2026). Buttons, the
@@ -835,7 +835,8 @@ export default function Home() {
                 </View>
               ) : null}
               {/* Apple 5.1.2: say plainly that the picks come from AI (owner, 14 Dec). */}
-              {sparkleNow ? (
+              {/* With the list it belongs to: the new answer's flag alone would show this under the loader while the list waits for its English. */}
+              {view.sparkle && items.length > 0 ? (
                 <Text variant="label" color="inkFaint" style={s.aiNote}>
                   Places suggested with AI. The Quran text and translation are never AI.
                 </Text>

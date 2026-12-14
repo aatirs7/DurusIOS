@@ -1,7 +1,8 @@
 import { NavigationContext } from "@react-navigation/native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { Easing, useReducedMotion, withTiming } from "react-native-reanimated";
+import { BlurView } from "expo-blur";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { useTabTop } from "@/components/TabSafe";
@@ -49,7 +50,41 @@ const PETALS = 9;
 /* How tall the meadow grows, as a share of the screen per stem (owner: a little higher, 14 Dec). */
 const MEADOW = 0.46;
 
-export function FlowerGround({ calm = false }: { calm?: boolean }) {
+/*
+  Frost over the meadow while there is text to read over it (owner, 14 Dec:
+  search results ran over the flowers and were hard to read). A light blur
+  and a veil of the sky's own low colour over the lower half; the veil fades,
+  the blur under it is not animated (an animated opacity over a blur draws it
+  sharp mid fade).
+*/
+function Frost({ on, w, h }: { on: boolean; w: number; h: number }) {
+  const still = useReducedMotion();
+  const v = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    v.value = withTiming(on ? 1 : 0, { duration: still ? 0 : 450, easing: Easing.out(Easing.quad) });
+  }, [on, still, v]);
+  const veil = useAnimatedStyle(() => ({ opacity: v.value }));
+  const top = Math.round(h * 0.45);
+  return (
+    <>
+      {on ? <BlurView intensity={14} tint="light" style={{ position: "absolute", left: 0, top, width: w, height: h - top }} /> : null}
+      <Animated.View style={[{ position: "absolute", left: 0, top, width: w, height: h - top }, veil]}>
+        <Svg width={w} height={h - top}>
+          <Defs>
+            <LinearGradient id="flowerFrost" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={FLOWER_SKY.mid} stopOpacity={0} />
+              <Stop offset="0.35" stopColor={FLOWER_SKY.low} stopOpacity={0.55} />
+              <Stop offset="1" stopColor={FLOWER_SKY.low} stopOpacity={0.72} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={w} height={h - top} fill="url(#flowerFrost)" />
+        </Svg>
+      </Animated.View>
+    </>
+  );
+}
+
+export function FlowerGround({ calm = false, frost = false }: { calm?: boolean; frost?: boolean }) {
   const still = useReducedMotion();
   const focused = useFocused();
   const { width: w, height: h } = useWindowDimensions();
@@ -74,6 +109,7 @@ export function FlowerGround({ calm = false }: { calm?: boolean }) {
         </Svg>
         {calm || still || !focused ? null : Array.from({ length: PETALS }, (_, k) => <Petal key={k} k={k} w={w} h={h} />)}
         {calm ? null : <Meadow page={0} count={21} short={MEADOW} still={!!still} />}
+        {calm ? null : <Frost on={frost} w={w} h={h} />}
         <GlassGrid w={w} h={h} />
       </View>
     </View>

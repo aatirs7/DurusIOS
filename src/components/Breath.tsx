@@ -48,10 +48,11 @@ function Wash({ id, color, size, top, left, period, delay, peak }: { id: string;
 }
 
 /* In the Flower theme the washes give way to the garden: sky, tiles, meadow and petals (./FlowerGround). */
-export function Breath({ calm = false }: { calm?: boolean }) {
+/* `frost`: Flower only, veils the meadow while text runs over it (Search results). */
+export function Breath({ calm = false, frost = false }: { calm?: boolean; frost?: boolean }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
-  if (theme.key === "flower") return <FlowerGround calm={calm} />;
+  if (theme.key === "flower") return <FlowerGround calm={calm} frost={frost} />;
   const big = Math.round(Math.max(width, height) * 0.9);
   /* Light paper washes a soft tint out, so day gets the stronger one; night
      was already easy to see at 0.34. */
