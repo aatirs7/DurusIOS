@@ -2,7 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useAuth, useUser } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, Switch, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -128,6 +128,13 @@ export default function SettingsScreen() {
     }
   }, [getToken, signOut, router, resetSession]);
   const [syncTick, setSyncTick] = useState(0);
+  /* The top of the page draws first and the rest a frame later, so Settings slides
+     in at once (the owner, 13 Dec: drawing it all in one pass made it slow to open again). */
+  const [rest, setRest] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setRest(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   if (profileId === null || !config) return null;
 
@@ -247,9 +254,8 @@ export default function SettingsScreen() {
           </Field>
         </Group>
 
-        {/* The whole page draws at once: drawing the lower half a frame later made the
-            page grow under a fast scroll (the owner, 13 Dec). The slow part was the
-            recitation size walk, fixed in offlineAudio.ts. */}
+        {rest ? (
+        <>
         <Group title="Speed drill">
           <Field label="Time per word">
             <Stepper
@@ -481,6 +487,8 @@ export default function SettingsScreen() {
               }
             />
           </Group>
+        ) : null}
+        </>
         ) : null}
       </ScrollView>
       <EdgeFade edge="top" height={insets.top + 64} />

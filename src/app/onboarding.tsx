@@ -45,6 +45,8 @@ import {
   shouldAskPermission,
 } from "@/onboarding/save";
 import { FlowerBackdrop } from "@/onboarding/FlowerBackdrop";
+import { ThemePick, type Look } from "@/onboarding/ThemePick";
+import { useThemeChoice } from "@/state/theme";
 import { GardenHifz, GardenMap } from "@/onboarding/GardenHifz";
 import { GARDEN_STYLES, Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
 import { Story } from "@/onboarding/Story";
@@ -79,7 +81,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   Everything here still honours Reduce Motion.
 */
 
-type Step = "open" | "story" | "name" | "hifz" | "reminders" | "signin" | "map";
+type Step = "open" | "story" | "theme" | "name" | "hifz" | "reminders" | "signin" | "map";
 
 /* Al-Fatiha, then Juz Amma (78 to 114). */
 const HIFZ_CHOICES = [1, ...Array.from({ length: 37 }, (_, i) => 78 + i)];
@@ -605,6 +607,9 @@ export default function Onboarding() {
   /* A look saved before the list changed falls back to the first. */
   const gardenLook = GARDEN_STYLES.some((x) => x.value === savedLook) ? savedLook : GARDEN_STYLES[0].value;
   const setGardenLook = usePrefs((st) => st.setGardenLook);
+  const flowerTheme = usePrefs((st) => st.flowerTheme);
+  const setFlowerTheme = usePrefs((st) => st.setFlowerTheme);
+  const setThemeChoice = useThemeChoice((st) => st.setChoice);
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;
   const [name, setNameDraft] = useState(savedName);
@@ -742,9 +747,16 @@ export default function Onboarding() {
   );
   const exitPreview = preview || rerun ? exitPill(false) : null;
 
-  /* The garden runs through the whole first run in the preview and Run setup again (owner, 13 Dec). */
-  const flowery = preview || rerun;
-  const HOURS: Partial<Record<Step, number>> = { open: 0, name: 0, hifz: 1, reminders: 2, signin: 1, map: 2 };
+  /* The garden runs through the whole first run in the preview and Run setup again (owner, 13 Dec),
+     and after "Choose your look" only if they picked Flower: Light and Dark get their own plain pages. */
+  const garden = preview || rerun;
+  const look: Look = flowerTheme ? "flower" : theme.dark ? "dark" : "light";
+  const flowery = garden && (step === "open" || look === "flower");
+  const pickLook = (l: Look) => {
+    setFlowerTheme(l === "flower");
+    setThemeChoice(l === "dark" ? "dark" : "light");
+  };
+  const HOURS: Partial<Record<Step, number>> = { open: 0, theme: 0, name: 0, hifz: 1, reminders: 2, signin: 1, map: 2 };
 
   if (step === "open") {
     return (
@@ -767,7 +779,7 @@ export default function Onboarding() {
             row of chips on top to switch looks in place; new learners get the Story until the owner picks one. */}
         {preview || rerun ? (
           <>
-            <Garden key={gardenLook} look={gardenLook} top={PICKER_H} onDone={() => setStep("name")} />
+            <Garden key={gardenLook} look={gardenLook} top={PICKER_H} onDone={() => setStep("theme")} />
             <LookPicker value={gardenLook} onChange={setGardenLook} extra={exitPill(true)} />
           </>
         ) : (
@@ -787,8 +799,10 @@ export default function Onboarding() {
         <TopBar
           exit={preview || rerun ? exitPill(true) : undefined}
           onBack={
-            step === "name"
+            step === "theme"
               ? () => setStep("story")
+              : step === "name"
+              ? () => setStep(garden ? "theme" : "story")
               : step === "hifz"
               ? () => setStep("name")
               : step === "reminders"
@@ -839,6 +853,8 @@ export default function Onboarding() {
               </TouchableWithoutFeedback>
             </KeyboardAvoidingView>
           ) : null}
+
+          {step === "theme" ? <ThemePick value={look} onPick={pickLook} /> : null}
 
           {step === "hifz" ? flowery ? <GardenHifz chosen={chosen} toggle={toggle} setMany={setMany} ayahs={chosenAyahs} /> : <Hifz chosen={chosen} toggle={toggle} /> : null}
 
@@ -938,6 +954,7 @@ export default function Onboarding() {
         {/* The sign in step has nothing here: its only ways forward are in the
             panel, which is what makes it a gate. */}
         <View style={s.actions}>
+          {step === "theme" ? <GlassButton label="Continue" primary onPress={() => setStep("name")} /> : null}
           {step === "name" ? (
             <>
               <GlassButton

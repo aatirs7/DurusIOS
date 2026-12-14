@@ -30,6 +30,9 @@ type PrefsState = Hydratable & {
   readerBarHidden: boolean;
   /* Which Garden look the onboarding preview shows (owner testing, 13 Dec; picked with the chips on top of it). */
   gardenLook: GardenStyle;
+  /* The Flower look picked in onboarding (or the toggle). It sits on the light palette until the Flower theme is built. */
+  flowerTheme: boolean;
+  setFlowerTheme: (v: boolean) => void;
   setGardenLook: (v: GardenStyle) => void;
   setReaderBarHidden: (v: boolean) => void;
   setReciteTajweed: (on: boolean) => void;
@@ -100,6 +103,8 @@ export const usePrefs = create<PrefsState>()(
       reciteTajweed: false,
       readerBarHidden: false,
       gardenLook: "bloomGarden",
+      flowerTheme: false,
+      setFlowerTheme: (flowerTheme) => set({ flowerTheme }),
       setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),
       setReciteTajweed: (reciteTajweed) => set({ reciteTajweed }),
