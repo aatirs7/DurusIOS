@@ -66,7 +66,10 @@ it("shows each word over its meaning, and over its reading", async () => {
   expect(screen.getByText(mockChapter.ayahs[1].words[0].meaning!)).toBeTruthy();
 
   usePrefs.setState({ readerView: "wordTransliteration" });
-  await act(async () => {});
+  /* The page fades out for 150 ms before the new layer is drawn. */
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 200));
+  });
   expect(screen.getByText("al-ḥamdu")).toBeTruthy();
 });
 

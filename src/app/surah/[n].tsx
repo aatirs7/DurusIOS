@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, Share, View, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -172,7 +172,9 @@ export default function SurahReader() {
   const colors = useReaderColors();
   const type = useQuranType();
   const look = type.look;
-  const view = usePrefs((st) => st.readerView);
+  /* The bar shows the choice at once; the page follows after a short fade (see below). */
+  const chosenView = usePrefs((st) => st.readerView);
+  const [view, setShownView] = useState(chosenView);
   const setReaderView = usePrefs((st) => st.setReaderView);
   const setReader = usePrefs((st) => st.setReader);
   const barHidden = usePrefs((st) => st.readerBarHidden) === true;
@@ -335,6 +337,26 @@ export default function SurahReader() {
     const first = viewableItems.find((v) => v.index !== null);
     if (first?.index != null) setVisibleAyah(flowRef.current ? first.index * FLOW_CHUNK + 1 : first.index + 1);
   }).current;
+
+  /*
+    Changing layers is a fade (the owner, 13 Dec 2026: slow and abrupt): the
+    page fades out, the new layer is drawn as a low-priority update, and the
+    page fades back in. A layer still downloading for a new surah is waited
+    for first, so the page changes once, not twice.
+  */
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+  useEffect(() => {
+    if (chosenView === view) return;
+    const needs = chosenView !== "arabic" && quranApiConfigured();
+    if (needs && !qf && qfState === "loading") return;
+    fade.value = withTiming(0, { duration: 150 });
+    const id = setTimeout(() => startTransition(() => setShownView(chosenView)), 150);
+    return () => clearTimeout(id);
+  }, [chosenView, view, qf, qfState, fade]);
+  useEffect(() => {
+    fade.value = withTiming(1, { duration: 280 });
+  }, [view, fade]);
 
   /* Switching layers keeps the ayah you were on in place (FlatList
      maintainVisibleContentPosition below) and its new text fades in (the owner,
@@ -502,7 +524,6 @@ export default function SurahReader() {
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
         style={[s.ayah, (highlight === ayah || isSel) && { backgroundColor: selColor }]}
       >
-        <Animated.View key={qa ? view : "arabic"} entering={FadeIn.duration(360)}>
         {recited(ayah) ? (
           <RecitedAyah style={quran} {...recitedProps(ayah)} />
         ) : qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
@@ -543,7 +564,6 @@ export default function SurahReader() {
           ) : null
         ) : null}
         {shown >= 2 && view !== "transliteration" && layer ? <TransliterationLine ayah={layer} colors={colors} /> : null}
-        </Animated.View>
         {look.numbers || m || u || aw || bookmarks.includes(g) ? (
           <View style={s.meta}>
             <View style={s.chips}>
@@ -626,6 +646,7 @@ export default function SurahReader() {
 
   return (
     <View style={[s.page, { backgroundColor: colors.page }]}>
+      <Animated.View style={[{ flex: 1 }, fadeStyle]}>
       <FlatList<number | number[]>
         key={look.layout}
         ref={list}
@@ -646,7 +667,10 @@ export default function SurahReader() {
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) }}
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks]}
         renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
+        windowSize={9}
+        maxToRenderPerBatch={6}
       />
+      </Animated.View>
 
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">
@@ -677,7 +701,7 @@ export default function SurahReader() {
       {!following && !(selected && sel !== null) && footnote === null ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
           <QuickBar
-            view={view}
+            view={chosenView}
             onView={setReaderView}
             showViews={quranApiConfigured()}
             flow={wantsLayers ? null : flow}
