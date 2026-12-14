@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- painted illustration: the sky and flower colours are artwork, not UI tokens; every UI colour still comes from the theme. */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { Gesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -234,15 +234,31 @@ export function Backdrop({ at, still, drift = 0, lift = 0 }: { at: SharedValue<n
   );
 }
 
+/*
+  The pills on the story pages. On the phone, Liquid Glass picks up the sky
+  behind it. The web has no glass, and the solid fallback is the app's own
+  surface (dark in dark mode) under dark ink, so there it is a pale pill.
+*/
+function Pill({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
+  if (Platform.OS === "web") {
+    return <View style={[style, { backgroundColor: "rgba(255,255,255,0.6)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.8)" }]}>{children}</View>;
+  }
+  return (
+    <Glass interactive style={style}>
+      {children}
+    </Glass>
+  );
+}
+
 export function TopRow({ label, color, ink, last, onSkip }: { label: string; color: string; ink: string; last: boolean; onSkip: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 11, letterSpacing: 2, color }}>{label.toUpperCase()}</Text>
       {!last ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={10}>
-          <Glass interactive style={{ borderRadius: 16, paddingHorizontal: space(1.5), height: 30, justifyContent: "center", overflow: "hidden" }}>
+          <Pill style={{ borderRadius: 16, paddingHorizontal: space(1.5), height: 30, justifyContent: "center", overflow: "hidden" }}>
             <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: ink }}>Skip</Text>
-          </Glass>
+          </Pill>
         </Pressable>
       ) : (
         <View style={{ height: 30 }} />
@@ -272,9 +288,9 @@ export function BottomRow({ page, ink, last, onNext }: { page: number; ink: stri
             <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: "#1D2049" }}>{last ? "Get started" : "Next"}</Text>
           </View>
         ) : (
-          <Glass interactive style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", overflow: "hidden" }}>
+          <Pill style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", overflow: "hidden" }}>
             <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: ink }}>{last ? "Get started" : "Next"}</Text>
-          </Glass>
+          </Pill>
         )}
       </Pressable>
     </View>

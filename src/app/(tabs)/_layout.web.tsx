@@ -100,5 +100,5 @@ export default function TabsLayout() {
 
 /* The page, centred at COLUMN wide beside the sidebar. */
 function WideColumn({ children }: { children: ReactNode }) {
-  return <View style={{ flex: 1, width: "100%", maxWidth: COLUMN, alignSelf: "center" }}>{children}</View>;
+  return <View style={{ flex: 1, width: "100%", maxWidth: COLUMN, alignSelf: "center", overflow: "hidden" }}>{children}</View>;
 }

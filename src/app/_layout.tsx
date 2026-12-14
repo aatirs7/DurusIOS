@@ -342,7 +342,7 @@ export default function RootLayout() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: column
-                  ? { backgroundColor: theme.colors.paper, width: "100%", maxWidth: COLUMN, alignSelf: "center" }
+                  ? { backgroundColor: theme.colors.paper, width: "100%", maxWidth: COLUMN, alignSelf: "center", overflow: "hidden" }
                   : { backgroundColor: theme.colors.paper },
                 /* Swipe right from anywhere on a page, not only the edge, to go back (the owner's ask, 4 Dec 2026). */
                 fullScreenGestureEnabled: true,
