@@ -1,5 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { TextStyle } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { Text } from "@/components/Text";
 import type { Mark } from "@/recite/useRecite";
@@ -15,9 +16,17 @@ import { useTheme } from "@/theme/useTheme";
   ink, so it holds its place and appears right there when said; the owner,
   14 Dec 2026: a faint ghost could still be read).
 
+  The word being said glows (the owner, 14 Dec 2026: no square highlight):
+  lapis ink with a soft lapis halo, which brightens on the new word as it
+  fades from the last, over a fifth of a second. Words inside one line of
+  text cannot each run on the UI thread, so the step is a short JS tween of
+  this one ayah; under Reduce Motion the glow simply moves.
+
   `words` is the ayah as the reader shows it, split on spaces; word numbers
   are 1-based and match Tilawa's.
 */
+
+const GLOW_MS = 220;
 
 export function RecitedAyah({
   words,
@@ -39,6 +48,33 @@ export function RecitedAyah({
   marks?: Mark[];
 }) {
   const theme = useTheme();
+  const still = useReducedMotion();
+  /* The glow's step from the last word to this one: 0 just moved, 1 settled. */
+  const [step, setStep] = useState<{ from: number | null; t: number }>({ from: null, t: 1 });
+  const last = useRef(current);
+  useEffect(() => {
+    const from = last.current;
+    last.current = current;
+    if (from === current) return;
+    if (still) return setStep({ from: null, t: 1 });
+    const t0 = Date.now();
+    let id = 0;
+    const tick = () => {
+      const k = Math.min(1, (Date.now() - t0) / GLOW_MS);
+      setStep({ from: k < 1 ? from : null, t: k });
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    setStep({ from, t: 0 });
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [current, still]);
+  const ease = 1 - (1 - step.t) * (1 - step.t);
+  const halo = theme.dark ? 0.85 : 0.6;
+  const glow = (strength: number): TextStyle => ({
+    textShadowColor: withAlpha(theme.colors.lapis, halo * strength),
+    textShadowRadius: 12,
+    textShadowOffset: { width: 0, height: 0 },
+  });
   /* A memorization mark wins over a tajweed note on the same word. */
   const markAt = new Map<number, Mark>();
   for (const m of marks) if (!markAt.has(m.at.word) || markAt.get(m.at.word)!.kind === "tajweed") markAt.set(m.at.word, m);
@@ -48,8 +84,7 @@ export function RecitedAyah({
         const n = i + 1;
         const mark = markAt.get(n);
         const hidden = hide && n > heard && !mark;
-        /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026):
-           the word being said sits on a lapis wash, a word to check on a clay one. */
+        /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026). */
         const look: TextStyle | undefined = hidden
           ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
             { color: "transparent" }
@@ -66,8 +101,11 @@ export function RecitedAyah({
                   textShadowOffset: { width: 0, height: 0 },
                 }
               : n === current
-                ? { color: theme.colors.lapis, backgroundColor: withAlpha(theme.colors.lapis, theme.dark ? 0.38 : 0.18) }
-                : undefined;
+                ? { color: theme.colors.lapis, ...glow(ease) }
+                : n === step.from
+                  ? /* The word just said, its glow fading out. */
+                    glow(1 - ease)
+                  : undefined;
         return (
           <Fragment key={i}>
             {i > 0 ? " " : null}
