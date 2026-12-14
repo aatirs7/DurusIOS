@@ -14,8 +14,8 @@ Durus is an iPhone app for reading, understanding and memorizing the Quran, with
 
 ## The five tabs
 
-1. **Search** (home). Opens to a centred search bar under the word دُرُوس and "What would you like to read?". Type a surah, an ayah reference, a topic or how you feel ("when I lost someone"), and Durus finds the ayahs. The AI explains why each came up but never gives religious rulings; for those it says to ask a scholar. Also: a mic to search by voice, a waveform icon to recite an ayah and find it, a chip for the day ("It's Friday: read Al Kahf"), and Continue reading.
-2. **Read.** The 114 surahs. The reader has a page view (continuous Arabic like a mushaf) and an ayah-by-ayah view with translation, transliteration, or word-by-word meaning under each word. Tap an ayah for its tools (memorized, understood, bookmark, recite, share); press and hold for a zoomed word-by-word card with audio. Recite along: tap the mic and the page follows your voice word by word, marking slips; "Hide the page" keeps words blank until you say them.
+1. **Search** (home). Opens to a centred search bar under the word دُرُوس and "What would you like to read?". Type a surah, an ayah reference, a topic or how you feel ("when I lost someone"), and Durus finds the ayahs. Up to three suggestions appear under the bar as you type, "Did you mean ...?" catches misspellings, and "Show more" at the end of the list finds more places. The AI explains why each came up but never gives religious rulings; for those it says to ask a scholar. Also: a mic to search by voice, a waveform icon to recite an ayah and find it, a chip for the day ("It's Friday: read Al Kahf"), and Continue reading.
+2. **Read.** The 114 surahs. The reader has a page view (continuous Arabic like a mushaf) and an ayah-by-ayah view with translation, transliteration, or word-by-word meaning under each word. Tap an ayah for its tools (memorized, understood, bookmark, recite, share); press and hold for a zoomed word-by-word card with audio. A small glass bar at the bottom holds the quick options: Recite along (the page follows your voice word by word, marking slips), Reveal (the page stays hidden as a faint ghost and each word appears as you say it), one button that steps through Translation, Word by word and Transliteration, and page view. The bar folds into its first bubble with one glass motion. Font, colours and spacing live under Aa.
 3. **Progress.** What you have memorized and understood: a ring, a wall of all 6,236 ayahs, each juz, and your week. From here: Test yourself (a quiz on ayahs you marked memorized and understood) and Revise by reciting (spaced revision).
 4. **Learn.** The Arabic course: the Quran's most common words, taught in short drills and brought back just before you would forget them (spaced repetition), plus the fuller Arabic Course (books and lessons) under "Go deeper".
 5. **Barakah.** Daily practice: Fajr, morning and evening adhkar, your daily portion of Quran, and the five prayers.
@@ -41,5 +41,6 @@ An on-device speech model (Tilawa) listens as you recite. It follows you word by
 - The reader: page view and the ayah tools; is reciting along discoverable?
 - Progress: does it make memorization feel rewarding without being a game?
 - Visual polish: spacing, hierarchy, colour, the glass controls, dark mode.
-- The onboarding welcome pages (the new "Daylight" pages move through the five prayer times, Fajr to Isha).
+- The onboarding welcome pages (being tested: "Garden", flowers seen through a frosted glass grid, moving from morning to night).
+- The reader's quick options bar: are the right things on it, and is it clear?
 - Anything that looks unfinished, inconsistent or confusing.
