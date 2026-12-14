@@ -482,7 +482,7 @@ export default function SurahReader() {
       {/* No loading line here: it pushed the page down. The Arabic stays until the layer arrives, then fades over. */}
       {wantsLayers && qfState === "error" ? (
         <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5), textAlign: "center" }}>
-          Could not reach Quran.com. Showing the Arabic; try again when you are online.
+          You are offline. The translation shows once you are connected.
         </Text>
       ) : null}
     </View>

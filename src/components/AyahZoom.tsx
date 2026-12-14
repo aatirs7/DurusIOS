@@ -220,12 +220,12 @@ export function AyahZoom(p: Props) {
                     ) : null}
                     {p.layerState === "unavailable" ? (
                       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-                        Word by word, transliteration and translation appear here once Quran.com is connected.
+                        Word by word, transliteration and translation appear here soon.
                       </Text>
                     ) : null}
                     {p.layerState === "error" ? (
                       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-                        Could not reach Quran.com. Try again when you are online.
+                        You are offline. This shows once you are connected.
                       </Text>
                     ) : null}
                   </ScrollView>
