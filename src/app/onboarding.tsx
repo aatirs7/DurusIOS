@@ -826,10 +826,8 @@ export default function Onboarding() {
                       textContentType="givenName"
                       returnKeyType="done"
                       maxLength={40}
-                      onSubmitEditing={() => {
-                        setName(name);
-                        setStep("hifz");
-                      }}
+                      /* Done only saves and closes the keyboard; the owner moves on with the Next button (14 Dec). */
+                      onSubmitEditing={() => setName(name)}
                       accessibilityLabel="Your first name"
                       style={s.nameInput}
                     />
