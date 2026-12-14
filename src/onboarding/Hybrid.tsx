@@ -247,43 +247,52 @@ function Appear({ delay = 0, still, children, style }: { delay?: number; still: 
 }
 
 const QUESTION = "I'm anxious about my future and can't sleep";
+/* Reasons in the app's own voice: a full sentence on why this ayah answers the question (the owner, 14 Dec: the demo's short tags undersold the real results). */
+const INTRO = "Here are some places in the Quran that bring comfort and peace.";
 const FOUND = [
-  { ref: "13:28", reason: "Hearts find rest in remembering Allah" },
-  { ref: "65:3", reason: "Whoever relies on Allah, He is enough for them" },
-  { ref: "94:5", reason: "With hardship comes ease" },
-  { ref: "2:153", reason: "Patience and prayer as a help" },
-  { ref: "2:286", reason: "No soul is burdened beyond what it can bear" },
-];
+  { ref: "13:28", reason: "Speaks of hearts finding rest in the remembrance of Allah, the cure for a restless mind." },
+  { ref: "65:3", reason: "Promises that whoever relies on Allah, He is enough for them, providing from where they never expected." },
+  { ref: "94:5", reason: "Reminds that with every hardship comes ease." },
+]
 
 /* Search, drawn like the app's results: the reason, the ayah in Arabic, where it is, a hairline between. */
-function MiniSearch({ p, still, compact }: { p: SkyT; still: boolean; compact?: boolean }) {
-  const { height: h } = useWindowDimensions();
+function MiniSearch({ p, still }: { p: SkyT; still: boolean; compact?: boolean }) {
   const typed = useCount(QUESTION.length, 45, 500, still);
   /* One result at a time, slowly, after the question is typed. */
-  const shown = useCount(FOUND.length, 700, 500 + QUESTION.length * 45 + 600, still);
-  /* Three results; on a short phone under a flower, two. */
-  const rows = compact && h < 760 ? 2 : 3;
+  const shown = useCount(FOUND.length + 1, 700, 500 + QUESTION.length * 45 + 600, still);
+  /* Two results, each in full like the app: the reason as a sentence, the ayah, where it is. */
+  const rows = 2;
+  const intro = shown > 0;
   return (
     <View style={{ gap: space(0.5) }}>
-      <View style={[pill(p.ink), { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(1.5), marginBottom: space(0.5) }]}>
+      <View style={[pill(p.ink), { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(1.5), marginBottom: space(0.25) }]}>
         <Svg width={16} height={16} viewBox="0 0 24 24">
           <Circle cx={11} cy={11} r={6.5} stroke={p.soft} strokeWidth={2} fill="none" />
           <Path d="M16 16l4.5 4.5" stroke={p.soft} strokeWidth={2} strokeLinecap="round" />
         </Svg>
         <Text numberOfLines={1} ellipsizeMode="head" style={{ flexShrink: 1, fontFamily: FONTS.uiRegular, fontSize: 14, color: typed ? p.ink : p.soft }}>{typed ? QUESTION.slice(0, typed) : "Search the Quran"}</Text>
       </View>
-      {FOUND.slice(0, Math.min(shown, rows)).map((r, i) => {
+      {/* The line the app opens its answer with. */}
+      {intro ? (
+        <Appear still={still} style={{ flexDirection: "row", justifyContent: "center", gap: space(0.75), paddingHorizontal: space(1) }}>
+          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink }}>{"\u2726"}</Text>
+          <Text numberOfLines={2} style={{ flexShrink: 1, textAlign: "center", fontFamily: FONTS.uiRegular, fontSize: 13, lineHeight: 18, color: p.ink }}>
+            {INTRO}
+          </Text>
+        </Appear>
+      ) : null}
+      {FOUND.slice(0, Math.min(Math.max(0, shown - 1), rows)).map((r, i) => {
         const [sn, an] = r.ref.split(":").map(Number);
         return (
-          <Appear key={r.ref} still={still} style={{ paddingVertical: space(0.6), paddingHorizontal: space(0.5), borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: withAlpha(p.ink as `#${string}`, 0.18) }}>
-            {/* The reason and where it is share one line, so three results fit. */}
-            <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: space(1) }}>
-              <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.85 }}>{r.reason}</Text>
+          <Appear key={r.ref} still={still} style={{ paddingTop: space(0.75), paddingHorizontal: space(0.5), borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: withAlpha(p.ink as `#${string}`, 0.18) }}>
+            <Text numberOfLines={2} style={{ fontFamily: FONTS.uiMedium, fontSize: 13, lineHeight: 17, color: p.ink }}>{r.reason}</Text>
+            {/* The ayah on the right, where it is on the left, as the app sets them. */}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
               <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>{`${SURAHS[sn - 1].en} ${r.ref}`}</Text>
+              <Text selectable={false} numberOfLines={1} style={[arabicStyles.title, { flex: 1, color: p.ink, fontSize: 20, lineHeight: 36, textAlign: "right" }]}>
+                {ayahForDisplay(globalIndex(sn, an))}
+              </Text>
             </View>
-            <Text selectable={false} numberOfLines={1} style={[arabicStyles.title, { color: p.ink, fontSize: 20, lineHeight: 36, textAlign: "right" }]}>
-              {ayahForDisplay(globalIndex(sn, an))}
-            </Text>
           </Appear>
         );
       })}
@@ -438,7 +447,7 @@ function MiniBarakah({ p, still }: { p: SkyT; still: boolean }) {
 
 const MINIS = { search: MiniSearch, read: MiniRead, progress: MiniProgress, learn: MiniLearn, barakah: MiniBarakah } as const;
 
-/* `compact`: the look has a flower above, so the search shows two results, not three, and never runs into the meadow. */
+/* `compact`: the look has a flower above, so the demos keep small. */
 export function MiniDemo({ pageKey, p, still, compact = false }: { pageKey: string; p: SkyT; still: boolean; compact?: boolean }) {
   const M = MINIS[pageKey as keyof typeof MINIS];
   return M ? <M p={p} still={still} compact={compact} /> : null;
