@@ -472,7 +472,7 @@ function Chips({ pageKey, still, center }: { pageKey: string; still: boolean; ce
 }
 
 /* The meadow behind a look: it grows as the pages turn, swaying a little. `short` keeps it low. */
-export function Meadow({ page, short, still, count }: { page: number; short: number; still: boolean; count?: number }) {
+export function Meadow({ page, short, still, count, snow = false }: { page: number; short: number; still: boolean; count?: number; snow?: boolean }) {
   const { width: w, height: h } = useWindowDimensions();
   const sway = useSharedValue(0);
   useEffect(() => {
@@ -484,7 +484,7 @@ export function Meadow({ page, short, still, count }: { page: number; short: num
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, swayStyle]}>
       {STEMS.slice(0, shown).map((_, k) => (
-        <Stem key={k} k={k} w={w} h={h} still={still} short={short} />
+        <Stem key={k} k={k} w={w} h={h} still={still} short={short} snow={snow} />
       ))}
     </Animated.View>
   );

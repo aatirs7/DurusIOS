@@ -4,6 +4,8 @@ import { useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Ellipse, G, Path } from "react-native-svg";
 
+import { WINTER } from "@/theme/tokens";
+
 import { Flower, PAGES, SkyLayer } from "./Garden";
 import { windStir, windT, windX } from "./wind";
 
@@ -58,7 +60,7 @@ export const STEMS = Array.from({ length: PER_PAGE * 5 }, (_, k) => {
 });
 
 /* One flower on its stem, growing up out of the ground when it mounts. */
-export function Stem({ k, w, h, still, short = 1 }: { k: number; w: number; h: number; still: boolean; short?: number }) {
+export function Stem({ k, w, h, still, short = 1, snow = false }: { k: number; w: number; h: number; still: boolean; short?: number; snow?: boolean }) {
   const s = STEMS[k];
   const stemH = s.tall * h * short;
   const boxW = s.r * 2 + 8;
@@ -94,8 +96,26 @@ export function Stem({ k, w, h, still, short = 1 }: { k: number; w: number; h: n
         ) : (
           <Flower x={cx} y={s.r + 2} r={s.r} rot={s.rot} petal={s.color} edge={s.color} />
         )}
+        {snow ? <SnowCap cx={cx} cy={s.r + 2} r={s.r} /> : null}
       </Svg>
     </Animated.View>
+  );
+}
+
+/*
+  Winter (components/Winter): a soft cap of snow resting on the top of a
+  flower head, flat and rounded like the petals, with a cold shade along
+  its underside so it reads as sitting on the bloom.
+*/
+function SnowCap({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  const l = cx - r * 0.86;
+  const rt = cx + r * 0.86;
+  const base = cy - r * 0.3;
+  return (
+    <G>
+      <Path d={`M${l} ${base} Q${cx} ${cy - r * 1.66} ${rt} ${base} Q${cx} ${cy - r * 0.02} ${l} ${base} Z`} fill={WINTER.shade} />
+      <Path d={`M${l} ${base - 1} Q${cx} ${cy - r * 1.7} ${rt} ${base - 1} Q${cx} ${cy - r * 0.2} ${l} ${base - 1} Z`} fill={WINTER.snow} />
+    </G>
   );
 }
 

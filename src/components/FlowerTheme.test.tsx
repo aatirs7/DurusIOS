@@ -2,8 +2,9 @@ import { render, renderHook, screen } from "@testing-library/react-native";
 
 import { Breath } from "@/components/Breath";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { FLAKES, GROUND_SKY, WINTER_ON } from "@/components/Winter";
 import { nextLook, useThemeChoice } from "@/state/theme";
-import { THEMES } from "@/theme/tokens";
+import { FLOWER_SKY, THEMES, WINTER } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
@@ -30,6 +31,26 @@ describe("flower theme", () => {
     useThemeChoice.setState({ choice: "flower" });
     await render(<Breath />);
     await render(<Breath calm />);
+  });
+
+  it("snows in winter, and blooms as before with winter off", async () => {
+    useThemeChoice.setState({ choice: "flower" });
+    await render(<Breath />);
+    if (WINTER_ON) {
+      expect(GROUND_SKY).toBe(WINTER.sky);
+      expect(screen.getAllByTestId("winter-flake")).toHaveLength(FLAKES);
+      expect(screen.getByTestId("winter-drift")).toBeTruthy();
+    } else {
+      expect(GROUND_SKY).toBe(FLOWER_SKY);
+      expect(screen.queryByTestId("winter-drift")).toBeNull();
+    }
+  });
+
+  it("keeps calm screens free of falling snow", async () => {
+    useThemeChoice.setState({ choice: "flower" });
+    await render(<Breath calm />);
+    expect(screen.queryByTestId("winter-flake")).toBeNull();
+    expect(screen.queryByTestId("winter-drift")).toBeNull();
   });
 
   it("offers the next look in the corner", async () => {
