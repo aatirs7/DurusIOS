@@ -1,127 +1,270 @@
 import { useAuth, useUser } from "@clerk/clerk-expo";
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import Constants from "expo-constants";
+import { useRouter, type Href } from "expo-router";
+import { Fragment, useState, type ReactNode } from "react";
+import { Pressable, Switch, TextInput, View, useWindowDimensions } from "react-native";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-import { Field, Segmented } from "@/components/Field";
-import { Group, LinkRow } from "@/components/Group";
+import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
+import { haptics } from "@/lib/haptics";
+import { ThemeCards } from "@/onboarding/ThemePick";
 import { canLocate } from "@/prayer/location";
-import { SettingsPage, syncLine, useFocusTick } from "@/settings/kit";
+import { METHODS, methodFor } from "@/prayer/times";
+import { hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
+import { usePrayer } from "@/state/prayer";
 import { usePrefs } from "@/state/prefs";
-import { useSession } from "@/state/session";
-import { useThemeChoice, type ThemeChoice } from "@/state/theme";
-import { RADIUS, space } from "@/theme/layout";
+import { useThemeChoice } from "@/state/theme";
+import { MARGIN, RADIUS, space } from "@/theme/layout";
+import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 const useStyles = makeStyles((t) => ({
-  card: {
-    borderRadius: 20,
-    backgroundColor: t.colors.surface,
+  me: { flexDirection: "row", alignItems: "center", gap: space(2) },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: t.colors.lapisWash,
     borderWidth: 1,
-    borderColor: t.colors.rule,
-    paddingHorizontal: space(2),
-    paddingTop: space(2),
-    paddingBottom: space(0.5),
+    borderColor: withAlpha(t.colors.lapis, 0.18),
+    alignItems: "center",
+    justifyContent: "center",
   },
-  name: { fontFamily: FONTS.uiMedium, fontSize: 22, color: t.colors.ink, paddingVertical: 0 },
-  account: { paddingVertical: space(1.5), gap: space(0.25) },
-  signedOut: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: space(1.5), gap: space(2) },
-  pill: { borderRadius: RADIUS.pill, backgroundColor: t.colors.lapisWash, paddingVertical: space(1), paddingHorizontal: space(2) },
-  rule: { height: 1, backgroundColor: t.colors.rule },
+  initial: { fontFamily: FONTS.uiMedium, fontSize: 26, lineHeight: 30, color: t.colors.lapis },
+  who: { flex: 1, gap: 2 },
+  name: { fontFamily: FONTS.uiMedium, fontSize: 26, lineHeight: 32, color: t.colors.ink, paddingVertical: 0 },
+  signIn: { height: 36, borderRadius: RADIUS.pill, paddingHorizontal: space(2), alignItems: "center", justifyContent: "center", overflow: "hidden" },
+
+  looks: { gap: space(1.5) },
+  match: { height: 28, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1) },
+
+  card: { borderRadius: 24, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: space(1.75), paddingVertical: space(1), paddingHorizontal: space(2.25) },
+  glyph: { width: 26, alignItems: "center" },
+  texts: { flex: 1, gap: 1 },
+  label: { fontFamily: FONTS.uiMedium, fontSize: 16, lineHeight: 22, color: t.colors.ink },
+  rule: { height: 1, backgroundColor: t.colors.rule, marginLeft: space(2.25) + 26 + space(1.75) },
 }));
 
+/* Flat line glyphs, drawn like the gear and the moon in the top bar. */
+type GlyphName = "book" | "bell" | "sunrise" | "phone" | "person" | "info";
+function Glyph({ name, color, size = 22 }: { name: GlyphName; color: string; size?: number }) {
+  const p = { stroke: color, strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {name === "book" ? (
+        <>
+          <Path d="M12 6.5C10.5 5.3 8.2 4.8 4 5v13c4.2-.2 6.5.3 8 1.5 1.5-1.2 3.8-1.7 8-1.5V5c-4.2-.2-6.5.3-8 1.5z" {...p} />
+          <Path d="M12 6.5v13" {...p} />
+        </>
+      ) : name === "bell" ? (
+        <>
+          <Path d="M6 16v-5a6 6 0 1112 0v5l1.5 2h-15L6 16z" {...p} />
+          <Path d="M10 20.5a2 2 0 004 0" {...p} />
+        </>
+      ) : name === "sunrise" ? (
+        <>
+          <Path d="M3 19h18" {...p} />
+          <Path d="M7 19a5 5 0 0110 0" {...p} />
+          <Path d="M12 8v3M5.6 11.6l1.4 1.4M18.4 11.6L17 13" {...p} />
+        </>
+      ) : name === "phone" ? (
+        <>
+          <Rect x={7} y={3} width={10} height={18} rx={2.5} {...p} />
+          <Path d="M11 18h2" {...p} />
+        </>
+      ) : name === "person" ? (
+        <>
+          <Circle cx={12} cy={8.5} r={3.5} {...p} />
+          <Path d="M5 19.5c1.2-3.3 4-5 7-5s5.8 1.7 7 5" {...p} />
+        </>
+      ) : (
+        <>
+          <Circle cx={12} cy={12} r={9} {...p} />
+          <Path d="M12 11v5" {...p} />
+          <Circle cx={12} cy={7.8} r={0.4} {...p} />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+function Chevron({ color }: { color: string }) {
+  return (
+    <Svg width={14} height={14} viewBox="0 0 24 24">
+      <Path d="M9 6l6 6-6 6" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+type Row = { glyph: GlyphName; label: string; hint: string; href: Href };
+
+/* A card of rows on glass: glyph, name, a line of what is inside, a chevron. A tap you can feel. */
+function RowCard({ rows }: { rows: Row[] }) {
+  const s = useStyles();
+  const theme = useTheme();
+  const router = useRouter();
+  const children: ReactNode[] = rows.map((r, i) => (
+    <Fragment key={r.label}>
+      {i > 0 ? <View style={s.rule} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={r.label}
+        accessibilityHint={r.hint}
+        onPress={() => {
+          haptics.select();
+          router.push(r.href);
+        }}
+        style={({ pressed }) => [s.row, pressed && { backgroundColor: withAlpha(theme.colors.lapis, 0.08) }]}
+      >
+        <View style={s.glyph}>
+          <Glyph name={r.glyph} color={theme.colors.lapis} />
+        </View>
+        <View style={s.texts}>
+          <Text style={s.label}>{r.label}</Text>
+          <Text variant="label" color="inkSoft" numberOfLines={1}>
+            {r.hint}
+          </Text>
+        </View>
+        <Chevron color={theme.colors.inkFaint} />
+      </Pressable>
+    </Fragment>
+  ));
+  return <Glass style={s.card}>{children}</Glass>;
+}
+
 /*
-  Settings, the hub (the owner, 14 Dec 2026: the long page was confusing and
-  slow to scroll). It fits on one screen: who you are, the theme, and six
-  rows that each open a short page of their own under app/settings/. Small
+  Settings, the hub (the owner, 14 Dec 2026: the long page was confusing,
+  then the short one looked like a stock list). One screen on the app's own
+  ground: who you are, the looks from onboarding, and two cards of rows that
+  each say what is inside and open a short page under app/settings/. Small
   enough to draw in one pass, so nothing arrives a frame late.
 */
 export default function SettingsHub() {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
-  const profileId = useSession((st) => st.activeProfileId);
+  const { width } = useWindowDimensions();
+  const sw = useSwitchColors();
+  const { profileId, config } = useSettingsConfig();
   const themeChoice = useThemeChoice((st) => st.choice);
   const setThemeChoice = useThemeChoice((st) => st.setChoice);
   const name = usePrefs((st) => st.name);
   const setName = usePrefs((st) => st.setName);
+  const adhkarReminder = usePrefs((st) => st.adhkarReminder);
+  const offlineAudio = usePrefs((st) => st.offlineAudio) === true;
+  const place = usePrayer((st) => st.place);
+  const method = usePrayer((st) => st.method);
   const [nameDraft, setNameDraft] = useState(name);
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   /* Fresh each time the hub is back in view, so the sync line is current after Sync now. */
   const tick = useFocusTick();
 
-  if (profileId === null) return null;
+  if (profileId === null || !config) return null;
+
+  const initial = nameDraft.trim().charAt(0).toUpperCase();
+  /* The onboarding cards, smaller: three across with room to lift. */
+  const cardW = Math.round((width - 2 * MARGIN) * 0.17);
+
+  const reminders = [
+    adhkarReminder ? "Adhkar 6:00 AM" : null,
+    config.remindersOn
+      ? `Study ${hourLabel(config.reminderHour)}${config.secondReminderOn ? ` and ${hourLabel(config.reminderHour2)}` : ""}`
+      : null,
+  ].filter(Boolean);
+  const methodShort = place ? (METHODS.find((m) => m.value === (method ?? methodFor(place.country)))?.label ?? "").split(" (")[0] : "";
+  const version = Constants.expoConfig?.version;
+
+  const learn: Row[] = [
+    { glyph: "book", label: "Learning", hint: `Lesson ${config.currentLesson}, ${config.newPerDay} new a day`, href: "/settings/learning" },
+    { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" },
+    ...(canLocate()
+      ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const }]
+      : []),
+  ];
+  const rest: Row[] = [
+    { glyph: "phone", label: "This phone", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}${offlineAudio ? ", recitation saved" : ""}`, href: "/settings/phone" },
+    { glyph: "person", label: "Account and data", hint: isSignedIn ? "Sync, export, delete account" : "Sign in, export your data", href: "/settings/account" },
+    { glyph: "info", label: "About and help", hint: `Privacy, support${version ? `, version ${version}` : ""}`, href: "/settings/help" },
+  ];
 
   return (
-    <SettingsPage title="Settings" fallback="/today">
-      <View style={s.card}>
-        <TextInput
-          value={nameDraft}
-          onChangeText={setNameDraft}
-          onEndEditing={() => setName(nameDraft)}
-          placeholder="Your name"
-          placeholderTextColor={theme.colors.inkFaint}
-          autoCapitalize="words"
-          autoCorrect={false}
-          returnKeyType="done"
-          maxLength={40}
-          accessibilityLabel="Your name"
-          accessibilityHint="For the greeting on Search"
-          style={s.name}
-        />
-        <Text variant="label" color="inkFaint">
-          For the greeting on Search
-        </Text>
-        <View style={[s.rule, { marginTop: space(1.5) }]} />
-        {isSignedIn ? (
-          <View style={s.account}>
-            <Text color="inkSoft" numberOfLines={1}>
-              {user?.primaryEmailAddress?.emailAddress ?? "Signed in"}
-            </Text>
-            <Text variant="label" color="inkFaint">
-              {syncLine(profileId, tick)}
-            </Text>
-          </View>
-        ) : (
-          <View style={s.signedOut}>
-            <Text variant="label" color="inkSoft" style={{ flex: 1 }}>
+    <SettingsPage title="Settings" fallback="/today" hub>
+      <View style={s.me}>
+        <View style={s.avatar}>
+          {initial ? <Text style={s.initial}>{initial}</Text> : <Glyph name="person" color={theme.colors.lapis} size={28} />}
+        </View>
+        <View style={s.who}>
+          <TextInput
+            value={nameDraft}
+            onChangeText={setNameDraft}
+            onEndEditing={() => setName(nameDraft)}
+            placeholder="Your name"
+            placeholderTextColor={theme.colors.inkFaint}
+            autoCapitalize="words"
+            autoCorrect={false}
+            returnKeyType="done"
+            maxLength={40}
+            accessibilityLabel="Your name"
+            accessibilityHint="For the greeting on Search"
+            style={s.name}
+          />
+          {isSignedIn ? (
+            <>
+              <Text variant="label" color="inkSoft" numberOfLines={1}>
+                {user?.primaryEmailAddress?.emailAddress ?? "Signed in"}
+              </Text>
+              <Text variant="label" color="inkFaint" numberOfLines={1}>
+                {syncLine(profileId, tick)}
+              </Text>
+            </>
+          ) : (
+            <Text variant="label" color="inkSoft" numberOfLines={2}>
               Your progress lives only on this phone.
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push("/sign-in")}
-              style={({ pressed }) => [s.pill, { opacity: pressed ? 0.6 : 1 }]}
-            >
-              <Text color="lapis">Sign in</Text>
-            </Pressable>
-          </View>
+          )}
+        </View>
+        {isSignedIn ? null : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              haptics.select();
+              router.push("/sign-in");
+            }}
+          >
+            <Glass interactive primary style={s.signIn}>
+              <Text color="paper">Sign in</Text>
+            </Glass>
+          </Pressable>
         )}
-        <View style={s.rule} />
-        <Field label="Theme">
-          <Segmented<ThemeChoice>
-            value={themeChoice}
-            options={[
-              { value: "flower", label: "Flower" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-              { value: "system", label: "System" },
-            ]}
-            onChange={setThemeChoice}
-          />
-        </Field>
       </View>
 
-      <Group>
-        <LinkRow label="Learning" tone="ink" onPress={() => router.push("/settings/learning")} />
-        <LinkRow label="Reminders" tone="ink" onPress={() => router.push("/settings/reminders")} />
-        {canLocate() ? <LinkRow label="Prayer times" tone="ink" onPress={() => router.push("/settings/prayer")} /> : null}
-        <LinkRow label="This phone" tone="ink" onPress={() => router.push("/settings/phone")} />
-        <LinkRow label="Account and data" tone="ink" onPress={() => router.push("/settings/account")} />
-        <LinkRow label="About and help" tone="ink" onPress={() => router.push("/settings/help")} />
-      </Group>
+      <View style={s.looks}>
+        <ThemeCards value={theme.key} onPick={setThemeChoice} w={cardW} lines={false} />
+        {/* System lives under the looks: on, Durus follows the phone between Light and Dark. */}
+        <View style={s.match}>
+          <Glyph name="phone" color={theme.colors.inkSoft} size={16} />
+          <Text variant="label" color="inkSoft">
+            Match the phone
+          </Text>
+          <Switch
+            value={themeChoice === "system"}
+            onValueChange={(on) => {
+              haptics.select();
+              setThemeChoice(on ? "system" : theme.key);
+            }}
+            trackColor={sw}
+            accessibilityLabel="Match the phone's light or dark setting"
+            style={{ transform: [{ scale: 0.8 }] }}
+          />
+        </View>
+      </View>
+
+      <RowCard rows={learn} />
+      <RowCard rows={rest} />
     </SettingsPage>
   );
 }

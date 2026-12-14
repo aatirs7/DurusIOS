@@ -1,7 +1,8 @@
-import { Children, Fragment, isValidElement, type ReactNode } from "react";
+import { Children, createContext, Fragment, isValidElement, useContext, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -23,14 +24,20 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: space(2),
     overflow: "hidden",
   },
+  /* On a Settings page the card is glass over the app's ground (the owner, 14 Dec 2026). */
+  glass: { borderRadius: 24, paddingHorizontal: space(2.25), overflow: "hidden" },
   rule: { height: 1, backgroundColor: t.colors.rule },
   foot: { paddingHorizontal: space(2) },
   link: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: space(1.75), gap: space(2) },
   block: { paddingVertical: space(1.5), gap: space(1) },
 }));
 
+/* Set by the Settings pages, so every Group on them (Prayer times' too) sits on glass. */
+export const GroupGlass = createContext(false);
+
 export function Group({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const s = useStyles();
+  const glass = useContext(GroupGlass);
   /* Flatten fragments so conditional rows still get a rule between them. */
   const flat: ReactNode[] = [];
   const walk = (n: ReactNode) =>
@@ -40,6 +47,12 @@ export function Group({ title, footer, children }: { title?: string; footer?: st
       else flat.push(c);
     });
   walk(children);
+  const rows = flat.map((c, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <View style={s.rule} /> : null}
+      {c}
+    </Fragment>
+  ));
   return (
     <View style={s.wrap}>
       {title ? (
@@ -47,14 +60,7 @@ export function Group({ title, footer, children }: { title?: string; footer?: st
           {title}
         </Text>
       ) : null}
-      <View style={s.card}>
-        {flat.map((c, i) => (
-          <Fragment key={i}>
-            {i > 0 ? <View style={s.rule} /> : null}
-            {c}
-          </Fragment>
-        ))}
-      </View>
+      {glass ? <Glass style={s.glass}>{rows}</Glass> : <View style={s.card}>{rows}</View>}
       {footer ? (
         <Text variant="label" color="inkFaint" style={s.foot}>
           {footer}

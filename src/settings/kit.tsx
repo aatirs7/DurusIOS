@@ -4,8 +4,10 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { Breath } from "@/components/Breath";
 import { EdgeFade } from "@/components/EdgeFade";
 import { Glass } from "@/components/Glass";
+import { GroupGlass } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { db } from "@/data/client";
 import { syncReminders } from "@/data/reminders";
@@ -14,6 +16,7 @@ import { requestPermission } from "@/lib/notifications";
 import { useSession } from "@/state/session";
 import { pendingCount } from "@/sync/engine";
 import { MARGIN, space } from "@/theme/layout";
+import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -24,43 +27,65 @@ import { useTheme } from "@/theme/useTheme";
 */
 
 /*
-  A Settings page: paper running edge to edge under soft fades, Back floating
-  on glass, a centred title, and everything drawn in one pass.
+  A Settings page on the app's own ground (Breath: the washes in Light and
+  Dark, the garden in Flower), its groups on glass, Back floating on glass,
+  and everything drawn in one pass (the owner, 14 Dec 2026: Settings should
+  look like the rest of Durus, not a stock list).
+
+  `hub` is the Settings hub: the title sits small in the bar beside Back, the
+  garden keeps its meadow and petals, and nothing scrolls under a fade. The
+  pages behind it keep a large title and a calm ground.
 */
 export function SettingsPage({
   title,
   fallback,
+  hub = false,
   children,
 }: {
   title: string;
   /* Where Back goes when there is nothing to go back to. */
   fallback: Href;
+  hub?: boolean;
   children: ReactNode;
 }) {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  /* The paper fades only match a plain ground; the Flower sky has no single colour to fade to. */
+  const fades = !hub && theme.key !== "flower";
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
-      <ScrollView
-        /* A page that fits stays still; one that does not (a small phone, large text) still scrolls. */
-        alwaysBounceVertical={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: insets.top + 60,
-          paddingBottom: insets.bottom + space(6),
-          paddingHorizontal: MARGIN,
-          gap: space(3),
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text variant="pageTitle" style={{ textAlign: "center", fontSize: 30, lineHeight: 36 }}>
-          {title}
-        </Text>
-        {children}
-      </ScrollView>
-      <EdgeFade edge="top" height={insets.top + 64} />
-      <EdgeFade edge="bottom" height={insets.bottom + 36} />
+      <Breath calm={!hub} />
+      <GroupGlass.Provider value>
+        <ScrollView
+          /* A page that fits stays still; one that does not (a small phone, large text) still scrolls. */
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingTop: insets.top + (hub ? 56 : 60),
+            paddingBottom: insets.bottom + (hub ? space(1) : space(6)),
+            paddingHorizontal: MARGIN,
+            gap: hub ? space(2.5) : space(3),
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {hub ? null : (
+            <Text variant="pageTitle" accessibilityRole="header" style={{ textAlign: "center", fontSize: 30, lineHeight: 36 }}>
+              {title}
+            </Text>
+          )}
+          {children}
+        </ScrollView>
+      </GroupGlass.Provider>
+      {fades ? <EdgeFade edge="top" height={insets.top + 64} /> : null}
+      {fades ? <EdgeFade edge="bottom" height={insets.bottom + 36} /> : null}
+      {hub ? (
+        <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 6, left: 0, right: 0, height: 40, alignItems: "center", justifyContent: "center" }}>
+          <Text accessibilityRole="header" style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 22 }}>
+            {title}
+          </Text>
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Go back"

@@ -117,7 +117,7 @@ const LOOKS: { look: Look; label: string; line: string }[] = [
   { look: "dark", label: "Dark", line: "Easy on the eyes at night" },
 ];
 
-function Card({ look, label, line, on, w, onPress }: { look: Look; label: string; line: string; on: boolean; w: number; onPress: () => void }) {
+function Card({ look, label, line, on, w, onPress }: { look: Look; label: string; line?: string; on: boolean; w: number; onPress: () => void }) {
   const theme = useTheme();
   const h = Math.round(w * 1.9);
   /* The chosen card lifts and grows a little; only the shared value goes into the worklet. */
@@ -162,10 +162,35 @@ function Card({ look, label, line, on, w, onPress }: { look: Look; label: string
         <LookIcon look={look} color={on ? theme.colors.lapis : theme.colors.inkSoft} size={16} />
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 15, color: on ? theme.colors.lapis : theme.colors.ink }}>{label}</Text>
       </View>
-      <Text variant="label" color="inkSoft" style={{ textAlign: "center", maxWidth: w + 10, opacity: on ? 1 : 0.7 }}>
-        {line}
-      </Text>
+      {line ? (
+        <Text variant="label" color="inkSoft" style={{ textAlign: "center", maxWidth: w + 10, opacity: on ? 1 : 0.7 }}>
+          {line}
+        </Text>
+      ) : null}
     </Pressable>
+  );
+}
+
+/* The three cards on their own, each picks on tap. Settings shows these smaller, without the lines under them. */
+export function ThemeCards({ value, onPick, w, lines = true }: { value: Look; onPick: (l: Look) => void; w: number; lines?: boolean }) {
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "center", gap: space(1.5) }}>
+      {LOOKS.map((x) => (
+        <Card
+          key={x.look}
+          look={x.look}
+          label={x.label}
+          line={lines ? x.line : undefined}
+          w={w}
+          on={value === x.look}
+          onPress={() => {
+            if (value === x.look) return;
+            haptics.select();
+            onPick(x.look);
+          }}
+        />
+      ))}
+    </View>
   );
 }
 
@@ -182,21 +207,7 @@ export function ThemePick({ value, onPick }: { value: Look; onPick: (l: Look) =>
           Durus opens in the one you pick.
         </Text>
       </View>
-      <View style={{ flexDirection: "row", justifyContent: "center", gap: space(1.5) }}>
-        {LOOKS.map((x) => (
-          <Card
-            key={x.look}
-            {...x}
-            w={w}
-            on={value === x.look}
-            onPress={() => {
-              if (value === x.look) return;
-              haptics.select();
-              onPick(x.look);
-            }}
-          />
-        ))}
-      </View>
+      <ThemeCards value={value} onPick={onPick} w={w} />
       <Text color="inkSoft" style={{ fontSize: 14, lineHeight: 20, textAlign: "center", alignSelf: "center", maxWidth: 300 }}>
         You can change it any time with the button at the top of Search, or in Settings.
       </Text>
