@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { showAlert } from "@/lib/alert";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { GroupGlass } from "@/components/Group";
@@ -147,7 +148,7 @@ export const reminderSwitch = (apply: (on: boolean) => void) => async (next: boo
   if (next) {
     const granted = await requestPermission();
     if (!granted) {
-      Alert.alert(
+      showAlert(
         "Notifications are off",
         "Durus cannot schedule reminders until notifications are allowed for it in iOS Settings.",
       );

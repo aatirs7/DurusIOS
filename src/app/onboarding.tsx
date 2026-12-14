@@ -936,8 +936,9 @@ export default function Onboarding() {
                       Keep your progress
                     </Text>
                     <Text color="inkSoft" style={s.sub}>
-                      An account saves your lessons and reviews if you change
-                      phones. Durus works without one.
+                      {Platform.OS === "web"
+                        ? "An account saves your lessons and reviews, and brings them to the Durus app on your phone. Durus works without one."
+                        : "An account saves your lessons and reviews if you change phones. Durus works without one."}
                     </Text>
                   </View>
                   {/* The sign in buttons stand on the page, no card around them (the owner, 14 Dec 2026). */}

@@ -1,5 +1,6 @@
-import { Alert, Switch } from "react-native";
+import { Platform, Switch } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { Field } from "@/components/Field";
 import { Group } from "@/components/Group";
 import { Text } from "@/components/Text";
@@ -19,7 +20,8 @@ import { useSwitchColors } from "./kit";
 
 /* Whether this build can keep recitation offline at all. */
 export function offlineRecitationAvailable(): boolean {
-  return canPlayWordAudio() && quranApiConfigured();
+  /* A browser does not keep the files: a phone feature. */
+  return Platform.OS !== "web" && canPlayWordAudio() && quranApiConfigured();
 }
 
 /*
@@ -48,7 +50,7 @@ export function OfflineRecitation() {
               setOn(true);
               syncOfflineRecitation(translationId, reciterId);
             } else {
-              Alert.alert("Turn off offline recitation?", "The downloaded recitation is removed. Listening will need a connection.", [
+              showAlert("Turn off offline recitation?", "The downloaded recitation is removed. Listening will need a connection.", [
                 { text: "Cancel", style: "cancel" },
                 {
                   text: "Turn off",

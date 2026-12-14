@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
-import { Alert, Switch } from "react-native";
+import { Platform, Switch } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { setHapticsEnabled } from "@/lib/haptics";
@@ -8,6 +9,9 @@ import { canRecite } from "@/recite/native";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { OfflineRecitation } from "@/settings/OfflineRecitation";
 import { usePrefs } from "@/state/prefs";
+
+/* The web build has no haptics or offline recitation (src/lib/haptics.ts, OfflineRecitation). */
+const WEB = Platform.OS === "web";
 
 /* Settings, This phone: haptics, motion, tips, and recitation kept offline. */
 export default function PhoneSettings() {
@@ -19,18 +23,20 @@ export default function PhoneSettings() {
   if (!config) return null;
 
   return (
-    <SettingsPage title="This phone" fallback="/settings">
+    <SettingsPage title={WEB ? "This browser" : "This phone"} fallback="/settings">
       <Group>
-        <Field label="Haptics" hint="A tap when you choose an answer">
-          <Switch
-            value={config.hapticsEnabled}
-            onValueChange={(hapticsEnabled) => {
-              setHapticsEnabled(hapticsEnabled);
-              patch({ hapticsEnabled });
-            }}
-            trackColor={sw}
-          />
-        </Field>
+        {WEB ? null : (
+          <Field label="Haptics" hint="A tap when you choose an answer">
+            <Switch
+              value={config.hapticsEnabled}
+              onValueChange={(hapticsEnabled) => {
+                setHapticsEnabled(hapticsEnabled);
+                patch({ hapticsEnabled });
+              }}
+              trackColor={sw}
+            />
+          </Field>
+        )}
         <Field label="Reduce motion" hint="The card turn becomes a fade">
           <Switch value={config.reduceMotion} onValueChange={(reduceMotion) => patch({ reduceMotion })} trackColor={sw} />
         </Field>
@@ -40,7 +46,7 @@ export default function PhoneSettings() {
           chevron={false}
           onPress={() => {
             resetTips();
-            Alert.alert("Tips are back", "Each page shows its tip the next time you open it.");
+            showAlert("Tips are back", "Each page shows its tip the next time you open it.");
           }}
         />
         {/* Developer rows, hidden unless switched on by holding the version in About. */}

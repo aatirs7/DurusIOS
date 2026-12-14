@@ -1,5 +1,7 @@
-import { Alert, Switch } from "react-native";
+import { Redirect } from "expo-router";
+import { Platform, Switch } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { Field, Stepper } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { db } from "@/data/client";
@@ -14,6 +16,8 @@ export default function ReminderSettings() {
   const sw = useSwitchColors();
   const adhkarReminder = usePrefs((st) => st.adhkarReminder);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
+  /* The web build has no reminders (src/lib/notifications.ts); the hub hides this page there. */
+  if (Platform.OS === "web") return <Redirect href="/settings" />;
   if (!config) return null;
 
   return (
@@ -67,7 +71,7 @@ export default function ReminderSettings() {
           chevron={false}
           onPress={async () => {
             const ok = await sendTestReminder();
-            Alert.alert(
+            showAlert(
               ok ? "On its way" : "Could not schedule",
               ok ? "It will arrive in about five seconds." : "Notifications are not allowed for Durus. Turn them on in iOS Settings.",
             );

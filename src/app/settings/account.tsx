@@ -1,10 +1,11 @@
 import { useAuth, useUser } from "@clerk/clerk-expo";
-import { File, Paths } from "expo-file-system";
+import { File, Paths } from "@/lib/fs";
 import { useRouter } from "expo-router";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Share } from "react-native";
+import { Platform, Share } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
@@ -22,6 +23,19 @@ import { usePrefs } from "@/state/prefs";
 import { useSession } from "@/state/session";
 import { deleteAccount } from "@/sync/deleteAccount";
 import { syncNow } from "@/sync/engine";
+
+const WEB = Platform.OS === "web";
+const HERE = WEB ? "in this browser" : "on this phone";
+
+/* Web only: the export as a file the browser downloads. */
+function downloadJson(name: string, data: unknown) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 /* Settings, Account and data: sync, sign out, export, and deleting the account. */
 export default function AccountSettings() {
@@ -57,7 +71,7 @@ export default function AccountSettings() {
     try {
       const gone = await deleteAccount(getToken);
       if (!gone) {
-        Alert.alert(
+        showAlert(
           "Could not delete your account",
           "Nothing has been removed. Check your connection and try again.",
         );
@@ -123,7 +137,7 @@ export default function AccountSettings() {
 
   return (
     <SettingsPage title="Account and data" fallback="/settings">
-      <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account your progress lives only on this phone."}>
+      <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : `Without an account your progress lives only ${HERE}.`}>
         {isSignedIn ? (
           <>
             <Field label="Signed in">
@@ -155,7 +169,7 @@ export default function AccountSettings() {
               tone="clay"
               chevron={false}
               onPress={() =>
-                Alert.alert("Sign out?", "Your progress stays on this phone and syncs again when you sign back in.", [
+                showAlert("Sign out?", `Your progress stays ${HERE} and syncs again when you sign back in.`, [
                   { text: "Stay", style: "cancel" },
                   {
                     text: "Sign out",
@@ -189,8 +203,12 @@ export default function AccountSettings() {
             setBusy(true);
             try {
               const data = exportAll(db, profileId);
-              /* A real .json file in cache (a copy on its way somewhere else), shared by file:// url. */
               const name = `durus-${new Date().toISOString().slice(0, 10)}.json`;
+              if (WEB) {
+                downloadJson(name, data);
+                return;
+              }
+              /* A real .json file in cache (a copy on its way somewhere else), shared by file:// url. */
               const file = new File(Paths.cache, name);
               if (file.exists) file.delete();
               file.create();
@@ -216,16 +234,16 @@ export default function AccountSettings() {
             chevron={false}
             disabled={deleting}
             onPress={() =>
-              Alert.alert(
+              showAlert(
                 "Delete your account?",
-                "Your account and every answer you have given are removed from the server and from this phone. This cannot be undone.",
+                `Your account and every answer you have given are removed from the server and from ${WEB ? "this browser" : "this phone"}. This cannot be undone.`,
                 [
                   { text: "Keep my account", style: "cancel" },
                   {
                     text: "Delete",
                     style: "destructive",
                     onPress: () =>
-                      Alert.alert("Delete everything?", "There is no way to get this back. Export your data first if you want a copy.", [
+                      showAlert("Delete everything?", "There is no way to get this back. Export your data first if you want a copy.", [
                         { text: "Cancel", style: "cancel" },
                         { text: "Delete for good", style: "destructive", onPress: () => void removeAccount() },
                       ]),

@@ -1,8 +1,11 @@
 import { useRouter } from "expo-router";
-import { Alert, Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { Group, LinkRow } from "@/components/Group";
 import { SettingsPage } from "@/settings/kit";
+
+const WEB = Platform.OS === "web";
 
 /* Settings, About and help. */
 export default function HelpSettings() {
@@ -19,9 +22,11 @@ export default function HelpSettings() {
         <LinkRow
           label="Run setup again"
           onPress={() =>
-            Alert.alert(
+            showAlert(
               "Run setup again?",
-              "Durus will ask your name, what you have memorized and your reminders again. Nothing is lost, and you stay signed in.",
+              WEB
+                ? "Durus will ask your name and what you have memorized again. Nothing is lost, and you stay signed in."
+                : "Durus will ask your name, what you have memorized and your reminders again. Nothing is lost, and you stay signed in.",
               [
                 { text: "Cancel", style: "cancel" },
                 {

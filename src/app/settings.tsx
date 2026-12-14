@@ -2,7 +2,7 @@ import { useAuth, useUser } from "@clerk/clerk-expo";
 import Constants from "expo-constants";
 import { useRouter, type Href } from "expo-router";
 import { Fragment, useState, type ReactNode } from "react";
-import { Pressable, Switch, TextInput, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, Switch, TextInput, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
@@ -19,6 +19,10 @@ import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { usePageWidth } from "@/theme/pageWidth";
+
+/* The web build: no reminders, haptics or offline recitation, and a browser rather than a phone. */
+const WEB = Platform.OS === "web";
 
 const useStyles = makeStyles((t) => ({
   me: { flexDirection: "row", alignItems: "center", gap: space(2) },
@@ -146,7 +150,7 @@ export default function SettingsHub() {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const width = usePageWidth();
   const sw = useSwitchColors();
   const { profileId, config } = useSettingsConfig();
   const themeChoice = useThemeChoice((st) => st.choice);
@@ -180,13 +184,15 @@ export default function SettingsHub() {
 
   const learn: Row[] = [
     { glyph: "book", label: "Learning", hint: `Lesson ${config.currentLesson}, ${config.newPerDay} new a day`, href: "/settings/learning" },
-    { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" },
+    ...(WEB ? [] : [{ glyph: "bell" as const, label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" as const }]),
     ...(canLocate()
       ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const }]
       : []),
   ];
   const rest: Row[] = [
-    { glyph: "phone", label: "This phone", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}${offlineAudio ? ", recitation saved" : ""}`, href: "/settings/phone" },
+    WEB
+      ? { glyph: "phone", label: "This browser", hint: `Reduce motion ${config.reduceMotion ? "on" : "off"}, tips`, href: "/settings/phone" }
+      : { glyph: "phone", label: "This phone", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}${offlineAudio ? ", recitation saved" : ""}`, href: "/settings/phone" },
     { glyph: "person", label: "Account and data", hint: isSignedIn ? "Sync, export, delete account" : "Sign in, export your data", href: "/settings/account" },
     { glyph: "info", label: "About and help", hint: `Privacy, support${version ? `, version ${version}` : ""}`, href: "/settings/help" },
   ];
@@ -223,7 +229,7 @@ export default function SettingsHub() {
             </>
           ) : (
             <Text variant="label" color="inkSoft" numberOfLines={2}>
-              Your progress lives only on this phone.
+              {WEB ? "Your progress lives only in this browser." : "Your progress lives only on this phone."}
             </Text>
           )}
         </View>
@@ -248,7 +254,7 @@ export default function SettingsHub() {
         <View style={s.match}>
           <Glyph name="phone" color={theme.colors.inkSoft} size={16} />
           <Text variant="label" color="inkSoft">
-            Match the phone
+            {WEB ? "Match the system" : "Match the phone"}
           </Text>
           <Switch
             value={themeChoice === "system"}
@@ -257,7 +263,7 @@ export default function SettingsHub() {
               setThemeChoice(on ? "system" : theme.key);
             }}
             trackColor={sw}
-            accessibilityLabel="Match the phone's light or dark setting"
+            accessibilityLabel={WEB ? "Match the system's light or dark setting" : "Match the phone's light or dark setting"}
             style={{ transform: [{ scale: 0.8 }] }}
           />
         </View>
