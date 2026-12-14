@@ -37,6 +37,8 @@ declare const monospacedDigit: typeof M.monospacedDigit;
 declare const lineLimit: typeof M.lineLimit;
 declare const tint: typeof M.tint;
 declare const multilineTextAlignment: typeof M.multilineTextAlignment;
+/* Tapping a widget opens Barakah, where the prayer times are. */
+declare const widgetURL: typeof M.widgetURL;
 
 export type Sky = { top: string; low: string; ink: string; soft: string; glow: string };
 
@@ -65,7 +67,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* No place yet (sync.ts placeholder). */
     if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
     return (
-      <ZStack>
+      <ZStack modifiers={[widgetURL("durus://barakah")]}>
         <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
         <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
           <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
@@ -86,7 +88,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
 
   if (fam === "accessoryCircular") {
     return (
-      <ZStack>
+      <ZStack modifiers={[widgetURL("durus://barakah")]}>
         <AccessoryWidgetBackground />
         <VStack spacing={1}>
           <Image systemName={SYMBOLS[p.next] as never} size={13} />
@@ -99,7 +101,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
 
   if (fam === "accessoryRectangular") {
     return (
-      <VStack alignment="leading" spacing={2}>
+      <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={2}>
         <HStack spacing={4}>
           <Image systemName={SYMBOLS[p.next] as never} size={12} />
           <Text modifiers={[font({ size: 14, weight: "semibold" })]}>{name}</Text>
@@ -151,7 +153,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
 
   if (fam === "systemMedium" || fam === "systemLarge") {
     return (
-      <ZStack>
+      <ZStack modifiers={[widgetURL("durus://barakah")]}>
         {sky_}
         <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
           <VStack alignment="leading">
@@ -174,7 +176,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   }
 
   return (
-    <ZStack>
+    <ZStack modifiers={[widgetURL("durus://barakah")]}>
       {sky_}
       <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 15 })]}>
         <HStack>
@@ -196,7 +198,7 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* No place yet (sync.ts placeholder). */
     if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
     return (
-      <ZStack>
+      <ZStack modifiers={[widgetURL("durus://barakah")]}>
         <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
         <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
           <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
@@ -209,7 +211,7 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   const at = new Date(p.nextAt);
   const wide = env.widgetFamily === "systemMedium";
   return (
-    <ZStack>
+    <ZStack modifiers={[widgetURL("durus://barakah")]}>
       <Rectangle
         modifiers={[
           foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.2, y: 0 }, endPoint: { x: 0.8, y: 1 } }),
