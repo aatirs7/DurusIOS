@@ -9,6 +9,7 @@ import Svg, { Path } from "react-native-svg";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
+import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
@@ -24,25 +25,30 @@ const useStyles = makeStyles((t) => ({
     Apple sits above Google. Apple's Human Interface Guidelines require Sign in
     with Apple to appear at least as prominently as any other third party
     option, and "above" is the unambiguous reading of that.
+
+    Both are plain filled pills at the height and roundness of GlassButton, no
+    card around them (the owner, 14 Dec 2026). Apple is Apple's "black" style:
+    ink ground, paper label. In Dark the ink is the light colour, so it turns
+    into Apple's "white" style by itself. Google is Google's light button: the
+    surface with a hairline, and its dark button in Dark for the same reason.
   */
   oauth: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: space(1.5),
-    borderRadius: RADIUS.button,
-    borderWidth: 1,
-    borderColor: t.colors.rule,
-    backgroundColor: t.colors.surface,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    minHeight: 52,
+    gap: space(1.25),
+    borderRadius: RADIUS.pill,
+    height: 52,
+    paddingHorizontal: space(3),
   },
+  apple: { backgroundColor: t.colors.ink },
+  google: { backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule },
+  label: { fontFamily: FONTS.uiMedium, fontSize: 16, lineHeight: 20 },
   error: { color: t.colors.clay, textAlign: "center" },
 }));
 
-/* Apple's mark, drawn rather than shipped as an image so it takes the ink
-   colour in both themes. */
+/* Apple's mark, drawn rather than shipped as an image so it takes the
+   button's label colour in every theme. */
 function AppleMark({ color }: { color: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24">
@@ -86,7 +92,14 @@ function GoogleMark() {
   Rendered both as the last step of onboarding and, on its own, when a signed
   out app is reopened, so the two can never drift apart.
 */
-export function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
+export function SignInPanel({
+  onSignedIn,
+  emailLink = true,
+}: {
+  onSignedIn: () => void;
+  /* Off on the email sign in screen itself, where the link would lead back to the same page. */
+  emailLink?: boolean;
+}) {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
@@ -157,23 +170,27 @@ export function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
         accessibilityRole="button"
         disabled={busy !== null}
         onPress={() => signInWith("oauth_apple", "apple")}
-        style={({ pressed }) => [s.oauth, (pressed || busy === "apple") && { opacity: 0.7 }]}
+        style={({ pressed }) => [s.oauth, s.apple, (pressed || busy === "apple") && { opacity: 0.8 }]}
       >
-        <AppleMark color={theme.colors.ink} />
-        <Text>{busy === "apple" ? "Continuing…" : "Continue with Apple"}</Text>
+        <AppleMark color={theme.colors.paper} />
+        <Text color="paper" style={s.label}>
+          {busy === "apple" ? "Continuing…" : "Continue with Apple"}
+        </Text>
       </Pressable>
 
       <Pressable
         accessibilityRole="button"
         disabled={busy !== null}
         onPress={() => signInWith("oauth_google", "google")}
-        style={({ pressed }) => [s.oauth, (pressed || busy === "google") && { opacity: 0.7 }]}
+        style={({ pressed }) => [s.oauth, s.google, (pressed || busy === "google") && { opacity: 0.7 }]}
       >
         <GoogleMark />
-        <Text>{busy === "google" ? "Continuing…" : "Continue with Google"}</Text>
+        <Text style={s.label}>{busy === "google" ? "Continuing…" : "Continue with Google"}</Text>
       </Pressable>
 
-      <Button label="Sign in with email" variant="text" onPress={() => router.push("/sign-in")} />
+      {emailLink ? (
+        <Button label="Sign in with email" variant="text" onPress={() => router.push("/sign-in")} />
+      ) : null}
 
       {error ? (
         <Text variant="label" style={s.error}>
