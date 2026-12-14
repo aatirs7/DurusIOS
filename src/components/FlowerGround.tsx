@@ -2,14 +2,14 @@
 import { NavigationContext } from "@react-navigation/native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { useReducedMotion, withSpring, withTiming } from "react-native-reanimated";
+import { Easing, useReducedMotion, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { useTabTop } from "@/components/TabSafe";
 import { Flower, GlassGrid } from "@/onboarding/Garden";
 import { Meadow } from "@/onboarding/Hybrid";
 import { Petal } from "@/onboarding/Quiet";
-import { windPush, windX } from "@/onboarding/wind";
+import { windStir, windT, windX } from "@/onboarding/wind";
 import { FLOWER_SKY } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
@@ -117,17 +117,28 @@ export function FlowerOnly() {
 }
 
 /*
-  Run a finger through the flowers and they rustle (owner, 14 Dec). A clear
-  strip over the meadow's band at the foot of the screen, put on top of the
-  page by the screen that wants it (Search, when idle). Dragging leans the
-  stems near the finger the way it moves; letting go springs them back with
-  a little wobble. Flower theme only, and still under Reduce Motion.
+  Run a finger through the flowers and they stir (owner, 14 Dec): a soft,
+  blurred rustle, not a push. A clear strip over the meadow's band at the
+  foot of the screen, put on top of the page by the screen that wants it
+  (Search, when idle). While a finger moves, the stems near it start to sway
+  gently, each at its own pace; after it lifts they settle over a couple of
+  seconds. Flower theme only, and still under Reduce Motion.
 */
+const soft = Easing.out(Easing.quad);
+function stir(x: number) {
+  windX.value = withTiming(x, { duration: 500, easing: soft });
+  windStir.value = withTiming(0.8, { duration: 700, easing: soft });
+  /* The sway clock keeps running a while past the last touch, so the settling still moves. */
+  windT.value = withTiming(windT.value + 5, { duration: 5000, easing: Easing.linear });
+}
+function settle() {
+  windStir.value = withTiming(0, { duration: 2600, easing: soft });
+}
+
 export function Rustle() {
   const theme = useTheme();
   const still = useReducedMotion();
   const { height: h } = useWindowDimensions();
-  const last = useRef(0);
   if (theme.key !== "flower" || still) return null;
   return (
     <View
@@ -136,22 +147,12 @@ export function Rustle() {
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderGrant={(e) => {
-        last.current = e.nativeEvent.pageX;
         windX.value = e.nativeEvent.pageX;
+        stir(e.nativeEvent.pageX);
       }}
-      onResponderMove={(e) => {
-        const x = e.nativeEvent.pageX;
-        const push = Math.max(-1, Math.min(1, (x - last.current) / 10));
-        last.current = x;
-        windX.value = x;
-        windPush.value = withTiming(push, { duration: 90 });
-      }}
-      onResponderRelease={() => {
-        windPush.value = withSpring(0, { damping: 4, stiffness: 70, mass: 0.6 });
-      }}
-      onResponderTerminate={() => {
-        windPush.value = withSpring(0, { damping: 4, stiffness: 70, mass: 0.6 });
-      }}
+      onResponderMove={(e) => stir(e.nativeEvent.pageX)}
+      onResponderRelease={settle}
+      onResponderTerminate={settle}
     />
   );
 }
