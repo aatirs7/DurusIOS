@@ -363,9 +363,101 @@ const MAX_CACHE = 2000;
    one, answers live only in this instance's memory and the edge cache. */
 export type AskStore = {
   get(q: string): Promise<AskAnswer | null>;
-  /* Writes over an earlier answer for the same question (a checked or flagged answer replaces the old). */
-  put(q: string, answer: AskAnswer): Promise<void>;
+  /* Writes over an earlier answer for the same question (a checked or flagged answer replaces the old).
+     `vec` is the question's meaning (embedQuery), kept for near matches; `alias` marks an answer reused
+     from another question, which is never matched against itself (no drift from question to question). */
+  put(q: string, answer: AskAnswer, opts?: { vec?: number[] | null; alias?: boolean }): Promise<void>;
+  /* The kept, originally answered question nearest in meaning to `vec`, with its cosine similarity. */
+  near?(vec: number[]): Promise<{ q: string; answer: AskAnswer; sim: number } | null>;
 };
+
+/*
+  Near matches (owner, 14 Dec: "if Johnny asks A and someone asks A a week
+  later it should be instant", but a nuanced question must never get a
+  generic answer: "I just lost my job" is not "hardship").
+
+  Calibrated on pairs (npx tsx server/near-pairs.ts, 14 Dec): same-meaning
+  pairs scored up to 1.0, different ones up to 0.972 ("can a muslim man /
+  woman marry a christian"). At REUSE and above the kept answer is used as
+  is; between CHECK and REUSE a quick model is asked whether one answer
+  serves both, situation included (it said "different" for every different
+  pair, and erred safe on two same ones). A question about the asker (I, my)
+  never takes an answer to one that is not, and the other way round.
+*/
+const REUSE = 0.985;
+const CHECK = 0.93;
+const PERSONAL = /\b(i|im|ive|id|ill|me|my|mine|myself|we|our|us)\b/;
+
+/* The meaning of a question as numbers (Gemini embeddings, free). Null on any failure or after 800 ms: never in the way. */
+export async function embedQuery(text: string, env: Record<string, string | undefined>): Promise<number[] | null> {
+  return (await embedMany([text], env))?.[0] ?? null;
+}
+export async function embedMany(texts: string[], env: Record<string, string | undefined>, timeoutMs = 800): Promise<number[][] | null> {
+  if (!env.GEMINI_API_KEY || texts.length === 0) return null;
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        requests: texts.map((t) => ({
+          model: "models/gemini-embedding-001",
+          content: { parts: [{ text: canonicalQuery(normalizeQuery(t)) }] },
+          taskType: "SEMANTIC_SIMILARITY",
+          outputDimensionality: 768,
+        })),
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { embeddings?: { values?: number[] }[] };
+    const out = (data.embeddings ?? []).map((e) => e.values ?? []);
+    return out.length === texts.length && out.every((v) => v.length === 768) ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+/* Between CHECK and REUSE: does one answer serve both questions? Groq, about half a second; false on any doubt. */
+export async function sameQuestion(a: string, b: string, env: Record<string, string | undefined>): Promise<boolean> {
+  if (!env.GROQ_API_KEY) return false;
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.GROQ_API_KEY}` },
+      body: JSON.stringify({
+        model: env.GROQ_MODEL ?? "openai/gpt-oss-120b",
+        temperature: 0,
+        max_completion_tokens: 300,
+        reasoning_effort: "low",
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'Two searches in a Quran app. Answer {"same": true} only if they ask the same thing in different words, so one list of Quran places with one opening line would answer both equally well, including the asker\'s situation and feelings, the exact subject, who it is about, and whether it asks for a ruling. Otherwise {"same": false}. When unsure, false.',
+          },
+          { role: "user", content: `A: ${a}\nB: ${b}` },
+        ],
+      }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    return (JSON.parse(data.choices?.[0]?.message?.content ?? "{}") as { same?: unknown }).same === true;
+  } catch {
+    return false;
+  }
+}
+
+/* A kept answer to a question that means the same as `q`, or null. */
+async function nearAnswer(q: string, vec: number[], store: AskStore, env: Record<string, string | undefined>): Promise<AskAnswer | null> {
+  const m = await store.near!(vec).catch(() => null);
+  if (!m || !m.answer?.results?.length || m.q === q) return null;
+  if (PERSONAL.test(q) !== PERSONAL.test(m.q)) return null;
+  if (m.sim >= REUSE) return m.answer;
+  if (m.sim >= CHECK && (await sameQuestion(q, m.q, env))) return m.answer;
+  return null;
+}
 
 /* Gemini first: it knows where things are in the Quran far better. Groq is the fallback. */
 function models(prompt: string, env: Record<string, string | undefined>): (() => Promise<AskAnswer>)[] {
@@ -493,12 +585,30 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
     return book;
   }
   /* Kept or book answers from before the checker are checked once, then kept checked. */
-  const first = kept && kept.results?.length > 0 ? kept : book ?? (await firstAnswer(q, env));
+  let first: AskAnswer;
+  let vec: number[] | null = null;
+  if (kept && kept.results?.length > 0) first = kept;
+  else if (book) first = book;
+  else if (store?.near) {
+    /* A new wording: the AI starts at once, and alongside it the kept question
+       nearest in meaning is looked up. A true match answers in a fraction of a
+       second; otherwise nothing is lost, the AI was already on its way. */
+    const fresh = firstAnswer(q, env);
+    fresh.catch(() => {});
+    vec = await embedQuery(q, env);
+    const near = vec ? await nearAnswer(q, vec, store, env) : null;
+    if (near) {
+      remember(cache, q, near);
+      await store.put(q, near, { alias: true }).catch(() => {});
+      return near;
+    }
+    first = await fresh;
+  } else first = await firstAnswer(q, env);
   /* Never keep an empty answer. */
   if (first.results.length === 0) return first;
   const answer = await vet(q, first, env);
   remember(cache, q, answer);
-  if (store && (answer.vetted || !kept)) await store.put(q, answer).catch(() => {});
+  if (store && (answer.vetted || !kept)) await store.put(q, answer, vec ? { vec } : undefined).catch(() => {});
   return answer;
 }
 
