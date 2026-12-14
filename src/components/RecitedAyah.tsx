@@ -10,8 +10,9 @@ import { useTheme } from "@/theme/useTheme";
   One ayah drawn word by word as it is recited: the word being said in
   lapis, words marked to check underlined in clay (a tajweed note: dotted,
   in saffron, so a memorization slip and a pronunciation note read apart), and, for practice from
-  memory, words not yet said kept hidden as soft blanks the size of the word
-  (the word itself, in transparent ink), revealed as they are said.
+  memory, words not yet said kept fully hidden (the word itself, in clear
+  ink, so it holds its place and appears right there when said; the owner,
+  14 Dec 2026: a faint ghost could still be read).
 
   `words` is the ayah as the reader shows it, split on spaces; word numbers
   are 1-based and match Tilawa's.
@@ -49,8 +50,8 @@ export function RecitedAyah({
         /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026):
            the word being said sits on a lapis wash, a word to check on a clay one. */
         const look: TextStyle | undefined = hidden
-          ? /* A ghost of the word, barely there, until you say it (the owner, 13 Dec 2026: blocks, then lines, looked wrong). */
-            { color: withAlpha(theme.colors.ink, theme.dark ? 0.09 : 0.07) }
+          ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
+            { color: "transparent" }
           : mark?.kind === "tajweed"
             ? { backgroundColor: withAlpha(theme.colors.saffron, theme.dark ? 0.3 : 0.2), textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
             : mark
