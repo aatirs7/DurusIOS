@@ -15,7 +15,7 @@ import { FLOWER_SKY, WINTER } from "@/theme/tokens";
 
   To turn it off, set WINTER_ON to false. Nothing else changes.
 */
-export const WINTER_ON = true;
+export const WINTER_ON = false;
 
 /* The sky the Flower ground paints: winter's when on, the usual dawn when off. */
 export const GROUND_SKY = WINTER_ON ? WINTER.sky : FLOWER_SKY;
