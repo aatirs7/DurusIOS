@@ -21,6 +21,7 @@ import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
 import { askKey, askMore, askQuran, ayahAudioUrl, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
+import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
 import { haptics } from "@/lib/haptics";
@@ -462,9 +463,10 @@ export default function Home() {
       return (
         <Pressable accessibilityRole="button" accessibilityLabel={`Surah ${x.en}`} accessibilityHint="Press and hold for why it came up" onPress={() => open(x.n)} onLongPress={() => hold(item)} delayLongPress={350} style={[s.item, { flexDirection: "row", alignItems: "center", gap: space(1.5) }]}>
           <View style={{ flex: 1, gap: 2 }}>
-            {item.reason ? (
+            {/* The AI's reason when it gave one, else the surah's own line, so a whole surah reads like the ayahs around it. */}
+            {item.reason || surahLine(x.n) ? (
               <Text variant="label" color="lapis">
-                {item.reason}
+                {item.reason || surahLine(x.n)}
               </Text>
             ) : null}
             <Text>{x.en}</Text>
