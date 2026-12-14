@@ -39,7 +39,7 @@ export type Sky = { key: string; label: string; title: string; top: string; mid:
 export const PAGES: Sky[] = [
   { key: "search", label: "Search", title: "Ask the Quran\nanything.", top: "#97A3D2", mid: "#C6C2E0", low: "#F1D2C2", tint: "#C9C3E2", ink: "#16203A", soft: "#3F4A68" },
   { key: "read", label: "Read", title: "Read it\nword by word.", top: "#7FA9E4", mid: "#B9D2F0", low: "#DCE8F2", tint: "#BFD6F2", ink: "#16202E", soft: "#4C5868" },
-  { key: "progress", label: "Progress", title: "See what\nyou carry.", top: "#F0D08E", mid: "#C9D2B4", low: "#6E9A58", tint: "#F3D39A", ink: "#1F2116", soft: "#4E513F" },
+  { key: "progress", label: "Progress", title: "Watch your\nhifz grow.", top: "#F0D08E", mid: "#C9D2B4", low: "#6E9A58", tint: "#F3D39A", ink: "#1F2116", soft: "#4E513F" },
   { key: "learn", label: "Learn", title: "Learn the\nArabic.", top: "#E7A9A6", mid: "#B39FCB", low: "#7C76B4", tint: "#D9A8C2", ink: "#221A2A", soft: "#4F4459" },
   { key: "barakah", label: "Barakah", title: "Build your\nbarakah.", top: "#4B4888", mid: "#33326B", low: "#1D2049", tint: "#4B4888", ink: "#F7F5FC", soft: "#D9D6EE" },
 ];

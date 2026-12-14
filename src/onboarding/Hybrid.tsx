@@ -317,29 +317,55 @@ function MiniRead({ p, still }: { p: SkyT; still: boolean }) {
 
 const ARing = Animated.createAnimatedComponent(Circle);
 
+/* One day's bar in the week chart, rising after the one before it. */
+function WeekBar({ k, to, still }: { k: number; to: number; still: boolean }) {
+  const g = useGrow(still, 900, 400 + k * 110, Easing.out(Easing.cubic));
+  const H = 64;
+  const st = useAnimatedStyle(() => ({ height: 4 + g.value * to * H }));
+  return (
+    <View style={{ height: H + 4, justifyContent: "flex-end" }}>
+      <Animated.View style={[{ width: 13, borderRadius: 6.5, backgroundColor: k === 6 ? "#B9771F" : withAlpha("#B9771F", 0.55) }, st]} />
+    </View>
+  );
+}
+
+const WEEK = [0.35, 0.6, 0.45, 0.8, 0.55, 0.7, 1];
+const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/* Progress: the ring of what is memorized beside this week's revision, as on the Progress tab. */
 function MiniProgress({ p, still }: { p: SkyT; still: boolean }) {
   const g = useGrow(still, 1600, 300);
-  const R = 30;
+  const R = 42;
   const C = 2 * Math.PI * R;
   const ring = useAnimatedProps(() => ({ strokeDashoffset: C * (1 - g.value * 0.37) }));
-  const lit = useCount(11, 90, 500, still);
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(3) }}>
-      <View style={{ alignItems: "center", justifyContent: "center" }}>
-        <Svg width={76} height={76} viewBox="0 0 76 76">
-          <Circle cx={38} cy={38} r={R} stroke={withAlpha(CREAM, 0.5)} strokeWidth={7} fill="none" />
-          <ARing cx={38} cy={38} r={R} stroke="#B9771F" strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${C} ${C}`} animatedProps={ring} transform="rotate(-90 38 38)" />
-        </Svg>
-        <Text style={{ position: "absolute", fontFamily: FONTS.uiMedium, fontSize: 15, color: p.ink }}>37%</Text>
-      </View>
-      <View style={{ gap: space(0.5) }}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", width: 6 * 18, gap: 4 }}>
-          {Array.from({ length: 30 }, (_, i) => (
-            <View key={i} style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: i >= 30 - lit ? "#B9771F" : withAlpha(CREAM, 0.5) }} />
-          ))}
+    <View style={{ alignItems: "center", gap: space(1.5) }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(4) }}>
+        <View style={{ alignItems: "center", justifyContent: "center" }}>
+          <Svg width={104} height={104} viewBox="0 0 104 104">
+            <Circle cx={52} cy={52} r={R} stroke={withAlpha(CREAM, 0.55)} strokeWidth={9} fill="none" />
+            <ARing cx={52} cy={52} r={R} stroke="#B9771F" strokeWidth={9} fill="none" strokeLinecap="round" strokeDasharray={`${C} ${C}`} animatedProps={ring} transform="rotate(-90 52 52)" />
+          </Svg>
+          <View style={{ position: "absolute", alignItems: "center" }}>
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 22, color: p.ink }}>37%</Text>
+            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 11, color: p.soft }}>memorized</Text>
+          </View>
         </View>
-        <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>Each juz, from Juz Amma up</Text>
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: "row", gap: 7 }}>
+            {WEEK.map((to, k) => (
+              <View key={k} style={{ alignItems: "center", gap: 4 }}>
+                <WeekBar k={k} to={to} still={still} />
+                <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 10, color: p.soft }}>{DAYS[k]}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>This week</Text>
+        </View>
       </View>
+      <Appear delay={1400} still={still} style={[pill(p.ink), { height: 30, borderRadius: 15, paddingHorizontal: space(1.5), justifyContent: "center" }]}>
+        <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink }}>Juz Amma, 31 of 37 surahs</Text>
+      </Appear>
     </View>
   );
 }
@@ -475,6 +501,15 @@ function StemBloom({ pageKey, still }: { pageKey: string; still: boolean }) {
   );
 }
 
+/* The small line over the meadow, one per page. */
+const CAPTIONS: Record<string, string> = {
+  search: "Ask in your own words.",
+  read: "Every word, explained.",
+  progress: "A little more each day.",
+  learn: "A few minutes a day is enough.",
+  barakah: "Small deeds, done daily.",
+};
+
 /* Room for the tallest mini demo (the search with two results), kept whether or not it is filled yet. */
 const DEMO_H = 250;
 
@@ -534,7 +569,7 @@ function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; 
           {c.caption ? (
             /* On a cream pill so it reads over the flowers; worded about memorizing, not a garden feature the app does not have. */
             <View style={{ alignSelf: c.center ? "center" : "flex-start", marginBottom: space(1.5), paddingHorizontal: space(1.5), height: 30, borderRadius: 15, justifyContent: "center", backgroundColor: withAlpha(CREAM, 0.85) }}>
-              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: "#16202E" }}>{t.last ? "Every ayah you keep counts." : "A little more each day."}</Text>
+              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: "#16202E" }}>{CAPTIONS[p.key] ?? ""}</Text>
             </View>
           ) : null}
           <BottomRow page={t.page} ink={p.ink} last={t.last} onNext={() => t.go(t.page + 1)} />
