@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { FlowerOnly } from "@/components/FlowerGround";
 import { PageTip } from "@/components/PageTip";
 import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";
@@ -720,6 +721,7 @@ export default function ProgressTab() {
 
   return (
     <TabSafe style={s.safe}>
+      <FlowerOnly />
       <PageTip id="progress" />
       <TopBar
         inset
