@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable } from "react-native";
 
 import { Text } from "@/components/Text";
@@ -20,6 +21,26 @@ export function PrayerLine() {
   const day = usePrayerDay();
   const setPlace = usePrayer((s) => s.setPlace);
   const [state, setState] = useState<"idle" | "busy" | "denied" | "failed">("idle");
+  const find = useCallback(async () => {
+    setState("busy");
+    const r = await locate();
+    if ("place" in r) {
+      setPlace(r.place);
+      setState("idle");
+    } else setState(r.error === "denied" ? "denied" : "failed");
+  }, [setPlace]);
+  /*
+    Tapped from an empty prayer widget (durus://barakah?setup=prayer): ask for
+    the location straight away instead of leaving them to find the line
+    (owner, 14 Dec: the widget sent them here and there was nothing to do).
+  */
+  const { setup } = useLocalSearchParams<{ setup?: string }>();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (setup !== "prayer" || day || asked.current || !canLocate()) return;
+    asked.current = true;
+    void find();
+  }, [setup, day, find]);
   if (day) {
     return (
       <Text variant="label" color="inkSoft" numberOfLines={1} style={LINE}>
@@ -43,17 +64,13 @@ export function PrayerLine() {
       accessibilityLabel="Show prayer times for where you are"
       disabled={state === "busy"}
       hitSlop={10}
-      onPress={async () => {
+      onPress={() => {
         haptics.select();
-        setState("busy");
-        const r = await locate();
-        if ("place" in r) {
-          setPlace(r.place);
-          setState("idle");
-        } else setState(r.error === "denied" ? "denied" : "failed");
+        void find();
       }}
     >
-      <Text variant="label" color="lapis" style={LINE}>
+      {/* Larger than the filled line: it is the one thing to do here until there is a place. */}
+      <Text variant="label" color="lapis" style={ASK}>
         {state === "busy" ? "Finding where you are" : state === "failed" ? "Could not find you. Tap to try again" : "Show prayer times"}
       </Text>
     </Pressable>
@@ -61,3 +78,4 @@ export function PrayerLine() {
 }
 
 const LINE = { textAlign: "center" as const, fontSize: 12, lineHeight: 16 };
+const ASK = { textAlign: "center" as const, fontSize: 15, lineHeight: 20 };

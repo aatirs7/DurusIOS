@@ -74,11 +74,11 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* No place yet (sync.ts placeholder). */
     if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
     return (
-      <ZStack modifiers={[widgetURL("durus://barakah")]}>
+      <ZStack modifiers={[widgetURL("durus://barakah?setup=prayer")]}>
         <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
         <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
           <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
-          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Open Durus and tap Show prayer times</Text>
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Tap to set up prayer times</Text>
         </VStack>
       </ZStack>
     );
@@ -248,11 +248,11 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* No place yet (sync.ts placeholder). */
     if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
     return (
-      <ZStack modifiers={[widgetURL("durus://barakah")]}>
+      <ZStack modifiers={[widgetURL("durus://barakah?setup=prayer")]}>
         <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
         <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
           <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
-          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Open Durus and tap Show prayer times</Text>
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Tap to set up prayer times</Text>
         </VStack>
       </ZStack>
     );
