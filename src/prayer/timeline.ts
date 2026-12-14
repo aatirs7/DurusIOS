@@ -1,4 +1,5 @@
 import { WIDGET_SKIES } from "@/theme/tokens";
+import { hijriDate } from "@/lib/time";
 import type { PrayerProps } from "@/widgets/layouts";
 
 import { dayAt, localDayStart, PRAYER_NAMES, standing, type AsrRule, type Method, type Place } from "./times";
@@ -28,6 +29,7 @@ export function momentAt(place: Place, method: Method, asr: AsrRule, now: number
     nextAt: st.nextAt,
     prevAt: st.prevAt,
     sky: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow },
+    hijri: hijriDate(d) ?? "",
   };
 }
 
@@ -57,5 +59,6 @@ export function placeholder(now: number): PrayerProps {
     nextAt: 0,
     prevAt: now,
     sky: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow },
+    hijri: hijriDate(new Date(now)) ?? "",
   };
 }

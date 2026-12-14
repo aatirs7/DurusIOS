@@ -123,6 +123,8 @@ const useStyles = makeStyles((t) => ({
     flexGrow: 1,
     justifyContent: "center",
     gap: space(1.25),
+    /* Room under the This month and Practices pills, so the tiles never touch them (owner, 14 Dec). */
+    paddingTop: space(1.75),
     paddingBottom: space(1.25),
   },
   row: {

@@ -56,6 +56,8 @@ export type PrayerProps = {
   nextAt: number;
   prevAt: number;
   sky: Sky;
+  /* The Hijri date of this entry, e.g. "5 Rajab 1448" (lib/time.ts). */
+  hijri: string;
 };
 
 /* ---------- Prayer times: home screen and Lock Screen ---------- */
@@ -87,29 +89,26 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   }
 
   if (fam === "accessoryCircular") {
+    /* Small and round: the hour's symbol, the prayer and its time, nothing more. */
     return (
       <ZStack modifiers={[widgetURL("durus://barakah")]}>
         <AccessoryWidgetBackground />
-        <VStack spacing={1}>
-          <Image systemName={SYMBOLS[p.next] as never} size={13} />
-          <Text modifiers={[font({ size: 12, weight: "semibold" })]}>{name}</Text>
-          <Text date={at} dateStyle="time" modifiers={[font({ size: 10 }), lineLimit(1)]} />
+        <VStack spacing={0}>
+          <Image systemName={SYMBOLS[p.next] as never} size={11} />
+          <Text modifiers={[font({ size: 12, weight: "bold" }), lineLimit(1)]}>{name}</Text>
+          <Text modifiers={[font({ size: 11, weight: "medium" }), lineLimit(1)]}>{at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "")}</Text>
         </VStack>
       </ZStack>
     );
   }
 
   if (fam === "accessoryRectangular") {
+    /* Owner's reference (14 Dec): the Hijri date, "Fajr at 06:00", then how long until it. */
     return (
-      <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={2}>
-        <HStack spacing={4}>
-          <Image systemName={SYMBOLS[p.next] as never} size={12} />
-          <Text modifiers={[font({ size: 14, weight: "semibold" })]}>{name}</Text>
-          <Spacer />
-          <Text date={at} dateStyle="time" modifiers={[font({ size: 13 })]} />
-        </HStack>
-        <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 20, weight: "semibold", design: "rounded" }), monospacedDigit()]} />
-        <ProgressView timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown={false} />
+      <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
+        <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{p.hijri || name}</Text>
+        <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{`${name} at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>
+        <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
       </VStack>
     );
   }
