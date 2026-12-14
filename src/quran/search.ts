@@ -171,6 +171,38 @@ const FILLER = new Set(
 );
 
 /* Simple ending folds, so "worrying", "worried" and "worries" meet "worry". */
+/*
+  Surahs only, for the Read tab's filter (owner, 14 Dec): by number ("18"),
+  by name in English or Arabic, spelled loosely ("kahf", "al kahf", "yasin"),
+  or by meaning ("the cave"). Best matches first; empty for an empty query.
+*/
+export function findSurahs(raw: string): number[] {
+  const q = raw.trim();
+  if (!q) return [];
+  const num = /^(?:surah|surat|sura)?\s*(\d{1,3})$/i.exec(q);
+  if (num) {
+    const n = Number(num[1]);
+    /* "1" also finds 10 to 19 and 100 to 114, so a number can be typed digit by digit. */
+    return SURAHS.filter((x) => String(x.n).startsWith(num[1])).map((x) => x.n).sort((a, b) => (a === n ? -1 : b === n ? 1 : a - b));
+  }
+  if (/[؀-ۿ]/.test(q)) {
+    const needle = normalizeArabic(q);
+    return needle ? SURAHS.filter((x) => normalizeArabic(x.ar).includes(needle)).map((x) => x.n) : [];
+  }
+  const n = normalizeLatin(q).replace(/^(?:surah|surat|sura)\s+/, "");
+  const compact = n.replace(/\s/g, "");
+  if (!compact) return [];
+  const scored: { surah: number; score: number }[] = [];
+  NAME_KEYS.forEach((k, i) => {
+    let score = 0;
+    if (k[0] === compact || k[1] === compact) score = 3;
+    else if (k[0].startsWith(compact) || k[1].startsWith(compact)) score = 2;
+    else if (compact.length >= 2 && (k[0].includes(compact) || k[1].includes(compact) || k[2].includes(n))) score = 1;
+    if (score) scored.push({ surah: i + 1, score });
+  });
+  return scored.sort((a, b) => b.score - a.score || a.surah - b.surah).map((x) => x.surah);
+}
+
 export function stem(w: string): string {
   if (w.length <= 4) return w;
   return w

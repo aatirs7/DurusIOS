@@ -10,12 +10,13 @@
     GET /quran/words?keys=2:255,1:2   English word meanings, by ayah
     GET /quran/audio?key=2:255&reciter=7   one ayah's recitation
     GET /quran/ask?q=i feel hopeless   free AI picks, refs checked (ask.ts)
+    GET /quran/ask/flag?q=..&ref=65:2 a reader flags a place; the answer is checked again
 
   Access: if DURUS_APP_KEY is set, callers must send it as x-durus-key. Who may
   call this (anyone, signed-in users via Clerk, or an app key) is still the
   owner's decision; until then the key is the switch.
 */
-import { ask, type AskStore } from "./ask";
+import { ask, flag, type AskStore } from "./ask";
 import { QfClient, configFromEnv } from "./qf";
 
 let client: QfClient | null = null;
@@ -24,7 +25,8 @@ function qf(env: Record<string, string | undefined>): QfClient {
   return client;
 }
 
-const ASK_CACHE = "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800";
+/* A day at the edge, not a month: a reader's "Not a good match" rewrites the kept answer, and the fix should reach everyone soon. */
+const ASK_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 const json = (body: unknown, status = 200, cache = "public, max-age=3600") =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": cache } });
 
@@ -86,11 +88,16 @@ export async function handle(req: Request, env: Record<string, string | undefine
       const [translations, reciters] = await Promise.all([qf(env).translations(), qf(env).recitations()]);
       return json({ env: qf(env).env, translations, reciters });
     }
+    if (route[0] === "ask" && route[1] === "flag") {
+      /* GET /quran/ask/flag?q=...&ref=65:2: a reader says this place does not fit; the answer is checked again. */
+      const answer = await flag(url.searchParams.get("q") ?? "", url.searchParams.get("ref") ?? "", env, store);
+      return json(answer ?? { line: "", results: [] }, 200, "no-store");
+    }
     if (route[0] === "ask") {
       const q = url.searchParams.get("q") ?? "";
       /* `not` lists the places already shown, for Show more. */
       const answer = await ask(q, env, store, url.searchParams.get("not") ?? undefined);
-      /* An answer with places stays at the edge for 30 days, so everyone who asks
+      /* An answer with places stays at the edge for a day, so everyone who asks
          the same thing after the first person gets it back in a blink. An empty
          answer is not kept, so the next try asks again. */
       return answer.results.length > 0 ? json(answer, 200, ASK_CACHE) : json(answer, 200, "no-store");

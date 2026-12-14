@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { FlatList, Pressable, View } from "react-native";
+import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { PageTip } from "@/components/PageTip";
 import { Breath } from "@/components/Breath";
@@ -8,6 +9,7 @@ import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
+import { findSurahs } from "@/quran/search";
 import { countRange, foldStatus } from "@/quran/status";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
 import { refOf } from "@/quran/text";
@@ -97,6 +99,18 @@ const useStyles = makeStyles((t) => ({
     borderRadius: 999,
   },
   segOn: { backgroundColor: t.colors.lapisWash },
+  find: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(1),
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: space(1.5),
+    marginTop: space(1),
+    marginBottom: space(1.5),
+    overflow: "hidden",
+  },
+  findInput: { flex: 1, fontFamily: FONTS.uiRegular, fontSize: 16, color: t.colors.ink, paddingVertical: 0 },
 }));
 
 function Bar({ fraction, color }: { fraction: number; color: string }) {
@@ -122,6 +136,10 @@ export default function Read() {
   const lastRead = usePrefs((st) => st.lastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const [by, setBy] = useState<"surah" | "juz">("surah");
+  /* Find a surah (owner, 14 Dec: there was no way to look one up here): by number, name or meaning. */
+  const [find, setFind] = useState("");
+  const finding = find.trim().length > 0;
+  const found = useMemo(() => findSurahs(find).map((n) => SURAHS[n - 1]), [find]);
   const juzRows = useMemo(
     () => JUZ_STARTS.map((start, i) => ({ juz: i + 1, ...refOf(start) })),
     [],
@@ -135,7 +153,37 @@ export default function Read() {
     }));
   }, [events]);
 
-  const header = (
+  const findBar = (
+    <Glass interactive style={s.find}>
+      <Svg width={17} height={17} viewBox="0 0 24 24">
+        <Circle cx={11} cy={11} r={6.5} stroke={theme.colors.inkSoft} strokeWidth={2} fill="none" />
+        <Path d="M16 16l4.5 4.5" stroke={theme.colors.inkSoft} strokeWidth={2} strokeLinecap="round" />
+      </Svg>
+      <TextInput
+        value={find}
+        onChangeText={setFind}
+        placeholder="Find a surah"
+        placeholderTextColor={theme.colors.inkFaint}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        clearButtonMode="while-editing"
+        accessibilityLabel="Find a surah"
+        style={s.findInput}
+      />
+    </Glass>
+  );
+
+  /* While finding, the list is just the matches. */
+  const header = finding ? (
+    found.length === 0 ? (
+      <Text color="inkSoft" style={{ textAlign: "center", paddingTop: space(3) }}>
+        No surah by that name or number
+      </Text>
+    ) : (
+      <View style={{ height: space(1.5) }} />
+    )
+  ) : (
     <>
       {lastRead ? (
         <Pressable
@@ -213,12 +261,13 @@ export default function Read() {
     </>
   );
 
-  if (by === "juz") {
+  if (by === "juz" && !finding) {
     return (
       <Screen tab>
         <Breath />
         <PageTip id="read" />
         <TopBar title="Read" subtitle="The Quran, surah by surah" />
+        {findBar}
         <FlatList
           data={juzRows}
           keyExtractor={(x) => String(x.juz)}
@@ -263,10 +312,14 @@ export default function Read() {
       <Breath />
       <PageTip id="read" />
       <TopBar title="Read" subtitle="The Quran, surah by surah" />
+      {findBar}
       <FlatList
-        data={SURAHS}
+        data={finding ? found : SURAHS}
         keyExtractor={(x) => String(x.n)}
         ListHeaderComponent={header}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScrollBeginDrag={Keyboard.dismiss}
         ItemSeparatorComponent={() => <View style={s.gapRow} />}
         contentContainerStyle={{ paddingBottom: space(12) }}
         showsVerticalScrollIndicator={false}

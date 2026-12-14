@@ -17,6 +17,7 @@
 
 import { BOOK } from "./ask-book";
 import { ASK_INDEX } from "./ask-index";
+import { ayahText } from "./ask-text";
 
 /* Ayahs per surah, 1 to 114 (Tanzil). */
 export const AYAH_COUNTS = [
@@ -26,7 +27,8 @@ export const AYAH_COUNTS = [
 ];
 
 export type AskResult = { ref: string; reason: string };
-export type AskAnswer = { line: string; results: AskResult[] };
+/* `vetted`: the places were checked against the ayahs' own words (vet, below). */
+export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean };
 
 /* "I'm bored?" and "im bored" are the same question, so they share one answer. Keep in step with askKey in src/quran/remote.ts. */
 export function normalizeQuery(q: string): string {
@@ -206,6 +208,139 @@ function geminiAllowed(env: Record<string, string | undefined>): boolean {
   return Date.now() >= geminiRestUntil && capUsed < Number(env.GEMINI_DAILY_CAP ?? 1000);
 }
 
+/*
+  The checker (owner, 14 Dec: "I'm anxious and can't sleep" brought up
+  At-Talaq 65:2, an ayah about the terms of divorce that only ENDS with "whoever
+  is mindful of Allah, He makes a way out"). A model picks places from memory,
+  and memory keeps a famous phrase while forgetting what the rest of its ayah
+  is about. So every answer, before it is kept, is read again by a model that
+  is given the ayahs' real Arabic and the question, and decides for each place:
+  keep it, trim it to the ayahs that actually fit, or drop it because its main
+  subject is something else. Whole surahs are judged by name.
+
+  The same check runs again when a reader taps "Not a good match" (flag), with
+  their note as a hint, so answers learn from the people using them.
+*/
+const VET = `You check search results for a Quran app. A user asked a question; a first pass suggested places in the Quran. You are given each place with the real text of its ayahs (Arabic). For each place decide:
+- "keep": read from its first ayah, the place is clearly about what the user asked.
+- "trim": only some of its ayahs fit. Give "ref" as the smallest range or single ayah inside the place that fits, so the reader starts where the fitting part starts.
+- "drop": its main subject is unrelated to the question, and only a passing phrase touches it. Example: an ayah setting out divorce terms that ends with a line about trusting Allah does not answer "I am anxious".
+Check two things for every place, in order:
+1. Its first ayah. If the first ayah of a range is mainly about something else, the place must be trimmed to start at the first ayah that fits (or dropped if none does). A single ayah whose main subject is something else is dropped. Example: for "I am anxious", "65:2-3" becomes "65:3", because 65:2 is about the terms of divorce.
+2. The place as a whole. A place about one part of what was asked still fits: one of two people named, one event in a story, one side of a topic. A place the question names by itself (a surah or ayah asked for) always fits. Do not drop a place only because it is broad; drop it when its subject is unrelated.
+Judge what the ayahs say from the Arabic you are given, not from memory. A reader sees each place from its first ayah.
+Also give "reason": one plain sentence under 22 words, true to the text, starting with a verb such as "Speaks of", "Reminds that", "Describes", "Promises that". Never quote the Quran's wording, never give a ruling, never tell the user what they must do.
+Reply with JSON only: {"results": [{"n": number, "verdict": "keep" | "trim" | "drop", "ref": string, "reason": string}]}.`;
+
+/* The real words of a place, for the checker: up to ten ayahs, or the surah's name for a whole surah. */
+function placeText(ref: string): string {
+  const sp = span(ref);
+  if (!sp) return "";
+  const [s, a, b] = sp;
+  if (!ref.includes(":")) return `(the whole of surah ${s})`;
+  const lines: string[] = [];
+  for (let i = a; i <= Math.min(b, a + 9); i++) lines.push(`${s}:${i} ${ayahText(s, i)}`);
+  return lines.join("\n");
+}
+
+/* True when `inner` lies inside `outer`, so a trim can only narrow a place, never move it. */
+function inside(inner: string, outer: string): boolean {
+  const x = span(inner);
+  const y = span(outer);
+  return !!x && !!y && x[0] === y[0] && x[1] >= y[1] && x[2] <= y[2];
+}
+
+/* Applies the checker's verdicts. Anything unclear keeps the original place. */
+export function applyVerdicts(answer: AskAnswer, verdicts: unknown): AskAnswer {
+  const list = Array.isArray((verdicts as { results?: unknown })?.results) ? ((verdicts as { results: unknown[] }).results as { n?: unknown; verdict?: unknown; ref?: unknown; reason?: unknown }[]) : [];
+  const out: AskResult[] = [];
+  answer.results.forEach((r, i) => {
+    const v = list.find((x) => Number(x?.n) === i + 1);
+    const verdict = String(v?.verdict ?? "keep");
+    if (verdict === "drop") return;
+    const said = String(v?.reason ?? "").trim().slice(0, 180);
+    const reason = said && !RULING.test(said) ? said : r.reason;
+    if (verdict === "trim") {
+      const ref = checkRef(String(v?.ref ?? ""));
+      if (ref && inside(ref, r.ref)) {
+        out.push({ ref, reason });
+        return;
+      }
+    }
+    out.push({ ref: r.ref, reason });
+  });
+  /* Two places trimmed to the same ayahs count once. */
+  const seen = new Set<string>();
+  return { line: answer.line, results: out.filter((r) => !seen.has(r.ref) && seen.add(r.ref)), vetted: true };
+}
+
+async function judge(prompt: string, env: Record<string, string | undefined>): Promise<unknown> {
+  const tries: (() => Promise<string>)[] = [];
+  if (env.GEMINI_API_KEY && geminiAllowed(env))
+    tries.push(async () => {
+      capUsed++;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL ?? "gemini-flash-lite-latest"}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: VET }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json" },
+        }),
+        signal: AbortSignal.timeout(7000),
+      });
+      if (res.status === 429) geminiRestUntil = Date.now() + 60_000;
+      if (!res.ok) throw new Error(`gemini ${res.status}`);
+      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    });
+  if (env.GROQ_API_KEY)
+    tries.push(async () => {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${env.GROQ_API_KEY}` },
+        body: JSON.stringify({
+          model: env.GROQ_MODEL ?? "openai/gpt-oss-120b",
+          temperature: 0,
+          max_completion_tokens: 2000,
+          reasoning_effort: "low",
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: VET },
+            { role: "user", content: prompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) throw new Error(`groq ${res.status}`);
+      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      return data.choices?.[0]?.message?.content ?? "";
+    });
+  let last: unknown = new Error("vet_not_configured");
+  for (const t of tries) {
+    try {
+      return JSON.parse(await t());
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
+/* Checks an answer against the ayahs' own words. `note` is a reader's flag, passed on as a hint. On any failure the answer comes back unchanged and unmarked. */
+export async function vet(q: string, answer: AskAnswer, env: Record<string, string | undefined>, note?: string): Promise<AskAnswer> {
+  if (answer.results.length === 0) return answer;
+  const places = answer.results.map((r, i) => `[${i + 1}] ${r.ref}  (first pass said: ${r.reason || "no reason"})\n${placeText(r.ref)}`).join("\n\n");
+  const prompt = `Question: ${q}${note ? `\nA reader of these results said: ${note}` : ""}\n\nPlaces:\n${places}`;
+  try {
+    const checked = applyVerdicts(answer, await judge(prompt, env));
+    /* A checker that throws everything out is more likely wrong than the whole first pass: keep the original, unmarked. */
+    return checked.results.length > 0 ? checked : answer;
+  } catch {
+    return answer;
+  }
+}
+
 const cache = new Map<string, AskAnswer>();
 const MAX_CACHE = 2000;
 
@@ -213,6 +348,7 @@ const MAX_CACHE = 2000;
    one, answers live only in this instance's memory and the edge cache. */
 export type AskStore = {
   get(q: string): Promise<AskAnswer | null>;
+  /* Writes over an earlier answer for the same question (a checked or flagged answer replaces the old). */
   put(q: string, answer: AskAnswer): Promise<void>;
 };
 
@@ -285,21 +421,47 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   if (q.length < 2) return { line: "", results: [] };
   const not = notRaw ? cleanNot(notRaw) : [];
   if (not.length > 0) return askMore(q, not, env);
-  /* Common questions are answered ahead of time (ask-book.ts): instant, and free. */
-  const hit = BOOK[q] ?? cache.get(q);
-  if (hit) return hit;
-  /* Anyone, anywhere, who asked this before: the answer is kept for good. */
+  const mem = cache.get(q);
+  if (mem) return mem;
+  /* Anyone, anywhere, who asked this before: the answer is kept for good. A
+     checked one wins over the book, since a reader's flag lands there. */
   const kept = store ? await store.get(q).catch(() => null) : null;
-  if (kept && kept.results?.length > 0) {
+  if (kept && kept.results?.length > 0 && kept.vetted) {
     remember(cache, q, kept);
     return kept;
   }
-
-  const answer = await firstAnswer(q, env);
-  /* Never keep an empty answer. */
-  if (answer.results.length > 0) {
-    remember(cache, q, answer);
-    if (store) await store.put(q, answer).catch(() => {});
+  /* Common questions are answered ahead of time (ask-book.ts): instant, and free.
+     The book is checked offline by server/vet-book.ts. */
+  const book = BOOK[q];
+  if (book && book.vetted) {
+    remember(cache, q, book);
+    return book;
   }
+  /* Kept or book answers from before the checker are checked once, then kept checked. */
+  const first = kept && kept.results?.length > 0 ? kept : book ?? (await firstAnswer(q, env));
+  /* Never keep an empty answer. */
+  if (first.results.length === 0) return first;
+  const answer = await vet(q, first, env);
+  remember(cache, q, answer);
+  if (store && (answer.vetted || !kept)) await store.put(q, answer).catch(() => {});
+  return answer;
+}
+
+/*
+  A reader tapped "Not a good match" on `ref` for `raw`. The answer is checked
+  again with their note, and whatever the checker decides replaces the kept
+  answer, so the next person asking sees the better one. The checker, not the
+  flag, decides: one tap cannot remove a place that truly fits.
+*/
+export async function flag(raw: string, ref: string, env: Record<string, string | undefined>, store?: AskStore): Promise<AskAnswer | null> {
+  const q = normalizeQuery(raw);
+  const r = checkRef(ref);
+  if (q.length < 2 || !r) return null;
+  const current = cache.get(q) ?? (store ? await store.get(q).catch(() => null) : null) ?? BOOK[q] ?? null;
+  if (!current || !current.results.some((x) => overlaps(x.ref, r))) return current;
+  const answer = await vet(q, current, env, `"${r}" does not fit what I asked. Look at it again.`);
+  if (!answer.vetted) return current;
+  remember(cache, q, answer);
+  if (store) await store.put(q, answer).catch(() => {});
   return answer;
 }

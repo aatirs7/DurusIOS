@@ -25,6 +25,8 @@ export type Preview = {
   why?: string | null;
   /* Other ayahs from this search in the same surah (global indexes). */
   related: number[];
+  /* The AI's ref for this result, when it came from the AI: offers "Not a good match". */
+  flag?: string;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -42,11 +44,14 @@ export function ResultPreview({
   english,
   onOpen,
   onClose,
+  onFlag,
 }: {
   preview: Preview | null;
   english: Record<string, string>;
   onOpen: (surah: number, ayah?: number) => void;
   onClose: () => void;
+  /* A reader says this AI result does not fit the question (owner, 14 Dec). */
+  onFlag?: (ref: string) => void;
 }) {
   const s = useStyles();
   if (!preview) return null;
@@ -81,6 +86,13 @@ export function ResultPreview({
                     Why it came up
                   </Text>
                   <Text color="lapis">{preview.why}</Text>
+                  {preview.flag && onFlag ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Not a good match" hitSlop={8} onPress={() => onFlag(preview.flag!)} style={{ alignSelf: "flex-start", paddingTop: space(0.5) }}>
+                      <Text variant="label" color="inkFaint">
+                        Not a good match? Tell us
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : null}
 

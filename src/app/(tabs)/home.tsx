@@ -20,7 +20,7 @@ import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
-import { askKey, askMore, askQuran, ayahAudioUrl, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { askKey, askMore, askQuran, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
@@ -68,7 +68,8 @@ const TAB_ROOM = 88;
 
 /* `reason` is set on AI picks: one line on why this place answers the search.
    A passage is a run of ayahs (3:121 to 175, Uhud) shown as one card. */
-type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number } | { kind: "passage"; surah: number; from: number; to: number }) & { reason?: string };
+/* `src`: the AI's own ref for this result, so a reader can flag it. */
+type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number } | { kind: "passage"; surah: number; from: number; to: number }) & { reason?: string; src?: string };
 
 const itemId = (it: Item) => (it.kind === "ayah" ? `a${it.index}` : it.kind === "surah" ? `s${it.n}` : `p${it.surah}:${it.from}`);
 /* Global index of a passage's first ayah. */
@@ -315,7 +316,7 @@ export default function Home() {
       seen.add(k);
       out.push(it);
     };
-    for (const r of picks?.results ?? []) expandRef(r.ref).forEach((it, i) => add(i === 0 ? { ...it, reason: r.reason } : it));
+    for (const r of picks?.results ?? []) expandRef(r.ref).forEach((it, i) => add(i === 0 ? { ...it, reason: r.reason, src: r.ref } : it));
     const themes = result.hits.filter((h) => h.kind === "theme").slice(0, 2);
     for (const h of themes) if (h.kind === "theme") for (const r of h.theme.refs) expandRef(r).forEach(add);
     for (const h of result.hits) {
@@ -425,7 +426,7 @@ export default function Home() {
       .filter((it): it is Item & { kind: "ayah"; index: number } => it.kind === "ayah" && refOf(it.index).surah === surah && it.index !== at)
       .map((it) => it.index)
       .slice(0, 5);
-    setPreview({ surah, index: at, why: item.reason ?? caption, related });
+    setPreview({ surah, index: at, why: item.reason ?? caption, related, flag: item.src });
   };
 
   /*
@@ -828,6 +829,16 @@ export default function Home() {
         preview={preview}
         english={english}
         onClose={() => setPreview(null)}
+        onFlag={(ref) => {
+          /* Not a good match: gone from this list at once; the server checks the answer again and its verdict replaces it. */
+          const k = askKey(query);
+          haptics.select();
+          setPreview(null);
+          setAi((cur) => (cur && cur.q === k ? { q: k, a: { ...cur.a, results: cur.a.results.filter((r) => r.ref !== ref) } } : cur));
+          flagAsk(k, ref).then((a) => {
+            if (a && a.results.length > 0) setAi((cur) => (cur && cur.q === k ? { q: k, a: { ...a, results: a.results.filter((r) => r.ref !== ref) } } : cur));
+          });
+        }}
         onOpen={(surah, ayah) => {
           setPreview(null);
           open(surah, ayah);

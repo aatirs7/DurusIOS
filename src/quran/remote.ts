@@ -279,7 +279,7 @@ export async function ayahAudioUrl(key: string, reciterId: number): Promise<stri
   }
 }
 
-export type AskAnswer = { line: string; results: { ref: string; reason: string }[] };
+export type AskAnswer = { line: string; results: { ref: string; reason: string }[]; vetted?: boolean };
 const asked = new Map<string, AskAnswer>();
 
 /* Same as the server's normalizeQuery: "I'm bored?" and "im bored" are one question. */
@@ -299,12 +299,33 @@ export async function askQuran(q: string): Promise<AskAnswer | null> {
   const hit = asked.get(k);
   if (hit) return hit;
   try {
-    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2`, { headers: KEY ? { "x-durus-key": KEY } : {} });
     if (!res.ok) return null;
     const a = (await res.json()) as AskAnswer;
     if (!a || !Array.isArray(a.results)) return null;
     /* Only answers with places are kept; an empty one is asked again next time. */
     if (a.results.length > 0) asked.set(k, a);
+    return a;
+  } catch {
+    return null;
+  }
+}
+
+/*
+  A reader says `ref` is not a good match for `q`. The server reads the answer
+  again against the ayahs' own words, with their note, and keeps its verdict
+  for everyone. Returns the checked answer, or null when offline.
+*/
+export async function flagAsk(q: string, ref: string): Promise<AskAnswer | null> {
+  const k = askKey(q);
+  asked.delete(k);
+  if (!quranApiConfigured()) return null;
+  try {
+    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask/flag?q=${encodeURIComponent(k)}&ref=${encodeURIComponent(ref)}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    if (!res.ok) return null;
+    const a = (await res.json()) as AskAnswer;
+    if (!a || !Array.isArray(a.results)) return null;
+    if (a.results.length > 0) asked.set(k, { ...a, results: a.results.filter((r) => r.ref !== ref) });
     return a;
   } catch {
     return null;
