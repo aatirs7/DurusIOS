@@ -55,6 +55,7 @@ jest.mock('react-native-reanimated', () => {
     FadeInDown: builder(),
     FadeInUp: builder(),
     ZoomIn: builder(),
+    SlideInDown: builder(),
     LinearTransition: builder(),
 
     // Shared values are read synchronously in tests, so a plain object with a
@@ -69,6 +70,7 @@ jest.mock('react-native-reanimated', () => {
     },
     useDerivedValue: (fn) => ({ value: fn() }),
     useAnimatedRef: () => ({ current: null }),
+    useAnimatedScrollHandler: () => () => {},
     useAnimatedProps: (fn) => {
       try {
         return fn();

@@ -1,10 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { Garden } from "./Garden";
+import { GARDEN_STYLES, Garden } from "./Garden";
 import { STORY } from "./heroes";
 
 /* The Garden tour: five pages, one per tab, each with its tab's line and hero; the last Next is Get started. */
-const LAYOUT = { nativeEvent: { layout: { width: 350, height: 440 } } };
 
 jest.mock("react-native-safe-area-context", () => {
   const actual = jest.requireActual("react-native-safe-area-context");
@@ -24,10 +23,10 @@ describe("garden tour", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
 
-  it("walks the five tabs and finishes on Get started", async () => {
+  it.each(GARDEN_STYLES.map((x) => x.value))("%s look walks the five tabs and finishes on Get started", async (look) => {
     const onDone = jest.fn();
-    await render(<Garden onDone={onDone} />);
-    await fireEvent(screen.getByTestId("garden-window"), "layout", LAYOUT);
+    await render(<Garden look={look} onDone={onDone} />);
+    expect(screen.getByTestId("garden-window")).toBeTruthy();
     for (let i = 0; i < STORY.length; i++) {
       expect(screen.getByText(STORY[i].line)).toBeTruthy();
       const last = i === STORY.length - 1;

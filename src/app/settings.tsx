@@ -12,6 +12,7 @@ import { Glass } from "@/components/Glass";
 import { Field, Segmented, Stepper } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { canRecite } from "@/recite/native";
+import { GARDEN_STYLES, type GardenStyle } from "@/onboarding/Garden";
 import { Text } from "@/components/Text";
 import { DB_NAME, db, sqlite } from "@/data/client";
 import { FONTS } from "@/theme/typography";
@@ -73,6 +74,8 @@ export default function SettingsScreen() {
   const adhkarReminder = usePrefs((st) => st.adhkarReminder);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
   const setThemeChoice = useThemeChoice((st) => st.setChoice);
+  const gardenLook = usePrefs((st) => st.gardenLook);
+  const setGardenLook = usePrefs((st) => st.setGardenLook);
   const name = usePrefs((st) => st.name);
   const setName = usePrefs((st) => st.setName);
   const [nameDraft, setNameDraft] = useState(name);
@@ -351,6 +354,9 @@ export default function SettingsScreen() {
             }}
           />
           {/* The new-learner flow, seen from this account, with nothing saved. */}
+          <Field label="Onboarding look">
+            <Segmented<GardenStyle> value={gardenLook} options={GARDEN_STYLES} onChange={setGardenLook} />
+          </Field>
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
           {/* TestFlight: the recitation engine on this phone (only on a build that has it). */}
           {canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}

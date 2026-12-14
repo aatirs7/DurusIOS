@@ -5,7 +5,9 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   FadeIn,
+  SlideInDown,
   runOnJS,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -184,38 +186,54 @@ function GlassGrid({ w, h }: { w: number; h: number }) {
   );
 }
 
-export function Garden({ onDone }: { onDone: () => void }) {
-  const insets = useSafeAreaInsets();
-  const { width: w, height: h } = useWindowDimensions();
+/* The three looks the owner can pick from in Settings (Onboarding look). */
+export type GardenStyle = "window" | "sheet" | "cards";
+export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
+  { value: "window", label: "Window" },
+  { value: "sheet", label: "Sheet" },
+  { value: "cards", label: "Cards" },
+];
+
+/* The heroes are laid out for a phone 390 wide; this draws one at that size and scales it into a smaller box. */
+const PHONE_W = 390;
+function ScaledHero({ index, w, h, active, still }: { index: number; w: number; h: number; active: boolean; still: boolean }) {
+  const Hero = STORY[index].Hero;
+  const s = w / PHONE_W;
+  const W = PHONE_W;
+  const H = h / s;
+  return (
+    <View style={{ width: w, height: h, overflow: "hidden" }}>
+      <View style={{ width: W, height: H, marginLeft: -(W - w) / 2, marginTop: -(H - h) / 2, transform: [{ scale: s }] }}>
+        <Hero width={W} height={H} active={active} still={still} />
+      </View>
+    </View>
+  );
+}
+
+/* Page state shared by the looks. `follow` false: the caller drives `at` itself (the cards follow the finger). */
+function useTour(onDone: () => void, follow = true) {
   const still = useReducedMotion();
   const [page, setPage] = useState(0);
   const at = useSharedValue(0);
   const done = useRef(false);
-  const theme = useTheme();
-  const [win, setWin] = useState({ width: 0, height: 0 });
-  const p = PAGES[page];
-  const Hero = STORY[page].Hero;
-  const last = page === PAGES.length - 1;
-
+  const finish = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    onDone();
+  }, [onDone]);
   const go = useCallback(
     (next: number) => {
       if (next < 0) return;
-      if (next >= PAGES.length) {
-        if (!done.current) {
-          done.current = true;
-          onDone();
-        }
-        return;
-      }
+      if (next >= PAGES.length) return finish();
       haptics.select();
       setPage(next);
     },
-    [onDone],
+    [finish],
   );
   useEffect(() => {
+    if (!follow) return;
     at.value = withTiming(page, { duration: still ? 0 : 1000, easing: Easing.inOut(Easing.cubic) });
-  }, [page, still, at]);
-
+  }, [page, still, at, follow]);
   const pageRef = useRef(page);
   pageRef.current = page;
   const step = useCallback((d: number) => go(pageRef.current + d), [go]);
@@ -227,79 +245,241 @@ export function Garden({ onDone }: { onDone: () => void }) {
       if (e.translationX < -50) runOnJS(step)(1);
       else if (e.translationX > 50) runOnJS(step)(-1);
     });
+  return { still, page, setPage, at, go, finish, swipe, last: page === PAGES.length - 1 };
+}
 
+/* Sky, garden, the hour's wash and the glass tiles. `drift` slides the garden a little as the pages turn. */
+function Backdrop({ at, still, drift = 0, lift = 0 }: { at: SharedValue<number>; still: boolean; drift?: number; lift?: number }) {
+  const { width: w, height: h } = useWindowDimensions();
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -at.value * drift }] }));
   return (
-    <GestureDetector gesture={swipe}>
+    <>
+      {PAGES.map((x, i) => (
+        <SkyLayer key={x.key} p={x} i={i} at={at} w={w} h={h} />
+      ))}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: -lift, bottom: lift, left: -drift * 2, right: -drift * 2 }, slide]}>
+        <GardenArt w={w + drift * 4} h={h} still={still} />
+      </Animated.View>
+      {PAGES.map((x, i) => (
+        <TintLayer key={x.key} p={x} i={i} at={at} />
+      ))}
+      <GlassGrid w={w} h={h} />
+    </>
+  );
+}
+
+function TopRow({ label, color, ink, last, onSkip }: { label: string; color: string; ink: string; last: boolean; onSkip: () => void }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 11, letterSpacing: 2, color }}>{label.toUpperCase()}</Text>
+      {!last ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={onSkip} hitSlop={10}>
+          <Glass interactive style={{ borderRadius: 16, paddingHorizontal: space(1.5), height: 30, justifyContent: "center", overflow: "hidden" }}>
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: ink }}>Skip</Text>
+          </Glass>
+        </Pressable>
+      ) : (
+        <View style={{ height: 30 }} />
+      )}
+    </View>
+  );
+}
+
+function BottomRow({ page, ink, last, onNext }: { page: number; ink: string; last: boolean; onNext: () => void }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: PAGES.length, now: page + 1 }} style={{ flexDirection: "row", gap: 5, alignItems: "center" }}>
+        {PAGES.map((x, i) => (
+          <View key={x.key} style={{ width: i === page ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: ink, opacity: i === page ? 0.85 : 0.3 }} />
+        ))}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={last ? "Get started" : "Next"} onPress={onNext} hitSlop={8}>
+        <Glass interactive style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", overflow: "hidden" }}>
+          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: ink }}>{last ? "Get started" : "Next"}</Text>
+        </Glass>
+      </Pressable>
+    </View>
+  );
+}
+
+/* A paper card for a hero. Never faded (the heroes hold glass). */
+function useCardStyle() {
+  const theme = useTheme();
+  return {
+    borderRadius: 26,
+    overflow: "hidden" as const,
+    backgroundColor: withAlpha(theme.colors.paper, 0.96),
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: withAlpha(theme.colors.surface, 0.8),
+  };
+}
+const SHADOW = { shadowColor: "#1A2240", shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } };
+
+/* 1. Window: the headline on the sky, the demo in a compact window, the garden open below it. */
+function WindowLook({ onDone }: { onDone: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width: w, height: h } = useWindowDimensions();
+  const t = useTour(onDone);
+  const card = useCardStyle();
+  const p = PAGES[t.page];
+  const cw = Math.min(w - MARGIN * 2, 320);
+  const ch = Math.min(h * 0.4, 340);
+  return (
+    <GestureDetector gesture={t.swipe}>
       <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
-        {PAGES.map((x, i) => (
-          <SkyLayer key={x.key} p={x} i={i} at={at} w={w} h={h} />
-        ))}
-        <GardenArt w={w} h={h} still={still} />
-        {PAGES.map((x, i) => (
-          <TintLayer key={x.key} p={x} i={i} at={at} />
-        ))}
-        <GlassGrid w={w} h={h} />
-
+        <Backdrop at={t.at} still={t.still} />
         <View style={{ flex: 1, paddingTop: insets.top + space(1.5), paddingBottom: insets.bottom + space(1.5), paddingHorizontal: MARGIN }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 11, letterSpacing: 2, color: p.soft }}>{p.label.toUpperCase()}</Text>
-            {!last ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Skip" onPress={onDone} hitSlop={10}>
-                <Glass interactive style={{ borderRadius: 16, paddingHorizontal: space(1.5), height: 30, justifyContent: "center", overflow: "hidden" }}>
-                  <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink }}>Skip</Text>
-                </Glass>
-              </Pressable>
-            ) : (
-              <View style={{ height: 30 }} />
-            )}
-          </View>
-
-          <Animated.View key={page} entering={still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(2), gap: space(1) }}>
+          <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
+          <Animated.View key={t.page} entering={t.still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(2), gap: space(1) }}>
             <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 32, lineHeight: 36, letterSpacing: -0.7, color: p.ink }}>{p.title}</Text>
-            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 310 }}>{STORY[page].line}</Text>
+            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 310 }}>{STORY[t.page].line}</Text>
           </Animated.View>
-
-          {/* The tab's live hero in a paper window. Not faded: the heroes hold glass,
-              which does not draw under an animated opacity. Remounted per page so each starts fresh. */}
-          <View
-            testID="garden-window"
-            onLayout={(e) => setWin({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-            style={{
-              flex: 1,
-              marginTop: space(2),
-              marginBottom: space(2),
-              borderRadius: 28,
-              overflow: "hidden",
-              backgroundColor: withAlpha(theme.colors.paper, 0.9),
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: withAlpha(theme.colors.surface, 0.7),
-              shadowColor: theme.colors.ink,
-              shadowOpacity: 0.12,
-              shadowRadius: 18,
-              shadowOffset: { width: 0, height: 6 },
-            }}
-          >
-            {win.width > 0 ? (
-              <View key={p.key} style={{ flex: 1 }}>
-                <Hero width={win.width} height={win.height} active still={still} />
-              </View>
-            ) : null}
-          </View>
-
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: PAGES.length, now: page + 1 }} style={{ flexDirection: "row", gap: 5, alignItems: "center" }}>
-              {PAGES.map((x, i) => (
-                <View key={x.key} style={{ width: i === page ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: p.ink, opacity: i === page ? 0.85 : 0.3 }} />
-              ))}
+          <View style={[{ alignSelf: "center", marginTop: space(3), borderRadius: 26 }, SHADOW]}>
+            <View testID="garden-window" style={[card, { width: cw, height: ch }]}>
+              <ScaledHero key={p.key} index={t.page} w={cw} h={ch} active still={t.still} />
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={last ? "Get started" : "Next"} onPress={() => go(page + 1)} hitSlop={8}>
-              <Glass interactive style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", overflow: "hidden" }}>
-                <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: p.ink }}>{last ? "Get started" : "Next"}</Text>
-              </Glass>
-            </Pressable>
           </View>
+          <View style={{ flex: 1 }} />
+          <BottomRow page={t.page} ink={p.ink} last={t.last} onNext={() => t.go(t.page + 1)} />
         </View>
       </View>
     </GestureDetector>
   );
+}
+
+/* 2. Sheet: a big centred headline over the garden, the demo on a paper sheet risen from the bottom. */
+function SheetLook({ onDone }: { onDone: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width: w, height: h } = useWindowDimensions();
+  const theme = useTheme();
+  const t = useTour(onDone);
+  const p = PAGES[t.page];
+  const sheetH = Math.round(h * 0.5);
+  const heroH = sheetH - insets.bottom - space(1.5) - 48 - space(3);
+  const heroW = w - MARGIN * 2;
+  return (
+    <GestureDetector gesture={t.swipe}>
+      <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
+        <Backdrop at={t.at} still={t.still} lift={Math.round(h * 0.2)} />
+        <View style={{ paddingTop: insets.top + space(1.5), paddingHorizontal: MARGIN }}>
+          <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
+        </View>
+        <Animated.View key={t.page} entering={t.still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ alignItems: "center", paddingHorizontal: MARGIN, marginTop: space(4), gap: space(1.25) }}>
+          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 38, lineHeight: 42, letterSpacing: -0.9, color: p.ink, textAlign: "center" }}>{p.title}</Text>
+          <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 300, textAlign: "center" }}>{STORY[t.page].line}</Text>
+        </Animated.View>
+        <Animated.View
+          entering={t.still ? undefined : SlideInDown.duration(700).easing(Easing.out(Easing.cubic))}
+          style={[
+            {
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: sheetH,
+              borderTopLeftRadius: 34,
+              borderTopRightRadius: 34,
+              backgroundColor: withAlpha(theme.colors.paper, 0.97),
+              paddingTop: space(1),
+              paddingHorizontal: MARGIN,
+              paddingBottom: insets.bottom + space(1.5),
+            },
+            SHADOW,
+          ]}
+        >
+          <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: theme.colors.rule, marginBottom: space(1) }} />
+          <View testID="garden-window" style={{ height: heroH, overflow: "hidden" }}>
+            <ScaledHero key={p.key} index={t.page} w={heroW} h={heroH} active still={t.still} />
+          </View>
+          <View style={{ flex: 1 }} />
+          <BottomRow page={t.page} ink={theme.colors.ink} last={t.last} onNext={() => t.go(t.page + 1)} />
+        </Animated.View>
+      </View>
+    </GestureDetector>
+  );
+}
+
+/* 3. Cards: every tab a small card in a row you swipe through; the sky follows your finger and the garden drifts behind. */
+function CardsLook({ onDone }: { onDone: () => void }) {
+  const insets = useSafeAreaInsets();
+  const { width: w, height: h } = useWindowDimensions();
+  const t = useTour(onDone, false);
+  const card = useCardStyle();
+  const p = PAGES[t.page];
+  const cw = Math.round(w * 0.66);
+  const ch = Math.round(Math.min(cw * 1.4, h * 0.46));
+  const gap = space(1.5);
+  const stride = cw + gap;
+  const side = (w - cw) / 2;
+  const list = useRef<Animated.ScrollView>(null);
+  /* Only the shared value goes into the worklet, never the tour object (it holds JS functions). */
+  const at = t.at;
+  const onScroll = useAnimatedScrollHandler((e) => {
+    at.value = e.contentOffset.x / stride;
+  });
+  const settle = (x: number) => {
+    const n = Math.max(0, Math.min(PAGES.length - 1, Math.round(x / stride)));
+    if (n !== t.page) {
+      haptics.select();
+      t.setPage(n);
+    }
+  };
+  const next = () => {
+    if (t.last) return t.finish();
+    list.current?.scrollTo({ x: (t.page + 1) * stride, animated: !t.still });
+    t.setPage(t.page + 1);
+    haptics.select();
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
+      <Backdrop at={t.at} still={t.still} drift={18} />
+      <View style={{ paddingTop: insets.top + space(1.5), paddingHorizontal: MARGIN }}>
+        <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
+      </View>
+      <View style={{ flex: 1 }} />
+      <Animated.ScrollView
+        ref={list}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={stride}
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingHorizontal: side, gap, paddingVertical: space(2) }}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
+        style={{ flexGrow: 0 }}
+      >
+        {PAGES.map((x, i) => (
+          <CardTilt key={x.key} i={i} at={t.at}>
+            <View testID={i === t.page ? "garden-window" : undefined} style={[card, { width: cw, height: ch }]}>
+              <ScaledHero key={i === t.page ? "on" : "off"} index={i} w={cw} h={ch} active={i === t.page} still={t.still || i !== t.page} />
+            </View>
+          </CardTilt>
+        ))}
+      </Animated.ScrollView>
+      <Animated.View key={t.page} entering={t.still ? undefined : FadeIn.duration(500)} style={{ alignItems: "center", paddingHorizontal: MARGIN, gap: space(1), minHeight: 120 }}>
+        <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 28, lineHeight: 32, letterSpacing: -0.6, color: p.ink, textAlign: "center" }}>{p.title.replace("\n", " ")}</Text>
+        <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 310, textAlign: "center" }}>{STORY[t.page].line}</Text>
+      </Animated.View>
+      <View style={{ flex: 1 }} />
+      <View style={{ paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(1.5) }}>
+        <BottomRow page={t.page} ink={p.ink} last={t.last} onNext={next} />
+      </View>
+    </View>
+  );
+}
+
+/* Side cards sit a little smaller and lower. Transform only, so the glass inside keeps drawing. */
+function CardTilt({ i, at, children }: { i: number; at: SharedValue<number>; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => {
+    const d = Math.min(1, Math.abs(at.value - i));
+    return { transform: [{ scale: 1 - d * 0.08 }, { translateY: d * 10 }] };
+  });
+  return <Animated.View style={[style, SHADOW, { borderRadius: 26 }]}>{children}</Animated.View>;
+}
+
+export function Garden({ onDone, look = "window" }: { onDone: () => void; look?: GardenStyle }) {
+  if (look === "sheet") return <SheetLook onDone={onDone} />;
+  if (look === "cards") return <CardsLook onDone={onDone} />;
+  return <WindowLook onDone={onDone} />;
 }

@@ -27,6 +27,9 @@ type PrefsState = Hydratable & {
   reciteTajweed: boolean;
   /* The reader's quick options bar, folded down to one round button. */
   readerBarHidden: boolean;
+  /* Which Garden look Preview onboarding shows (owner testing, 13 Dec). */
+  gardenLook: "window" | "sheet" | "cards";
+  setGardenLook: (v: "window" | "sheet" | "cards") => void;
   setReaderBarHidden: (v: boolean) => void;
   setReciteTajweed: (on: boolean) => void;
   /* Where each surah was left, so reopening one resumes it. */
@@ -95,6 +98,8 @@ export const usePrefs = create<PrefsState>()(
       setOfflineAudio: (offlineAudio) => set({ offlineAudio }),
       reciteTajweed: false,
       readerBarHidden: false,
+      gardenLook: "window",
+      setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),
       setReciteTajweed: (reciteTajweed) => set({ reciteTajweed }),
       readerView: "arabic",

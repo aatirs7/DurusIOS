@@ -598,6 +598,7 @@ export default function Onboarding() {
   const completeOnboarding = useSession((st) => st.completeOnboarding);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
   const savedName = usePrefs((st) => st.name);
+  const gardenLook = usePrefs((st) => st.gardenLook);
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;
   const [name, setNameDraft] = useState(savedName);
@@ -739,7 +740,7 @@ export default function Onboarding() {
       <View style={s.safe}>
         {/* No Exit preview pill here: it sat on the progress bars and Skip. */}
         {/* The Garden welcome pages are a test copy (src/onboarding/Garden.tsx), shown in the preview and in Run setup again; new learners get the Story. */}
-        {preview || rerun ? <Garden onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
+        {preview || rerun ? <Garden look={gardenLook} onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
       </View>
     );
   }
