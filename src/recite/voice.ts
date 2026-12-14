@@ -5,6 +5,8 @@
   canSpeak() is true (src/recite/native.ts).
 */
 
+import { setMicOpen } from "@/lib/wordAudio";
+
 type Speech = typeof import("expo-speech-recognition");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const speech = (): Speech => require("expo-speech-recognition") as Speech;
@@ -27,6 +29,8 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice | null> {
     return null;
   }
   let ended = false;
+  /* Any recitation playing stops, and none starts, while the microphone is open (src/lib/wordAudio.ts). */
+  setMicOpen(true);
   const subs = [
     M.addListener("result", (e) => h.onText(e.results[0]?.transcript ?? "", e.isFinal)),
     M.addListener("volumechange", (e) => h.onLevel?.(Math.max(0, Math.min(1, (e.value + 2) / 12)))),
@@ -37,18 +41,25 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice | null> {
     if (ended) return;
     ended = true;
     subs.forEach((s) => s.remove());
+    setMicOpen(false);
     h.onEnd(error);
   }
-  M.start({
-    lang: "en-US",
-    interimResults: true,
-    continuous: false,
-    requiresOnDeviceRecognition: M.supportsOnDeviceRecognition(),
-    addsPunctuation: false,
-    contextualStrings: ["Quran", "surah", "ayah", "Allah", "Yusuf", "Musa", "Ibrahim", "Maryam", "Isa", "Nuh", "Yunus", "Kahf", "Yasin", "Rahman", "Mulk", "Baqarah", "Fatiha", "sabr", "tawakkul", "dua", "jannah", "taqwa"],
-    volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
-    iosTaskHint: "search",
-  });
+  try {
+    M.start({
+      lang: "en-US",
+      interimResults: true,
+      continuous: false,
+      requiresOnDeviceRecognition: M.supportsOnDeviceRecognition(),
+      addsPunctuation: false,
+      contextualStrings: ["Quran", "surah", "ayah", "Allah", "Yusuf", "Musa", "Ibrahim", "Maryam", "Isa", "Nuh", "Yunus", "Kahf", "Yasin", "Rahman", "Mulk", "Baqarah", "Fatiha", "sabr", "tawakkul", "dua", "jannah", "taqwa"],
+      volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+      iosTaskHint: "search",
+    });
+  } catch {
+    /* Did not start: let go of the microphone (and allow playback) at once. */
+    finish("error");
+    return null;
+  }
   return {
     stop: () => M.stop(),
     cancel: () => {
