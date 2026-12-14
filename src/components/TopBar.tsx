@@ -3,7 +3,9 @@ import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { GuideButton, PageTip } from "@/components/PageTip";
 import { Text } from "@/components/Text";
+import type { GuideId } from "@/lib/guide";
 import { haptics } from "@/lib/haptics";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MARGIN, space } from "@/theme/layout";
@@ -16,12 +18,15 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   theme toggle and the Settings gear in the same spot at the right. A tab's own action (Progress's
   Mark) goes in the left slot, never next to the toggle.
 
-  `inset` adds the page margin for screens whose body has none.
+  `inset` adds the page margin for screens whose body has none. `guide`
+  names the page's guide: it plays on the first visit and the "?" beside
+  the toggle plays it again (src/components/PageTip.tsx).
 */
 
 export const TOP_BAR_HEIGHT = 72;
 
-const SLOT = 88;
+/* Room for the guide, the toggle and the gear; the left slot matches so the title stays centred. */
+const SLOT = 112;
 
 const useStyles = makeStyles(() => ({
   bar: { height: TOP_BAR_HEIGHT, flexDirection: "row", alignItems: "center", paddingTop: space(2.5) },
@@ -65,10 +70,11 @@ function SettingsGear() {
   );
 }
 
-export function TopBar({ title, subtitle, left, inset = false }: { title: string; subtitle?: string | null; left?: ReactNode; inset?: boolean }) {
+export function TopBar({ title, subtitle, left, inset = false, guide }: { title: string; subtitle?: string | null; left?: ReactNode; inset?: boolean; guide?: GuideId }) {
   const s = useStyles();
   return (
     <View style={[s.bar, inset && { paddingHorizontal: MARGIN }]}>
+      {guide ? <PageTip id={guide} /> : null}
       <View style={[s.slot, { justifyContent: "flex-start" }]}>{left ?? null}</View>
       <View style={s.middle}>
         <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityRole="header">
@@ -81,6 +87,7 @@ export function TopBar({ title, subtitle, left, inset = false }: { title: string
         ) : null}
       </View>
       <View style={[s.slot, { justifyContent: "flex-end", marginRight: -8 }]}>
+        {guide ? <GuideButton id={guide} /> : null}
         <ThemeToggle />
         <SettingsGear />
       </View>

@@ -1,146 +1,99 @@
 import * as Router from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Modal, StyleSheet, View } from "react-native";
-import Animated, { Easing, FadeIn, ZoomIn } from "react-native-reanimated";
+import { Keyboard, Pressable, View } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
 
-import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
-import { Text } from "@/components/Text";
-import { claimOverlay, releaseOverlay } from "@/lib/overlay";
+import { haptics } from "@/lib/haptics";
+import { useGuide, type GuideId } from "@/lib/guide";
+import { claimOverlay } from "@/lib/overlay";
 import { usePrefs } from "@/state/prefs";
-import { space } from "@/theme/layout";
-import { makeStyles } from "@/theme/useTheme";
+import { useTheme } from "@/theme/useTheme";
 
 /*
-  First-visit tips: the first time a learner lands on a tab (and the reader),
-  a short card says what the page is for and the one or two gestures nobody
-  would guess, like press and hold. "Got it" puts it away for good; Settings
-  > Show tips again brings them all back.
+  First visits. The first time a page opens, once it has settled, its guide
+  walks through the real page (src/components/Guide.tsx). The "?" in the top
+  bar plays it again any time. Settings > Show tips again (resetTips) makes
+  every page show its guide on the next visit.
 
-  Shown only while its page is focused, never over another card (the offline
-  question takes turns with it through claimOverlay). The card grows in by
-  scale, the dim fades on its own layer, so the glass is never under an
-  animated opacity.
+  Only while the page is focused, never with the keyboard up, and never over
+  another card: the offline question takes turns with it through
+  claimOverlay. Leaving the page puts its guide away.
 */
 
-export type TipId = "search" | "read" | "reader" | "progress" | "learn" | "barakah";
+export type TipId = GuideId;
 
-const TIPS: Record<TipId, { title: string; lines: string[] }> = {
-  search: {
-    title: "Search",
-    lines: [
-      "Type a surah, an ayah like 2:255, a topic, or how you feel.",
-      "Durus finds the ayahs that fit, with a short note on what each one is about.",
-    ],
-  },
-  read: {
-    title: "Read",
-    lines: ["Every surah, with where you left off kept for you.", "Open one to start reading."],
-  },
-  reader: {
-    title: "Press and hold an ayah",
-    lines: [
-      "It lifts into a closer view: every word with its reading and meaning, and the translation.",
-      "Tap a word there to hear it; the speaker plays the whole ayah.",
-    ],
-  },
-  progress: {
-    title: "Progress",
-    lines: [
-      "Tap Mark to add the surahs you already know.",
-      "Swipe across for the Wall of every ayah, each juz, your stats and your week.",
-    ],
-  },
-  learn: {
-    title: "Learn",
-    lines: [
-      "The Quran's most common words, a few a day, starting with Al-Fatiha.",
-      "Each word comes back just before you would forget it.",
-    ],
-  },
-  barakah: {
-    title: "Barakah",
-    lines: [
-      "Tap a circle to tick a practice. Press and hold a tile for what it is and why.",
-      "Prayers: one tap means prayed late, two means on time.",
-    ],
-  },
-};
-
-const DELAY_MS = 600;
-
-const useStyles = makeStyles((t) => ({
-  scrim: { backgroundColor: t.dark ? "rgba(8,10,16,0.55)" : "rgba(20,30,60,0.28)" },
-  wrap: { flex: 1, justifyContent: "center", padding: space(3) },
-  card: { borderRadius: 28, padding: space(3), gap: space(1.25) },
-}));
+/* Long enough for the page to finish arriving before anything covers it. */
+const SETTLE_MS = 1200;
+const RETRY_MS = 1500;
 
 /* expo-router's focus hook; a no-op where a test stands the router in. */
 const useFocus: (cb: () => void | (() => void)) => void =
   (Router as { useFocusEffect?: (cb: () => void | (() => void)) => void }).useFocusEffect ?? (() => {});
 
 export function PageTip({ id }: { id: TipId }) {
-  const s = useStyles();
   const hydrated = usePrefs((st) => st._hydrated);
   const seen = usePrefs((st) => (st.tipsSeen ?? []).includes(id));
-  const markTipSeen = usePrefs((st) => st.markTipSeen);
   const [focused, setFocused] = useState(false);
-  const [show, setShow] = useState(false);
 
   useFocus(
     useCallback(() => {
       setFocused(true);
-      return () => setFocused(false);
-    }, []),
+      return () => {
+        setFocused(false);
+        if (useGuide.getState().open === id) useGuide.getState().hide();
+      };
+    }, [id]),
   );
 
   useEffect(() => {
     if (!hydrated || seen || !focused) return;
-    let claimed = false;
     const tryOpen = () => {
-      if (claimOverlay(`tip:${id}`)) {
-        claimed = true;
-        setShow(true);
-      } else timer = setTimeout(tryOpen, 1500);
+      const busy = useGuide.getState().open !== null || Keyboard.isVisible?.();
+      if (!busy && claimOverlay("guide")) useGuide.getState().show(id);
+      else timer = setTimeout(tryOpen, RETRY_MS);
     };
-    let timer = setTimeout(tryOpen, DELAY_MS);
-    return () => {
-      clearTimeout(timer);
-      if (claimed) releaseOverlay(`tip:${id}`);
-      setShow(false);
-    };
+    let timer = setTimeout(tryOpen, SETTLE_MS);
+    return () => clearTimeout(timer);
   }, [hydrated, seen, focused, id]);
 
-  const close = () => {
-    markTipSeen(id);
-    setShow(false);
-    releaseOverlay(`tip:${id}`);
-  };
+  return null;
+}
 
-  const tip = TIPS[id];
+/* Plays a page's guide again: a flat "?" for the top bar, or a glass round one for the reader's header. */
+export function GuideButton({ id, round = false }: { id: TipId; round?: boolean }) {
+  const theme = useTheme();
+  const play = () => {
+    haptics.select();
+    Keyboard.dismiss();
+    claimOverlay("guide");
+    useGuide.getState().show(id);
+  };
+  const glyph = (
+    <Svg width={round ? 20 : 19} height={round ? 20 : 19} viewBox="0 0 24 24" fill="none">
+      {round ? null : <Circle cx={12} cy={12} r={9} stroke={theme.colors.lapis} strokeWidth={1.6} />}
+      <Path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" stroke={round ? theme.colors.ink : theme.colors.lapis} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={12} cy={16.9} r={1} fill={round ? theme.colors.ink : theme.colors.lapis} />
+    </Svg>
+  );
+  if (round) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel="How this page works" onPress={play}>
+        <Glass interactive style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          {glyph}
+        </Glass>
+      </Pressable>
+    );
+  }
   return (
-    <Modal visible={show} transparent animationType="none" onRequestClose={close}>
-      <Animated.View entering={FadeIn.duration(240)} style={[StyleSheet.absoluteFill, s.scrim]} />
-      <View style={s.wrap}>
-        <Animated.View entering={ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
-          <Glass style={s.card}>
-            <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
-              Tip
-            </Text>
-            <Text variant="pageTitle" style={{ textAlign: "center" }}>
-              {tip.title}
-            </Text>
-            {tip.lines.map((l) => (
-              <Text key={l} color="inkSoft" style={{ textAlign: "center" }}>
-                {l}
-              </Text>
-            ))}
-            <View style={{ paddingTop: space(1) }}>
-              <Button label="Got it" onPress={close} />
-            </View>
-          </Glass>
-        </Animated.View>
-      </View>
-    </Modal>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="How this page works"
+      onPress={play}
+      hitSlop={4}
+      style={({ pressed }) => ({ width: 32, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 1 : 0.7 })}
+    >
+      <View>{glyph}</View>
+    </Pressable>
   );
 }

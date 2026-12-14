@@ -12,7 +12,6 @@ import {
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { FlowerOnly } from "@/components/FlowerGround";
-import { PageTip } from "@/components/PageTip";
 import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
@@ -20,6 +19,7 @@ import { Text } from "@/components/Text";
 import { quizPool } from "@/quiz/ayahQuiz";
 import { canRecite } from "@/recite/native";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
+import { spot } from "@/lib/guide";
 import { rangePath } from "@/onboarding/field";
 import { ago, progress, readingWeek, recentMarks } from "@/quran/progress";
 import { countRange, foldStatus } from "@/quran/status";
@@ -722,13 +722,14 @@ export default function ProgressTab() {
   return (
     <TabSafe style={s.safe}>
       <FlowerOnly />
-      <PageTip id="progress" />
       <TopBar
         inset
         title="Progress"
         subtitle="What you have memorized"
+        guide="progress"
         left={
           <Pressable
+            ref={spot("progress.mark")}
             accessibilityRole="button"
             accessibilityLabel="Mark a surah"
             onPress={() => openPick(null)}
@@ -742,7 +743,7 @@ export default function ProgressTab() {
         }
       />
 
-      <Glass style={s.seg}>
+      <Glass ref={spot("progress.views")} style={s.seg}>
         {PAGES.map((label, i) => (
           <Pressable
             key={label}
@@ -761,6 +762,8 @@ export default function ProgressTab() {
       <View
         style={{ flex: 1, paddingBottom: TAB_ROOM }}
         onLayout={onArea}
+        ref={spot("progress.pager")}
+        collapsable={false}
         testID="progress-pager"
       >
         {h > 0 ? (

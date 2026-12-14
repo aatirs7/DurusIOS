@@ -67,11 +67,18 @@ function load(url: string): Player | null {
   }
 }
 
+/* Whether any recitation has played since launch (the offline question asks after it). */
+let played = false;
+export function playedThisLaunch(): boolean {
+  return played;
+}
+
 export function playWordAudio(url: string | null): boolean {
   const p = url ? load(url) : null;
   if (!p) return false;
   void p.seekTo(0).catch(() => undefined);
   p.play();
+  played = true;
   return true;
 }
 
