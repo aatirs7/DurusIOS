@@ -337,7 +337,7 @@ export default function RootLayout() {
             >
               {/* One copy of each page at most: a second tap while a page is still
                   opening no longer opens it twice (the owner, 13 Dec 2026). */}
-              {["settings", "about", "stats", "quiz", "revise", "recite", "recite-lab", "paste", "sign-in", "numbers"].map((name) => (
+              {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "recite", "recite-lab", "paste", "sign-in", "numbers"].map((name) => (
                 <Stack.Screen key={name} name={name} dangerouslySingular />
               ))}
               <Stack.Screen name="surah/[n]" dangerouslySingular={(_, params) => String(params.n ?? "")} />
