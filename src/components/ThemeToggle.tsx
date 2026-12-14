@@ -47,7 +47,7 @@ export function ThemeToggle({ width = 40 }: { width?: number } = {}) {
         opacity: pressed ? 1 : 0.7,
       })}
     >
-      <LookIcon look={next} color={color} size={18} />
+      <LookIcon look={next} color={color} size={22} />
     </Pressable>
   );
 }

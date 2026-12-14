@@ -19,15 +19,14 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   Mark) goes in the left slot, never next to the toggle.
 
   `inset` adds the page margin for screens whose body has none. `guide`
-  names the page's guide: it plays on the first visit and the "?" beside
-  the toggle plays it again (src/components/PageTip.tsx).
+  names the page's guide: it plays on the first visit and the "?" at the
+  left plays it again (src/components/PageTip.tsx). It sits left, apart from
+  the toggle and gear, so those keep their full size (owner, 14 Dec).
 */
 
 export const TOP_BAR_HEIGHT = 72;
 
 const SLOT = 88;
-/* With the guide's "?" beside them, the three glyphs sit a little closer so the title keeps its room. */
-const TIGHT = 32;
 
 const useStyles = makeStyles(() => ({
   bar: { height: TOP_BAR_HEIGHT, flexDirection: "row", alignItems: "center", paddingTop: space(2.5) },
@@ -74,10 +73,15 @@ function SettingsGear({ width = 40 }: { width?: number }) {
 
 export function TopBar({ title, subtitle, left, inset = false, guide }: { title: string; subtitle?: string | null; left?: ReactNode; inset?: boolean; guide?: GuideId }) {
   const s = useStyles();
+  /* "?" and a tab's own action (Progress's Mark) share the left; both sides widen together so the title stays centred. */
+  const wide = guide && left ? { width: SLOT + 12 } : null;
   return (
     <View style={[s.bar, inset && { paddingHorizontal: MARGIN }]}>
       {guide ? <PageTip id={guide} /> : null}
-      <View style={[s.slot, { justifyContent: "flex-start" }]}>{left ?? null}</View>
+      <View style={[s.slot, wide, { justifyContent: "flex-start", marginLeft: guide ? -8 : 0, gap: 4 }]}>
+        {guide ? <GuideButton id={guide} /> : null}
+        {left ?? null}
+      </View>
       <View style={s.middle}>
         <Text style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityRole="header">
           {title}
@@ -88,10 +92,9 @@ export function TopBar({ title, subtitle, left, inset = false, guide }: { title:
           </Text>
         ) : null}
       </View>
-      <View style={[s.slot, { justifyContent: "flex-end", marginRight: -8 }]}>
-        {guide ? <GuideButton id={guide} /> : null}
-        <ThemeToggle width={guide ? TIGHT : 40} />
-        <SettingsGear width={guide ? TIGHT : 40} />
+      <View style={[s.slot, wide, { justifyContent: "flex-end", marginRight: -8 }]}>
+        <ThemeToggle />
+        <SettingsGear />
       </View>
     </View>
   );
