@@ -44,7 +44,7 @@ import {
   saveOnboarding,
   shouldAskPermission,
 } from "@/onboarding/save";
-import { Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
+import { GARDEN_STYLES, Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
 import { Story } from "@/onboarding/Story";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
@@ -598,7 +598,9 @@ export default function Onboarding() {
   const completeOnboarding = useSession((st) => st.completeOnboarding);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
   const savedName = usePrefs((st) => st.name);
-  const gardenLook = usePrefs((st) => st.gardenLook);
+  const savedLook = usePrefs((st) => st.gardenLook);
+  /* A look saved before the list changed falls back to the first. */
+  const gardenLook = GARDEN_STYLES.some((x) => x.value === savedLook) ? savedLook : GARDEN_STYLES[0].value;
   const setGardenLook = usePrefs((st) => st.setGardenLook);
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;

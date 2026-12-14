@@ -49,7 +49,7 @@ export const BITS: Record<string, [string, string, string]> = {
 };
 
 /* The sky only: the five hours cross-fading, under the glass tiles. */
-function Sky({ at }: { at: SharedValue<number> }) {
+export function Sky({ at }: { at: SharedValue<number> }) {
   const { width: w, height: h } = useWindowDimensions();
   return (
     <>
@@ -62,7 +62,7 @@ function Sky({ at }: { at: SharedValue<number> }) {
 
 /* ---------- 4. Bloom ---------- */
 
-const BLOOMS: Record<string, { petal: string; inner: string; heart: string }> = {
+export const BLOOMS: Record<string, { petal: string; inner: string; heart: string }> = {
   search: { petal: "#FBF7EE", inner: "#F3E6C8", heart: "#E39A2E" },
   read: { petal: "#F4C7D0", inner: "#F9DDE3", heart: "#C9566E" },
   progress: { petal: "#F5CF7A", inner: "#FBE3A8", heart: "#B9771F" },
@@ -153,10 +153,10 @@ export function BloomLook({ onDone, top = 0 }: { onDone: () => void; top?: numbe
 /* ---------- 5. Meadow ---------- */
 
 const MEADOW_COLORS = ["#FBF7EE", "#C9B8EE", "#F4C7D0", "#8B7BD8", "#F5CF7A", "#E3D8F7"];
-const PER_PAGE = 7;
+export const PER_PAGE = 7;
 
 /* A fixed, scattered meadow: the same spots every time. */
-const STEMS = Array.from({ length: PER_PAGE * 5 }, (_, k) => {
+export const STEMS = Array.from({ length: PER_PAGE * 5 }, (_, k) => {
   const r1 = ((k * 7919) % 97) / 97;
   const r2 = ((k * 104729) % 89) / 89;
   const r3 = ((k * 1299709) % 83) / 83;
@@ -164,9 +164,9 @@ const STEMS = Array.from({ length: PER_PAGE * 5 }, (_, k) => {
 });
 
 /* One flower on its stem, growing up out of the ground when it mounts. */
-function Stem({ k, w, h, still }: { k: number; w: number; h: number; still: boolean }) {
+export function Stem({ k, w, h, still, short = 1 }: { k: number; w: number; h: number; still: boolean; short?: number }) {
   const s = STEMS[k];
-  const stemH = s.tall * h;
+  const stemH = s.tall * h * short;
   const boxW = s.r * 2 + 8;
   const boxH = stemH + s.r + 4;
   const g = useSharedValue(still ? 1 : 0);

@@ -26,8 +26,6 @@ describe("garden tour", () => {
   it.each(GARDEN_STYLES.map((x) => x.value))("%s look walks the five tabs and finishes on Get started", async (look) => {
     const onDone = jest.fn();
     await render(<Garden look={look} onDone={onDone} />);
-    /* The first three looks carry the live demo; the quiet three do not. */
-    expect(screen.queryByTestId("garden-window") !== null).toBe(["window", "sheet", "cards"].includes(look));
     for (let i = 0; i < STORY.length; i++) {
       expect(screen.getByText(STORY[i].line)).toBeTruthy();
       const last = i === STORY.length - 1;

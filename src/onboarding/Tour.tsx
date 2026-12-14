@@ -8,36 +8,36 @@ import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
-import { CardsLook, SheetLook, WindowLook } from "./Garden";
+import { BloomDemoLook, FiveBloomsLook, MeadowDemoLook } from "./Hybrid";
 import { BloomLook, MeadowLook, PetalsLook } from "./Quiet";
 
 /*
-  The Garden welcome in six looks, for the owner to choose from (13 Dec).
-  The first three carry each tab's live demo; the last three are quiet: the
-  garden, the words and a few small things, no demo. In the preview and in
-  Run setup again a row of chips sits on top to switch looks in place.
+  The Garden welcome, in the looks the owner is choosing between (13 Dec):
+  the three quiet originals (Bloom, Meadow, Petals) and the hybrids
+  (Five blooms, Bloom + demo, Meadow + demo; src/onboarding/Hybrid.tsx). In
+  the preview and in Run setup again a row of chips on top switches looks in place.
 */
-export type GardenStyle = "window" | "sheet" | "cards" | "bloom" | "meadow" | "petals";
+export type GardenStyle = "bloom" | "meadow" | "petals" | "fiveBlooms" | "bloomDemo" | "meadowDemo";
 export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
-  { value: "window", label: "Window" },
-  { value: "sheet", label: "Sheet" },
-  { value: "cards", label: "Cards" },
   { value: "bloom", label: "Bloom" },
   { value: "meadow", label: "Meadow" },
   { value: "petals", label: "Petals" },
+  { value: "fiveBlooms", label: "Five blooms" },
+  { value: "bloomDemo", label: "Bloom + demo" },
+  { value: "meadowDemo", label: "Meadow + demo" },
 ];
 
 /* The height the look picker takes at the top. */
 export const PICKER_H = 44;
 
-export function Garden({ onDone, look = "window", top = 0 }: { onDone: () => void; look?: GardenStyle; top?: number }) {
+export function Garden({ onDone, look = "bloom", top = 0 }: { onDone: () => void; look?: GardenStyle; top?: number }) {
   const props = { onDone, top };
-  if (look === "sheet") return <SheetLook {...props} />;
-  if (look === "cards") return <CardsLook {...props} />;
-  if (look === "bloom") return <BloomLook {...props} />;
   if (look === "meadow") return <MeadowLook {...props} />;
   if (look === "petals") return <PetalsLook {...props} />;
-  return <WindowLook {...props} />;
+  if (look === "fiveBlooms") return <FiveBloomsLook {...props} />;
+  if (look === "bloomDemo") return <BloomDemoLook {...props} />;
+  if (look === "meadowDemo") return <MeadowDemoLook {...props} />;
+  return <BloomLook {...props} />;
 }
 
 /* A row of glass chips over the top of the tour; the chosen look is the lapis one. */
