@@ -92,14 +92,27 @@ export function QuickBar({
   const left = full > 0 ? Math.max(space(1), (screen - full) / 2) : undefined;
 
   return (
+    /* Plain glass again (the owner, 13 Dec 2026: the blue tint looked muddy). In
+       light mode it stands off the paper with a soft shadow, a brighter base
+       and a hairline edge, like the floating buttons at the top. */
     <Animated.View
       style={[
-        { height: H, borderRadius: H / 2, overflow: "hidden", alignSelf: full > 0 ? "flex-start" : "center", marginLeft: left },
+        { height: H, borderRadius: H / 2, alignSelf: full > 0 ? "flex-start" : "center", marginLeft: left },
+        theme.dark ? null : { shadowColor: "#1E356F", shadowOpacity: 0.14, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
         clip,
       ]}
     >
-      {/* A light lapis tint in light mode, so the bar stands off the paper; dark mode is already clear (the owner, 13 Dec 2026). */}
-      <Glass interactive tint={theme.dark ? undefined : withAlpha(theme.colors.lapis, 0.12)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(full, H), borderRadius: H / 2, overflow: "hidden" }} />
+    <View
+      style={{
+        flex: 1,
+        borderRadius: H / 2,
+        overflow: "hidden",
+        borderWidth: theme.dark ? 0 : 1,
+        borderColor: withAlpha(theme.colors.ink, 0.07),
+        backgroundColor: theme.dark ? undefined : withAlpha(theme.colors.surface, 0.6),
+      }}
+    >
+      <Glass interactive style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(full, H), borderRadius: H / 2, overflow: "hidden" }} />
       {/* Laid out in a screen-wide box, so the row keeps its natural width while
           the clip narrows (a squeezed row re-centred the bar and slid the bubble). */}
       <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, height: H, width: screen, flexDirection: "row", alignItems: "flex-start" }}>
@@ -175,6 +188,7 @@ export function QuickBar({
         </Pressable>
       </View>
       </View>
+    </View>
     </Animated.View>
   );
 }
