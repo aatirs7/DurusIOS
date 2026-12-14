@@ -8,32 +8,27 @@ import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
-import { BloomDemoLook, MeadowDemoLook } from "./Hybrid";
-import { VineLook, WheelLook } from "./Journey";
+import { LOOKS, Look } from "./Hybrid";
 
 /*
-  The Garden welcome, in the four looks the owner is choosing between
-  (13 Dec), all with a mini demo of each tab drawn on the sky: Bloom + demo
-  and Meadow + demo (./Hybrid), Wheel and Vine (./Journey). In the preview and
-  in Run setup again a row of chips on top switches looks in place.
+  The Garden welcome in the looks the owner is choosing between (13 Dec):
+  Bloom and Meadow and three hybrids of them (src/onboarding/Hybrid.tsx, LOOKS).
+  In the preview and in Run setup again a row of chips on top switches looks in place.
 */
-export type GardenStyle = "bloomDemo" | "meadowDemo" | "wheel" | "vine";
+export type GardenStyle = keyof typeof LOOKS;
 export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
   { value: "bloomDemo", label: "Bloom" },
   { value: "meadowDemo", label: "Meadow" },
-  { value: "wheel", label: "Wheel" },
-  { value: "vine", label: "Vine" },
+  { value: "meadowCentre", label: "Meadow centred" },
+  { value: "bloomGarden", label: "Bloom garden" },
+  { value: "meadowBloom", label: "Meadow + bloom" },
 ];
 
 /* The height the look picker takes at the top. */
 export const PICKER_H = 44;
 
 export function Garden({ onDone, look = "bloomDemo", top = 0 }: { onDone: () => void; look?: GardenStyle; top?: number }) {
-  const props = { onDone, top };
-  if (look === "meadowDemo") return <MeadowDemoLook {...props} />;
-  if (look === "wheel") return <WheelLook {...props} />;
-  if (look === "vine") return <VineLook {...props} />;
-  return <BloomDemoLook {...props} />;
+  return <Look name={LOOKS[look] ? look : "bloomDemo"} onDone={onDone} top={top} />;
 }
 
 /* A row of glass chips over the top of the tour; the chosen look is the lapis one. */

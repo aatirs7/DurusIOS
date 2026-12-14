@@ -2,7 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useAuth, useUser } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, Share, Switch, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -128,13 +128,6 @@ export default function SettingsScreen() {
     }
   }, [getToken, signOut, router, resetSession]);
   const [syncTick, setSyncTick] = useState(0);
-  /* The top of the page draws first; the rest follows a frame later, so the
-     page slides in at once (the owner: Settings took seconds to open). */
-  const [rest, setRest] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setRest(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   if (profileId === null || !config) return null;
 
@@ -254,8 +247,9 @@ export default function SettingsScreen() {
           </Field>
         </Group>
 
-        {rest ? (
-        <>
+        {/* The whole page draws at once: drawing the lower half a frame later made the
+            page grow under a fast scroll (the owner, 13 Dec). The slow part was the
+            recitation size walk, fixed in offlineAudio.ts. */}
         <Group title="Speed drill">
           <Field label="Time per word">
             <Stepper
@@ -488,8 +482,6 @@ export default function SettingsScreen() {
             />
           </Group>
         ) : null}
-        </>
-        ) : null}
       </ScrollView>
       <EdgeFade edge="top" height={insets.top + 64} />
       <EdgeFade edge="bottom" height={insets.bottom + 36} />
@@ -554,7 +546,8 @@ function OfflineRecitation() {
         />
       </Field>
       {on ? (
-        <Text variant="label" color="inkSoft" style={{ paddingVertical: space(1.5) }}>
+        /* Two lines always, so the progress text never changes the page's height mid scroll. */
+        <Text variant="label" color="inkSoft" numberOfLines={2} style={{ paddingVertical: space(1.5), minHeight: 2 * 18 + space(3) }}>
           {sum.active
             ? `Downloading surah ${sum.active.surah}, ayah ${sum.active.done} of ${sum.active.total}. ${sum.surahs} of 114 started, ${mb} MB so far.`
             : `${sum.surahs} of 114 surahs on this phone, ${mb} MB.`}

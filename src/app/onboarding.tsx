@@ -44,6 +44,7 @@ import {
   saveOnboarding,
   shouldAskPermission,
 } from "@/onboarding/save";
+import { FlowerBackdrop } from "@/onboarding/FlowerBackdrop";
 import { GARDEN_STYLES, Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
 import { Story } from "@/onboarding/Story";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
@@ -84,6 +85,7 @@ const HIFZ_CHOICES = [1, ...Array.from({ length: 37 }, (_, i) => 78 + i)];
 
 const useStyles = makeStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.paper },
+  clear: { flex: 1 },
   exitPreview: { position: "absolute", top: 58, right: 16, zIndex: 10 },
   exitPreviewPill: {
     borderRadius: 999,
@@ -726,9 +728,14 @@ export default function Onboarding() {
   );
   const exitPreview = preview || rerun ? exitPill(false) : null;
 
+  /* The garden runs through the whole first run in the preview and Run setup again (owner, 13 Dec). */
+  const flowery = preview || rerun;
+  const HOURS: Partial<Record<Step, number>> = { open: 0, name: 0, hifz: 1, reminders: 2, signin: 1, map: 2 };
+
   if (step === "open") {
     return (
-      <View style={s.safe}>
+      <View style={flowery ? s.clear : s.safe}>
+        {flowery ? <FlowerBackdrop hour={0} /> : null}
         {exitPreview}
         <Open
           onBegin={() => setStep("story")}
@@ -757,7 +764,8 @@ export default function Onboarding() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
+    <SafeAreaView style={flowery ? s.clear : s.safe} edges={["top", "bottom"]}>
+      {flowery ? <FlowerBackdrop hour={HOURS[step] ?? 0} /> : null}
       {step === "hifz" ? <WordField /> : null}
       <View style={s.pad}>
         <TopBar

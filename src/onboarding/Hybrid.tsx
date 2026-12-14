@@ -29,15 +29,13 @@ import { STORY } from "./heroes";
 import { BITS, BLOOMS, PER_PAGE, STEMS, Sky, Stem } from "./Quiet";
 
 /*
-  The hybrids the owner asked for (13 Dec):
+  The Bloom and Meadow looks and their hybrids (owner, 13 Dec), one layout
+  driven by a small config (LOOKS): centred or left, a bloom on top or on a
+  tall stem or none, a meadow or not, chips, the page counter and the caption.
 
-  - Five blooms: Bloom, but every tab's flower opens its own way: Search twists
-    open, Read sweeps petal by petal, Progress rises up on a spring, Learn
-    turns its two rings against each other, Barakah glows at night with
-    sparkles.
-  - Bloom + demo: those five flowers, smaller, with the chips, and under
-    them a tiny demo of the tab drawn straight on the sky (no white card).
-  - Meadow + demo: the growing meadow with the same tiny demos under the words.
+  Each tab's flower opens its own way (PageBloom): Search twists open, Read
+  sweeps petal by petal, Progress rises on a spring, Learn turns its two rings
+  against each other, Barakah glows at night with sparkles.
 
   The mini demos are drawings, not the app's screens: soft translucent pills on
   the sky in the page's own ink. Quran text comes from ./tanzil verbatim.
@@ -398,9 +396,9 @@ export function MiniDemo({ pageKey, p, still }: { pageKey: string; p: SkyT; stil
 
 /* ---------- The looks ---------- */
 
-function Chips({ pageKey, still }: { pageKey: string; still: boolean }) {
+function Chips({ pageKey, still, center }: { pageKey: string; still: boolean; center: boolean }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(0.75) }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: center ? "center" : "flex-start", gap: space(0.75) }}>
       {BITS[pageKey].map((b, i) => (
         <Animated.View
           key={`${pageKey}${b}`}
@@ -414,88 +412,122 @@ function Chips({ pageKey, still }: { pageKey: string; still: boolean }) {
   );
 }
 
-function BloomPage({ onDone, top = 0, demo }: { onDone: () => void; top?: number; demo: boolean }) {
-  const insets = useSafeAreaInsets();
+/* The meadow behind a look: it grows as the pages turn, swaying a little. `short` keeps it low. */
+export function Meadow({ page, short, still }: { page: number; short: number; still: boolean }) {
   const { width: w, height: h } = useWindowDimensions();
-  const t = useTour(onDone);
-  const p = PAGES[t.page];
-  const size = demo ? Math.min(w * 0.42, h * 0.19, 170) : Math.min(w * 0.66, h * 0.32, 280);
+  const sway = useSharedValue(0);
+  useEffect(() => {
+    if (still) return;
+    sway.value = withRepeat(withTiming(1, { duration: 5000, easing: Easing.inOut(Easing.sin) }), -1, true);
+  }, [still, sway]);
+  const swayStyle = useAnimatedStyle(() => ({ transform: [{ translateX: (sway.value - 0.5) * 6 }, { rotate: `${(sway.value - 0.5) * 0.8}deg` }] }));
+  const shown = Math.min(STEMS.length, (page + 1) * PER_PAGE);
   return (
-    <GestureDetector gesture={t.swipe}>
-      <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
-        <Sky at={t.at} />
-        <GlassGrid w={w} h={h} />
-        <View style={{ flex: 1, paddingTop: insets.top + top + space(1.5), paddingBottom: insets.bottom + space(1.5), paddingHorizontal: MARGIN }}>
-          <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
-          <View style={{ flex: demo ? 0.6 : 1 }} />
-          <View style={{ alignItems: "center" }}>
-            <PageBloom key={p.key} pageKey={p.key} size={size} still={t.still} />
-          </View>
-          <Animated.View key={`t${t.page}`} entering={t.still ? undefined : FadeIn.duration(700).delay(250)} style={{ alignItems: "center", marginTop: space(demo ? 2 : 3), gap: space(0.75) }}>
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: demo ? 30 : 34, lineHeight: demo ? 34 : 38, letterSpacing: -0.8, color: p.ink, textAlign: "center" }}>{p.title}</Text>
-            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, textAlign: "center", maxWidth: 300 }}>{STORY[t.page].line}</Text>
-          </Animated.View>
-          <View style={{ marginTop: space(2) }}>
-            <Chips key={p.key} pageKey={p.key} still={t.still} />
-          </View>
-          {demo ? (
-            <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeIn.duration(500).delay(900)} style={{ marginTop: space(2.5) }}>
-              <MiniDemo pageKey={p.key} p={p} still={t.still} />
-            </Animated.View>
-          ) : null}
-          <View style={{ flex: 1 }} />
-          <BottomRow page={t.page} ink={p.ink} last={t.last} onNext={() => t.go(t.page + 1)} />
-        </View>
-      </View>
-    </GestureDetector>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, swayStyle]}>
+      {STEMS.slice(0, shown).map((_, k) => (
+        <Stem key={k} k={k} w={w} h={h} still={still} short={short} />
+      ))}
+    </Animated.View>
   );
 }
 
-/* The five openings, smaller, with a mini demo of the tab under the chips. */
-export function BloomDemoLook(props: { onDone: () => void; top?: number }) {
-  return <BloomPage {...props} demo />;
+/* The tab's own flower on a tall stem, growing up out of the meadow on the right. */
+function StemBloom({ pageKey, still }: { pageKey: string; still: boolean }) {
+  const { width: w, height: h } = useWindowDimensions();
+  const size = Math.min(w * 0.34, 140);
+  const stemH = h * 0.26;
+  const boxH = stemH + size;
+  const g = useGrow(still, 1300, 0, Easing.out(Easing.cubic));
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - g.value) * boxH }] }));
+  const cx = size / 2;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", right: w * 0.08, bottom: 0, width: size, height: boxH }, st]}>
+      <Svg width={size} height={boxH} style={StyleSheet.absoluteFill}>
+        <Path d={`M${cx} ${boxH} Q${cx - 14} ${boxH - stemH / 2} ${cx} ${size / 2}`} stroke="#5E8B4A" strokeWidth={3} fill="none" />
+        <Path d={`M${cx - 2} ${boxH - stemH * 0.45} q-22 -6 -30 -24 q18 2 30 24`} fill="#6E9A58" />
+      </Svg>
+      <PageBloom pageKey={pageKey} size={size} still={still} />
+    </Animated.View>
+  );
 }
 
-/* The growing meadow, kept low so a mini demo fits under the words. */
-export function MeadowDemoLook({ onDone, top = 0 }: { onDone: () => void; top?: number }) {
+type LookConfig = {
+  center: boolean;
+  bloom: "top" | "stem" | "none";
+  meadow: number; // 0: no meadow, else how tall (fraction of the usual)
+  chips: boolean;
+  counter: boolean; // "01 / 05" top left and the small eyebrow over the title
+  caption: boolean; // "Your garden grows as you go."
+};
+
+function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; c: LookConfig }) {
   const insets = useSafeAreaInsets();
   const { width: w, height: h } = useWindowDimensions();
   const t = useTour(onDone);
   const p = PAGES[t.page];
-  const sway = useSharedValue(0);
-  useEffect(() => {
-    if (t.still) return;
-    sway.value = withRepeat(withTiming(1, { duration: 5000, easing: Easing.inOut(Easing.sin) }), -1, true);
-  }, [t.still, sway]);
-  const swayStyle = useAnimatedStyle(() => ({ transform: [{ translateX: (sway.value - 0.5) * 6 }, { rotate: `${(sway.value - 0.5) * 0.8}deg` }] }));
-  const shown = (t.page + 1) * PER_PAGE;
+  const align = c.center ? ("center" as const) : ("left" as const);
+  const bloomSize = Math.min(w * 0.42, h * (c.meadow ? 0.16 : 0.19), 170);
+  const big = !c.center;
   return (
     <GestureDetector gesture={t.swipe}>
       <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
         <Sky at={t.at} />
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, swayStyle]}>
-          {STEMS.slice(0, shown).map((_, k) => (
-            <Stem key={k} k={k} w={w} h={h} still={t.still} short={0.55} />
-          ))}
-        </Animated.View>
+        {c.meadow ? <Meadow page={t.page} short={c.meadow} still={t.still} /> : null}
+        {c.bloom === "stem" ? <StemBloom key={p.key} pageKey={p.key} still={t.still} /> : null}
         <GlassGrid w={w} h={h} />
         <View style={{ flex: 1, paddingTop: insets.top + top + space(1.5), paddingBottom: insets.bottom + space(1.5), paddingHorizontal: MARGIN }}>
-          <TopRow label={`0${t.page + 1} / 0${PAGES.length}`} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
-          <Animated.View key={t.page} entering={t.still ? undefined : FadeIn.duration(700)} style={{ marginTop: space(2.5), gap: space(1) }}>
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 11, letterSpacing: 2, color: p.soft }}>{p.label.toUpperCase()}</Text>
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 40, lineHeight: 44, letterSpacing: -1.1, color: p.ink }}>{p.title}</Text>
-            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 310 }}>{STORY[t.page].line}</Text>
+          <TopRow label={c.counter ? `0${t.page + 1} / 0${PAGES.length}` : p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
+          {c.bloom === "top" ? (
+            <>
+              <View style={{ flex: 0.5 }} />
+              <View style={{ alignItems: "center" }}>
+                <PageBloom key={p.key} pageKey={p.key} size={bloomSize} still={t.still} />
+              </View>
+            </>
+          ) : null}
+          <Animated.View
+            key={`t${t.page}`}
+            entering={t.still ? undefined : FadeIn.duration(700).delay(c.bloom === "top" ? 250 : 0)}
+            style={{ alignItems: c.center ? "center" : "flex-start", marginTop: space(c.bloom === "top" ? 2 : 3), gap: space(c.center ? 0.75 : 1) }}
+          >
+            {c.counter ? <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 11, letterSpacing: 2, color: p.soft }}>{p.label.toUpperCase()}</Text> : null}
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: big ? 40 : 32, lineHeight: big ? 44 : 36, letterSpacing: big ? -1.1 : -0.8, color: p.ink, textAlign: align }}>{p.title}</Text>
+            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, textAlign: align, maxWidth: c.center ? 300 : 310 }}>{STORY[t.page].line}</Text>
           </Animated.View>
-          <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeInDown.duration(600).delay(500).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(3) }}>
+          {c.chips ? (
+            <View style={{ marginTop: space(2) }}>
+              <Chips key={p.key} pageKey={p.key} still={t.still} center={c.center} />
+            </View>
+          ) : null}
+          <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeInDown.duration(600).delay(c.chips ? 900 : 500).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(c.chips ? 2.5 : 3) }}>
             <MiniDemo pageKey={p.key} p={p} still={t.still} />
           </Animated.View>
           <View style={{ flex: 1 }} />
-          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.75, marginBottom: space(1.5) }}>
-            {t.last ? "Every ayah you keep, another flower." : "Your garden grows as you go."}
-          </Text>
+          {c.caption ? (
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.75, marginBottom: space(1.5), textAlign: align }}>
+              {t.last ? "Every ayah you keep, another flower." : "Your garden grows as you go."}
+            </Text>
+          ) : null}
           <BottomRow page={t.page} ink={p.ink} last={t.last} onNext={() => t.go(t.page + 1)} />
         </View>
       </View>
     </GestureDetector>
   );
+}
+
+export const LOOKS = {
+  /* Bloom: each tab's flower opens its own way, centred, with the chips and the demo. */
+  bloomDemo: { center: true, bloom: "top", meadow: 0, chips: true, counter: false, caption: false },
+  /* Meadow: left-aligned and large, the meadow growing page by page. */
+  meadowDemo: { center: false, bloom: "none", meadow: 0.55, chips: false, counter: true, caption: true },
+  /* Meadow, centred. */
+  meadowCentre: { center: true, bloom: "none", meadow: 0.55, chips: false, counter: true, caption: true },
+  /* Bloom over a low meadow: the flower on top, the garden growing underneath. */
+  bloomGarden: { center: true, bloom: "top", meadow: 0.35, chips: false, counter: false, caption: true },
+  /* Meadow with the tab's flower growing tall out of it on the right. */
+  meadowBloom: { center: false, bloom: "stem", meadow: 0.45, chips: false, counter: true, caption: true },
+} satisfies Record<string, LookConfig>;
+
+export function Look({ name, onDone, top }: { name: keyof typeof LOOKS; onDone: () => void; top?: number }) {
+  return <HybridLook onDone={onDone} top={top} c={LOOKS[name]} />;
 }
