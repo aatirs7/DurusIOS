@@ -7,11 +7,12 @@ import Svg, { Path } from "react-native-svg";
 
 import { AyahZoom } from "@/components/AyahZoom";
 import { RecitedAyah } from "@/components/RecitedAyah";
-import { PageTip } from "@/components/PageTip";
+import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
 import { QuickBar } from "@/components/QuickBar";
 import { FootnoteCard, TranslationLine, TransliterationLine, WordGrid } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
+import { spot } from "@/lib/guide";
 import { haptics } from "@/lib/haptics";
 import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
@@ -513,6 +514,7 @@ export default function SurahReader() {
     const aw = ayahWords?.[index] ?? null;
     return (
       <Pressable
+        ref={ayah === visibleAyah ? spot("reader.ayah") : undefined}
         onPress={() => cycle(ayah)}
         onLongPress={() => {
           haptics.hold();
@@ -683,13 +685,14 @@ export default function SurahReader() {
             <Icon d="M15 6l-6 6 6 6" color={theme.colors.ink} size={20} />
           </Glass>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
+        <Pressable ref={spot("reader.nav")} accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
           <Glass interactive style={s.pill}>
             <Text variant="label">{`${meta.en}, Juz ${juz}`}</Text>
           </Glass>
         </Pressable>
         <View style={{ flexDirection: "row", gap: space(1) }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
+          <GuideButton id="reader" round />
+          <Pressable ref={spot("reader.view")} accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
             <Glass interactive style={s.round}>
               <Text>Aa</Text>
             </Glass>
@@ -699,7 +702,7 @@ export default function SurahReader() {
 
       {/* Quick options (the owner, 13 Dec 2026: the reader's features were hard to find); see QuickBar. */}
       {!following && !(selected && sel !== null) && footnote === null ? (
-        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
+        <View ref={spot("reader.quick")} collapsable={false} style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
           <QuickBar
             view={chosenView}
             onView={setReaderView}

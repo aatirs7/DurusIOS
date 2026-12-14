@@ -4,7 +4,7 @@ import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { PageTip } from "@/components/PageTip";
+import { AiNotice, AiOff } from "@/components/AiNotice";
 import { Arabic } from "@/components/Arabic";
 import { Breath } from "@/components/Breath";
 import { Rustle } from "@/components/FlowerGround";
@@ -25,6 +25,7 @@ import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
+import { spot } from "@/lib/guide";
 import { haptics } from "@/lib/haptics";
 import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
@@ -109,7 +110,7 @@ const useStyles = makeStyles((t) => ({
 /* The mic in the search bar: speak a search (voice search, December 2026 build). */
 function MicButton({ on, level, color, onPress }: { on: boolean; level: number; color: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Search by voice"} onPress={onPress} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
+    <Pressable ref={spot("search.mic")} accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Search by voice"} onPress={onPress} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
       {on ? (
         <View
           pointerEvents="none"
@@ -262,22 +263,22 @@ export default function Home() {
   const [asking, setAsking] = useState(false);
   const [settled, setSettled] = useState<string | null>(null);
   /* The first search that would go to the AI waits for a one-time notice
-     (Apple 5.1.2(i); owner, 14 Dec: one Continue button, no opt out). */
+     (Apple 5.1.2(i)). It sits at the top of the results once typing pauses,
+     never as an alert (owner, 14 Dec: the first minutes were too jarring).
+     Until Continue, and after "Not now", the results are the phone's own. */
   const aiNoticeSeen = usePrefs((st) => st.aiNoticeSeen);
   const setAiNoticeSeen = usePrefs((st) => st.setAiNoticeSeen);
   const wantsAi = typing && !result.label && /[a-z]{3}/i.test(query) && !/^\s*\d/.test(query);
   const askable = wantsAi && aiNoticeSeen;
-  const noticeOpen = useRef(false);
+  const noticeDue = wantsAi && !aiNoticeSeen && quranApiConfigured();
+  const [noticeUp, setNoticeUp] = useState(false);
+  const [aiLater, setAiLater] = useState(false);
   useEffect(() => {
-    if (!wantsAi || aiNoticeSeen || noticeOpen.current) return;
-    noticeOpen.current = true;
-    Alert.alert(
-      "Search uses AI",
-      "To find places in the Quran, Durus sends what you type to an AI service (Google Gemini, or Groq as a backup). Your name and account are never sent. The Quran text and translation always come from a verified source, never from the AI.",
-      [{ text: "Continue", onPress: () => { noticeOpen.current = false; setAiNoticeSeen(); } }],
-      { cancelable: false },
-    );
-  }, [wantsAi, aiNoticeSeen, setAiNoticeSeen]);
+    if (!noticeDue) return setNoticeUp(false);
+    if (noticeUp) return;
+    const id = setTimeout(() => setNoticeUp(true), 450);
+    return () => clearTimeout(id);
+  }, [noticeDue, noticeUp, query]);
   useEffect(() => {
     if (!askable) {
       setAsking(false);
@@ -676,14 +677,13 @@ export default function Home() {
         onStartShouldSetResponder={() => focused}
         onResponderRelease={() => Keyboard.dismiss()}
       >
-        <PageTip id="search" />
-        <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} />
+        <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" />
         <Animated.View style={spacer} />
         {/* Today's chip, centred in the room above the mark. Glass, so it grows in by scale, never by opacity. */}
         {!active && idleTop > CHIP_H + space(4) ? (
           <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
             <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
-              <Pressable accessibilityRole="button" accessibilityLabel={today.label} onPress={() => openTo(today.surah, today.ayah)}>
+              <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => openTo(today.surah, today.ayah)}>
                 <Glass interactive style={[s.pill, { height: CHIP_H, paddingVertical: 0 }]}>
                   <Text variant="label" style={{ color: theme.colors.lapis }}>
                     {"✦"}
@@ -706,7 +706,7 @@ export default function Home() {
         </Animated.View>
 
         {/* The whole bar focuses the field, so a tap near its edge never closes the keyboard. */}
-        <View onStartShouldSetResponder={() => true} onResponderRelease={() => input.current?.focus()}>
+        <View ref={spot("search.bar")} onStartShouldSetResponder={() => true} onResponderRelease={() => input.current?.focus()}>
         <Glass interactive style={s.bar}>
           <SearchIcon color={theme.colors.inkSoft} />
           <View style={{ flex: 1, justifyContent: "center" }}>
@@ -743,7 +743,7 @@ export default function Home() {
           </View>
           {/* Recite to find (the waveform), beside the mic that speaks a search, on a build with the recitation engine (the owner's pick, 4 Dec 2026). */}
           {canRecite() && query.length === 0 && !listening ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Recite an ayah to find it" onPress={() => setFinding(true)} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
+            <Pressable ref={spot("search.recite")} accessibilityRole="button" accessibilityLabel="Recite an ayah to find it" onPress={() => setFinding(true)} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
               <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path d="M3.5 10.5v3M7.5 7v10M11.5 4v16M15.5 8v8M19.5 10.5v3" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" fill="none" />
               </Svg>
@@ -800,6 +800,7 @@ export default function Home() {
                     </Text>
                   </Pressable>
                 ) : null}
+                {noticeUp ? aiLater ? <AiOff onUse={() => setAiLater(false)} /> : <AiNotice onContinue={setAiNoticeSeen} onLater={() => setAiLater(true)} /> : null}
                 {waiting || holding ? <Seeking /> : null}
                 {caption ? (
                   <View style={s.caption} accessible accessibilityLabel={view.sparkle ? `Suggested by AI. ${caption}` : caption}>
@@ -847,6 +848,7 @@ export default function Home() {
           <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
             {!active && lastRead ? (
               <Pressable
+                ref={spot("search.continue")}
                 accessibilityRole="button"
                 accessibilityLabel={`Continue reading ${SURAHS[lastRead.surah - 1]?.en ?? ""} ${lastRead.surah}:${lastRead.ayah}`}
                 onPress={() => openTo(lastRead.surah, lastRead.ayah)}

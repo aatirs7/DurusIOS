@@ -3,7 +3,6 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { PageTip } from "@/components/PageTip";
 import { Arabic } from "@/components/Arabic";
 import { BarakahRing } from "@/components/BarakahRing";
 import { Breath } from "@/components/Breath";
@@ -12,6 +11,7 @@ import { Screen } from "@/components/Screen";
 import { SurahWordsSheet } from "@/components/SurahWordsSheet";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
+import { spot } from "@/lib/guide";
 import { db } from "@/data/client";
 import { countDue, countNewAvailable } from "@/data/queue";
 import { lessons } from "@/data/schema";
@@ -208,7 +208,6 @@ export default function Today() {
   return (
     <Screen tab>
       <Breath />
-      <PageTip id="learn" />
       <TopBar
         title={
           mode === "words"
@@ -218,6 +217,8 @@ export default function Today() {
               : "Learn"
         }
         subtitle={dateLine(now, config.timezone)}
+        /* The guide shows the overview, so its "?" lives there. */
+        guide={mode === "home" ? "learn" : undefined}
         left={
           mode === "home" ? null : (
             <Pressable
@@ -238,7 +239,7 @@ export default function Today() {
           contentContainerStyle={s.home}
           showsVerticalScrollIndicator={false}
         >
-          <View style={s.ringBox}>
+          <View ref={spot("learn.ring")} collapsable={false} style={s.ringBox}>
             <BarakahRing
               fills={[words.ready ? Math.min(1, words.percent / 100) : 0]}
               size={156}
@@ -267,6 +268,7 @@ export default function Today() {
           </View>
           <View style={s.buttons}>
             <GlassButton
+              ref={spot("learn.begin")}
               primary
               label={
                 words.ready && words.stages.some((st) => st.introduced > 0)
@@ -276,6 +278,7 @@ export default function Today() {
               onPress={() => setMode("words")}
             />
             <GlassButton
+              ref={spot("learn.course")}
               label="Arabic Course"
               onPress={() => setMode("course")}
             />

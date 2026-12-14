@@ -3,12 +3,12 @@ import { useMemo, useState } from "react";
 import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { PageTip } from "@/components/PageTip";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
+import { spot } from "@/lib/guide";
 import { findAyah, findSurahs } from "@/quran/search";
 import { countRange, foldStatus } from "@/quran/status";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
@@ -164,7 +164,7 @@ export default function Read() {
   }, [events]);
 
   const findBar = (
-    <Glass interactive style={s.find}>
+    <Glass ref={spot("read.find")} interactive style={s.find}>
       <Svg width={17} height={17} viewBox="0 0 24 24">
         <Circle cx={11} cy={11} r={6.5} stroke={theme.colors.inkSoft} strokeWidth={2} fill="none" />
         <Path d="M16 16l4.5 4.5" stroke={theme.colors.inkSoft} strokeWidth={2} strokeLinecap="round" />
@@ -221,6 +221,7 @@ export default function Read() {
     <>
       {lastRead ? (
         <Pressable
+          ref={spot("read.resume")}
           accessibilityRole="button"
           onPress={() =>
             router.push(`/surah/${lastRead.surah}?ayah=${lastRead.ayah}`)
@@ -277,7 +278,7 @@ export default function Read() {
           </View>
         </View>
       ) : null}
-      <Glass style={s.seg}>
+      <Glass ref={spot("read.by")} style={s.seg}>
         {(["surah", "juz"] as const).map((k) => (
           <Pressable
             key={k}
@@ -299,8 +300,7 @@ export default function Read() {
     return (
       <Screen tab>
         <Breath />
-        <PageTip id="read" />
-        <TopBar title="Read" subtitle="The Quran, surah by surah" />
+        <TopBar title="Read" subtitle="The Quran, surah by surah" guide="read" />
         {findBar}
         <FlatList
           data={juzRows}
@@ -344,8 +344,7 @@ export default function Read() {
   return (
     <Screen tab>
       <Breath />
-      <PageTip id="read" />
-      <TopBar title="Read" subtitle="The Quran, surah by surah" />
+      <TopBar title="Read" subtitle="The Quran, surah by surah" guide="read" />
       {findBar}
       <FlatList
         data={finding ? found : SURAHS}
@@ -362,6 +361,7 @@ export default function Read() {
           const f = fractions[item.n - 1];
           return (
             <Pressable
+              ref={item.n === 1 ? spot("read.row") : undefined}
               accessibilityRole="button"
               accessibilityLabel={`${item.en}, ${item.ayahs} ayahs`}
               onPress={() => router.push(`/surah/${item.n}`)}

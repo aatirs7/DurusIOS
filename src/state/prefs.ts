@@ -24,6 +24,9 @@ type PrefsState = Hydratable & {
      keeps every surah's recitation on the phone, automatically. */
   offlineAudio: boolean | null;
   setOfflineAudio: (on: boolean) => void;
+  /* How many times the reader has been opened, so the offline question waits for a second visit. */
+  readerOpens: number;
+  noteReaderOpen: () => void;
   /* Recitation practice also checks tajweed (Tilawa's Pronunciation Mode). */
   reciteTajweed: boolean;
   /* The reader's quick options bar, folded down to one round button. */
@@ -104,6 +107,8 @@ export const usePrefs = create<PrefsState>()(
       surahPos: {},
       offlineAudio: null,
       setOfflineAudio: (offlineAudio) => set({ offlineAudio }),
+      readerOpens: 0,
+      noteReaderOpen: () => set((st) => ({ readerOpens: (st.readerOpens ?? 0) + 1 })),
       reciteTajweed: false,
       readerBarHidden: false,
       gardenLook: "bloomGarden",

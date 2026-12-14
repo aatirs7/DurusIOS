@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { usePathname } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { Modal, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { claimOverlay, releaseOverlay } from "@/lib/overlay";
-import { canPlayWordAudio } from "@/lib/wordAudio";
+import { canPlayWordAudio, playedThisLaunch } from "@/lib/wordAudio";
 import { recitationCredit, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { quranApiConfigured } from "@/quran/remote";
 import { usePrefs } from "@/state/prefs";
@@ -18,13 +19,23 @@ import { makeStyles } from "@/theme/useTheme";
   stored recitation only when the learner chooses it, so this is the one
   question; after "Download" everything downloads and stays current on its
   own, like the translations. "Not now" is remembered too; Settings has the
-  switch either way. Shown a few seconds after the first screen, once
-  onboarding is done, on builds that can play audio.
+  switch either way. On builds that can play audio.
+
+  Never on the first launch's first minutes (owner, 14 Dec: the first
+  pop-ups were jarring). It waits for a moment where it means something:
+  arriving in the reader, once its guide has been seen, on the second
+  reader visit or after any recitation has played. A couple of seconds
+  after the reader settles, and only if nothing else is showing.
 */
 const useStyles = makeStyles((t) => ({
   scrim: { flex: 1, justifyContent: "center", padding: space(3), backgroundColor: t.dark ? "rgba(8,10,16,0.55)" : "rgba(20,30,60,0.28)" },
   card: { borderRadius: 28, padding: space(3), gap: space(1.5) },
 }));
+
+/* Arriving in the reader is the moment, once its guide is out of the way and this is a second visit or recitation has played. */
+export function offlineMoment(p: { readerGuideSeen: boolean; readerOpens: number; played: boolean }): boolean {
+  return p.readerGuideSeen && (p.readerOpens >= 2 || p.played);
+}
 
 export function OfflinePrompt() {
   const s = useStyles();
@@ -32,17 +43,33 @@ export function OfflinePrompt() {
   const hydrated = usePrefs((st) => st._hydrated);
   const onboarded = useSession((st) => st.onboardedAt) !== null;
   const [show, setShow] = useState(false);
+  const path = usePathname() ?? "";
+  const inReader = path.startsWith("/surah/");
+  /* Each arrival in the reader, counted once (moving between surahs inside it does not count). */
+  const [arrival, setArrival] = useState(0);
+  const wasIn = useRef(false);
+  useEffect(() => {
+    if (inReader && !wasIn.current) {
+      usePrefs.getState().noteReaderOpen();
+      setArrival((a) => a + 1);
+    }
+    wasIn.current = inReader;
+  }, [inReader]);
 
   useEffect(() => {
-    if (!hydrated || asked !== null || !onboarded || !canPlayWordAudio() || !quranApiConfigured()) return;
-    /* Waits its turn if a first-visit tip is showing. */
+    if (!arrival || !inReader || !hydrated || asked !== null || !onboarded || !canPlayWordAudio() || !quranApiConfigured()) return;
+    const st = usePrefs.getState();
+    if (!offlineMoment({ readerGuideSeen: (st.tipsSeen ?? []).includes("reader"), readerOpens: st.readerOpens ?? 0, played: playedThisLaunch() })) return;
+    /* Waits its turn if a page guide is showing. */
     const tryOpen = () => {
       if (claimOverlay("offline")) setShow(true);
       else id = setTimeout(tryOpen, 2000);
     };
-    let id = setTimeout(tryOpen, 5000);
+    let id = setTimeout(tryOpen, 2500);
     return () => clearTimeout(id);
-  }, [hydrated, asked, onboarded]);
+    /* Once per arrival: leaving the reader before it shows cancels it. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrival, inReader]);
 
   const answer = (on: boolean) => {
     const { setOfflineAudio, translationId, reciterId } = usePrefs.getState();
