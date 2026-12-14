@@ -70,6 +70,17 @@ const norm = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/* What people most often feel, first in the suggestions, rather than whatever is shortest ("I feel mad"). */
+const COMMON = ["sad", "anxious", "lonely", "lost", "stressed", "overwhelmed", "hopeless", "scared", "angry", "guilty", "grateful", "tired", "worried", "empty", "broken", "weak", "confused", "jealous", "low", "down", "mad"];
+const commonRank = (toks: string[]) => {
+  let best = COMMON.length;
+  for (const t of toks) {
+    const i = COMMON.indexOf(t);
+    if (i >= 0 && i < best) best = i;
+  }
+  return best;
+};
+
 /*
   Completions for what has been typed: every typed word must appear, the last
   one as a prefix. Phrases that start with the query come first, then shorter
@@ -90,7 +101,7 @@ export function complete(query: string, limit = 5): string[] {
     if (!words.every((w) => toks.includes(w))) continue;
     if (!toks.some((t) => t.startsWith(last))) continue;
     if (n === q) continue;
-    const score = (n.startsWith(q) ? 0 : 100) + n.length;
+    const score = (n.startsWith(q) ? 0 : 1000) + commonRank(toks) * 20 + n.length;
     scored.push({ p, score });
   }
   scored.sort((a, b) => a.score - b.score);
