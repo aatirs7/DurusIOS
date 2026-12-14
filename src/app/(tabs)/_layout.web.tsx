@@ -75,7 +75,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: c.inkSoft,
         tabBarActiveBackgroundColor: wide ? c.lapisWash : undefined,
         tabBarStyle: wide
-          ? { backgroundColor: c.surface, borderRightColor: c.rule, borderRightWidth: 1, width: SIDEBAR, paddingTop: 24 }
+          ? { backgroundColor: c.surface, borderRightColor: c.rule, borderRightWidth: 1, minWidth: SIDEBAR, paddingTop: 24 }
           : { backgroundColor: c.surface, borderTopColor: c.rule },
         tabBarItemStyle: wide ? { borderRadius: 12, marginHorizontal: 12, marginVertical: 2, justifyContent: "flex-start", paddingHorizontal: 12 } : undefined,
         tabBarLabelStyle: { fontFamily: "Satoshi-Medium", fontSize: wide ? 15 : 11 },
