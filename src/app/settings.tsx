@@ -167,7 +167,7 @@ export default function SettingsHub() {
 
   const initial = nameDraft.trim().charAt(0).toUpperCase();
   /* The onboarding cards, smaller: three across with room to lift. */
-  const cardW = Math.round((width - 2 * MARGIN) * 0.17);
+  const cardW = Math.round((width - 2 * MARGIN) * 0.19);
 
   const reminders = [
     adhkarReminder ? "Adhkar 6:00 AM" : null,
@@ -243,7 +243,7 @@ export default function SettingsHub() {
       </View>
 
       <View style={s.looks}>
-        <ThemeCards value={theme.key} onPick={setThemeChoice} w={cardW} lines={false} />
+        <ThemeCards value={theme.key} onPick={setThemeChoice} w={cardW} lines={false} repick={themeChoice === "system"} />
         {/* System lives under the looks: on, Durus follows the phone between Light and Dark. */}
         <View style={s.match}>
           <Glyph name="phone" color={theme.colors.inkSoft} size={16} />
