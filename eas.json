@@ -35,7 +35,8 @@
       "ios": {
         "appleId": "aatirsiddiqui11@gmail.com",
         "appleTeamId": "YS28KD4BC4",
-        "ascAppId": "6805107973"
+        "ascAppId": "6805107973",
+        "metadataPath": "./store.config.js"
       }
     }
   }

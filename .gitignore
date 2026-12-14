@@ -49,3 +49,6 @@ app-example
 /scratch
 __pycache__/
 data-in/
+
+# App Review password and phone for eas metadata:push
+store.review.local.json
