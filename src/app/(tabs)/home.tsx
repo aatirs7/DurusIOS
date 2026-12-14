@@ -1,5 +1,6 @@
+import { NavigationContext } from "@react-navigation/native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -241,6 +242,25 @@ export default function Home() {
     if (!voice.current) setListening(false);
   };
   useEffect(() => () => voice.current?.cancel(), []);
+
+  /*
+    Tapping the Search tab while already on Search goes back to the Search
+    home (owner, 14 Dec): the query clears and the keyboard goes away. Coming
+    back from another tab keeps the results; tabPress fires before the jump,
+    so this screen is not yet focused then.
+  */
+  const navigation = useContext(NavigationContext);
+  useEffect(() => {
+    /* Read from context, not useNavigation, so it also renders outside a navigator (tests). */
+    const nav = navigation as unknown as { addListener: (e: "tabPress", fn: () => void) => () => void; isFocused: () => boolean } | undefined;
+    if (!nav) return;
+    return nav.addListener("tabPress", () => {
+      if (!nav.isFocused()) return;
+      voice.current?.cancel();
+      Keyboard.dismiss();
+      setQuery("");
+    });
+  }, [navigation]);
   const still = useReducedMotion();
   const lastRead = usePrefs((st) => st.lastRead);
   /* Their name from onboarding (or, failing that, the account's first name,
@@ -426,11 +446,20 @@ export default function Home() {
   /* A first list is fetching its English: the loader stays. */
   const holding = view.items.length === 0 && fresh.items.length > 0;
 
+  /* Whether the results have been scrolled by hand since this query began (for loading more at the end). */
+  const dragged = useRef(false);
+  useEffect(() => {
+    dragged.current = false;
+  }, [query]);
   const queryNow = useRef(query);
   queryNow.current = query;
-  const showMore = () => {
-    if (loadingMore) return;
-    haptics.select();
+  /* The new places are in but still waiting for their English (the list holds until it lands), so the
+     footer keeps saying it is looking rather than flashing Show more back for a moment (owner, 14 Dec). */
+  const settlingMore = !!extra && extra.results.length > 0 && fresh.items.length > items.length;
+  const fetchingMore = loadingMore || settlingMore;
+  const showMore = (auto = false) => {
+    if (fetchingMore || extra?.done) return;
+    if (!auto) haptics.select();
     const k = askKey(query);
     setMoreBusy(k);
     askMore(k, items.map(itemRef)).then((a) => {
@@ -769,6 +798,15 @@ export default function Home() {
             automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: space(12) }}
+            /* Scrolling on past the end asks for more too, as Show more does; only once the
+               reader has scrolled, so a short list does not fetch on its own. */
+            onScrollBeginDrag={() => {
+              dragged.current = true;
+            }}
+            onEndReachedThreshold={0.15}
+            onEndReached={() => {
+              if (dragged.current && canMore) showMore(true);
+            }}
             ListHeaderComponent={
               <View>
                 {completions.length > 0 ? (
@@ -824,12 +862,12 @@ export default function Home() {
                     <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
                       That is everything we found.
                     </Text>
-                  ) : loadingMore ? (
+                  ) : fetchingMore ? (
                     <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
                       Looking for more places
                     </Text>
                   ) : (
-                    <Pressable accessibilityRole="button" accessibilityLabel="Show more places" onPress={showMore} style={{ alignSelf: "center" }}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Show more places" onPress={() => showMore()} style={{ alignSelf: "center" }}>
                       <Glass interactive style={s.pill}>
                         <Text variant="label">Show more</Text>
                       </Glass>
