@@ -276,24 +276,7 @@ export function applyVerdicts(answer: AskAnswer, verdicts: unknown): AskAnswer {
 
 async function judge(prompt: string, env: Record<string, string | undefined>): Promise<unknown> {
   const tries: (() => Promise<string>)[] = [];
-  if (env.GEMINI_API_KEY && geminiAllowed(env))
-    tries.push(async () => {
-      capUsed++;
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL ?? "gemini-flash-lite-latest"}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: VET }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0, responseMimeType: "application/json" },
-        }),
-        signal: AbortSignal.timeout(7000),
-      });
-      if (res.status === 429) geminiRestUntil = Date.now() + 60_000;
-      if (!res.ok) throw new Error(`gemini ${res.status}`);
-      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    });
+  /* Groq first: it checks in about a second, where Gemini often hung to its timeout (14 Dec timing: 7 s lost per new question). */
   if (env.GROQ_API_KEY)
     tries.push(async () => {
       const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -315,6 +298,24 @@ async function judge(prompt: string, env: Record<string, string | undefined>): P
       if (!res.ok) throw new Error(`groq ${res.status}`);
       const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       return data.choices?.[0]?.message?.content ?? "";
+    });
+  if (env.GEMINI_API_KEY && geminiAllowed(env))
+    tries.push(async () => {
+      capUsed++;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL ?? "gemini-flash-lite-latest"}:generateContent`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: VET }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json" },
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.status === 429) geminiRestUntil = Date.now() + 60_000;
+      if (!res.ok) throw new Error(`gemini ${res.status}`);
+      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+      return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
     });
   let last: unknown = new Error("vet_not_configured");
   for (const t of tries) {
@@ -372,23 +373,60 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
    often the model being shy, not the question being unanswerable, so the next
    model is tried; empty comes back only when every model says so. */
 async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a): Promise<AskAnswer> {
+  const tries = models(prompt, env);
   let last: unknown;
   let empty: AskAnswer | null = null;
-  for (const t of models(prompt, env)) {
-    try {
-      const answer = keep(await t());
-      if (answer.results.length === 0) {
+  const run = (t: () => Promise<AskAnswer>): Promise<AskAnswer | null> =>
+    t().then(
+      (raw) => {
+        const answer = keep(raw);
+        if (answer.results.length > 0) return answer;
         empty = answer;
-        continue;
-      }
-      return answer;
-    } catch (e) {
-      last = e;
-    }
+        return null;
+      },
+      (e) => {
+        last = e;
+        return null;
+      },
+    );
+  /*
+    Gemini usually answers in about a second, but sometimes hangs or is
+    overloaded. If it has not answered after HEDGE_MS, the next model starts
+    alongside it and the first with places wins (owner, 14 Dec: halve the wait).
+  */
+  let rest = tries;
+  if (tries.length >= 2) {
+    const firstTry = run(tries[0]);
+    let settledFirst = false;
+    let hedged = false;
+    void firstTry.then(() => (settledFirst = true));
+    const won = await new Promise<AskAnswer | null>((resolve) => {
+      let pending = 1;
+      const done = (a: AskAnswer | null) => {
+        if (a) resolve(a);
+        else if (--pending === 0) resolve(null);
+      };
+      void firstTry.then(done);
+      setTimeout(() => {
+        if (settledFirst) return;
+        pending++;
+        hedged = true;
+        void run(tries[1]).then(done);
+      }, HEDGE_MS);
+    });
+    if (won) return won;
+    /* The second model already ran if the first was slow; if not, it is next in line. */
+    rest = tries.slice(hedged ? 2 : 1);
+  }
+  for (const t of rest) {
+    const a = await run(t);
+    if (a) return a;
   }
   if (empty) return empty;
   throw last instanceof Error ? last : new Error("ask_failed");
 }
+
+const HEDGE_MS = 2000;
 
 function remember(map: Map<string, AskAnswer>, k: string, a: AskAnswer) {
   if (map.size >= MAX_CACHE) map.delete(map.keys().next().value as string);
