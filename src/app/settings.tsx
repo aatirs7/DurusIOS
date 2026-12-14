@@ -70,6 +70,7 @@ export default function SettingsScreen() {
   const profileId = useSession((st) => st.activeProfileId);
   const resetSession = useSession((st) => st.reset);
   const resetTips = usePrefs((st) => st.resetTips);
+  const devTools = usePrefs((st) => st.devTools);
   const themeChoice = useThemeChoice((st) => st.choice);
   const adhkarReminder = usePrefs((st) => st.adhkarReminder);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
@@ -354,10 +355,9 @@ export default function SettingsScreen() {
               Alert.alert("Tips are back", "Each page shows its tip the next time you open it.");
             }}
           />
-          {/* The new-learner flow, seen from this account, with nothing saved. */}
-          <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
-          {/* TestFlight: the recitation engine on this phone (only on a build that has it). */}
-          {canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
+          {/* Developer rows, hidden unless switched on by holding the version in About. */}
+          {devTools ? <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} /> : null}
+          {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
         </Group>
 
         <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account your progress lives only on this phone."}>

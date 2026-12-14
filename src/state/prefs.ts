@@ -59,6 +59,9 @@ type PrefsState = Hydratable & {
   recentSearches: string[];
   /* First-visit tips already put away (PageTip). */
   tipsSeen: string[];
+  /** Developer rows in Settings (Preview onboarding, Recitation test). Hold the version in About. */
+  devTools: boolean;
+  setDevTools: (on: boolean) => void;
   markTipSeen: (id: string) => void;
   resetTips: () => void;
   rememberSearch: (q: string) => void;
@@ -117,6 +120,8 @@ export const usePrefs = create<PrefsState>()(
       setReadingGoal: (n) => set({ readingGoal: Math.min(300, Math.max(1, Math.round(n))) }),
       recentSearches: [],
       tipsSeen: [],
+      devTools: false,
+      setDevTools: (devTools) => set({ devTools }),
       markTipSeen: (id) => set((st) => ((st.tipsSeen ?? []).includes(id) ? {} : { tipsSeen: [...(st.tipsSeen ?? []), id] })),
       resetTips: () => set({ tipsSeen: [] }),
       rememberSearch: (q) =>

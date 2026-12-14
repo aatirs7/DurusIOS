@@ -1,272 +1,211 @@
 # App Store Connect metadata
 
-Everything here is written to be pasted into App Store Connect as-is. Character
-limits are Apple's and each field is already inside its own.
+Written to be pasted into App Store Connect as is. Every field is inside
+Apple's limit. Rewritten 14 Dec 2026 for the five tabs (Search, Read,
+Progress, Learn, Barakah), guest mode, prayer times and the widgets.
 
-Anything marked **YOU** needs a decision or an action that cannot be done from
-the repo.
+Anything marked **YOU** needs the owner.
 
 ---
 
-**READ FIRST.** This copy describes the full Quran app. Apple rejects
-metadata that promises features the build does not have (guideline 2.3.1), so
-paste each section only once the feature it names is in the submitted build.
-As of the current code: Learn (the Arabic Course) works; Read, Map, Barakah and Ask are
-tabs with a "coming" line. Until they ship, use the "Interim" versions below.
-
-## Name (30 char limit)
+## Name (30)
 
 ```
 Durus: Quran and Arabic
 ```
 
-(23 characters.)
-
-## Subtitle (30 char limit)
+## Subtitle (30)
 
 ```
 Read, memorize, understand
 ```
 
-(26 characters.)
-
-Interim, while only Learn works:
+## Promotional text (170, editable without a build)
 
 ```
-Arabic for the Quran
+Ask the Quran in your own words, read with every word explained, watch your hifz grow and keep a calm daily practice, with prayer times on your Lock Screen.
 ```
 
-(20 characters.)
+(158 characters.)
 
-## Promotional text (170 char limit)
-
-Editable without a new build.
-
-```
-Read the Quran with translation, light up every ayah you memorize, learn the Arabic behind it, and keep a calm daily practice. No streaks, no noise.
-```
-
-(148 characters.)
-
-Interim:
-
-```
-Learn the Arabic of the Quran, one lesson at a time, with each word brought back just before you would forget it. Reading, memorization and more are on the way.
-```
-
-(160 characters.)
-
-## Description (4000 char limit)
+## Description (4000)
 
 ```
 Durus is a calm place to read, memorize and understand the Quran.
 
+SEARCH IN YOUR OWN WORDS
+Say what is on your mind, "I feel anxious", "patience", "the story of Yusuf",
+and Durus points you to the places in the Quran that speak to it, each with a
+one line reason. Type or speak. Find any surah or ayah directly, like 2:255 or
+"kahf 10". The Quran text and translation always come from the verified
+source, never from the AI, and Durus never gives religious rulings.
+
 READ
+The Quran in the Uthmani script with translation, word by word meanings and
+transliteration, one tap apart. Recite along and Durus follows you on your
+phone, or hide the page and test your memory with Reveal. Pick your Arabic
+typeface and size, and pick up where you left off.
 
-The Quran in the Uthmani script, with The Clear Quran translation underneath
-and its footnotes one tap away. Tap any word to hear it on its own and see
-what it means. Follow along as a reciter reads, word by word, and repeat an
-ayah or a range as many times as you need for memorization.
-
-YOUR MAP
-
-Every ayah of the Quran as a single dot. Mark what you have memorized and what
-you understand, and watch the map fill in, juz by juz. A quiet record of
-everything you carry with you.
+PROGRESS
+Every ayah of the Quran as a single dot. Mark what you have memorized and watch
+the map fill in, surah by surah and juz by juz. A quiet record of everything
+you carry with you.
 
 LEARN
-
-The Arabic Course: the vocabulary of a classic three book Arabic course, lesson
-by lesson, with every word brought back just before you would forget it. There
-is nothing to rate after a card. Whether you were right comes from your answer,
-and how well you knew it comes from how long you took.
-
-The question gets harder as the word gets easier: four meanings to choose from
-at first, then typing the meaning, then producing the Arabic itself. A speed
-drill, a case drill for the final harakah, and flashcards for reading through
-a lesson.
+Learn the Arabic of the Quran one word at a time. Each word comes back just
+before you would forget it, and the question gets harder as the word gets
+easier: choose the meaning, then type it, then produce the Arabic yourself.
 
 BARAKAH
+Small daily practices, done consistently: the five prayers, the morning and
+evening adhkar, your daily portion of Quran. Prayer times for where you are,
+worked out on your phone, with the method that fits your country.
 
-Small daily practices, done consistently. Fajr on time, the morning and evening
-adhkar, your daily portion of Quran, and others you choose. Durus shows how
-consistent you have been over the last thirty days, never a streak to protect.
+WIDGETS AND LIVE ACTIVITY
+The next prayer and a live countdown on your Home Screen and Lock Screen,
+drawn on the sky of the hour, from dawn gold at Fajr to deep indigo at Isha.
+Turn on the Live Activity to keep the next prayer in the Dynamic Island.
 
-ASK
-
-Ask about a surah, or say how you are feeling, and Durus points you to ayahs to
-read. The Quran text and translation always come from the verified source,
-never from the AI.
+THREE LOOKS
+Light, Dark, and Flower, a soft garden that drifts behind your pages.
 
 QUIET BY DESIGN
+No streaks to protect, no badges, no noise. Reminders are times you pick.
 
-No streaks. No badges. No congratulation. Durus shows you what is there and gets
-out of the way. Reminders are times you pick, and nothing else.
-
-WORKS WITHOUT A SIGNAL
-
-Everything runs on the device. Your progress syncs to your account when you are
-back online, so losing your phone does not lose your work.
-
-YOUR DATA IS YOURS
-
-Export everything you have ever answered, any time, from Settings. Delete your
-account and every answer with it, from inside the app. No analytics, no
-advertising, no tracking of any kind.
+NO ACCOUNT NEEDED
+Everything works without signing in. Make an account only if you want your
+progress kept safe across phones. Export or delete your data any time from
+Settings.
 
 CREDITS
-
-Quran text and translations from Quran.com, provided by the Quran Foundation.
-The Arabic Course vocabulary is from Lessons in Arabic Language for Non-Native
-Speakers (دروس اللغة العربية لغير الناطقين بها) by Dr. V. Abdur Rahim, published
-by the Islamic University of Madinah, used with permission. Full credits are in
-the app under Settings, About Durus.
+Quran text from Tanzil. Translations, word meanings and recitation from
+Quran.com, provided by Quran Foundation. Full credits in Settings, About Durus.
 ```
 
-**YOU**: the Quran.com credit line and the Ask section describe work that is
-not built yet, and both depend on Quran Foundation access being approved. The
-Ask section also changes the privacy answers below (messages go to a server).
-
-## Keywords (100 char limit, comma separated, no spaces after commas)
+## Keywords (100)
 
 ```
-quran,arabic,hifz,memorize,translation,adhkar,dhikr,barakah,surah,vocabulary,islam,muslim,recite
+quran,hifz,memorize,arabic,prayer times,adhkar,tafsir,surah,ayah,translation,muslim,islam,widget
 ```
 
-(96 characters.)
+(97 characters.)
 
 ## URLs
 
 | Field | Value |
 |---|---|
-| Support URL | `https://durus.space/support` : live, publicly reachable, verified 200 signed out. |
+| Support URL | `https://durus.space/support` |
 | Marketing URL | `https://durus.space` |
-| Privacy Policy URL | `https://durus.space/privacy` : live, publicly reachable, verified 200 signed out. |
+| Privacy Policy URL | `https://durus.space/privacy` |
 
-**YOU** : both pages print `hello@durus.space`. That mailbox has to exist and
-be read, because it is the address App Review will use if they have a question
-and the one a user reaches for to delete an account they cannot sign in to.
+**YOU**: the support and privacy pages show `hello@durus.space`. That inbox has
+to exist and be read; App Review writes there.
 
 ## Category
 
-- Primary: **Education** (switch to **Reference** or **Lifestyle** only if Read becomes the lead feature)
-- Secondary: **Reference**
+- Primary: **Reference**
+- Secondary: **Education**
 
 ## Age rating
 
-Answer the questionnaire with **no** to every content category. There is no
-violence, no sexual content, no gambling, no drugs, no horror, no profanity,
-no user-generated content, no unrestricted web access. It should come out
-**4+**.
+No to every content category (no violence, sexual content, gambling, drugs,
+horror, profanity, user-generated content or open web browsing).
+
+New question on AI: Durus has an AI-assisted search. Answer that it does, and
+that its output is limited to pointing at places in the Quran with a short
+reason; it does not chat, generate images or give advice. Expected rating: 4+.
 
 ## Export compliance
 
-Already answered in the binary: `app.json` sets
-`ITSAppUsesNonExemptEncryption: false`. Durus uses only HTTPS, which is exempt.
-App Store Connect will not ask again.
+Already in the binary (`ITSAppUsesNonExemptEncryption: false`, HTTPS only).
 
 ---
 
 ## App Privacy questionnaire
 
-This has to agree with `/privacy` on the site. As the app stands:
+Must agree with durus.space/privacy.
 
-| Data type | Collected | Linked to identity | Used for | Tracking |
+| Data type | Collected | Linked to the person | Purpose | Tracking |
 |---|---|---|---|---|
-| Email address | Yes | Yes | App functionality | No |
-| Name | Yes | Yes | App functionality | No |
-| User content (revision history) | Yes | Yes | App functionality | No |
-| Identifiers (device id) | Yes | Yes | App functionality | No |
-| Diagnostics / analytics | **No** | : | : | : |
-| Usage data | **No** | : | : | : |
-| Location, contacts, photos, health | **No** | : | : | : |
+| Email address | Yes, only with an account | Yes | App functionality | No |
+| Name | Yes, only with an account | Yes | App functionality | No |
+| Other user content (memorization, review history, settings) | Yes, only with an account | Yes | App functionality | No |
+| Search history (search text) | Yes | **No** | App functionality | No |
+| Device ID (made by the app, to tell your phones apart in sync) | Yes, only with an account | Yes | App functionality | No |
+| Audio (microphone) | **No**: recitation is heard on the phone and never uploaded | | | |
+| Precise or coarse location | **No**: prayer times are worked out on the phone; the place never leaves it | | | |
+| Diagnostics, usage data, analytics | **No** | | | |
 
-Answer **No** to "Do you or your third-party partners use data for tracking?"
-Nothing in the app tracks across other companies' apps or sites.
+Tracking across other companies' apps or sites: **No**.
 
-Email and name come from Clerk. The revision history and settings are the rows
-in Neon. The device id is minted locally and exists only to tell two of your
-own phones apart during sync.
+Search text is sent to an AI service (Groq, with Google Gemini as a fallback)
+to find matching places, without any account or device identifier, and common
+questions are answered from a stored list. Voice search uses Apple's speech
+recognition.
 
 ---
 
 ## App Review notes
 
-**YOU** : a demo account has to be created in the Clerk dashboard before this
-is pasted in, because the app is gated behind sign-in.
-
 ```
-Durus requires an account, because the whole purpose of the app is that a
-student's revision history survives losing their phone.
+Durus works fully without an account: on the welcome screen tap "Continue
+without an account". An account is only needed to keep progress in sync across
+phones.
 
-DEMO ACCOUNT
+To test sign in, use this account (email and password):
   Email:    review@durus.space
-  Password: <fill in>
+  Password: <see the App Review Information sign-in fields>
+On the sign-in screen choose "Sign in with email", enter the address, then the
+password. Sign in with Apple and Google also work.
 
-On the sign-in screen, choose "Sign in with email", enter the address above,
-and the app will ask for the password. (Accounts without a password receive a
-one-time code by email instead; this account has a password set so no inbox
-access is needed.)
+Things worth seeing:
+- Search tab: type or say a feeling, e.g. "I feel anxious". The AI only points
+  to places in the Quran; the Quran text and translation come from a verified
+  source and are never generated. It never gives religious rulings.
+- Read tab: open any surah, try the bar at the bottom (translation, word by
+  word, recite along).
+- Barakah tab: "Show prayer times" asks for location once; times are worked
+  out on the phone and the location is not sent anywhere.
+- Widgets: Home Screen and Lock Screen widget "Prayer times" and "Prayer sky";
+  the Live Activity is in Settings, Prayer times.
 
-Sign in with Apple also works and is the fastest route if preferred.
+Microphone: used for recite along (heard on the phone, never uploaded) and for
+voice search (Apple speech recognition).
 
-ACCOUNT DELETION
-  Settings -> Account -> Delete account. Two confirmations, then the account
-  and all its data are removed from the server and the device.
+Account deletion: Settings, Account, Delete account.
 
-NOTIFICATIONS
-  Local notifications only. There is no push server. The app asks for
-  permission during onboarding, after the user has chosen reminder times.
-  Declining has no effect on any other feature.
-
-CONTENT
-  The Arabic Course vocabulary is from Lessons in Arabic Language for
-  Non-Native Speakers by Dr. V. Abdur Rahim, published by the Islamic
-  University of Madinah, used with permission. The credit is in the app under
-  Settings -> About Durus.
+Notifications are local reminders at times the user picks; there is no push.
 ```
 
-### Creating the demo account
+**YOU**: put the review account's email and password in App Review
+Information, Sign-in required, rather than in the notes.
 
-In the Clerk dashboard for the production instance:
+### The review account
 
-1. **Users → Create user**, email `review@durus.space`, set a password.
-2. Make sure **Password** is enabled as a sign-in factor for the instance,
-   otherwise `signIn.create` will not report it and the app will fall back to
-   emailing a code.
-3. Sign in as that account once on a device and complete onboarding, so the
-   reviewer lands on a Today screen with real content rather than an empty one.
-
-That last step matters more than it sounds. A reviewer who signs in and sees
-"0 due" with nothing to do may conclude the app does not work.
+In Clerk, Durus, **Production**: Users, Create user, `review@durus.space`, set
+a password (Clerk, User and authentication: Password must be on). Then sign in
+as it once on a phone and mark a few surahs memorized, so the reviewer lands
+on real content.
 
 ---
 
 ## Screenshots
 
-**YOU** : these need a device or simulator; they cannot be produced from here.
+**YOU**: 6.9 inch iPhone, 1320 x 2868, at least three, up to ten. Suggested,
+in Light or Flower:
 
-Required: **6.9" iPhone**, 1320 × 2868 px. That single set now covers every
-size; a 6.5" set is optional.
-
-Suggested six, in order:
-
-1. **Today** : the due count, with a real number rather than zero
-2. **Review, a choice card** : Arabic word above four options
-3. **Review, answered** : the verdict pill, transliteration and the gender chip
-4. **Speed drill** : mid-run, ring partly drained
-5. **Stats** : the maturity bar and the 7-day median
-6. **Lesson** : the paged grammar note
-
-Take them in **light mode**. The dark screenshots read as a different app
-beside the icon, which is paper.
+1. Search with results for "I feel anxious"
+2. Read, a surah with word by word
+3. Progress, the map partly filled
+4. Barakah with prayer times
+5. A Home Screen with the Prayer times widget (medium) and a Lock Screen with
+   the rectangular one
+6. Learn, a question card
 
 ---
 
-## What's New : first release
+## What's New (first release)
 
 ```
 First release.
 ```
-
-Apple accepts this for 1.0 and anything longer reads as filler.

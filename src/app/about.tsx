@@ -1,6 +1,7 @@
 import Constants from "expo-constants";
+import { requireOptionalNativeModule } from "expo-modules-core";
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
 import { BackBar } from "@/components/BackBar";
@@ -8,6 +9,7 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TANZIL_CREDIT } from "@/quran/tanzil";
+import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
 import { FONTS_ARE_PLACEHOLDERS } from "@/theme/typography";
 import { makeStyles } from "@/theme/useTheme";
@@ -78,11 +80,13 @@ export default function About() {
   const router = useRouter();
 
   const version = Constants.expoConfig?.version ?? "unknown";
+  // EAS sets the build number at build time, so read it from the app itself.
   const build =
+    requireOptionalNativeModule<{ nativeBuildVersion?: string | null }>("ExpoApplication")?.nativeBuildVersion ??
     Constants.expoConfig?.ios?.buildNumber ??
-    (Constants.expoConfig as { ios?: { buildNumber?: string } } | null)?.ios
-      ?.buildNumber ??
     "dev";
+  const devTools = usePrefs((st) => st.devTools);
+  const setDevTools = usePrefs((st) => st.setDevTools);
 
   return (
     <Screen>
@@ -213,7 +217,16 @@ export default function About() {
           <Text variant="eyebrow" color="inkSoft">
             Version
           </Text>
-          <Text style={s.mono}>{`${version} (${build})`}</Text>
+          {/* Hold to show or hide the developer rows in Settings. */}
+          <Pressable
+            delayLongPress={1500}
+            onLongPress={() => {
+              setDevTools(!devTools);
+              Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, This phone.");
+            }}
+          >
+            <Text style={s.mono}>{`${version} (${build})`}</Text>
+          </Pressable>
           <Text style={s.mono}>{`Update ${updateLabel()}`}</Text>
           {FONTS_ARE_PLACEHOLDERS ? (
             <Text variant="label" color="clay">

@@ -103,6 +103,7 @@ const useStyles = makeStyles((t) => ({
   typeChips: { gap: space(1), paddingVertical: space(1), paddingHorizontal: space(0.5) },
   typeChip: { paddingVertical: space(0.75), paddingHorizontal: space(1.5), borderRadius: 999, backgroundColor: t.colors.lapisWash },
   more: { borderTopWidth: 1, borderTopColor: t.colors.rule, paddingTop: space(2.5), paddingBottom: space(1), alignItems: "center" },
+  aiNote: { textAlign: "center", fontSize: 12, paddingTop: space(1.5), paddingBottom: space(1), paddingHorizontal: space(2) },
 }));
 
 /* The mic in the search bar: speak a search (voice search, December 2026 build). */
@@ -774,7 +775,8 @@ export default function Home() {
               </View>
             }
             ListFooterComponent={
-              canMore ? (
+              <>
+              {canMore ? (
                 <View style={s.more}>
                   {extra?.done ? (
                     <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
@@ -792,7 +794,14 @@ export default function Home() {
                     </Pressable>
                   )}
                 </View>
-              ) : null
+              ) : null}
+              {/* Apple 5.1.2: say plainly that the picks come from AI (owner, 14 Dec). */}
+              {sparkleNow ? (
+                <Text variant="label" color="inkFaint" style={s.aiNote}>
+                  Places suggested with AI. The Quran text and translation are never AI.
+                </Text>
+              ) : null}
+              </>
             }
             />
           </Animated.View>
