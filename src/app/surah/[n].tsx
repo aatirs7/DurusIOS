@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { ActionSheetIOS, FlatList, Pressable, Share, View, type ViewToken } from "react-native";
+import { ActionSheetIOS, FlatList, Pressable, View, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { AyahZoom } from "@/components/AyahZoom";
 import { RecitedAyah } from "@/components/RecitedAyah";
+import { ShareSheet } from "@/components/ShareSheet";
 import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
 import { QuickBar } from "@/components/QuickBar";
@@ -205,6 +206,9 @@ export default function SurahReader() {
   const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
   /* The long-press zoom, and whether its layers are loading. */
   const [zoom, setZoom] = useState<number | null>(null);
+  /* The share sheet: which ayah, kept while it slides away, and whether it is up. */
+  const [shareAt, setShareAt] = useState(1);
+  const [sharing, setSharing] = useState(false);
   /* Tapping an ayah reveals its translation, a second tap adds the
      transliteration, a third goes back to the Arabic alone. The layers are
      loaded with the surah, whatever the view, so a tap never waits, and the
@@ -936,8 +940,11 @@ export default function SurahReader() {
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Share reference"
-              onPress={() => void Share.share({ message: `${meta.en} ${n}:${selected}` })}
+              accessibilityLabel="Share"
+              onPress={() => {
+                setShareAt(selected);
+                setSharing(true);
+              }}
               style={s.tool}
             >
               <Icon d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6" color={theme.colors.lapis} />
@@ -957,6 +964,14 @@ export default function SurahReader() {
         colors={colors}
       />
 
+      <ShareSheet
+        visible={sharing}
+        onClose={() => setSharing(false)}
+        surah={n}
+        from={shareAt}
+        translations={qf && qf.translationId === translationId ? [qf.ayahs[shareAt - 1]?.translation ?? null] : null}
+      />
+
       <PageTip id="reader" />
 
       {zoom !== null ? (
@@ -964,6 +979,7 @@ export default function SurahReader() {
           visible
           onClose={() => setZoom(null)}
           title={`${meta.en} ${n}:${zoom}`}
+          at={{ surah: n, ayah: zoom }}
           arabic={ayahs[zoom - 1]}
           quran={{ fontFamily: type.fontFamily }}
           layer={qf ? qf.ayahs[zoom - 1] ?? null : null}

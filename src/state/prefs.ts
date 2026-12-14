@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 import type { GardenStyle } from "@/onboarding/Tour";
+import { DEFAULT_SHARE_PARTS, type ShareParts } from "@/quran/share";
 
 /*
   Device preferences that have no column in settings yet.
@@ -75,6 +76,9 @@ type PrefsState = Hydratable & {
   /* Bookmarked ayahs, by global index, newest first. */
   bookmarks: number[];
   toggleBookmark: (index: number) => void;
+  /* What an ayah share carries, as last picked in the share sheet. */
+  shareParts: ShareParts;
+  setShareParts: (parts: ShareParts) => void;
 };
 
 export type ReaderFont = "amiriQuran" | "scheherazade" | "naskh" | "amiri" | "lateef";
@@ -155,6 +159,8 @@ export const usePrefs = create<PrefsState>()(
         set((st) => ({
           bookmarks: st.bookmarks.includes(index) ? st.bookmarks.filter((b) => b !== index) : [index, ...st.bookmarks],
         })),
+      shareParts: DEFAULT_SHARE_PARTS,
+      setShareParts: (shareParts) => set({ shareParts }),
     }),
     {
       name: "durus:prefs",
