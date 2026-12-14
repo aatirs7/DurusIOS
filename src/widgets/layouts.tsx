@@ -38,6 +38,7 @@ declare const lineLimit: typeof M.lineLimit;
 declare const tint: typeof M.tint;
 declare const multilineTextAlignment: typeof M.multilineTextAlignment;
 declare const buttonStyle: typeof M.buttonStyle;
+declare const accessibilityLabel: typeof M.accessibilityLabel;
 /* Tapping a widget opens Barakah, where the prayer times are. */
 declare const widgetURL: typeof M.widgetURL;
 
@@ -149,8 +150,18 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     three times clear. The tap runs here in the widget; the app reads it back.
   */
   const marks = p.marks ?? [0, 0, 0, 0, 0];
+  /*
+    Each dot's Button is a whole 28 by 44 cell, side by side with no gaps,
+    so a finger near a dot marks it instead of opening the app (owner, 14
+    Dec: the 18pt dots were hard to hit). The medium widget has no room for
+    a 44 high row, so the row keeps its 24 high place in the layout and the
+    cells reach 10 above and below it; the dots stay where they were. The
+    large widget has the room, so its row is 44 high.
+    The near-clear Rectangle fills the cell so all of it takes the tap.
+  */
+  const rowHigh = fam === "systemLarge" ? 44 : 24;
   const tapDots = (
-    <HStack spacing={4}>
+    <HStack spacing={0} modifiers={[frame({ height: rowHigh })]}>
       {p.names.map((n, i) => {
         const v = marks[i] ?? 0;
         const done = v >= 1;
@@ -159,11 +170,12 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           <Button
             key={n}
             target={`prayer_${i}`}
-            modifiers={[buttonStyle("plain")]}
+            modifiers={[buttonStyle("plain"), accessibilityLabel(`${n}, ${done ? "on time" : late ? "prayed late" : "not marked"}`)]}
             onPress={
               (() => {
-                const nextMarks = [...(p.marks ?? [0, 0, 0, 0, 0])];
-                const nextTaps = [...(p.taps ?? [0, 0, 0, 0, 0])];
+                /* slice, not spread: spread can compile to a helper the widget runtime lacks. */
+                const nextMarks = (p.marks ?? [0, 0, 0, 0, 0]).slice();
+                const nextTaps = (p.taps ?? [0, 0, 0, 0, 0]).slice();
                 const was = nextMarks[i] ?? 0;
                 nextMarks[i] = was >= 1 ? 0 : was > 0 ? 1 : 0.5;
                 nextTaps[i] = Date.now();
@@ -171,15 +183,20 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
               }) as never
             }
           >
-            <ZStack modifiers={[frame({ width: 24, height: 24 })]}>
-              <Circle
-                modifiers={[
-                  frame({ width: 18, height: 18 }),
-                  foregroundStyle(i === p.next && !done && !late ? sky.glow : sky.ink),
-                  opacity(done ? 0.9 : late ? 0.35 : i === p.next ? 0.45 : 0.18),
-                ]}
-              />
-              {late ? <Circle modifiers={[frame({ width: 8, height: 8 }), foregroundStyle(sky.ink), opacity(0.9)]} /> : null}
+            <ZStack modifiers={[frame({ width: 28, height: 44 })]}>
+              <Rectangle modifiers={[foregroundStyle(sky.ink), opacity(0.001)]} />
+              {/* Late reads as on Barakah: a ring with its lower half filled. */}
+              {late ? (
+                <Image systemName="circle.bottomhalf.filled" size={17} color={sky.ink} modifiers={[opacity(0.9)]} />
+              ) : (
+                <Circle
+                  modifiers={[
+                    frame({ width: 18, height: 18 }),
+                    foregroundStyle(i === p.next && !done ? sky.glow : sky.ink),
+                    opacity(done ? 0.9 : i === p.next ? 0.45 : 0.18),
+                  ]}
+                />
+              )}
               {done ? <Image systemName="checkmark" size={10} color={sky.top} /> : null}
             </ZStack>
           </Button>
