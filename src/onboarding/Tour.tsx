@@ -12,30 +12,27 @@ import { LOOKS, Look } from "./Hybrid";
 
 /*
   The Garden welcome in the looks the owner is choosing between (13 Dec):
-  Bloom and Meadow and three hybrids of them (src/onboarding/Hybrid.tsx, LOOKS).
+  now only Bloom garden (src/onboarding/Hybrid.tsx, LOOKS).
   In the preview and in Run setup again a row of chips on top switches looks in place.
 */
 export type GardenStyle = keyof typeof LOOKS;
-/* The owner's last two (13 Dec). Bloom garden won (14 Dec) and is THE_LOOK for everyone;
-   Meadow + bloom stays here, whole, in case the owner switches back. */
+/* Bloom garden only (owner, 14 Dec); the other flower looks are removed. */
 export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
   { value: "bloomGarden", label: "Bloom garden" },
-  { value: "meadowBloom", label: "Meadow + bloom" },
 ];
 
-/* The welcome everyone sees. Change this one line to switch to Meadow + bloom. */
+/* The welcome everyone sees. */
 export const THE_LOOK: GardenStyle = "bloomGarden";
 
 /* The height the look picker takes at the top. */
 export const PICKER_H = 44;
 
 export function Garden({ onDone, look = "bloomGarden", top = 0 }: { onDone: () => void; look?: GardenStyle; top?: number }) {
-  return <Look name={LOOKS[look] ? look : "bloomDemo"} onDone={onDone} top={top} />;
+  return <Look name={LOOKS[look] ? look : "bloomGarden"} onDone={onDone} top={top} />;
 }
 
 /* A row of glass chips over the top of the tour; the chosen look is the lapis one.
-   `looks` false: only `extra` (the Exit preview pill). Bloom garden is the one look now (owner, 14 Dec);
-   pass looks to offer Meadow + bloom again. */
+   `looks` false: only `extra` (the Exit preview pill). Bloom garden is the one look now (owner, 14 Dec). */
 export function LookPicker({ value, onChange, extra, looks = true }: { value: GardenStyle; onChange: (v: GardenStyle) => void; extra?: React.ReactNode; looks?: boolean }) {
   const insets = useSafeAreaInsets();
   const theme = useTheme();

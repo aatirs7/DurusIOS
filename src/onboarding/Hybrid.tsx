@@ -579,17 +579,10 @@ function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; 
   );
 }
 
+/* Bloom garden is the one look (owner, 14 Dec: get rid of the other flower options). */
 export const LOOKS = {
-  /* Bloom: each tab's flower opens its own way, centred, with the chips and the demo. */
-  bloomDemo: { center: true, bloom: "top", meadow: 0, chips: true, counter: false, caption: false },
-  /* Meadow: left-aligned and large, the meadow growing page by page. */
-  meadowDemo: { center: false, bloom: "none", meadow: 0.55, chips: false, counter: true, caption: true },
-  /* Meadow, centred. */
-  meadowCentre: { center: true, bloom: "none", meadow: 0.55, chips: false, counter: true, caption: true },
   /* Bloom over a low meadow: the flower on top, the garden growing underneath. */
   bloomGarden: { center: true, bloom: "top", meadow: 0.35, chips: false, counter: false, caption: true },
-  /* Meadow with the tab's flower growing tall out of it on the right. */
-  meadowBloom: { center: false, bloom: "stem", meadow: 0.45, chips: false, counter: true, caption: true },
 } satisfies Record<string, LookConfig>;
 
 export function Look({ name, onDone, top }: { name: keyof typeof LOOKS; onDone: () => void; top?: number }) {
