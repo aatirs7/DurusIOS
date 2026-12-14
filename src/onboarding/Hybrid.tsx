@@ -451,11 +451,6 @@ function BloomPage({ onDone, top = 0, demo }: { onDone: () => void; top?: number
   );
 }
 
-/* Bloom with a different opening on each page, no demo. */
-export function FiveBloomsLook(props: { onDone: () => void; top?: number }) {
-  return <BloomPage {...props} demo={false} />;
-}
-
 /* The five openings, smaller, with a mini demo of the tab under the chips. */
 export function BloomDemoLook(props: { onDone: () => void; top?: number }) {
   return <BloomPage {...props} demo />;
