@@ -910,18 +910,19 @@ export default function Onboarding() {
                       phones. Durus works without one.
                     </Text>
                   </View>
-                  <Glass style={s.signCard}>
-                    {preview ? (
+                  {/* The sign in buttons stand on the page, no card around them (the owner, 14 Dec 2026). */}
+                  {preview ? (
+                    <Glass style={s.signCard}>
                       <View style={{ gap: space(2), alignItems: "center" }}>
                         <Text color="inkSoft" style={{ textAlign: "center" }}>
                           Sign in is skipped in the preview.
                         </Text>
                         <GlassButton label="Continue" primary onPress={() => void finish()} />
                       </View>
-                    ) : (
-                      <SignInPanel onSignedIn={() => void finish()} />
-                    )}
-                  </Glass>
+                    </Glass>
+                  ) : (
+                    <SignInPanel onSignedIn={() => void finish()} />
+                  )}
                   {/* Guest mode: everything works on this phone; sign in any time from Settings. */}
                   {preview ? null : (
                     <Pressable accessibilityRole="button" onPress={() => void finish()} style={s.textButton}>
