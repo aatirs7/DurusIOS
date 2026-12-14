@@ -27,7 +27,6 @@ declare const Spacer: typeof UI.Spacer;
 declare const Rectangle: typeof UI.Rectangle;
 declare const Circle: typeof UI.Circle;
 declare const ProgressView: typeof UI.ProgressView;
-declare const AccessoryWidgetBackground: typeof UI.AccessoryWidgetBackground;
 declare const font: typeof M.font;
 declare const foregroundStyle: typeof M.foregroundStyle;
 declare const padding: typeof M.padding;
@@ -92,7 +91,8 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* Small and round: the hour's symbol, the prayer and its time, nothing more. */
     return (
       <ZStack modifiers={[widgetURL("durus://barakah")]}>
-        <AccessoryWidgetBackground />
+        {/* expo-widgets 55 cannot render AccessoryWidgetBackground (it shows "Unable to get the view"), so a faint circle stands in. */}
+        <Circle modifiers={[opacity(0.18)]} />
         <VStack spacing={0}>
           <Image systemName={SYMBOLS[p.next] as never} size={11} />
           <Text modifiers={[font({ size: 12, weight: "bold" }), lineLimit(1)]}>{name}</Text>
