@@ -1,0 +1,31 @@
+diff --git a/node_modules/expo-widgets/ios/Widgets/AppIntent.swift b/node_modules/expo-widgets/ios/Widgets/AppIntent.swift
+index 2c45354..8d96243 100644
+--- a/node_modules/expo-widgets/ios/Widgets/AppIntent.swift
++++ b/node_modules/expo-widgets/ios/Widgets/AppIntent.swift
+@@ -49,14 +49,21 @@ struct WidgetUserInteraction: AppIntent {
+       withArguments: [props, environment]
+     )
+     if let newProps = result?.toObject() as? [String: Any] {
+-      var newEntry = entry
+-      if let originalProps = entry["props"] as? [String: Any] {
+-        newEntry["props"] = originalProps.merging(newProps) { _, new in new }
+-      }
+       guard var newTimeline = timeline as? [[String: Any]] else {
+         return .result()
+       }
+-      newTimeline[entryIndex] = newEntry
++      // Durus patch: a tap changes every entry of the same "day", not only the one on screen,
++      // so a prayer ticked on the widget stays ticked when the next entry takes over.
++      let day = props["day"] as? String
++      for (index, candidate) in newTimeline.enumerated() {
++        guard let candidateProps = candidate["props"] as? [String: Any] else { continue }
++        let sameDay = day != nil && (candidateProps["day"] as? String) == day
++        if index == entryIndex || sameDay {
++          var newEntry = candidate
++          newEntry["props"] = candidateProps.merging(newProps) { _, new in new }
++          newTimeline[index] = newEntry
++        }
++      }
+       WidgetsStorage.set(newTimeline, forKey: "__expo_widgets_\(source)_timeline")
+     }
+ 

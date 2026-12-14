@@ -32,6 +32,8 @@ type BarakahState = Hydratable & {
   tracked: string[];
   since: string | null;
   log: (day: string, practiceId: string, value: number) => void;
+  /* Adds events made elsewhere (prayer dots tapped on the widget), keeping their own times. */
+  ingest: (events: BarakahEvent[]) => void;
   setTracked: (ids: string[]) => void;
   ensureSince: () => void;
   /* Where an adhkar walkthrough was left: "YYYY-MM-DD:morning", the page, and taps per dhikr. */
@@ -55,6 +57,11 @@ export const useBarakah = create<BarakahState>()(
       since: null,
       log: (day, practiceId, value) => {
         const next = [...get().events, { at: Date.now(), day, practiceId, value: Math.max(0, value) }];
+        set({ events: next.length > MAX_EVENTS ? next.slice(next.length - MAX_EVENTS) : next });
+      },
+      ingest: (events) => {
+        if (events.length === 0) return;
+        const next = [...get().events, ...events];
         set({ events: next.length > MAX_EVENTS ? next.slice(next.length - MAX_EVENTS) : next });
       },
       setTracked: (tracked) => set({ tracked }),

@@ -2,9 +2,12 @@ import { requireOptionalNativeModule } from "expo";
 
 import { asrFor, methodFor, type AsrRule, type Method, type Place } from "@/prayer/times";
 import { momentAt, placeholder, timeline } from "@/prayer/timeline";
+import { dayKey } from "@/lib/time";
+import { useBarakah } from "@/state/barakah";
 import { usePrayer } from "@/state/prayer";
 
-import { nextPrayerActivity, prayerSkyLayout, prayerTimesLayout } from "./layouts";
+import { nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
+import { marksFor, widgetTaps } from "./marks";
 
 /*
   Feeds the prayer widgets and the Live Activity (owner, 14 Dec).
@@ -68,19 +71,73 @@ function settings(): { place: Place; method: Method; asr: AsrRule } | null {
   return { place: st.place, method: st.method ?? methodFor(st.place.country), asr: st.asr ?? asrFor(st.place.country) };
 }
 
+function zone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+/*
+  Prayer dots tapped on the widget since the app last looked (marks.ts) go
+  into the Barakah log first; only then are the entries written again, now
+  carrying each day's marks, so nothing tapped there is lost.
+*/
+async function takeWidgetTaps(h: Handles): Promise<void> {
+  try {
+    const entries = (await h.times.getTimeline()) as { props?: Partial<PrayerProps> | null }[];
+    const st = useBarakah.getState();
+    const found = widgetTaps(
+      entries.map((e) => ({ props: e.props ? { day: e.props.day, marks: e.props.marks, taps: e.props.taps } : null })),
+      st.events,
+    );
+    if (found.length > 0) st.ingest(found);
+  } catch {
+    /* No timeline yet, or none readable: nothing to take. */
+  }
+}
+
+let running: Promise<void> | null = null;
+let again = false;
+
 /* Brings the widgets and the Live Activity up to date. Safe to call often. */
-export function syncPrayerWidgets(now = Date.now()): void {
+export function syncPrayerWidgets(now?: number): void {
+  if (running) {
+    again = true;
+    return;
+  }
+  running = (async () => {
+    do {
+      again = false;
+      await syncOnce(now ?? Date.now());
+    } while (again);
+  })().finally(() => {
+    running = null;
+  });
+}
+
+async function syncOnce(now: number): Promise<void> {
   const h = made();
   if (!h) return;
+  /* The Barakah log must be loaded, or the dots would be written blank over real marks. */
+  if (!useBarakah.getState()._hydrated) return;
+  await takeWidgetTaps(h);
   const s = settings();
+  const events = useBarakah.getState().events;
+  const tz = zone();
+  const withMarks = (date: Date, props: PrayerProps): { date: Date; props: PrayerProps } => {
+    const day = dayKey(date, tz);
+    return { date, props: { ...props, day, marks: marksFor(events, day), taps: [0, 0, 0, 0, 0] } };
+  };
   try {
     const entries = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: placeholder(now) }];
-    h.times.updateTimeline(entries);
+    h.times.updateTimeline(entries.map((e) => withMarks(e.date, e.props)));
     h.sky.updateTimeline(entries);
   } catch {
     /* A widget that cannot update keeps its last entries. */
   }
-  void syncLive(now);
+  await syncLive(now);
 }
 
 /*

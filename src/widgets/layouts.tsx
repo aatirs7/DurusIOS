@@ -27,6 +27,7 @@ declare const Spacer: typeof UI.Spacer;
 declare const Rectangle: typeof UI.Rectangle;
 declare const Circle: typeof UI.Circle;
 declare const ProgressView: typeof UI.ProgressView;
+declare const Button: typeof UI.Button;
 declare const font: typeof M.font;
 declare const foregroundStyle: typeof M.foregroundStyle;
 declare const padding: typeof M.padding;
@@ -36,6 +37,7 @@ declare const monospacedDigit: typeof M.monospacedDigit;
 declare const lineLimit: typeof M.lineLimit;
 declare const tint: typeof M.tint;
 declare const multilineTextAlignment: typeof M.multilineTextAlignment;
+declare const buttonStyle: typeof M.buttonStyle;
 /* Tapping a widget opens Barakah, where the prayer times are. */
 declare const widgetURL: typeof M.widgetURL;
 
@@ -57,6 +59,10 @@ export type PrayerProps = {
   sky: Sky;
   /* The Hijri date of this entry, e.g. "5 Rajab 1448" (lib/time.ts). */
   hijri: string;
+  /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
+  day?: string;
+  marks?: number[];
+  taps?: number[];
 };
 
 /* ---------- Prayer times: home screen and Lock Screen ---------- */
@@ -137,6 +143,51 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     </HStack>
   );
 
+  /*
+    Medium and large: the dots are the day's prayer marks, and tapping one
+    marks it, as on Barakah (src/widgets/marks.ts): once late, twice on time,
+    three times clear. The tap runs here in the widget; the app reads it back.
+  */
+  const marks = p.marks ?? [0, 0, 0, 0, 0];
+  const tapDots = (
+    <HStack spacing={4}>
+      {p.names.map((n, i) => {
+        const v = marks[i] ?? 0;
+        const done = v >= 1;
+        const late = v > 0 && !done;
+        return (
+          <Button
+            key={n}
+            target={`prayer_${i}`}
+            modifiers={[buttonStyle("plain")]}
+            onPress={
+              (() => {
+                const nextMarks = [...(p.marks ?? [0, 0, 0, 0, 0])];
+                const nextTaps = [...(p.taps ?? [0, 0, 0, 0, 0])];
+                const was = nextMarks[i] ?? 0;
+                nextMarks[i] = was >= 1 ? 0 : was > 0 ? 1 : 0.5;
+                nextTaps[i] = Date.now();
+                return { marks: nextMarks, taps: nextTaps };
+              }) as never
+            }
+          >
+            <ZStack modifiers={[frame({ width: 24, height: 24 })]}>
+              <Circle
+                modifiers={[
+                  frame({ width: 18, height: 18 }),
+                  foregroundStyle(i === p.next && !done && !late ? sky.glow : sky.ink),
+                  opacity(done ? 0.9 : late ? 0.35 : i === p.next ? 0.45 : 0.18),
+                ]}
+              />
+              {late ? <Circle modifiers={[frame({ width: 8, height: 8 }), foregroundStyle(sky.ink), opacity(0.9)]} /> : null}
+              {done ? <Image systemName="checkmark" size={10} color={sky.top} /> : null}
+            </ZStack>
+          </Button>
+        );
+      })}
+    </HStack>
+  );
+
   const nextBlock = (
     <VStack alignment="leading" spacing={2}>
       <HStack spacing={5}>
@@ -158,7 +209,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           <VStack alignment="leading">
             {nextBlock}
             <Spacer />
-            {dots}
+            {p.day ? tapDots : dots}
           </VStack>
           <Spacer />
           <VStack alignment="trailing" spacing={5}>
