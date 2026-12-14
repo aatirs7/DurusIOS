@@ -292,20 +292,32 @@ export default function Home() {
       setAsking(false);
       setSettled(k);
     };
-    const id = setTimeout(() => {
-      askQuran(k).then((a) => {
-        if (!alive) return;
-        /* An answer that arrives after the wait gave up still lands: the list
-           fills in rather than staying on "Nothing found". */
-        if (a) setAi({ q: k, a });
-        if (!done) settle();
-      });
+    const id = setTimeout(async () => {
+      let a = await askQuran(k);
+      /* A new question takes two AI calls on the server and the AI sometimes
+         comes back empty or fails once ("women's rights", owner, 14 Dec): ask
+         once more before saying nothing was found. */
+      if (alive && (!a || a.results.length === 0)) {
+        await new Promise((r) => setTimeout(r, 1200));
+        if (alive) a = await askQuran(k);
+      }
+      if (!alive) return;
+      /* An answer that arrives after the wait gave up still lands: the list
+         fills in rather than staying empty. */
+      if (a) setAi({ q: k, a });
+      settle();
     }, 650);
-    const giveUp = setTimeout(() => alive && !done && settle(), 9000);
+    /* After nine seconds the local results show, but the question stays out
+       (asking stays on, the caption says "Still looking") until it answers. */
+    const giveUp = setTimeout(() => {
+      if (alive && !done) setSettled(k);
+    }, 9000);
+    const last = setTimeout(() => alive && !done && settle(), 30000);
     return () => {
       alive = false;
       clearTimeout(id);
       clearTimeout(giveUp);
+      clearTimeout(last);
     };
   }, [query, askable]);
   const picks = askable && ai && ai.q === askKey(query) ? ai.a : null;
@@ -351,7 +363,7 @@ export default function Home() {
     else if (first && first.kind === "theme") cap = first.theme.kind === "passage" ? first.theme.label : `For ${lower(first.theme.label)}`;
     else if (result.label) cap = result.label;
     else if (result.hits.some((h) => h.kind === "text")) cap = `${result.total} ${result.total === 1 ? "place" : "places"} with "${query.trim()}"`;
-    else if (typing && out.length === 0 && asking) cap = null;
+    else if (typing && out.length === 0 && asking) cap = "Still looking";
     else if (typing && out.length === 0) cap = "Nothing found";
     return { items: out, caption: cap };
   }, [result, query, typing, picks, asking, waiting, extra]);
