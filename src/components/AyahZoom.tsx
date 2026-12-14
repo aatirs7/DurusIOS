@@ -52,6 +52,8 @@ type Props = {
   onBookmark: () => void;
   /* Practise this passage by reciting; only on a build that can listen. */
   onRecite?: () => void;
+  /* Listen to the surah from this ayah to its end (the reader's Listen). */
+  onListenFrom?: () => void;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -241,6 +243,21 @@ export function AyahZoom(p: Props) {
                         </Text>
                         <Text style={{ lineHeight: 24, textAlign: "center" }}>{p.layer.translation.map((x) => ("text" in x ? x.text : "")).join("")}</Text>
                       </View>
+                    ) : null}
+
+                    {p.onListenFrom && canHear && !focus ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Listen to the surah from this ayah"
+                        onPress={p.onListenFrom}
+                        hitSlop={8}
+                        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
+                      >
+                        <Icon d="M8 5.5v13l10.5-6.5z" color={theme.colors.lapis} size={14} />
+                        <Text variant="label" color="lapis">
+                          Listen from here
+                        </Text>
+                      </Pressable>
                     ) : null}
 
                     {p.layerState === "loading" ? (

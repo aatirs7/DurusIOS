@@ -13,11 +13,13 @@ import { QuickBar } from "@/components/QuickBar";
 import { FootnoteSheet, TranslationLine, TransliterationLine, WordGrid, type FootnoteRef } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { haptics } from "@/lib/haptics";
+import { getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
+import { canPlayWordAudio } from "@/lib/wordAudio";
 import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
 import { translationName, type QfChapter } from "@/quran/qf";
-import { recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
-import { loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
+import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
+import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
@@ -52,6 +54,14 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   reading view. The controls float on glass over the page and never hold the
   text itself. Statuses live in the device event log (src/state/quranStatus).
   Everything here is on the phone, so it works offline.
+
+  Listen (the owner, 14 Dec 2026): the whole surah recited, ayah after ayah,
+  from the top (Listen under the title) or from any ayah (long press it,
+  then Listen from here). The ayah being recited is lit and kept in view,
+  and a small player at the bottom pauses or stops it. A downloaded surah
+  plays from the phone; otherwise it streams. One recitation at a time for
+  the whole app (src/lib/recitation.ts); reciting along ends it, and leaving
+  the reader stops it.
 
   Once the learner has started Quranic Words, each ayah says how many of its
   words they know, and the known words carry a faint teal underline (the
@@ -121,6 +131,8 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
 }
 
 const TOP_BAR = 44;
+/* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
+const BAR_H = 48;
 const FLOW_CHUNK = 8;
 
 export default function SurahReader() {
@@ -240,6 +252,31 @@ export default function SurahReader() {
       alive = false;
     };
   }, [needLayers, n, translationId, reciterId]);
+
+  /* Listening: the surah recited from an ayah to the end. */
+  const canListen = canPlayWordAudio() && quranApiConfigured();
+  const rec = useRecitation();
+  const listening = rec?.mode === "surah" && rec.surah === n ? rec : null;
+  const listenAyah = listening?.ayah ?? null;
+  const qfRef = useRef(qf);
+  qfRef.current = qf;
+  const listenFrom = (ayah: number) => {
+    haptics.select();
+    setSelected(null);
+    playRecitation("surah", n, ayah, meta.ayahs, async (a) => {
+      const key = `${n}:${a}`;
+      const c = qfRef.current;
+      const url = (c?.surah === n ? c.ayahs[a - 1]?.audio?.url : null) ?? (await ayahAudioUrl(key, reciterId));
+      return url ? (localAudio(reciterId, key, url) ?? url) : null;
+    });
+  };
+  /* A new surah, or leaving the reader, stops it. */
+  useEffect(
+    () => () => {
+      if (getRecitation()?.mode === "surah") stopRecitation();
+    },
+    [n],
+  );
 
   /* Layers need one ayah per row, so they always use the ayah layout. */
   const flow = look.layout === "flow" && !wantsLayers;
@@ -392,6 +429,13 @@ export default function SurahReader() {
     return () => clearTimeout(id);
   }, [n, visibleAyah, setLastRead, logRead, meta.start]);
 
+  /* Listening: keep the ayah being recited in view, moving only when its row changes. */
+  const listenRow = listenAyah === null ? null : rowOf(listenAyah);
+  useEffect(() => {
+    if (listenRow === null) return;
+    list.current?.scrollToIndex({ index: listenRow, viewPosition: 0.25, animated: true });
+  }, [listenRow]);
+
   /* Following: keep the ayah being recited in view. */
   useEffect(() => {
     if (followAyah === null) return;
@@ -464,12 +508,28 @@ export default function SurahReader() {
       <Text variant="label" style={{ color: colors.soft }}>
         {`${meta.meaning}. ${meta.place}, ${meta.ayahs} ayahs, Juz ${juzOf(meta.start)}`}
       </Text>
-      <Pressable accessibilityRole="button" onPress={surahActions} hitSlop={8} style={{ paddingTop: space(1) }}>
-        <Text variant="label" style={{ color: colors.accent }}>
-          Mark this surah
-        </Text>
-      </Pressable>
-      {dl.state === "done" ? (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space(2.5), paddingTop: space(1) }}>
+        {canListen && !following ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={listening ? "Stop listening" : "Listen to the surah"}
+            onPress={() => (listening ? stopRecitation() : listenFrom(1))}
+            hitSlop={8}
+            style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+          >
+            <Icon d={listening ? "M7 7h10v10H7z" : "M8 5.5v13l10.5-6.5z"} color={colors.accent} size={14} />
+            <Text variant="label" style={{ color: colors.accent }}>
+              {listening ? "Stop" : "Listen"}
+            </Text>
+          </Pressable>
+        ) : null}
+        <Pressable accessibilityRole="button" onPress={surahActions} hitSlop={8}>
+          <Text variant="label" style={{ color: colors.accent }}>
+            Mark this surah
+          </Text>
+        </Pressable>
+      </View>
+      {dl.state === "done" || listening ? (
         <Text variant="label" style={{ color: colors.soft, opacity: 0.6, textAlign: "center", alignSelf: "stretch", paddingTop: space(0.75), paddingHorizontal: space(2) }}>
           {recitationCredit(reciterId)}
         </Text>
@@ -522,7 +582,7 @@ export default function SurahReader() {
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
-        style={[s.ayah, (highlight === ayah || isSel) && { backgroundColor: selColor }]}
+        style={[s.ayah, (highlight === ayah || isSel || listenAyah === ayah) && { backgroundColor: selColor }]}
       >
         {recited(ayah) ? (
           <RecitedAyah style={quran} {...recitedProps(ayah)} />
@@ -610,7 +670,7 @@ export default function SurahReader() {
       {indexes.map((index) => {
         const ayah = index + 1;
         const g = meta.start + index;
-        const lit = selected === ayah || highlight === ayah;
+        const lit = selected === ayah || highlight === ayah || listenAyah === ayah;
         return (
           <Text key={index} selectable={false}>
             <Text
@@ -664,8 +724,8 @@ export default function SurahReader() {
         }}
         initialNumToRender={Math.max(12, (startAyah ? rowOf(startAyah) : 0) + 4)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks]}
+        contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) + (listening ? BAR_H + space(1) : 0) }}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah]}
         renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
         windowSize={9}
         maxToRenderPerBatch={6}
@@ -747,6 +807,35 @@ export default function SurahReader() {
               <Text variant="label" color="lapis">
                 Stop
               </Text>
+            </Pressable>
+          </Glass>
+        </View>
+      ) : null}
+
+      {/* Listening: where the recitation is, pause and stop, just above the bottom bar so the
+          layers stay in reach. Mounted plainly, never faded. */}
+      {listening && !following ? (
+        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) + BAR_H + space(1) }]} pointerEvents="box-none">
+          <Glass interactive style={s.toolbar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Go to ayah ${listening.ayah}`}
+              onPress={() => list.current?.scrollToIndex({ index: rowOf(listening.ayah), viewPosition: 0.25, animated: true })}
+              style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }]}
+            >
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: listening.playing ? 1 : 0.35 }} />
+              <Text variant="label">{`${listening.playing ? "Listening" : "Paused"}, ${n}:${listening.ayah}`}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={listening.playing ? "Pause" : "Play"}
+              onPress={() => (listening.playing ? pauseRecitation() : resumeRecitation())}
+              style={[s.tool, { backgroundColor: theme.colors.lapisWash }]}
+            >
+              <Icon d={listening.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z"} color={theme.colors.lapis} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" onPress={stopRecitation} style={s.tool}>
+              <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
             </Pressable>
           </Glass>
         </View>
@@ -847,6 +936,15 @@ export default function SurahReader() {
           onMemorized={() => setAyah(meta.start + zoom - 1, "memorized", maps.memorized[meta.start + zoom - 1] !== 1)}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
+          onListenFrom={
+            canListen
+              ? () => {
+                  const from = zoom;
+                  listenFrom(from);
+                  setZoom(null);
+                }
+              : undefined
+          }
           onRecite={
             reciteReady
               ? () => {
