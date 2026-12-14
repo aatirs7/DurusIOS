@@ -1,11 +1,8 @@
-import { useFocusEffect, useSegments } from "expo-router";
-import { useCallback, useContext, useRef, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, initialWindowMetrics } from "react-native-safe-area-context";
 
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
-
-import { TABS, TabSwipe } from "@/components/TabSwipe";
+import { TabSwipe } from "@/components/TabSwipe";
 
 /*
   The top safe area for the five tabs, as a fixed number from launch.
@@ -24,36 +21,18 @@ export function useTabTop(): number {
   return initialWindowMetrics?.insets.top ?? live?.top ?? 0;
 }
 
-/* The tab last shown, so the next one slides in from the side it lies on. */
-let lastTab = -1;
-
+/*
+  No slide between tabs any more (the owner, 13 Dec 2026: "abrupt shift"
+  going from Read to Progress). iOS shows the new tab before JavaScript hears
+  about it, so a slide could only start a frame late: the page appeared, then
+  jumped sideways and glided back. A fade would hide the glass. A clean cut
+  is the steady choice.
+*/
 export function TabSafe({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const top = useTabTop();
-  const segments = useSegments() as string[];
-  const segRef = useRef(segments);
-  segRef.current = segments;
-  const still = useReducedMotion();
-  /*
-    Switching tabs is an instant cut in the system tab bar; the page now
-    glides the last stretch in from the side of the tab it came from (the
-    owner's ask, 4 Dec 2026: transitions felt snappy). Movement only, never a
-    fade, so the glass on the page keeps drawing.
-  */
-  const x = useSharedValue(0);
-  useFocusEffect(
-    useCallback(() => {
-      const at = TABS.findIndex((t) => segRef.current.includes(t));
-      if (at >= 0 && lastTab >= 0 && at !== lastTab && !still) {
-        x.value = (at > lastTab ? 1 : -1) * 36;
-        x.value = withTiming(0, { duration: 380, easing: Easing.out(Easing.cubic) });
-      }
-      if (at >= 0) lastTab = at;
-    }, [still, x]),
-  );
-  const slide = useAnimatedStyle(() => ({ flex: 1, transform: [{ translateX: x.value }] }));
   return (
     <View style={[style, { paddingTop: top }]}>
-      <Animated.View style={slide}>{children}</Animated.View>
+      <View style={{ flex: 1 }}>{children}</View>
       {/* Edge swipes to the neighbouring tab (src/components/TabSwipe.tsx). */}
       <TabSwipe />
     </View>
