@@ -1,21 +1,20 @@
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, Pressable } from "react-native";
 
-import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { usePrayer } from "@/state/prayer";
-import { space } from "@/theme/layout";
 
 import { canLocate, locate } from "./location";
 import { PRAYER_NAMES } from "./times";
 import { clock, until, usePrayerDay } from "./usePrayerDay";
 
 /*
-  The line over the five prayers in Barakah (owner, 14 Dec): the next
-  prayer, its time and how long until it, where. Without a place yet, one
-  quiet button asks for the location. On a build without location support
-  it shows nothing.
+  The header line inside the five prayers card in Barakah (owner, 14 Dec):
+  the next prayer, its time and how long until it, where. Without a place
+  yet, a quiet lapis line asks for the location (it used to be a pill
+  floating above the card, which looked messy). On a build without location
+  support it shows nothing.
 */
 export function PrayerLine() {
   const day = usePrayerDay();
@@ -23,7 +22,7 @@ export function PrayerLine() {
   const [state, setState] = useState<"idle" | "busy" | "denied" | "failed">("idle");
   if (day) {
     return (
-      <Text variant="label" color="inkSoft" style={{ textAlign: "center", paddingBottom: space(1) }}>
+      <Text variant="label" color="inkSoft" numberOfLines={1} style={LINE}>
         {`${PRAYER_NAMES[day.next]} at ${clock(day.nextAt)}, ${until(day.nextAt, day.now)}. ${day.place}`}
       </Text>
     );
@@ -31,35 +30,34 @@ export function PrayerLine() {
   if (!canLocate()) return null;
   if (state === "denied") {
     return (
-      <Pressable accessibilityRole="button" onPress={() => Linking.openSettings()} style={{ paddingBottom: space(1) }}>
-        <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+      <Pressable accessibilityRole="button" onPress={() => Linking.openSettings()} hitSlop={8}>
+        <Text variant="label" color="inkSoft" style={LINE}>
           Location is off for Durus. Turn it on in Settings for prayer times.
         </Text>
       </Pressable>
     );
   }
   return (
-    <View style={{ alignItems: "center", paddingBottom: space(1) }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Show prayer times for where you are"
-        disabled={state === "busy"}
-        onPress={async () => {
-          haptics.select();
-          setState("busy");
-          const r = await locate();
-          if ("place" in r) {
-            setPlace(r.place);
-            setState("idle");
-          } else setState(r.error === "denied" ? "denied" : "failed");
-        }}
-      >
-        <Glass interactive style={{ borderRadius: 999, paddingVertical: 7, paddingHorizontal: space(1.75), overflow: "hidden" }}>
-          <Text variant="label" color="lapis">
-            {state === "busy" ? "Finding where you are" : state === "failed" ? "Could not find you. Try again" : "Show prayer times"}
-          </Text>
-        </Glass>
-      </Pressable>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Show prayer times for where you are"
+      disabled={state === "busy"}
+      hitSlop={10}
+      onPress={async () => {
+        haptics.select();
+        setState("busy");
+        const r = await locate();
+        if ("place" in r) {
+          setPlace(r.place);
+          setState("idle");
+        } else setState(r.error === "denied" ? "denied" : "failed");
+      }}
+    >
+      <Text variant="label" color="lapis" style={LINE}>
+        {state === "busy" ? "Finding where you are" : state === "failed" ? "Could not find you. Tap to try again" : "Show prayer times"}
+      </Text>
+    </Pressable>
   );
 }
+
+const LINE = { textAlign: "center" as const, fontSize: 12, lineHeight: 16 };

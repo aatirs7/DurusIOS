@@ -185,13 +185,13 @@ const useStyles = makeStyles((t) => ({
     overflow: "hidden",
   },
   prayers: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    gap: space(1.25),
     borderRadius: 24,
     paddingVertical: space(1.5),
     paddingHorizontal: space(2),
     overflow: "hidden",
   },
+  prayerRow: { flexDirection: "row", justifyContent: "space-between" },
   prayer: { alignItems: "center", gap: space(0.75), minWidth: 48 },
   prayerDot: {
     width: 30,
@@ -776,9 +776,10 @@ export default function Barakah() {
           )}
         </ScrollView>
 
-        {/* The next prayer and where, or the button that asks for a place (src/prayer). */}
-        {day === today ? <PrayerLine /> : null}
         <Glass style={s.prayers}>
+          {/* The next prayer and where, or the line that asks for a place (src/prayer). */}
+          {day === today ? <PrayerLine /> : null}
+          <View style={s.prayerRow}>
           {PRAYERS.map((pr, k) => {
             /* One tap: prayed late (half). Two: on time (full). Three: clear. */
             const v = valueOn(values, day, pr.id);
@@ -824,6 +825,7 @@ export default function Barakah() {
               </Pressable>
             );
           })}
+          </View>
         </Glass>
       </View>
 
