@@ -172,7 +172,7 @@ async function groq(q: string, key: string, model: string): Promise<AskAnswer> {
       model,
       temperature: 0.2,
       max_completion_tokens: 2500,
-      reasoning_effort: "medium",
+      ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "medium" } : {}),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: SYSTEM },
@@ -195,7 +195,7 @@ async function gemini(q: string, key: string, model: string): Promise<AskAnswer>
       contents: [{ role: "user", parts: [{ text: q }] }],
       generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
     }),
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.timeout(4500),
   });
   /* Over the free tier's per minute limit: rest Gemini for a minute and let Groq answer. */
   if (res.status === 429) geminiRestUntil = Date.now() + 60_000;
@@ -289,57 +289,110 @@ export function applyVerdicts(answer: AskAnswer, verdicts: unknown): AskAnswer {
 }
 
 async function judge(prompt: string, env: Record<string, string | undefined>): Promise<unknown> {
+  const viaGemini = async (model: string): Promise<string> => {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: VET }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0, responseMimeType: "application/json" },
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.status === 429) geminiRestUntil = Date.now() + 60_000;
+    if (!res.ok) throw new Error(`gemini ${res.status}`);
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+  };
+  const viaGroq = async (model: string): Promise<string> => {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${env.GROQ_API_KEY}` },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_completion_tokens: 2000,
+        ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: VET },
+          { role: "user", content: prompt },
+        ],
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw new Error(`groq ${res.status}`);
+    const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    return data.choices?.[0]?.message?.content ?? "";
+  };
+  /* Gemini checks first; Groq's small free allowance (100 a day) is only spent when Gemini is slow or failing. */
   const tries: (() => Promise<string>)[] = [];
-  /* Groq first: it checks in about a second, where Gemini often hung to its timeout (14 Dec timing: 7 s lost per new question). */
-  if (env.GROQ_API_KEY)
-    tries.push(async () => {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${env.GROQ_API_KEY}` },
-        body: JSON.stringify({
-          model: env.GROQ_MODEL ?? "openai/gpt-oss-120b",
-          temperature: 0,
-          max_completion_tokens: 2000,
-          reasoning_effort: "low",
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: VET },
-            { role: "user", content: prompt },
-          ],
-        }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) throw new Error(`groq ${res.status}`);
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      return data.choices?.[0]?.message?.content ?? "";
-    });
   if (env.GEMINI_API_KEY && geminiAllowed(env))
-    tries.push(async () => {
+    tries.push(() => {
       capUsed++;
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL ?? "gemini-flash-lite-latest"}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: VET }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0, responseMimeType: "application/json" },
-        }),
-        signal: AbortSignal.timeout(5000),
-      });
-      if (res.status === 429) geminiRestUntil = Date.now() + 60_000;
-      if (!res.ok) throw new Error(`gemini ${res.status}`);
-      const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      return data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      return viaGemini(env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
     });
-  let last: unknown = new Error("vet_not_configured");
-  for (const t of tries) {
-    try {
-      return JSON.parse(await t());
-    } catch (e) {
-      last = e;
-    }
-  }
-  throw last;
+  if (env.GROQ_API_KEY) tries.push(() => viaGroq(env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
+  if (env.GEMINI_API_KEY) tries.push(() => viaGemini(GEMINI_BACKUP));
+  if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => viaGroq(m));
+  if (tries.length === 0) throw new Error("vet_not_configured");
+  const parsed = (t: () => Promise<string>) => t().then((text) => JSON.parse(text) as unknown);
+  const r = await race(tries.map((t) => () => parsed(t)), 2500);
+  if ("v" in r) return r.v;
+  throw r.failed;
+}
+
+/*
+  The models in order, at most three at once: the first starts now; the next
+  starts after `ms` if nothing has come back, or at once when one fails, so a
+  model that is out of its allowance or overloaded costs milliseconds, not a
+  timeout. The first result `accept` takes wins (owner, 14 Dec: as fast as
+  possible). Null when every model failed or none was accepted.
+*/
+async function race<T>(tries: (() => Promise<T>)[], ms: number, accept: (v: T) => boolean = () => true): Promise<{ v: T } | { failed: unknown; rejected: T[] }> {
+  return new Promise((resolve) => {
+    let next = 0;
+    let running = 0;
+    let over = false;
+    let failed: unknown = new Error("no_tries");
+    const rejected: T[] = [];
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const finishIfDone = () => {
+      if (!over && running === 0 && next >= tries.length) {
+        over = true;
+        resolve({ failed, rejected });
+      }
+    };
+    const start = () => {
+      if (over || next >= tries.length) return finishIfDone();
+      const t = tries[next++];
+      running++;
+      if (timer) clearTimeout(timer);
+      /* If this one is slow, the next joins it. */
+      timer = setTimeout(() => running < 3 && start(), ms);
+      t().then(
+        (v) => {
+          running--;
+          if (over) return;
+          if (accept(v)) {
+            over = true;
+            if (timer) clearTimeout(timer);
+            resolve({ v });
+          } else {
+            rejected.push(v);
+            start();
+          }
+        },
+        (e: unknown) => {
+          running--;
+          failed = e;
+          if (!over) start();
+        },
+      );
+    };
+    start();
+  });
 }
 
 /* Checks an answer against the ayahs' own words. `note` is a reader's flag, passed on as a hint. On any failure the answer comes back unchanged and unmarked. */
@@ -460,6 +513,14 @@ async function nearAnswer(q: string, vec: number[], store: AskStore, env: Record
 }
 
 /* Gemini first: it knows where things are in the Quran far better. Groq is the fallback. */
+/*
+  Free tiers are small (Groq, 14 Dec: 100 requests a day per model), so the
+  work goes to Gemini and the others stand by: Groq starts only when Gemini is
+  slow (firstAnswer's hedge) or failing, then the second Gemini model, then
+  the last Groq ones. Each model has its own daily allowance.
+*/
+const GEMINI_BACKUP = "gemini-flash-latest";
+const GROQ_BACKUPS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 function models(prompt: string, env: Record<string, string | undefined>): (() => Promise<AskAnswer>)[] {
   const tries: (() => Promise<AskAnswer>)[] = [];
   if (env.GEMINI_API_KEY && geminiAllowed(env))
@@ -467,10 +528,9 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
       capUsed++;
       return gemini(prompt, env.GEMINI_API_KEY!, env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
     });
-  if (env.GROQ_API_KEY) {
-    tries.push(() => groq(prompt, env.GROQ_API_KEY!, env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
-    tries.push(() => groq(prompt, env.GROQ_API_KEY!, "openai/gpt-oss-20b"));
-  }
+  if (env.GROQ_API_KEY) tries.push(() => groq(prompt, env.GROQ_API_KEY!, env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
+  if (env.GEMINI_API_KEY) tries.push(() => gemini(prompt, env.GEMINI_API_KEY!, GEMINI_BACKUP));
+  if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => groq(prompt, env.GROQ_API_KEY!, m));
   if (tries.length === 0) throw new Error("ask_not_configured");
   return tries;
 }
@@ -479,57 +539,13 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
    often the model being shy, not the question being unanswerable, so the next
    model is tried; empty comes back only when every model says so. */
 async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a): Promise<AskAnswer> {
-  const tries = models(prompt, env);
-  let last: unknown;
-  let empty: AskAnswer | null = null;
-  const run = (t: () => Promise<AskAnswer>): Promise<AskAnswer | null> =>
-    t().then(
-      (raw) => {
-        const answer = keep(raw);
-        if (answer.results.length > 0) return answer;
-        empty = answer;
-        return null;
-      },
-      (e) => {
-        last = e;
-        return null;
-      },
-    );
-  /*
-    Gemini usually answers in about a second, but sometimes hangs or is
-    overloaded. If it has not answered after HEDGE_MS, the next model starts
-    alongside it and the first with places wins (owner, 14 Dec: halve the wait).
-  */
-  let rest = tries;
-  if (tries.length >= 2) {
-    const firstTry = run(tries[0]);
-    let settledFirst = false;
-    let hedged = false;
-    void firstTry.then(() => (settledFirst = true));
-    const won = await new Promise<AskAnswer | null>((resolve) => {
-      let pending = 1;
-      const done = (a: AskAnswer | null) => {
-        if (a) resolve(a);
-        else if (--pending === 0) resolve(null);
-      };
-      void firstTry.then(done);
-      setTimeout(() => {
-        if (settledFirst) return;
-        pending++;
-        hedged = true;
-        void run(tries[1]).then(done);
-      }, HEDGE_MS);
-    });
-    if (won) return won;
-    /* The second model already ran if the first was slow; if not, it is next in line. */
-    rest = tries.slice(hedged ? 2 : 1);
-  }
-  for (const t of rest) {
-    const a = await run(t);
-    if (a) return a;
-  }
-  if (empty) return empty;
-  throw last instanceof Error ? last : new Error("ask_failed");
+  const tries = models(prompt, env).map((t) => () => t().then(keep));
+  /* Gemini usually answers in about a second; if not in HEDGE_MS, or as soon as one fails, the next model starts. */
+  const r = await race(tries, HEDGE_MS, (a) => a.results.length > 0);
+  if ("v" in r) return r.v;
+  /* Every model empty: the question may truly have no places. */
+  if (r.rejected.length > 0) return r.rejected[0];
+  throw r.failed instanceof Error ? r.failed : new Error("ask_failed");
 }
 
 const HEDGE_MS = 2000;
