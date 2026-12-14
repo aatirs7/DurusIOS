@@ -61,6 +61,9 @@ type PrefsState = Hydratable & {
   tipsSeen: string[];
   /** Developer rows in Settings (Preview onboarding, Recitation test). Hold the version in About. */
   devTools: boolean;
+  /** Seen the one-time notice that search uses AI (Apple 5.1.2(i)). Nothing goes to the AI before it. */
+  aiNoticeSeen: boolean;
+  setAiNoticeSeen: () => void;
   setDevTools: (on: boolean) => void;
   markTipSeen: (id: string) => void;
   resetTips: () => void;
@@ -121,6 +124,8 @@ export const usePrefs = create<PrefsState>()(
       recentSearches: [],
       tipsSeen: [],
       devTools: false,
+      aiNoticeSeen: false,
+      setAiNoticeSeen: () => set({ aiNoticeSeen: true }),
       setDevTools: (devTools) => set({ devTools }),
       markTipSeen: (id) => set((st) => ((st.tipsSeen ?? []).includes(id) ? {} : { tipsSeen: [...(st.tipsSeen ?? []), id] })),
       resetTips: () => set({ tipsSeen: [] }),

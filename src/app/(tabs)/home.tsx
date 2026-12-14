@@ -261,7 +261,23 @@ export default function Home() {
   const [ai, setAi] = useState<{ q: string; a: AskAnswer } | null>(null);
   const [asking, setAsking] = useState(false);
   const [settled, setSettled] = useState<string | null>(null);
-  const askable = typing && !result.label && /[a-z]{3}/i.test(query) && !/^\s*\d/.test(query);
+  /* The first search that would go to the AI waits for a one-time notice
+     (Apple 5.1.2(i); owner, 14 Dec: one Continue button, no opt out). */
+  const aiNoticeSeen = usePrefs((st) => st.aiNoticeSeen);
+  const setAiNoticeSeen = usePrefs((st) => st.setAiNoticeSeen);
+  const wantsAi = typing && !result.label && /[a-z]{3}/i.test(query) && !/^\s*\d/.test(query);
+  const askable = wantsAi && aiNoticeSeen;
+  const noticeOpen = useRef(false);
+  useEffect(() => {
+    if (!wantsAi || aiNoticeSeen || noticeOpen.current) return;
+    noticeOpen.current = true;
+    Alert.alert(
+      "Search uses AI",
+      "To find places in the Quran, Durus sends what you type to an AI service (Google Gemini, or Groq as a backup). Your name and account are never sent. The Quran text and translation always come from a verified source, never from the AI.",
+      [{ text: "Continue", onPress: () => { noticeOpen.current = false; setAiNoticeSeen(); } }],
+      { cancelable: false },
+    );
+  }, [wantsAi, aiNoticeSeen, setAiNoticeSeen]);
   useEffect(() => {
     if (!askable) {
       setAsking(false);
