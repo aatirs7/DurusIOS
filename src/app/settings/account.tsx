@@ -11,7 +11,11 @@ import { Text } from "@/components/Text";
 import { bootOnce, resetBootCache } from "@/data/boot";
 import { DB_NAME, db, sqlite } from "@/data/client";
 import { exportAll } from "@/data/export";
+import { syncReminders } from "@/data/reminders";
+import { getSettingsFor } from "@/data/settings";
+import { refreshWordsKnown } from "@/data/words";
 import { wipeAllTables } from "@/data/wipe";
+import { setHapticsEnabled } from "@/lib/haptics";
 import { SettingsPage, syncLine } from "@/settings/kit";
 import { clearDeviceStores } from "@/state/clear";
 import { usePrefs } from "@/state/prefs";
@@ -78,6 +82,16 @@ export default function AccountSettings() {
 
       if (fresh !== null) {
         setActiveProfile(fresh);
+        /* What launch does for a profile, done now for the new one: the old
+           account's reminders are cancelled, the words-known cache and the
+           haptics switch follow the fresh settings. */
+        void syncReminders(db, fresh);
+        try {
+          refreshWordsKnown(db, fresh);
+        } catch {
+          /* Learn refreshes it on focus. */
+        }
+        setHapticsEnabled(getSettingsFor(db, fresh).hapticsEnabled);
         /* Nothing of the old app is left underneath: the sign in screen is the whole stack. */
         router.dismissAll();
         router.replace("/welcome?fade=1");
@@ -97,6 +111,7 @@ export default function AccountSettings() {
         const Updates: typeof import("expo-updates") = require("expo-updates");
         await Updates.reloadAsync();
       } catch {
+        router.dismissAll();
         router.replace("/onboarding");
       }
     } finally {

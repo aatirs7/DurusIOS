@@ -17,9 +17,9 @@ export function clearDeviceStores() {
   useQuranStatus.setState({ events: [] });
   useRevision.setState({ log: {} });
   useAyahQuiz.setState({ history: {} });
-  /* Downloaded recitation goes with the account. */
+  /* Downloaded recitation goes with the account, and the choice to keep it. */
   removeAllRecitations();
   /* The saved place goes too; the widgets then ask for one again. */
   usePrayer.setState({ place: null, method: null, asr: null, live: false });
-  usePrefs.setState({ adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], readLog: {}, recentSearches: [] });
+  usePrefs.setState({ name: "", offlineAudio: null, adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], readLog: {}, recentSearches: [] });
 }
