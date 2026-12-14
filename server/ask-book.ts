@@ -1,6 +1,7 @@
 /*
-  Answers to common searches, made ahead of time by server/warm-ask.ts.
-  Generated: do not edit by hand. Run the script again to add questions.
+  Answers to common searches, made ahead of time by server/warm-ask.ts and
+  checked against the ayahs' own words by server/vet-book.ts.
+  Generated: do not edit by hand. Run the scripts again to add or recheck.
 */
 import type { AskAnswer } from "./ask";
 
@@ -10,183 +11,186 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "17:31",
-    "reason": "Mentions the prohibition of taking young lives due to hardship."
+    "reason": "Prohibits ending offspring's lives due to poverty."
    },
    {
     "ref": "6:151",
-    "reason": "Speaks against destroying young lives on account of poverty."
+    "reason": "Forbids killing offspring because of poverty."
    },
    {
     "ref": "81:8-9",
-    "reason": "Describes the questioning of young lives regarding their fate."
+    "reason": "Describes the questioning of buried infants about their deaths."
    }
-  ]
+  ],
+  "vetted": true
  },
  "abu bakr": {
   "line": "Here are the places in the Quran that speak about Abu Bakr.",
   "results": [
    {
     "ref": "9:40",
-    "reason": "Mentioned as the companion in the cave during the migration."
-   },
-   {
-    "ref": "48:16",
-    "reason": "Mentioned among those invited to face difficult tests with steadfastness."
+    "reason": "Describes him as the companion in the cave during the migration."
    },
    {
     "ref": "92:5-14",
-    "reason": "Described as the one who gives generously and seeks no reward from anyone."
+    "reason": "Praises the one who gives generously and seeks piety."
    }
-  ]
+  ],
+  "vetted": true
  },
  "abu lahab": {
   "line": "Here is where the Quran speaks about Abu Lahab.",
   "results": [
    {
     "ref": "111",
-    "reason": "A short chapter dedicated entirely to the condemnation of him and his wife."
+    "reason": "Condemns him and his wife for their opposition."
    }
-  ]
+  ],
+  "vetted": true
  },
  "accountability": {
   "line": "Here are places where the Quran speaks about accountability.",
   "results": [
    {
     "ref": "99:7-8",
-    "reason": "Even the smallest actions will be seen and accounted for."
+    "reason": "Describes how every atom of good or bad deed will be seen."
    },
    {
     "ref": "21:47",
-    "reason": "Just scales will be set up so no one is wronged."
+    "reason": "Describes exact scales being set up with nothing wronged during accounting."
    },
    {
     "ref": "17:13-14",
-    "reason": "Every person's record is attached to them to read on that day."
+    "reason": "Explains that every person's record is attached to them to read."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ad": {
   "line": "Here is where the Quran tells of the people of 'Ad and the prophet Hud.",
   "results": [
    {
     "ref": "7:65-72",
-    "reason": "Hud calls his people 'Ad to worship God alone, and they refuse."
+    "reason": "Describes Hud calling his people 'Ad to worship God alone and their ultimate destruction."
    },
    {
     "ref": "11:50-60",
-    "reason": "The longer account of Hud's call and the end that came to 'Ad."
+    "reason": "Details the message of Hud to 'Ad and the punishment that befell them."
    },
    {
     "ref": "46:21-26",
-    "reason": "The brother of 'Ad warns his people among the sand dunes."
+    "reason": "Relates the warning given to 'Ad in the dunes and the destructive wind they faced."
    },
    {
     "ref": "89:6-8",
-    "reason": "'Ad and Iram of the pillars, a people unlike any other in the land."
+    "reason": "Recalls what God did to 'Ad of Iram with lofty pillars."
    }
-  ]
+  ],
+  "vetted": true
  },
  "adam": {
   "line": "Here are the places the Quran speaks about Adam.",
   "results": [
    {
     "ref": "2:30-39",
-    "reason": "Creation, learning the names, the angels bowing, and the descent from the garden."
+    "reason": "Relates the creation of Adam, the prostration of the angels, and his descent from the garden."
    },
    {
     "ref": "7:11-20",
-    "reason": "The whisper in the garden, the removal of clothing, and the early enmity."
+    "reason": "Describes the command to prostrate before Adam, the refusal of Iblis, and the garden events."
    },
    {
     "ref": "20:115-123",
-    "reason": "The covenant forgotten, the tree eaten from, and the guidance promised after."
+    "reason": "Recounts the covenant with Adam, the eating from the tree, and subsequent repentance."
    },
    {
     "ref": "38:71-80",
-    "reason": "Creation from clay, the refusal of Iblis, and the ultimate test until the appointed day."
+    "reason": "Details the creation of Adam from clay and the refusal of Iblis to bow."
    }
-  ]
+  ],
+  "vetted": true
  },
  "adam and eve": {
   "line": "Here are the places in the Quran that speak about Adam.",
   "results": [
    {
     "ref": "2:30-39",
-    "reason": "The creation of Adam, the command to the angels, and the events in the garden."
+    "reason": "Describes the creation of Adam, the command to the angels, and their dwelling in the garden."
    },
    {
-    "ref": "7:11-20",
-    "reason": "The refusal of Iblis, the whispering in the garden, and the descent to earth."
+    "ref": "7:19-20",
+    "reason": "Starts at the mention of Adam and his spouse dwelling in the garden."
    },
    {
     "ref": "20:115-123",
-    "reason": "The covenant forgotten, the tree eaten from, and the guidance promised for humanity."
-   },
-   {
-    "ref": "38:71-80",
-    "reason": "The creation from clay, the challenge from Iblis, and the enmity established."
+    "reason": "Tells of the covenant with Adam, the events in the garden, and the promise of guidance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "addiction": {
   "line": "These are the places the Quran speaks about turning away from harmful habits and seeking support.",
   "results": [
    {
     "ref": "7:200-201",
-    "reason": "Seeks protection from unseen negative urges and remembers guidance when troubled."
+    "reason": "Describes seeking refuge from harmful impulses and returning to awareness."
    },
    {
     "ref": "12:53",
-    "reason": "Acknowledges that inner impulses can lean toward harm unless mercy intervenes."
+    "reason": "Acknowledges that inner self impulses incline toward harm without mercy."
    },
    {
     "ref": "2:186",
-    "reason": "Answers those who call out for help, promising closeness to those in need."
+    "reason": "Promises nearness and response to those who call out."
    },
    {
     "ref": "13:28",
-    "reason": "Finds true rest and steadiness of heart through the remembrance of the Divine."
+    "reason": "Finds rest and steadiness of heart through remembrance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "afraid of death": {
   "line": "Here are some places where the Quran speaks about meeting death and what follows.",
   "results": [
    {
     "ref": "3:185",
-    "reason": "Every living soul will experience the transition of death and complete its account."
+    "reason": "Reminds that everyone experiences death and receives their full reward on the Day of Judgment."
    },
    {
     "ref": "29:57",
-    "reason": "Every person must taste death and ultimately return to their Creator."
+    "reason": "Affirms that every soul will experience death and return to God."
    },
    {
     "ref": "21:35",
-    "reason": "Life involves trials through both difficulty and ease, and everyone returns."
+    "reason": "States that every soul tastes death and faces trials of hardship and ease."
    },
    {
     "ref": "62:8",
-    "reason": "The end that people try to escape will eventually meet them."
+    "reason": "Assures that the death people try to flee from will eventually meet them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "aisha": {
   "line": "Here are the places in the Quran where the slander against Aisha is spoken about.",
   "results": [
    {
     "ref": "24:11-20",
-    "reason": "Addresses the false accusations made against Aisha and details the lessons learned from that event."
+    "reason": "Addresses the false accusations made against Aisha and details the lessons learned."
    }
-  ]
+  ],
+  "vetted": true
  },
  "al fatiha": {
   "line": "Here is the opening chapter of the Quran.",
   "results": [
    {
     "ref": "1",
-    "reason": "The entire opening chapter of the Quran in full."
+    "reason": "Presents the opening chapter expressing praise and seeking guidance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "allah hears": {
   "line": "Here are the places in the Quran where it mentions that Allah hears.",
@@ -197,7 +201,7 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "2:227",
-    "reason": "Notes that words are heard and everything is known."
+    "reason": "Notes that spoken words are heard and everything is known."
    },
    {
     "ref": "2:256",
@@ -211,41 +215,44 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "58:1",
     "reason": "Affirms that whispered conversations and supplications are heard."
    }
-  ]
+  ],
+  "vetted": true
  },
  "allah is near": {
   "line": "Here are the places the Quran speaks about closeness to Allah.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "He responds directly to the call of anyone who calls upon Him."
+    "reason": "Speaks of His closeness and responsiveness to those who call upon Him."
    },
    {
     "ref": "50:16",
-    "reason": "He is closer to a person than their jugular vein."
+    "reason": "Describes His absolute closeness to every person beyond their jugular vein."
    },
    {
     "ref": "57:4",
-    "reason": "He is with people wherever they happen to be."
+    "reason": "Reminds that He is present with people wherever they happen to be."
    }
-  ]
+  ],
+  "vetted": true
  },
  "allahs mercy": {
   "line": "Here are some places where the Quran speaks about the mercy of Allah.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "An invitation to never despair of boundless forgiveness and compassion."
+    "reason": "Speaks of an invitation to never despair of boundless forgiveness and compassion."
    },
    {
     "ref": "7:156",
-    "reason": "The divine care encompasses all things and is written for those who walk carefully."
+    "reason": "Describes how divine care encompasses all things and is written for righteous people."
    },
    {
     "ref": "6:54",
-    "reason": "A personal promise that the Creator has decreed compassion upon Himself."
+    "reason": "Promises that the Creator has decreed compassion upon Himself for those who repent."
    }
-  ]
+  ],
+  "vetted": true
  },
  "angels": {
   "line": "These are the places where the Quran mentions angels.",
@@ -262,199 +269,212 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:285",
     "reason": "Lists belief in them as a core pillar alongside belief in the scriptures."
    }
-  ]
+  ],
+  "vetted": true
  },
  "anger": {
   "line": "These are the places where the Quran speaks about managing anger.",
   "results": [
    {
     "ref": "3:134",
-    "reason": "It mentions those who hold back their anger and pardon others."
+    "reason": "Speaks of those who hold back their anger and pardon people."
    },
    {
     "ref": "42:37",
-    "reason": "It describes those who forgive when they are angry."
+    "reason": "Describes those who forgive when they experience anger."
    },
    {
     "ref": "41:34",
-    "reason": "It suggests responding to hostility with something better to turn enmity into friendship."
+    "reason": "Advises responding to evil with good to transform enmity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "anger management": {
   "line": "Here are the places the Quran speaks about managing anger.",
   "results": [
    {
     "ref": "3:134",
-    "reason": "Mentions those who hold back their anger and pardon people."
+    "reason": "Describes individuals who restrain their anger and forgive others."
    },
    {
     "ref": "41:34",
-    "reason": "Advises responding to harshness with something better to turn animosity into closeness."
+    "reason": "Advises replacing hostility with a better response to transform enmity."
    },
    {
     "ref": "42:37",
-    "reason": "Describes believers as those who forgive when they are angry."
+    "reason": "Characterizes believers as those who grant forgiveness during moments of anger."
    },
    {
     "ref": "7:199",
-    "reason": "Encourages overlooking faults, commanding what is right, and turning away from the ignorant."
+    "reason": "Encourages adopting grace, enjoining good, and ignoring the ignorant."
    }
-  ]
+  ],
+  "vetted": true
  },
  "animals": {
   "line": "Here are some of the places in the Quran where animals are mentioned.",
   "results": [
    {
     "ref": "27:17-19",
-    "reason": "An ant warns its colony as a leader passes by with his army."
+    "reason": "Describes an ant speaking to warn its colony about an approaching army."
    },
    {
     "ref": "16:66-69",
-    "reason": "Livestock provide milk, and bees produce healing honey as signs of creation."
+    "reason": "Mentions livestock and bees providing milk and honey as signs."
    },
    {
     "ref": "27:20-29",
-    "reason": "A bird delivers a message across kingdoms to a queen."
+    "reason": "Mentions a hoopoe bird reporting on a foreign kingdom."
    },
    {
     "ref": "2:164",
-    "reason": "The spreading of all kinds of creatures across the earth is highlighted as a sign."
+    "reason": "Highlights the creation and scattering of creatures across the earth."
    },
    {
     "ref": "6:38",
-    "reason": "Every creature on earth and bird flying forms communities like mankind."
+    "reason": "States that all earth creatures and flying birds form communities."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ants": {
   "line": "Here is where the Quran speaks about ants.",
   "results": [
    {
     "ref": "27:17-19",
-    "reason": "Sulayman understood the speech of an ant warning its colony."
+    "reason": "Describes an ant warning its colony as Sulayman and his army approached."
    }
-  ]
+  ],
+  "vetted": true
  },
  "anxiety": {
   "line": "Here are some places where the Quran speaks about relief from anxiety and worry.",
   "results": [
    {
     "ref": "94",
-    "reason": "An entire passage consoles the heart with the promise that relief always accompanies hardship."
+    "reason": "Promises that relief always accompanies hardship to console the heart."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find deep tranquility and rest through the remembrance of the Divine."
+    "reason": "Describes how hearts find deep tranquility through the remembrance of the Divine."
    },
    {
     "ref": "65:2-3",
-    "reason": "A way out and unexpected provision are promised to those who remain mindful of the Divine."
+    "reason": "Promises a way out and unexpected provision for those mindful of the Divine."
    },
    {
     "ref": "2:286",
-    "reason": "A reminder that no soul is burdened beyond its capacity to endure."
+    "reason": "Reminds that no soul is burdened beyond its capacity to endure."
    }
-  ]
+  ],
+  "vetted": true
  },
  "arrogance": {
   "line": "Here are some places where the Quran speaks about arrogance.",
   "results": [
    {
     "ref": "31:18-19",
-    "reason": "Advises turning away from people with pride and encourages walking upon the earth with humility."
+    "reason": "Advises against turning away from people with pride and encourages walking with humility."
    },
    {
     "ref": "17:37",
-    "reason": "Warns against walking through the earth with haughty pride, noting the inability to rival the earth or mountains."
+    "reason": "Warns against walking through the earth with haughty pride."
    },
    {
     "ref": "25:63",
     "reason": "Describes those who walk upon the earth in a humble manner."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ashab al kahf": {
   "line": "Here are the passages where the Quran speaks about the companions of the cave.",
   "results": [
    {
     "ref": "18:9-18",
-    "reason": "This passage recounts the detailed story of the youths who sought refuge in the cave."
+    "reason": "Recounts the detailed story of the youths who sought refuge in the cave."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ayat al kursi": {
   "line": "Here is the verse known as Ayat al-Kursi.",
   "results": [
    {
     "ref": "2:255",
-    "reason": "Describes the supreme dominion, boundless knowledge, and absolute self-sufficiency of the Creator over the heavens and earth."
+    "reason": "Describes the supreme sovereignty and eternal life of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ayyub": {
   "line": "Here are the places where the Quran mentions Ayyub.",
   "results": [
    {
     "ref": "38:41-44",
-    "reason": "Describes his severe test of illness and loss, his patience, and the relief granted to him."
+    "reason": "Describes his severe trial of affliction, endurance, and subsequent relief."
    },
    {
     "ref": "21:83-84",
-    "reason": "Mentions his call for help during suffering and how his distress was removed with mercy."
+    "reason": "Mentions his plea during distress and the removal of his hardship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "backbiting": {
   "line": "Here are the places the Quran speaks about speaking ill of others.",
   "results": [
    {
     "ref": "49:11-12",
-    "reason": "Prohibits mocking, suspicion, and speaking behind one another's backs, comparing it to consuming the flesh of a deceased brother."
+    "reason": "Prohibits suspicion, spying, and speaking ill of others behind their backs."
    },
    {
     "ref": "104:1",
-    "reason": "Warns those who constantly find fault and speak ill of others behind their backs."
+    "reason": "Warns those who constantly find fault and mock others."
    }
-  ]
+  ],
+  "vetted": true
  },
  "bad friends": {
   "line": "Here are the places where the Quran speaks about keeping away from unhelpful companions.",
   "results": [
    {
     "ref": "25:27-29",
-    "reason": "Desperation is expressed over having taken someone who led away from guidance as a companion."
+    "reason": "Expresses regret over following a misleading companion."
    },
    {
     "ref": "18:28",
-    "reason": "Patience is advised alongside those who call upon their Lord morning and evening."
+    "reason": "Advises staying with sincere believers and avoiding those driven by caprice."
    },
    {
     "ref": "43:67",
-    "reason": "Close friends will become enemies to one another on that Day, except those mindful of duty."
+    "reason": "States that worldly friends will turn into enemies except those conscious of God."
    }
-  ]
+  ],
+  "vetted": true
  },
  "bani israil": {
   "line": "Here are the places in the Quran where the Children of Israel are mentioned.",
   "results": [
    {
     "ref": "2:40-48",
-    "reason": "Reminds them of blessings bestowed upon them and calls them to fulfill their covenant."
+    "reason": "Addresses them directly to remember blessings and fulfill the covenant."
    },
    {
     "ref": "7:134-141",
-    "reason": "Recounts their rescue from Pharaoh's oppression and subsequent trials in the wilderness."
+    "reason": "Recounts their rescue from Pharaoh and events involving them."
    },
    {
     "ref": "17:2-8",
-    "reason": "Mentions the scriptures given to them and the consequences of corruption and transgressions."
+    "reason": "Mentions scripture given to them and their corruption in the land."
    },
    {
     "ref": "20:80-88",
-    "reason": "Details their journey across the sea and the trial with the golden calf."
+    "reason": "Reminds them of their rescue and details the trial with the calf."
    }
-  ]
+  ],
+  "vetted": true
  },
  "battle of badr": {
   "line": "Here are the places where the Quran speaks about the Battle of Badr.",
@@ -475,96 +495,103 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "8:67-71",
     "reason": "Discusses the captives taken and the lessons learned from the confrontation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "battle of hunayn": {
   "line": "Here are the places the Quran speaks about the Battle of Hunayn.",
   "results": [
    {
     "ref": "9:25",
-    "reason": "Mentions reliance on numbers and the subsequent retreat when the valley felt overwhelming."
+    "reason": "Describes reliance on large numbers and the initial retreat during the battle."
    },
    {
     "ref": "9:26",
-    "reason": "Describes tranquility descending from above and unseen support turning the outcome around."
+    "reason": "Describes divine tranquility and unseen forces sent down to support the believers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "battle of the trench": {
   "line": "Here are the places where the Quran speaks about the Battle of the Trench.",
   "results": [
    {
     "ref": "33:9-18",
-    "reason": "Recalls the severe trial, the freezing winds, and the help that came from unseen forces during the siege."
+    "reason": "Describes the siege and the severe trials faced by the believers during the conflict."
    }
-  ]
+  ],
+  "vetted": true
  },
  "battle of uhud": {
   "line": "Here are the places in the Quran where the Battle of Uhud is discussed.",
   "results": [
    {
     "ref": "3:121-130",
-    "reason": "This long passage details the events, tests, and lessons surrounding the military engagement."
+    "reason": "Describes the events and lessons surrounding the military engagement."
    }
-  ]
+  ],
+  "vetted": true
  },
  "bees": {
   "line": "Here are the places in the Quran where bees are mentioned.",
   "results": [
    {
     "ref": "16:68-69",
-    "reason": "Inspiration is given to build homes in the mountains, trees, and structures, producing a drink of varying colors with healing for humanity."
+    "reason": "Describes the inspiration given to bees to build homes and produce healing drink."
    }
-  ]
+  ],
+  "vetted": true
  },
  "being patient": {
   "line": "Here are places where the Quran speaks about patience during difficult times.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Ease always accompanies hardship."
+    "reason": "Promises that ease accompanies hardship."
    },
    {
     "ref": "2:153",
-    "reason": "Help is found through patience and prayer."
+    "reason": "Describes that support comes through perseverance."
    },
    {
     "ref": "3:200",
-    "reason": "Believers are urged to endure, persevere, and remain steadfast."
+    "reason": "Urges steadfast endurance."
    },
    {
     "ref": "2:155-157",
-    "reason": "Glad tidings are given to those who remain patient when tested."
+    "reason": "Promises glad tidings for the enduring."
    }
-  ]
+  ],
+  "vetted": true
  },
  "being wronged": {
   "line": "Here are the places the Quran speaks about facing injustice and being wronged.",
   "results": [
    {
     "ref": "42:40",
-    "reason": "Equitable response to wrongdoing is mentioned alongside the immense reward for those who forgive."
+    "reason": "Describes responding to wrongdoing and the reward for choosing forgiveness."
    },
    {
     "ref": "14:42",
-    "reason": "Assurance is given that every injustice is witnessed and delayed only until a destined time."
+    "reason": "Assures that injustice is observed and delayed until a destined day."
    },
    {
     "ref": "26:227",
-    "reason": "An exception is made for those who stand up for justice after having suffered wrong."
+    "reason": "Makes an exception for believers who seek justice after experiencing harm."
    },
    {
     "ref": "4:148",
-    "reason": "Speaking openly about unfair treatment is permitted for the one who has suffered injustice."
+    "reason": "Permits speaking out about unfair treatment for those who suffered."
    }
-  ]
+  ],
+  "vetted": true
  },
  "belief": {
   "line": "Here are some of the places where the Quran speaks about belief.",
   "results": [
    {
     "ref": "2:2-4",
-    "reason": "Mentions those who hold certainty in the unseen and establish prayer."
+    "reason": "Describes those who possess certain belief and establish righteousness."
    },
    {
     "ref": "2:285",
@@ -574,7 +601,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "49:15",
     "reason": "Describes true believers as those who remain unwavering after accepting the truth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "betrayal": {
   "line": "Here are the places where the Quran speaks about betrayal.",
@@ -599,504 +627,522 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "5:13",
     "reason": "Mentions ongoing treachery from certain groups alongside a call to pardon them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "bilqis": {
   "line": "Here are the places the Quran speaks about Bilqis and Sulayman.",
   "results": [
    {
     "ref": "27:20-29",
-    "reason": "The hoopoe brings news of a queen ruling a vast realm, leading to an invitation that transforms her heart."
+    "reason": "Describes the hoopoe discovering the queen of Sheba and delivering the royal message."
    }
-  ]
+  ],
+  "vetted": true
  },
  "birds": {
   "line": "Here is where the Quran speaks about birds and their flight.",
   "results": [
    {
     "ref": "67:19",
-    "reason": "Observing creatures above spreading and folding their wings while held up unseen."
+    "reason": "Describes winged creatures flying in the sky upheld by the Creator."
    },
    {
     "ref": "16:79",
-    "reason": "Mentioning winged creatures submissive in the open sky, held up by unseen laws."
+    "reason": "Describes winged creatures held in the sky as signs for believers."
    },
    {
     "ref": "21:79",
-    "reason": "Describing winged creatures joining in praise with a devoted leader."
+    "reason": "Mentions winged creatures joining in praise with David."
    },
    {
     "ref": "27:20-22",
-    "reason": "Featuring a specific winged creature inspecting troops and bringing news."
+    "reason": "Depicts a missing hoopoe bird bringing important news to Solomon."
    }
-  ]
+  ],
+  "vetted": true
  },
  "birth of isa": {
   "line": "Here are the places in the Quran where the birth of Isa is mentioned.",
   "results": [
    {
     "ref": "19:16-25",
-    "reason": "Mary receives the news of the miraculous birth and brings the newborn to her people."
+    "reason": "Describes Mary receiving the news of the miraculous birth and bringing the newborn."
    },
    {
     "ref": "3:42-47",
-    "reason": "The angels announce the chosen status of Mary and the coming birth of Isa."
+    "reason": "Describes the angels announcing the chosen status of Mary and the coming birth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "black magic": {
   "line": "These are the places in the Quran that speak about black magic.",
   "results": [
    {
     "ref": "2:102",
-    "reason": "Describes the practice taught by two angels in Babylon and its effects."
+    "reason": "Describes the practice of secret arts taught in Babylon and its division between people."
    },
    {
     "ref": "113",
     "reason": "Seeks refuge from those who practice secret arts and blow on knots."
    }
-  ]
+  ],
+  "vetted": true
  },
  "boredom": {
   "line": "Here are places where the Quran speaks about time, purpose, and renewal.",
   "results": [
    {
     "ref": "103",
-    "reason": "Emphasizes the value of time and encourages patience and encouraging one another in truth."
+    "reason": "Emphasizes the passage of time and the importance of righteous actions."
    },
    {
     "ref": "94",
-    "reason": "Reminds that relief and ease always follow hardship and moments of distress."
+    "reason": "Promises that ease always accompanies times of hardship and distress."
    },
    {
     "ref": "67:2",
-    "reason": "Mentions that life and death were created to test who is best in deeds."
+    "reason": "Describes life and death as a test of human deeds."
    },
    {
     "ref": "51:56",
-    "reason": "States the fundamental purpose for which humanity and jinn were created."
+    "reason": "States the purpose of creating humanity and jinn."
    },
    {
     "ref": "18:45-46",
-    "reason": "Compares the transient nature of worldly life to rain from the sky."
+    "reason": "Compares worldly life to fleeting vegetation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "burnout": {
   "line": "Here are places where the Quran speaks about easing the heart during times of exhaustion.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Hardship is directly accompanied by relief."
+    "reason": "Promises that hardship is directly accompanied by ease."
    },
    {
     "ref": "13:28",
-    "reason": "The remembrance of Allah brings peace to hearts."
+    "reason": "Describes how remembering Allah brings peace to hearts."
    },
    {
     "ref": "65:2-3",
-    "reason": "A way out and unexpected provision are granted to those mindful of Allah."
+    "reason": "Promises unexpected provision and relief for those mindful of Allah."
    },
    {
     "ref": "2:286",
-    "reason": "No soul is burdened beyond what it can bear."
+    "reason": "States that no soul is burdened beyond its capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "cain and abel": {
   "line": "Here is where the Quran speaks about the two sons of Adam.",
   "results": [
    {
     "ref": "5:27-32",
-    "reason": "The story of the two brothers and the raven sent to teach burial."
+    "reason": "Relates the story of the two sons of Adam and the consequences of the murder."
    }
-  ]
+  ],
+  "vetted": true
  },
  "calm": {
   "line": "Here are the places where the Quran brings peace and stillness to the heart.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find deep tranquility through the constant remembrance of the Divine presence."
+    "reason": "Describes how hearts find deep tranquility through remembrance of the Divine."
    },
    {
     "ref": "94",
-    "reason": "Ease and relief always accompany times of heavy trial and constriction."
+    "reason": "Describes how ease and relief always accompany times of heavy trial."
    },
    {
     "ref": "48:4",
-    "reason": "Divine reassurance is sent down into the hearts of believers to increase their steadfastness."
+    "reason": "Speaks of divine reassurance sent down into the hearts of believers."
    },
    {
     "ref": "3:173",
-    "reason": "Complete trust brings profound calm when people face overwhelming threats."
+    "reason": "Describes complete trust bringing profound calm when facing overwhelming threats."
    }
-  ]
+  ],
+  "vetted": true
  },
  "camels": {
   "line": "Here are some places where the Quran speaks about camels.",
   "results": [
    {
     "ref": "7:73",
-    "reason": "A miraculous sign involving a camel was given to a past community."
+    "reason": "Describes a miraculous camel given as a sign to a past community."
    },
    {
     "ref": "91:13",
-    "reason": "A community was warned regarding a special camel and its right to drink."
+    "reason": "Warns a community regarding a special camel and its right to water."
    },
    {
     "ref": "22:36",
-    "reason": "Large sacrificial animals are mentioned among the rites of remembrance."
+    "reason": "Mentions large sacrificial animals among the rites of remembrance."
    },
    {
     "ref": "77:33",
-    "reason": "Sparks resembling large dark beasts are used as a vivid description."
+    "reason": "Compares sparks to dark camels in a vivid description."
    }
-  ]
+  ],
+  "vetted": true
  },
  "can i marry a christian": {
   "line": "Here are the places the Quran speaks about this topic, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "5:5",
-    "reason": "Permissibility of marrying chaste women from among the People of the Book."
+    "reason": "Permits marrying chaste women from among those given the Scripture."
    },
    {
     "ref": "2:221",
-    "reason": "Guidance on avoiding unions with those who associate partners with Allah until they believe."
+    "reason": "Prohibits marrying polytheistic individuals until they believe."
    }
-  ]
+  ],
+  "vetted": true
  },
  "career": {
   "line": "Here are places where the Quran speaks about work and striving.",
   "results": [
    {
     "ref": "62:10",
-    "reason": "Spreading out after prayer to seek provision."
+    "reason": "Describes dispersing for provision after completing prayer."
    },
    {
     "ref": "17:35",
-    "reason": "Measuring accurately and weighing with a fair balance."
+    "reason": "Instructs on honest measurement and fair commercial dealings."
    },
    {
     "ref": "53:39",
-    "reason": "Striving and seeing the outcome of one's efforts."
+    "reason": "States that humanity receives the outcome of personal effort."
    },
    {
     "ref": "94:5-6",
-    "reason": "Ease accompanying hardship."
+    "reason": "Promises ease accompanying every hardship faced."
    }
-  ]
+  ],
+  "vetted": true
  },
  "character": {
   "line": "Here are the places in the Quran that speak about character.",
   "results": [
    {
     "ref": "68:4",
-    "reason": "Mentions the noble moral character possessed by the Prophet."
+    "reason": "Describes the great moral character possessed by the Prophet."
    },
    {
     "ref": "41:34",
-    "reason": "Encourages responding to ill treatment with goodness to turn enmity into friendship."
+    "reason": "Teaches responding to ill treatment with goodness to overcome hostility."
    },
    {
     "ref": "3:134",
-    "reason": "Describes those who control their anger and pardon others as beloved."
+    "reason": "Describes those who control their anger and pardon people."
    },
    {
     "ref": "33:21",
-    "reason": "Presents an excellent pattern of conduct in the life of the Prophet."
+    "reason": "Presents an excellent pattern of conduct in the Prophet."
    }
-  ]
+  ],
+  "vetted": true
  },
  "charity": {
   "line": "Here are the places where the Quran speaks about giving charity.",
   "results": [
    {
     "ref": "2:261-262",
-    "reason": "Giving for the cause is compared to a seed that multiplies into many grains."
+    "reason": "Compares charity to a growing seed and promises rewards for giving without reminders."
    },
    {
     "ref": "2:274",
-    "reason": "Those who give support through various times receive their reward with their Lord."
+    "reason": "Describes the rewards for those who give charity secretly and openly at all times."
    },
    {
     "ref": "3:92",
-    "reason": "True righteousness is reached by spending from what is cherished most."
+    "reason": "States that true righteousness requires spending from what one cherishes most."
    }
-  ]
+  ],
+  "vetted": true
  },
  "children": {
   "line": "Here are some places where the Quran speaks about children.",
   "results": [
    {
     "ref": "25:74",
-    "reason": "A prayer for spouses and descendants to be a source of peace and joy."
+    "reason": "Speaks of praying for descendants to be a source of joy."
    },
    {
     "ref": "18:46",
-    "reason": "Descendants and wealth are described as adornments of worldly life, while enduring deeds matter most."
+    "reason": "Describes children as an adornment of worldly life."
    },
    {
     "ref": "64:15",
-    "reason": "Family and offspring are mentioned as a trial, with a great reward awaiting those who remain mindful."
+    "reason": "Mentions that children can serve as a test."
    },
    {
     "ref": "17:31",
-    "reason": "Prohibition against ending lives out of fear of poverty, as provision is guaranteed for all."
+    "reason": "Prohibits harming children due to poverty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "children of israel": {
   "line": "Here are some of the places in the Quran that speak about the Children of Israel.",
   "results": [
    {
     "ref": "2:40-48",
-    "reason": "Recalls blessings given to them and reminds them of their covenant."
+    "reason": "Addresses them directly and recalls the blessings and covenants given to them."
    },
    {
     "ref": "7:138-141",
-    "reason": "Details their rescue from Pharaoh and their journey through the sea."
+    "reason": "Recounts their crossing of the sea and their rescue from Pharaoh's people."
    },
    {
     "ref": "5:12-14",
-    "reason": "Mentions their past covenants, broken promises, and the consequences they faced."
+    "reason": "Recalls the covenant taken from them and the consequences of breaking it."
    },
    {
     "ref": "20:80-88",
-    "reason": "Describes their liberation under Musa and the trials they encountered."
+    "reason": "Reminds them of their rescue from their enemy and the trial of the calf."
    },
    {
     "ref": "17:104",
-    "reason": "Speaks of them dwelling in the promised land following those events."
+    "reason": "Directs them to dwell in the land after those events."
    }
-  ]
+  ],
+  "vetted": true
  },
  "confidence": {
   "line": "Here is where the Quran speaks about confidence, strength, and standing firm.",
   "results": [
    {
     "ref": "3:139",
-    "reason": "Reminds believers not to despair or grieve because true strength comes from faith."
+    "reason": "Tells believers not to lose heart or sorrow since they hold the upper hand through faith."
    },
    {
     "ref": "94:5-6",
-    "reason": "Assures that every difficult moment is accompanied by ease and relief."
+    "reason": "Assures that hardship is invariably accompanied by ease."
    },
    {
     "ref": "3:173",
-    "reason": "Mentions those whose trust grew stronger when facing daunting challenges."
+    "reason": "Describes believers whose faith strengthened when warned about formidable opponents."
    },
    {
     "ref": "20:46",
-    "reason": "Reassures that presence and support are constant in moments of intimidation."
+    "reason": "Reassures that divine presence and watchfulness remove fear."
    },
    {
     "ref": "65:3",
-    "reason": "Points out that provision and support come from unexpected places for those who rely on Allah."
+    "reason": "Promises sufficient support and unexpected provision for those who rely on Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "confused": {
   "line": "Here are places in the Quran that speak about finding clarity during times of confusion.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Hardship comes paired with ease, offering relief when feeling overwhelmed."
+    "reason": "Reminds that difficulty is always accompanied by ease."
    },
    {
     "ref": "2:216",
-    "reason": "Uncertainty is addressed by noting that wisdom often lies beyond human perception."
+    "reason": "Notes that people may dislike something beneficial while desiring something harmful."
    },
    {
     "ref": "3:159",
-    "reason": "Guidance is given on consulting others and then moving forward with reliance."
+    "reason": "Advises consulting others and then relying upon God."
    },
    {
     "ref": "65:3",
-    "reason": "An assurance is mentioned that resolution is provided for every situation."
+    "reason": "Promises sufficiency and provision for those who rely upon God."
    }
-  ]
+  ],
+  "vetted": true
  },
  "conquest of makkah": {
   "line": "Here are the places where the Quran speaks about this event.",
   "results": [
    {
     "ref": "48:1-3",
-    "reason": "Mentions a clear victory granted, shielding past and future shortcomings, and completing favor."
+    "reason": "Describes granting a clear triumph and offering complete support."
    },
    {
     "ref": "48:24",
-    "reason": "Recalls the prevention of hostilities and the restraint of hands on both sides."
+    "reason": "Recalls restraining hands mutually after achieving victory within the sacred city."
    },
    {
     "ref": "48:27",
-    "reason": "Describes the fulfillment of a true vision regarding entering the sacred precinct in safety."
+    "reason": "Affirms the fulfillment of the vision regarding entering the sacred precinct safely."
    }
-  ]
+  ],
+  "vetted": true
  },
  "contentment": {
   "line": "Here are some places in the Quran that speak about contentment and peace of heart.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find ultimate rest and tranquility through the remembrance of the Divine."
+    "reason": "Speaks of hearts finding peace through divine remembrance."
    },
    {
     "ref": "89:27-30",
-    "reason": "A soul at complete peace is welcomed back in satisfaction with its Lord."
+    "reason": "Describes the soul at peace returning satisfied to its Lord."
    },
    {
     "ref": "93",
-    "reason": "Assurances are given that the Creator will grant enough to bring deep satisfaction."
+    "reason": "Promises ultimate satisfaction and care from the Creator."
    },
    {
     "ref": "16:97",
-    "reason": "A pure and content life is promised to those who do good deeds."
+    "reason": "Promises a good and fulfilling life to righteous believers."
    },
    {
     "ref": "10:58",
-    "reason": "True joy comes from the grace and mercy granted by the Creator."
+    "reason": "Encourages rejoicing in the grace and mercy of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "contentment of the heart": {
   "line": "Here are the places where the Quran speaks about finding inner peace.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find ultimate peace through the remembrance of the Divine."
+    "reason": "Speaks of hearts finding peace through the remembrance of the Divine."
    },
    {
     "ref": "48:4",
-    "reason": "Divine tranquility is sent down into the hearts of believers."
+    "reason": "Describes tranquility being sent down into the hearts of believers."
    },
    {
     "ref": "89:27-30",
-    "reason": "The soul is addressed in a state of complete satisfaction and peace."
+    "reason": "Addresses the soul in a state of ultimate satisfaction and peace."
    },
    {
     "ref": "9:40",
-    "reason": "Reassurance and inner peace descend during moments of intense distress."
+    "reason": "Recounts divine reassurance descending during a moment of intense distress."
    }
-  ]
+  ],
+  "vetted": true
  },
  "creation": {
   "line": "Here are the places the Quran speaks about creation.",
   "results": [
    {
     "ref": "3:190-191",
-    "reason": "The structuring of the night and day serves as a sign for those who reflect."
+    "reason": "Describes the origination of the cosmos as a sign for reflective people."
    },
    {
     "ref": "2:164",
-    "reason": "The variation in weather and the movement of vessels at sea point to higher design."
+    "reason": "Points to the formation of the skies, earth, and living creatures as clear signs."
    },
    {
     "ref": "30:22",
-    "reason": "The diversity of human languages and skin colors reflects purposeful origin."
+    "reason": "Mentions the origination of the cosmos and human diversity as signs."
    },
    {
     "ref": "35:1",
-    "reason": "The fashioner of the heavens and earth adds wings to heavenly messengers as He wills."
-   },
-   {
-    "ref": "51:52",
-    "reason": "Every preceding community faced similar questions about the origins of existence."
+    "reason": "Praises the originator of the heavens and earth who designs messengers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "creation of man": {
   "line": "Here are the places where the Quran speaks about the creation of humankind.",
   "results": [
    {
     "ref": "23:12-14",
-    "reason": "It details the physical stages of human development in the womb."
+    "reason": "Describes the physical stages of human development from clay to a formed creature."
    },
    {
     "ref": "32:7-9",
-    "reason": "It describes the origin from clay and the blowing of the spirit."
+    "reason": "Details the origin of humanity from clay and the breathing of the spirit."
    },
    {
     "ref": "95:4",
-    "reason": "It speaks of humankind being fashioned in the best possible stature."
+    "reason": "Speaks of humankind being fashioned in the best possible stature."
    },
    {
     "ref": "76:1",
-    "reason": "It mentions a time when humanity was not yet a remembered thing."
+    "reason": "Mentions a time when humanity was not yet a remembered thing."
    },
    {
     "ref": "30:20",
-    "reason": "It points to dust as the origin of human creation."
+    "reason": "Points to dust as the origin of human creation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "creation of the universe": {
   "line": "Here are the places where the Quran speaks about the creation of the universe.",
   "results": [
    {
     "ref": "2:164",
-    "reason": "Creation of the skies and earth is mentioned alongside atmospheric and oceanic signs."
+    "reason": "Describes the formation of the skies and earth alongside various natural signs."
    },
    {
     "ref": "3:190-191",
-    "reason": "The formation of the heavens and earth and the alternation of time point to deep wisdom."
+    "reason": "Reminds that the formation of the skies and earth points to profound understanding."
    },
    {
     "ref": "32:4",
-    "reason": "The universe was brought into being across a designated period before establishing dominion."
+    "reason": "States that the skies and earth were brought into being over a specific duration."
    },
    {
     "ref": "21:30",
-    "reason": "The heavens and earth were initially joined together before being separated."
+    "reason": "Describes how the skies and earth were initially joined before being separated."
    },
    {
     "ref": "41:9-12",
-    "reason": "The earth and skies were formed in stages, with the heavens completed as layers."
+    "reason": "Details the phased formation of the earth and the skies."
    }
-  ]
+  ],
+  "vetted": true
  },
  "cure": {
   "line": "Here are the places where the Quran speaks about healing and restoration.",
   "results": [
    {
     "ref": "17:82",
-    "reason": "Describes the guidance sent down as a healing and a mercy for those who believe."
+    "reason": "Describes the scripture sent down as a healing and mercy for believers."
    },
    {
     "ref": "16:69",
-    "reason": "Mentions a liquid produced from within bees containing healing for people."
+    "reason": "Mentions a drink produced from bees containing healing for people."
    },
    {
     "ref": "10:57",
-    "reason": "Speaks of guidance arriving from the Sustainer to heal what is within the hearts."
+    "reason": "Speaks of a message arriving as a healing for what is within hearts."
    },
    {
     "ref": "26:80",
-    "reason": "Records the prophetic prayer expressing trust that the Creator alone brings recovery from illness."
+    "reason": "Records a prophetic statement acknowledging that the Creator brings recovery."
    },
    {
     "ref": "41:44",
-    "reason": "States that the scripture serves as guidance and healing for those who hold faith."
+    "reason": "States that the revelation serves as guidance and healing for believers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dajjal": {
   "line": "Here are the places where the Quran speaks regarding matters related to the unseen and final events.",
   "results": [
    {
-    "ref": "18:9-18",
-    "reason": "Mentions signs pointing to divine power over time and creation."
-   },
-   {
     "ref": "6:158",
-    "reason": "Describes signs that will appear when major realities unfold."
+    "reason": "Mentions major signs preceding the final hour."
    },
    {
     "ref": "21:96",
-    "reason": "Points to barriers opening before future events unfold."
+    "reason": "Mentions the release of Gog and Magog before end times."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dating": {
   "line": "These are the places the Quran speaks about romance, modesty, and interactions between men and women, and a qualified scholar can give a ruling.",
@@ -1121,163 +1167,172 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "4:25",
     "reason": "Discusses taking spouses through lawful means and maintaining chastity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "david": {
   "line": "Here are the places in the Quran where Dawud is mentioned.",
   "results": [
    {
     "ref": "38:17-26",
-    "reason": "Recounts his strength, his frequent turning to Allah, a test involving a dispute, and a reminder of judgment."
+    "reason": "Recounts his strength, his test involving a dispute, and his rule as a vicegerent."
    },
    {
     "ref": "21:78-80",
-    "reason": "Mentions his wisdom and knowledge in judgment, alongside Sulayman, and the mountains and birds glorifying Allah with him."
+    "reason": "Describes his judgment in a case, his wisdom, and the mountains glorifying with him."
    },
    {
     "ref": "34:10-11",
-    "reason": "Describes the blessing of iron being made pliable for him and instructions regarding armor making."
+    "reason": "Describes iron being made pliable for him and instructions on crafting armor."
    },
    {
     "ref": "2:251",
-    "reason": "Relates the victory over Jalut and how sovereignty and wisdom were granted to him."
+    "reason": "Relates his victory over Goliath and the granting of sovereignty and wisdom."
    },
    {
     "ref": "27:15-16",
-    "reason": "Highlights the knowledge given to him and Sulayman, and their gratitude for being favored over many believers."
+    "reason": "Highlights the knowledge bestowed upon him and Sulayman and their expressions of gratitude."
    }
-  ]
+  ],
+  "vetted": true
  },
  "david and goliath": {
   "line": "Here are the places in the Quran where the story of Talut, Jalut, and Dawud is mentioned.",
   "results": [
    {
     "ref": "2:246-251",
-    "reason": "An account detailing the appointed leader, the confrontation with the giant commander, and a young warrior defeating him."
+    "reason": "Describes the appointment of a king, the confrontation with the giant commander, and the young warrior defeating him."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dawud": {
   "line": "Here are the places where the Quran speaks about Dawud.",
   "results": [
    {
     "ref": "2:246-251",
-    "reason": "The account of the battle against Goliath where Dawud triumphed."
+    "reason": "Describes the victory achieved by Dawud over Goliath."
    },
    {
     "ref": "38:17-26",
-    "reason": "Reminders on his strength, his constant devotion, and a dispute settled in his chamber."
+    "reason": "Relates stories of his strength, devotion, and judgment."
    },
    {
     "ref": "21:78-79",
-    "reason": "The wisdom granted to him alongside Sulayman regarding a judgment over fields."
+    "reason": "Describes his judgment regarding a field and the mountains made to join him."
    },
    {
     "ref": "34:10-11",
-    "reason": "The blessing of iron made pliable for him and instructions on crafting chain mail."
+    "reason": "Mentions the blessing of iron made pliable for him."
    }
-  ]
+  ],
+  "vetted": true
  },
  "day of judgement": {
   "line": "These passages describe the events and realities of the Day of Judgement.",
   "results": [
    {
     "ref": "99",
-    "reason": "The earth reveals its news as humanity is brought forward to see their deeds."
+    "reason": "Describes the earth speaking its news and humanity seeing their recorded deeds."
    },
    {
     "ref": "101",
-    "reason": "People scatter like moths while mountains become like carded wool."
+    "reason": "Describes people scattering like moths and mountains becoming like carded wool."
    },
    {
     "ref": "81",
-    "reason": "Cosmic disruptions occur while souls are reunited with their bodily records."
+    "reason": "Describes cosmic disruptions and souls being presented with their records."
    },
    {
     "ref": "82",
-    "reason": "The heavens rupture and every soul learns what it sent ahead and left behind."
+    "reason": "Describes the rupture of the heavens and souls facing their deeds."
    },
    {
     "ref": "75",
-    "reason": "The question is raised of when that day arrives as sight is confounded in confusion."
+    "reason": "Describes the questioning of that final hour and the gathering of humanity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "death": {
   "line": "Here are the places where the Quran speaks about death and the next life.",
   "results": [
    {
     "ref": "3:185",
-    "reason": "Every soul will experience the end of worldly existence and receive its full recompense."
+    "reason": "Speaks of every soul experiencing the end of worldly existence."
    },
    {
     "ref": "29:57",
-    "reason": "Every living being will eventually return to the ultimate destination."
+    "reason": "Reminds that every person will experience passing away."
    },
    {
     "ref": "21:35",
-    "reason": "Every individual must taste the reality of passing away as a form of trial."
+    "reason": "Describes the inevitable transition of every individual."
    },
    {
     "ref": "62:8",
-    "reason": "The inevitable end will come, after which everyone returns to the unseen and the seen."
+    "reason": "Describes how the ultimate end will certainly overtake everyone."
    }
-  ]
+  ],
+  "vetted": true
  },
  "death of a loved one": {
   "line": "Here are the places in the Quran that speak about the loss of a loved one.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Patient endurance brings blessings and divine grace when facing trials and loss."
+    "reason": "Promises that facing loss with patience brings divine blessings and mercy."
    },
    {
     "ref": "3:185",
-    "reason": "Every soul will experience death, and true success is realized in the next life."
+    "reason": "Reminds that every soul will experience death and receive its full reward."
    },
    {
     "ref": "21:35",
-    "reason": "Every person experiences mortality as a test before returning to the ultimate destination."
+    "reason": "States that every soul tastes death and faces trials as a test."
    },
    {
     "ref": "29:57",
-    "reason": "Every living soul will experience the reality of death and return."
+    "reason": "Affirms that every soul will experience death and return to God."
    }
-  ]
+  ],
+  "vetted": true
  },
  "debt": {
   "line": "Here are the places the Quran speaks about debt.",
   "results": [
    {
     "ref": "2:282",
-    "reason": "Emphasizes documenting financial obligations thoroughly with a scribe and witnesses."
+    "reason": "Speaks of writing down financial obligations and loans with witnesses."
    },
    {
     "ref": "2:280",
-    "reason": "Advises granting time for ease to those facing hardship in settling their dues."
+    "reason": "Advises granting time for ease to those facing hardship in settling debts."
    },
    {
     "ref": "2:283",
-    "reason": "Mentions securities or collateral when transactions happen without a written record."
+    "reason": "Mentions securities or collateral when transactions happen during travel."
    }
-  ]
+  ],
+  "vetted": true
  },
  "decision": {
   "line": "Here are the places the Quran speaks about making a decision.",
   "results": [
    {
     "ref": "3:159",
-    "reason": "Consult with others and then rely completely upon Allah when taking a course of action."
+    "reason": "Directs consultation before deciding and relying upon Allah."
    },
    {
     "ref": "2:216",
-    "reason": "Something may appear undesirable while ultimately being best, or desirable while ultimately being harmful."
+    "reason": "Explains that outcomes may differ from what is desired."
    },
    {
     "ref": "65:3",
-    "reason": "Whoever relies upon Allah will find that He brings about a way forward."
+    "reason": "Promises sufficiency for those who rely upon Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "depression": {
   "line": "Here are some places in the Quran where comfort is found during hardship.",
@@ -1288,216 +1343,224 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "13:28",
-    "reason": "Mention of finding inner calm and peace through the remembrance of Allah."
+    "reason": "Mentions finding inner calm and peace through the remembrance of Allah."
    },
    {
     "ref": "2:153",
-    "reason": "Call to seek strength through patience and regular prayer during difficult times."
+    "reason": "Calls to seek strength through patience and regular prayer during difficult times."
    },
    {
     "ref": "21:87",
-    "reason": "The dua of Yunus calling out from deep darkness and distress for relief."
+    "reason": "Describes calling out from deep darkness and distress for relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "destiny": {
   "line": "Here are some of the places in the Quran that speak about destiny and decree.",
   "results": [
    {
     "ref": "54:49",
-    "reason": "Everything in existence was brought into being according to a determined measure."
+    "reason": "Speaks of creating everything according to a determined measure."
    },
    {
     "ref": "87:1-3",
-    "reason": "The Creator shapes all things and sets their respective destinies and paths."
+    "reason": "Describes the Creator forming and setting the destiny of all things."
    },
    {
     "ref": "25:2",
-    "reason": "Dominion belongs to the One who created all things and ordained their precise measures."
+    "reason": "Mentions the creation and precise ordainment of all things."
    },
    {
     "ref": "36:38",
-    "reason": "The sun runs its course toward a settled destination decreed by the Almighty."
+    "reason": "Describes the sun moving toward a decreed destination."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dhikr": {
   "line": "Here are the places the Quran speaks about remembering Allah.",
   "results": [
    {
     "ref": "33:41-42",
-    "reason": "Instructs believers to remember Allah frequently throughout the day."
+    "reason": "Instructs believers to engage in frequent remembrance of Allah."
    },
    {
     "ref": "13:28",
-    "reason": "States that hearts find peace through the remembrance of Allah."
+    "reason": "States that hearts find peace through remembering Allah."
    },
    {
     "ref": "2:152",
-    "reason": "Promises that Allah remembers those who remember Him, and encourages gratitude."
+    "reason": "Promises that Allah remembers those who remember Him."
    },
    {
     "ref": "2:200",
-    "reason": "Encourages remembering Allah just as intensely as one remembers their ancestors."
+    "reason": "Encourages remembering Allah after completing rituals."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dhul kifl": {
   "line": "Here are the places the Quran speaks about Dhul-Kifl.",
   "results": [
    {
     "ref": "21:85-86",
-    "reason": "Mentions him alongside other steadfast figures, receiving mercy."
+    "reason": "Mentions him among the steadfast who entered divine mercy."
    },
    {
     "ref": "38:48",
     "reason": "Lists him among the righteous people of excellence."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dhul qarnayn": {
   "line": "Here are the places in the Quran that speak about this figure.",
   "results": [
    {
     "ref": "18:83-92",
-    "reason": "The travels of the righteous ruler to the ends of the earth and his barrier."
+    "reason": "Describes the journeys and early undertakings of the righteous ruler."
    }
-  ]
+  ],
+  "vetted": true
  },
  "difficult times": {
   "line": "Here are the places the Quran speaks about finding ease in difficult times.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Difficulty is unfailingly accompanied by relief."
+    "reason": "Promises that ease always accompanies difficulty."
    },
    {
     "ref": "2:153",
-    "reason": "Patience and prayer bring divine companionship through hardship."
+    "reason": "Advises seeking strength through patience and prayer."
    },
    {
     "ref": "2:286",
-    "reason": "No soul is burdened beyond its capacity."
+    "reason": "States that no soul is burdened beyond its capacity."
    },
    {
     "ref": "3:200",
-    "reason": "Perseverance and steadfastness lead to ultimate success."
+    "reason": "Urges steadfastness and perseverance for ultimate success."
    },
    {
     "ref": "65:2-3",
-    "reason": "A way out and unexpected provision are granted to those mindful of their duty."
+    "reason": "Promises a way out and provision for those who trust in Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "divorce": {
   "line": "Here are the places where the Quran speaks about divorce, and a qualified scholar can provide a ruling.",
   "results": [
    {
     "ref": "65",
-    "reason": "Directives on waiting periods, fairness, and trusting in provision during separation."
+    "reason": "Speaks of rules regarding waiting periods and separation terms."
    },
    {
     "ref": "2:226-235",
-    "reason": "Guidelines on waiting times, amicable settlements, financial provisions, and fair treatment."
+    "reason": "Details regulations for waiting times and amicable settlements."
    }
-  ]
+  ],
+  "vetted": true
  },
  "doubt": {
   "line": "Here are the places the Quran addresses doubt and seeking certainty.",
   "results": [
    {
     "ref": "2:2",
-    "reason": "Mentions that there is no doubt in this scripture, serving as guidance for those mindful of God."
-   },
-   {
-    "ref": "10:57",
-    "reason": "Describes guidance and healing for what is in the hearts sent down to humanity."
+    "reason": "Affirms that this scripture contains no uncertainty and provides guidance for the mindful."
    },
    {
     "ref": "41:53",
-    "reason": "Mentions showing signs on the horizons and within themselves until it becomes clear that it is the truth."
+    "reason": "Promises to reveal signs until the ultimate truth becomes entirely clear."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dua": {
   "line": "Here are the places the Quran speaks about making dua.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "Mentions closeness to callers and responding to their calls."
+    "reason": "Promises that He is close and answers those who call upon Him."
    },
    {
     "ref": "40:60",
-    "reason": "Invites calling upon the Creator with the promise of an answer."
+    "reason": "Invites calling upon Him and guarantees an answer to callers."
    },
    {
     "ref": "7:55",
-    "reason": "Encourages calling out with humility and inner quietness."
+    "reason": "Directs calling upon the Lord in humility and quietness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "dunya": {
   "line": "Here are the places the Quran speaks about this worldly life.",
   "results": [
    {
     "ref": "57:20",
-    "reason": "This passage describes worldly life as fleeting play, amusement, and a deceptive illusion."
+    "reason": "Describes worldly life as fleeting play and a deceptive illusion."
    },
    {
     "ref": "18:45-46",
-    "reason": "This description compares worldly life to rain-watered vegetation that soon dries up and blows away."
+    "reason": "Compares worldly life to rain-watered vegetation that dries up."
    },
    {
     "ref": "102",
-    "reason": "These verses speak of how the distraction of competing for worldly abundance occupies people until death."
+    "reason": "Speaks of how competing for worldly abundance occupies people until death."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ease after hardship": {
   "line": "These are the places in the Quran that speak about relief following hardship.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah that reassures the heart that every difficult time is accompanied by relief."
+    "reason": "Speaks of relief accompanying every difficult time."
    },
    {
     "ref": "65:2-3",
-    "reason": "Passage mentioning that relief and provision are granted to those mindful of their duty."
+    "reason": "Promises provision and a way out for the mindful."
    },
    {
     "ref": "13:28",
-    "reason": "Verse noting that hearts find true peace and comfort through remembrance."
+    "reason": "Describes how hearts find peace through remembrance."
    },
    {
     "ref": "2:286",
-    "reason": "Prayer acknowledging human limits, followed by divine ease and support."
+    "reason": "States that burdens are lifted according to human capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "embryo": {
   "line": "Here are the places the Quran speaks about human development from an embryo.",
   "results": [
    {
     "ref": "23:12-14",
-    "reason": "Describes the stages of creation from a drop of fluid into a clinging form, then a lump."
+    "reason": "Describes the physical development of humans from a drop of fluid into formed stages."
    },
    {
     "ref": "22:5",
-    "reason": "Mentions creation from a form that is shaped and unshaped to make clear the process."
+    "reason": "Details the biological creation from a fluid stage through shaped and unshaped forms."
    },
    {
     "ref": "40:67",
-    "reason": "Outlines the beginning of life from dust, a drop, a clot, and a newborn child."
+    "reason": "Outlines the physical origin starting from dust and a drop of fluid into maturity."
    },
    {
     "ref": "75:37-38",
-    "reason": "Recalls the fluid stage before the formation of a balanced human being."
+    "reason": "Recalls the transition from a fluid stage into a formed and balanced human being."
    },
    {
     "ref": "96:2",
     "reason": "Points to the origin of humanity from a clinging substance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "end of times": {
   "line": "Here are the passages where the Quran speaks about the end of times.",
@@ -1522,7 +1585,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "75:1-10",
     "reason": "Speaks of the inevitable questioning on the day when sight is dazzled."
    }
-  ]
+  ],
+  "vetted": true
  },
  "envy": {
   "line": "Here is where the Quran speaks about envy and seeking protection from it.",
@@ -1533,64 +1597,68 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "4:54",
-    "reason": "Mentions people who feel resentment because of what others received from divine favor."
+    "reason": "Mentions resentment regarding divine favor given to others."
    }
-  ]
+  ],
+  "vetted": true
  },
  "evil eye": {
   "line": "Here are the places the Quran speaks about protection from harm and the unseen.",
   "results": [
    {
     "ref": "113",
-    "reason": "Seeking refuge with the Lord of dawn from every harmful influence and envious glance."
+    "reason": "Speaks of seeking refuge from the harm of an envier."
    },
    {
     "ref": "4:54",
-    "reason": "Mention of people envying others for the blessings bestowed upon them."
+    "reason": "Describes people envying others for blessings bestowed upon them."
    },
    {
     "ref": "12:67",
-    "reason": "A father advising his sons on entering a city safely through different gates."
+    "reason": "Reminds that a father advised his sons to enter safely."
    }
-  ]
+  ],
+  "vetted": true
  },
  "exams": {
   "line": "Here are the places the Quran speaks about seeking knowledge and steadfastness.",
   "results": [
    {
     "ref": "20:114",
-    "reason": "A prayer asking for an increase in knowledge."
+    "reason": "Speaks of asking the Creator for an increase in knowledge."
    },
    {
     "ref": "20:25-28",
-    "reason": "A prayer for clarity of speech and an ease in understanding tasks."
+    "reason": "Describes a prayer for ease in handling tasks and clear speech."
    },
    {
     "ref": "96:1-5",
-    "reason": "Reminds that learning happens by the grace of the Creator who taught humanity."
+    "reason": "Reminds that learning happens by the grace of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "exhausted": {
   "line": "Here are the places the Quran speaks about finding relief from exhaustion and hardship.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah describing how every difficulty is accompanied by ease."
+    "reason": "Speaks of how relief follows closely after hardship."
    },
    {
     "ref": "13:28",
-    "reason": "Mention of how hearts find deep rest through the remembrance of Allah."
+    "reason": "Reminds that hearts find rest through remembrance."
    },
    {
     "ref": "65:2-3",
-    "reason": "A reminder that a way out and unexpected provision are granted to those mindful of Allah."
+    "reason": "Promises unexpected provision and relief for the mindful."
    },
    {
     "ref": "2:286",
-    "reason": "A reassurance that no soul is burdened beyond its capacity to endure."
+    "reason": "Affirms that burdens never exceed a soul's capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "failure": {
   "line": "Here are some places where the Quran speaks about setbacks and perseverance.",
@@ -1611,7 +1679,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "29:2-3",
     "reason": "Notes that people will be tested to distinguish those who remain true."
    }
-  ]
+  ],
+  "vetted": true
  },
  "faith": {
   "line": "Here are some of the places where the Quran speaks about faith.",
@@ -1636,20 +1705,22 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "29:2-3",
     "reason": "Notes that people will be tested to prove the truth of their belief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "fajr": {
   "line": "Here are the places in the Quran that speak about the dawn prayer.",
   "results": [
    {
     "ref": "17:78",
-    "reason": "Mentions the witnessing character of the morning prayer."
+    "reason": "Speaks of the morning prayer and its witnessed character."
    },
    {
     "ref": "24:58",
     "reason": "Highlights the time before the morning prayer as a moment of privacy."
    }
-  ]
+  ],
+  "vetted": true
  },
  "family problems": {
   "line": "Here are some places in the Quran that address family matters and relationships.",
@@ -1674,168 +1745,178 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "64:15",
     "reason": "Notes that wealth and children can sometimes present trials for faith."
    }
-  ]
+  ],
+  "vetted": true
  },
  "fasting": {
   "line": "Here are the places where the Quran speaks about fasting.",
   "results": [
    {
     "ref": "2:183-185",
-    "reason": "Prescription of fasting for previous communities as well as guidance during this month."
+    "reason": "Prescribes fasting during Ramadan and details exemptions for travelers and the sick."
    },
    {
     "ref": "2:187",
-    "reason": "Details on what is permitted during the nights of fasting."
+    "reason": "Outlines rules regarding marital relations and eating times during the nights of fasting."
    }
-  ]
+  ],
+  "vetted": true
  },
  "fear": {
   "line": "Here are places in the Quran where comfort and protection are mentioned during fearful times.",
   "results": [
    {
     "ref": "20:46",
-    "reason": "Reassurance that divine presence protects and witnesses all situations directly."
+    "reason": "Promises that divine presence eliminates fear and watches over everything directly."
    },
    {
     "ref": "3:173",
-    "reason": "An example of believers finding steadfastness and trust when facing overwhelming threats."
+    "reason": "Describes believers growing in faith and trust when threatened by opponents."
    },
    {
     "ref": "3:175",
-    "reason": "A reminder to recognize the true source of awe rather than fearing adversaries."
+    "reason": "Instructs believers to fear only the ultimate authority instead of adversaries."
    }
-  ]
+  ],
+  "vetted": true
  },
  "finding a spouse": {
   "line": "Here are the places in the Quran that speak about finding a spouse.",
   "results": [
    {
     "ref": "30:21",
-    "reason": "Mention of partners being created from yourselves so that you may find tranquility in them."
+    "reason": "Mentions the creation of spouses for finding tranquility and mutual love."
    },
    {
     "ref": "25:74",
-    "reason": "A prayer asking for spouses and descendants who will be a comfort to the eyes."
+    "reason": "Supplicates for spouses and descendants to be a comfort to the eyes."
    },
    {
     "ref": "24:32",
-    "reason": "Encouragement to help facilitate marriage for those who are unmarried."
+    "reason": "Encourages marrying off the unmarried and righteous individuals among the community."
    }
-  ]
+  ],
+  "vetted": true
  },
  "focus in prayer": {
   "line": "These are the places in the Quran that speak about prayer and focus.",
   "results": [
    {
     "ref": "23:1-2",
-    "reason": "Success belongs to those who show humility and presence during their prayers."
+    "reason": "Describes believers who show humility and presence during their prayers."
    },
    {
     "ref": "29:45",
-    "reason": "Regular prayer restrains wrongdoing and keeps the remembrance of Allah central."
+    "reason": "Explains how regular prayer restrains wrongdoing and maintains remembrance."
    },
    {
     "ref": "2:45",
-    "reason": "Patience and prayer provide strength, though it is heavy for those without humility."
+    "reason": "Highlights patience and prayer as sources of strength for the humble."
    }
-  ]
+  ],
+  "vetted": true
  },
  "following the sunnah": {
   "line": "Here is where the Quran speaks about following the Prophet and his guidance.",
   "results": [
    {
     "ref": "33:21",
-    "reason": "The messenger serves as a fine model for those who look to Allah and the final day."
+    "reason": "Describes the messenger as an excellent role model for believers."
    },
    {
     "ref": "3:31",
-    "reason": "Following the messenger is described as the path to gaining the love and forgiveness of Allah."
+    "reason": "Promises divine love and forgiveness to those who follow the messenger."
    },
    {
     "ref": "59:7",
-    "reason": "Believers are instructed to accept whatever the messenger gives them and abstain from what he forbids."
+    "reason": "Directs believers to accept what the messenger gives and avoid prohibitions."
    },
    {
     "ref": "4:80",
-    "reason": "Obeying the messenger is equated with obeying Allah Himself."
+    "reason": "Equates obedience to the messenger with obedience to Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "forgive my sins": {
   "line": "Here are the places the Quran speaks about seeking forgiveness.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "Invites all who have strayed to turn back, promising complete forgiveness."
+    "reason": "Promises complete forgiveness for all sins to those who turn back."
    },
    {
     "ref": "4:110",
-    "reason": "Assures that anyone who seeks forgiveness will find a forgiving and merciful presence."
+    "reason": "Assures that seeking forgiveness leads to finding mercy."
    },
    {
     "ref": "25:70",
-    "reason": "Mentions those whose past wrongs are transformed into good deeds through sincere repentance."
+    "reason": "Mentions that sincere repentance transforms bad deeds into good."
    }
-  ]
+  ],
+  "vetted": true
  },
  "forgiveness": {
   "line": "Here are some of the places where the Quran speaks about forgiveness.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "An invitation to never despair, stating that all faults can be overlooked."
+    "reason": "Promises that all faults can be overlooked for those who turn back."
    },
    {
     "ref": "4:110",
-    "reason": "Assurance that seeking grace after a fault leads to finding mercy."
+    "reason": "Describes finding mercy after seeking it following a wrongdoing."
    },
    {
     "ref": "25:70",
-    "reason": "The promise that wrongdoings are replaced with good deeds for those who return."
+    "reason": "Promises that bad deeds are replaced with good ones for those who repent."
    },
    {
     "ref": "42:40",
-    "reason": "The reminder that pardoning others brings a reward from the Source of grace."
+    "reason": "Reminds that pardoning others brings a reward from Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "forgiving others": {
   "line": "Here are some places where the Quran speaks about forgiving others.",
   "results": [
    {
     "ref": "42:40",
-    "reason": "It mentions that pardoning brings a reward from Allah."
+    "reason": "Speaks of seeking reward from Allah for pardoning others."
    },
    {
     "ref": "24:22",
-    "reason": "It encourages overlooking faults and pardoning so that one may hope for forgiveness."
+    "reason": "Encourages pardoning and overlooking faults to receive forgiveness."
    },
    {
     "ref": "7:199",
-    "reason": "It advises holding to forgiveness and turning away from those who lack understanding."
+    "reason": "Advises adopting forgiveness and ignoring the ignorant."
    }
-  ]
+  ],
+  "vetted": true
  },
  "free will": {
   "line": "These passages are where the Quran speaks about human agency and choice.",
   "results": [
    {
     "ref": "76:3",
-    "reason": "Mentions humanity being shown the path to freely choose gratitude or ingratitude."
+    "reason": "Speaks of showing humanity the path to choose between gratitude and ingratitude."
    },
    {
     "ref": "18:29",
-    "reason": "States that truth comes from the Sustainer, leaving people free to accept or reject it."
+    "reason": "States that anyone is free to either believe or disbelieve."
    },
    {
     "ref": "91:7-10",
-    "reason": "Describes the human self being inspired with discernment between right and wrong choices."
+    "reason": "Describes inspiring the human soul to recognize moral choices and their outcomes."
    },
    {
     "ref": "35:45",
-    "reason": "Notes that if every wrong action were instantly punished, no living creature would remain."
+    "reason": "Notes that humanity is granted respite despite wrong actions."
    }
-  ]
+  ],
+  "vetted": true
  },
  "freedom of religion": {
   "line": "Here are the places the Quran speaks about freedom of belief.",
@@ -1852,35 +1933,37 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "18:29",
     "reason": "Affirms that everyone is free to choose belief or disbelief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "friendship": {
   "line": "Here is where the Quran speaks about friendship and companions.",
   "results": [
    {
     "ref": "25:27-29",
-    "reason": "Regrets over having taken a misleading companion instead of following the path."
+    "reason": "Describes deep regret over choosing a misleading companion instead of the right path."
    },
    {
     "ref": "18:28",
-    "reason": "Staying with those who call upon their Lord morning and evening."
+    "reason": "Instructs keeping company with those who turn to their Lord persistently."
    },
    {
     "ref": "43:67",
-    "reason": "How loyal companions will become enemies to one another except the mindful."
+    "reason": "States that intimate companions will become enemies to each other except the righteous."
    },
    {
     "ref": "49:10",
-    "reason": "Believers are brothers, so make peace between your brothers."
+    "reason": "Declares that believers are brothers and urges making peace among them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "getting married": {
   "line": "Here is where the Quran speaks about marriage and spouses.",
   "results": [
    {
     "ref": "30:21",
-    "reason": "Mentions tranquility, love, and mercy placed between spouses as a sign."
+    "reason": "Describes the creation of spouses to bring tranquility, love, and mercy."
    },
    {
     "ref": "25:74",
@@ -1888,56 +1971,60 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "2:187",
-    "reason": "Describes spouses as garments for one another."
+    "reason": "Describes spouses as garments for one another within instructions about fasting."
    },
    {
     "ref": "24:32",
-    "reason": "Encourages supporting the marriage of eligible individuals among the community."
+    "reason": "Encourages marrying off single individuals and the righteous among the community."
    }
-  ]
+  ],
+  "vetted": true
  },
  "giving up": {
   "line": "Here are some places in the Quran that speak about this feeling.",
   "results": [
    {
     "ref": "12:87",
-    "reason": "Never lose hope in what is with the Divine."
+    "reason": "Reminds that hope in the divine mercy should never be abandoned."
    }
-  ]
+  ],
+  "vetted": true
  },
  "god consciousness": {
   "line": "Here are some places in the Quran that speak about awareness of the Divine.",
   "results": [
    {
     "ref": "2:152",
-    "reason": "Mindfulness is maintained by keeping remembrance alive."
+    "reason": "Reminds that divine remembrance brings mutual remembrance."
    },
    {
     "ref": "59:18",
-    "reason": "Mindfulness is urged by looking toward tomorrow."
+    "reason": "Urges mindfulness while preparing for tomorrow."
    },
    {
     "ref": "3:102",
-    "reason": "Mindfulness is enjoined with the depth it deserves."
+    "reason": "Enjoins proper mindfulness of God."
    },
    {
     "ref": "2:197",
-    "reason": "Mindfulness is described as the finest provision for the journey."
+    "reason": "Describes mindfulness as the best provision."
    }
-  ]
+  ],
+  "vetted": true
  },
  "gog and magog": {
   "line": "Here are the places the Quran speaks about Gog and Magog.",
   "results": [
    {
     "ref": "18:93-99",
-    "reason": "A leader builds a barrier to hold back two destructive nations until the appointed time."
+    "reason": "Describes the building of a massive barrier to restrain two destructive nations."
    },
    {
     "ref": "21:96",
-    "reason": "Their release signals the approach of the final promise and the gathering."
+    "reason": "Describes their release and rapid descent from every elevated place."
    }
-  ]
+  ],
+  "vetted": true
  },
  "good company": {
   "line": "Here are the places the Quran speaks about good company.",
@@ -1948,7 +2035,7 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "43:67",
-    "reason": "Mentions how close companions will become enemies to each other except for the mindful."
+    "reason": "Mentions how close companions will become enemies except for the mindful."
    },
    {
     "ref": "25:27-29",
@@ -1956,41 +2043,43 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "49:10",
-    "reason": "Reminds that believers are brothers and sisters, urging peace between them."
+    "reason": "Reminds that believers are brothers and urges peace between them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "good manners": {
   "line": "Here are some of the places in the Quran where good character is highlighted.",
   "results": [
    {
     "ref": "41:34",
-    "reason": "Responding to negativity with kindness transforms hostility into warm friendship."
+    "reason": "Teaches responding to hostility with kindness to turn enemies into close friends."
    },
    {
     "ref": "25:63",
-    "reason": "Walking gently on the earth and responding calmly to harsh words define true grace."
+    "reason": "Describes humble walking and peaceful responses to ignorance."
    },
    {
     "ref": "68:4",
-    "reason": "The Prophet is described as possessing an exalted standard of character."
+    "reason": "Praises the Prophet for possessing an exalted standard of character."
    },
    {
     "ref": "3:134",
-    "reason": "True goodness involves restraining anger and pardoning others."
+    "reason": "Highlights restraining anger and pardoning people as traits of the righteous."
    },
    {
     "ref": "33:21",
-    "reason": "The Prophet's life offers an exemplary model of conduct to follow."
+    "reason": "Presents the Prophet as an exemplary model of conduct."
    }
-  ]
+  ],
+  "vetted": true
  },
  "gossip": {
   "line": "Here are the places the Quran speaks about speaking ill of others.",
   "results": [
    {
     "ref": "49:11-12",
-    "reason": "Prohibits mocking, demeaning names, suspicion, spying, and speaking ill of others behind their backs."
+    "reason": "Prohibits suspicion, spying, and speaking ill of others behind their backs."
    },
    {
     "ref": "104:1",
@@ -1998,208 +2087,212 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "68:10-11",
-    "reason": "Cautions against habitual contempt, spreading malicious gossip, and stirring up trouble between people."
+    "reason": "Cautions against spreading malicious talk and stirring up trouble between people."
    }
-  ]
+  ],
+  "vetted": true
  },
  "gratitude": {
   "line": "Here are the places where the Quran speaks about gratitude.",
   "results": [
    {
     "ref": "14:7",
-    "reason": "Acknowledging blessings leads to an increase in provision and favor."
+    "reason": "Promises that expressing gratitude brings an increase in divine favor."
    },
    {
     "ref": "55",
-    "reason": "A repeated refrain asks which of the creator's favors can be denied."
+    "reason": "Repeatedly asks which of the creator's blessings can be denied."
    }
-  ]
+  ],
+  "vetted": true
  },
  "grief": {
   "line": "Here are the places the Quran speaks about grief and loss.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Good news comes to those who remain steadfast when facing distress and loss."
+    "reason": "Promises that blessings and mercy await those who remain patient during hardship and loss."
    },
    {
     "ref": "93",
-    "reason": "Comfort is offered during times of deep emotional pain and feeling forsaken."
+    "reason": "Offers comfort and reassurance during times of emotional distress and abandonment."
    },
    {
     "ref": "12",
-    "reason": "Patience through profound sorrow and separation is portrayed through a prophet's life."
+    "reason": "Portrays enduring patience and trust in God through profound sorrow and separation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "guilt": {
   "line": "Here are places where the Quran speaks about seeking forgiveness and mercy.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "An assurance that all missteps can be forgiven for those who turn back."
+    "reason": "Promises that divine mercy embraces every misstep for those who turn back."
    },
    {
     "ref": "4:110",
-    "reason": "Mention of finding abundant forgiveness and mercy after seeking it."
+    "reason": "Reminds that seeking forgiveness after wrongdoing leads to mercy."
    },
    {
     "ref": "25:70",
-    "reason": "A description of how past wrongs are transformed into good deeds through sincere change."
+    "reason": "Describes how sincere repentance transforms past wrongs into good deeds."
    }
-  ]
+  ],
+  "vetted": true
  },
  "habil and qabil": {
   "line": "Here are the places the Quran speaks about the two sons of Adam.",
   "results": [
    {
     "ref": "5:27-32",
-    "reason": "The account of the offering, the first conflict, and the lesson of preserving life."
+    "reason": "Describes the story of the two sons of Adam and the first murder."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hajj": {
   "line": "Here are the places where the Quran speaks about pilgrimage.",
   "results": [
    {
     "ref": "2:196",
-    "reason": "Completing the sacred journey and associated rituals."
+    "reason": "Speaks of completing the sacred journey and associated rules."
    },
    {
     "ref": "3:97",
-    "reason": "The obligation to visit the sacred house for those able."
+    "reason": "Describes the obligation to visit the sacred house for capable believers."
    },
    {
     "ref": "22:27",
-    "reason": "The call to humanity to come to the pilgrimage."
+    "reason": "Speaks of the call to humanity to come to the pilgrimage."
    }
-  ]
+  ],
+  "vetted": true
  },
  "halal food": {
   "line": "These are the places the Quran speaks about it, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "5:88",
-    "reason": ""
+    "reason": "Directly commands consuming lawful and wholesome sustenance provided by God."
    },
    {
     "ref": "2:168",
-    "reason": "People are addressed to eat from what is lawful and good on earth, avoiding paths of opposing forces."
-   },
-   {
-    "ref": "5:90",
-    "reason": "Certain substances and practices are described as defilement and part of unwholesome actions to avoid."
+    "reason": "Addresses humanity to eat lawful and good things found on earth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "haman": {
   "line": "Here are the places where the Quran mentions Haman.",
   "results": [
    {
     "ref": "28:6",
-    "reason": "Pharaoh and Haman witnessed their power challenged."
+    "reason": "Mentions Pharaoh and Haman seeing what they feared."
    },
    {
     "ref": "28:38",
-    "reason": "Pharaoh commanded Haman to build a tower."
+    "reason": "Shows Pharaoh ordering Haman to build a tower."
    },
    {
     "ref": "29:39",
-    "reason": "Haman and Qarun were given clear signs but acted with arrogance."
+    "reason": "States Haman and others showed arrogance despite clear signs."
    },
    {
     "ref": "40:24",
-    "reason": "Haman was named alongside Pharaoh and Qarun as a rejecter."
+    "reason": "References Haman alongside others rejecting the message."
    },
    {
     "ref": "40:36",
-    "reason": "Pharaoh asked Haman to build a lofty tower to reach the heavens."
+    "reason": "Depicts Pharaoh asking Haman to construct a tower."
    }
-  ]
+  ],
+  "vetted": true
  },
  "happiness": {
   "line": "Here are the places where the Quran speaks about true fulfillment and lasting joy.",
   "results": [
    {
     "ref": "10:57-58",
-    "reason": "It speaks of the divine guidance as a supreme source of joy."
+    "reason": "Speaks of divine grace and mercy as a source of true joy."
    },
    {
     "ref": "13:28",
-    "reason": "It mentions how hearts find tranquility through the remembrance of Allah."
+    "reason": "Describes how hearts find tranquility through the remembrance of God."
    },
    {
     "ref": "11:105-108",
-    "reason": "It describes the ultimate state of joy awaiting those who reach the final destination."
+    "reason": "Distinguishes between the miserable and those destined for everlasting happiness."
    },
    {
     "ref": "9:72",
-    "reason": "It highlights the profound contentment promised in the presence of the Creator."
+    "reason": "Promises ultimate divine pleasure and gardens of delight as the supreme attainment."
    }
-  ]
+  ],
+  "vetted": true
  },
  "having a baby": {
   "line": "These are the places in the Quran that speak about hoping for a child.",
   "results": [
    {
     "ref": "19:2-6",
-    "reason": "A prophet prays quietly for a righteous heir to carry forward his legacy."
+    "reason": "Describes a prophet praying for a righteous heir to carry his legacy forward."
    },
    {
     "ref": "3:38",
-    "reason": "A servant of Allah calls out for pure and righteous offspring."
+    "reason": "Portrays a servant of Allah calling out for pure offspring."
    },
    {
     "ref": "21:89-90",
-    "reason": "A prophet asks for support and is blessed with a long-awaited child."
+    "reason": "Shows a prophet asking for descendants and receiving a blessed child."
    }
-  ]
+  ],
+  "vetted": true
  },
  "healing": {
   "line": "Here are the places where the Quran speaks about healing.",
   "results": [
    {
-    "ref": "16:89",
-    "reason": "Describes what emerges from bees as a remedy for humanity."
-   },
-   {
     "ref": "17:82",
-    "reason": "States that the scripture contains healing and mercy for believers."
+    "reason": "States that the scripture contains a remedy and mercy for believers."
    },
    {
     "ref": "10:57",
-    "reason": "Mentions guidance and healing for what is in the chests."
+    "reason": "Mentions a reminder from the Lord and a remedy for what is in the chests."
    },
    {
     "ref": "26:80",
-    "reason": "Quotes the prophet of patience attributing recovery solely to the Creator."
+    "reason": "Quotes a prophet stating that the Creator is the one who restores health."
    },
    {
     "ref": "41:44",
-    "reason": "Describes the scripture as guidance and healing for those who believe."
+    "reason": "Describes the scripture as guidance and a remedy for those who believe."
    },
    {
     "ref": "9:14",
-    "reason": "Mentions the healing of the chests of a believing people through victory."
+    "reason": "Mentions the relief of the chests of a believing people through victory."
    }
-  ]
+  ],
+  "vetted": true
  },
  "heartbreak": {
   "line": "Here are the places the Quran speaks about grief and finding solace.",
   "results": [
    {
     "ref": "93",
-    "reason": "A short surah offering comfort during times of deep sadness and emotional distress."
+    "reason": "Offers reassurance and comfort during times of deep emotional distress."
    },
    {
     "ref": "12",
-    "reason": "The recounting of profound separation and grief, and trusting in relief through patience."
+    "reason": "Recounts profound separation, grief, and patience leading to relief."
    },
    {
     "ref": "2:155-157",
-    "reason": "Glad tidings for those who endure sudden loss with patience and resilience."
+    "reason": "Promises blessings and comfort for those facing sudden loss with patience."
    }
-  ]
+  ],
+  "vetted": true
  },
  "heartbroken": {
   "line": "Here are places in the Quran that speak to a broken heart.",
@@ -2216,96 +2309,94 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "93",
     "reason": "Gives gentle comfort during times of sorrow and abandonment."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hearts find rest": {
   "line": "Here are the places in the Quran where the heart finds rest.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find tranquility through the remembrance of the Divine."
+    "reason": "Reminds that hearts achieve deep tranquility solely through remembering the Divine."
    },
    {
     "ref": "94:5-6",
-    "reason": "Ease is always coupled with hardship, bringing comfort to the soul."
-   },
-   {
-    "ref": "2:255",
-    "reason": "Protection and peace come from knowing the Eternal Sustainer of all existence."
+    "reason": "Assures that relief and comfort invariably accompany moments of hardship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hell": {
   "line": "Here are the places the Quran speaks about the Fire.",
   "results": [
    {
     "ref": "67:6-11",
-    "reason": "Those who denied their Sustainer face a blazing destination filled with perpetual torment."
+    "reason": "Describes the blazing torment awaiting those who denied their Sustainer."
    },
    {
     "ref": "56:41-50",
-    "reason": "People receive their records in their left hands and dwell in scorching heat and boiling water."
+    "reason": "Details the scorching heat and boiling water faced by the people of the left."
    },
    {
     "ref": "85:4-10",
-    "reason": "Those who persecuted believers face a punishment of burning and blazing fire."
+    "reason": "Mentions the blazing fire and punishment prepared for persecutors of believers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "helping others": {
   "line": "Here are places in the Quran where helping others and good deeds are mentioned.",
   "results": [
    {
     "ref": "2:177",
-    "reason": "Righteousness involves sharing wealth with family, orphans, the needy, travelers, and those who ask."
+    "reason": "Describes true righteousness through sharing wealth with family, orphans, the needy, and travelers."
    },
    {
     "ref": "5:2",
-    "reason": "Believers are instructed to cooperate in righteousness and piety rather than sin and transgression."
+    "reason": "Directs believers to cooperate in righteousness and piety rather than sin and transgression."
    },
    {
     "ref": "76:8-9",
-    "reason": "The righteous feed the needy, the orphan, and the captive purely for the sake of Allah."
+    "reason": "Describes feeding the needy, orphans, and captives purely for the pleasure of Allah."
    },
    {
     "ref": "2:195",
-    "reason": "Believers are encouraged to spend in charity and do good, as Allah loves those who excel in goodness."
+    "reason": "Encourages spending in the path of Allah and performing good deeds."
    },
    {
     "ref": "28:77",
-    "reason": "Just as Allah has been good to you, do good to others and spread benefit throughout the land."
+    "reason": "Urges doing good to others just as Allah has been good to you."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hijab": {
   "line": "Here are the places the Quran speaks about modesty and covering.",
   "results": [
    {
     "ref": "24:30-31",
-    "reason": "Directs believers to guard their modesty and details guidelines for covering and attire."
+    "reason": "Describes modesty guidelines and covering for both men and women."
    },
    {
     "ref": "33:59",
-    "reason": "Instructs the Prophet regarding garments for believing women for their protection and recognition."
+    "reason": "Instructs believing women to draw their outer garments close for protection."
    }
-  ]
+  ],
+  "vetted": true
  },
  "homesick": {
   "line": "Here are places in the Quran that speak about yearning and return.",
   "results": [
    {
     "ref": "28:85",
-    "reason": "A promise that the one who sent the message will bring the traveler back home."
+    "reason": "Promises that the one who sent the message will bring the traveler back home."
    },
    {
     "ref": "12:93-96",
-    "reason": "Family sending a garment ahead as a sign of reunion and relief."
-   },
-   {
-    "ref": "28:51",
-    "reason": "The reminder of how messages and guidance are connected across journeys."
+    "reason": "Describes family sending a garment ahead as a sign of reunion and relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "honesty": {
   "line": "Here are some of the places where the Quran speaks about honesty.",
@@ -2322,7 +2413,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "4:135",
     "reason": "Calls for upholding justice and speaking truthfully, even when it is against oneself."
    }
-  ]
+  ],
+  "vetted": true
  },
  "honoring parents": {
   "line": "Here are the places in the Quran that speak about honoring parents.",
@@ -2339,7 +2431,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "46:15",
     "reason": "Highlights the struggles of pregnancy and nursing, encouraging lifelong gratitude toward parents."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hope": {
   "line": "These places in the Quran speak of finding hope and mercy.",
@@ -2360,7 +2453,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "65:7",
     "reason": "Assures that relief and ease frequently follow moments of hardship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hopelessness": {
   "line": "Here are the places where the Quran speaks about finding hope.",
@@ -2381,60 +2475,63 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "65:7",
     "reason": "Mentions that ease often follows hardship after difficulty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "how to pray": {
   "line": "These are the places where the Quran speaks about prayer and standing before Allah.",
   "results": [
    {
     "ref": "2:45",
-    "reason": "Seeking strength through patience and regular worship."
+    "reason": "Speaks of seeking strength through patience and regular worship."
    },
    {
     "ref": "20:14",
-    "reason": "Establishing prayer for the remembrance of the Creator."
+    "reason": "Describes establishing prayer for the remembrance of the Creator."
    },
    {
     "ref": "29:45",
-    "reason": "The remembrance of Allah standing as the greatest duty, preventing wrongdoing."
+    "reason": "Reminds that regular worship prevents wrongdoing and brings ultimate remembrance."
    },
    {
     "ref": "23:1-2",
-    "reason": "True success belonging to those who approach their prayers with solemn humility."
+    "reason": "Connects true success with solemn humility during worship."
    },
    {
     "ref": "2:238",
-    "reason": "Guard all the prayers, especially the middle one, standing in devotion."
+    "reason": "Directs believers to guard all prayers and stand in devotion."
    }
-  ]
+  ],
+  "vetted": true
  },
  "hud": {
   "line": "Here are the places the Quran speaks about Hud.",
   "results": [
    {
     "ref": "11:50-59",
-    "reason": "Hud speaks to his people, urging them to seek forgiveness and warning of a severe storm."
+    "reason": "Describes the prophet Hud urging his people to seek forgiveness and warning of punishment."
    },
    {
     "ref": "7:65-72",
-    "reason": "Hud calls his people to turn away from arrogance, leading to their rescue while the deniers perish."
+    "reason": "Describes the prophet Hud calling his people to worship Allah and their subsequent destruction."
    },
    {
     "ref": "46:21-26",
-    "reason": "Hud warns his people against rejecting the message, resulting in a destructive wind that sweeps them away."
+    "reason": "Describes the prophet Hud warning his people and their destruction by a severe wind."
    }
-  ]
+  ],
+  "vetted": true
  },
  "human development": {
   "line": "Here are the places the Quran speaks about the creation and development of human beings.",
   "results": [
    {
     "ref": "23:12-14",
-    "reason": "Traces the distinct stages of human creation from clay to a settled drop and forming flesh."
+    "reason": "Traces the distinct stages of human creation from clay to formed flesh."
    },
    {
     "ref": "22:5",
-    "reason": "Describes the transition from a tiny beginning through various stages to birth and maturity."
+    "reason": "Describes the transition from early biological stages through birth and maturity."
    },
    {
     "ref": "96:1-5",
@@ -2448,31 +2545,33 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "32:7-9",
     "reason": "Explains how the origin from clay leads to the breath of life and senses."
    }
-  ]
+  ],
+  "vetted": true
  },
  "humility": {
   "line": "Here are places in the Quran that speak about humility.",
   "results": [
    {
     "ref": "25:63",
-    "reason": "Describes the gentle and graceful manner in which devoted servants walk upon the earth."
+    "reason": "Describes the peaceful and modest manner of walking among devoted servants."
    },
    {
     "ref": "31:18-19",
-    "reason": "Warns against turning away from people in pride and advises moderation in walking and speaking."
+    "reason": "Advises against arrogance and urges moderation in movement and voice."
    },
    {
     "ref": "17:37",
-    "reason": "Advises against walking upon the earth with arrogance, noting the physical limitations of humankind."
+    "reason": "Warns against arrogance in walking by highlighting human limitations."
    }
-  ]
+  ],
+  "vetted": true
  },
  "husband and wife": {
   "line": "Here is where the Quran speaks about husbands and wives.",
   "results": [
    {
     "ref": "30:21",
-    "reason": "Mentions tranquility, love, and mercy placed between spouses as a sign."
+    "reason": "Describes tranquility love and mercy placed between spouses as signs."
    },
    {
     "ref": "2:187",
@@ -2480,114 +2579,120 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "4:19",
-    "reason": "Instructs living with wives in kindness and righteousness."
+    "reason": "Instructs living with wives in kindness and fairness."
    },
    {
     "ref": "65:1-7",
     "reason": "Outlines guidance regarding care and fairness during separation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i cant sleep": {
   "line": "Here are the places the Quran mentions for before sleep and peace.",
   "results": [
    {
     "ref": "67",
-    "reason": "Surah al-Mulk is recommended to be read before sleeping every night."
+    "reason": "Provides a surah recommended for recitation before resting."
    },
    {
     "ref": "2:255",
-    "reason": "Ayat al-Kursi provides protection throughout the night when recited before sleep."
+    "reason": "Offers a protective verse often recited before sleep."
    },
    {
     "ref": "2:285-286",
-    "reason": "The final verses of al-Baqarah offer sufficiency and peace when recited at night."
+    "reason": "Provides concluding verses known to bring peace at night."
    },
    {
     "ref": "112",
-    "reason": "Surah al-Ikhlas is part of the short surahs recited for protection before resting."
+    "reason": "Offers a short surah recited for protection before sleep."
    },
    {
     "ref": "113",
-    "reason": "Surah al-Falaq is recited before sleep seeking refuge from harm and darkness."
+    "reason": "Provides a protective surah recited before resting."
    },
    {
     "ref": "114",
-    "reason": "Surah an-Nas is recited before resting seeking protection from hidden whispers."
+    "reason": "Offers a surah recited for safety during the night."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i failed": {
   "line": "These are the places the Quran speaks about finding hope and moving forward.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Difficulty is always accompanied by ease."
+    "reason": "Promises that hardship is invariably followed by relief."
    },
    {
     "ref": "39:53",
-    "reason": "Despair not of mercy, for all shortcomings can be forgiven."
+    "reason": "Urges not to despair of forgiveness despite major shortcomings."
    },
    {
     "ref": "12:87",
-    "reason": "Despair not of relief, for only those who reject faith despair."
+    "reason": "Advises never to despair of divine relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel afraid": {
   "line": "Here are places in the Quran that speak about fear and finding calm.",
   "results": [
    {
     "ref": "20:46",
-    "reason": "Guidance not to fear because being watched over and protected is constant."
+    "reason": "Promises that divine presence and protection are constant during daunting tasks."
    },
    {
     "ref": "3:173",
-    "reason": "Reassurance that trust grows stronger when facing overwhelming threats."
+    "reason": "Describes how firm trust in Allah overcomes overwhelming fear."
    },
    {
     "ref": "3:175",
-    "reason": "A reminder to recognize where true awe and safety belong."
+    "reason": "Reminds that true fear should be reserved for Allah rather than intimidation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel angry": {
   "line": "Here are places in the Quran that speak about anger and letting it go.",
   "results": [
    {
     "ref": "3:134",
-    "reason": "Describes those who hold back their temper and pardon people."
+    "reason": "Describes those who control their anger and pardon people."
    },
    {
     "ref": "41:34",
-    "reason": "Teaches replacing harshness with a better response to turn hostility into closeness."
+    "reason": "Advises responding to hostility with grace to restore peace."
    },
    {
     "ref": "42:37",
-    "reason": "Mentions forgiving when anger flares up."
+    "reason": "Mentions choosing forgiveness when experiencing anger."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel anxious": {
   "line": "Here are the places the Quran speaks about feeling anxious and seeking relief.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah that reminds of ease accompanying every difficulty."
+    "reason": "Reminds that ease consistently accompanies every period of hardship."
    },
    {
     "ref": "13:28",
-    "reason": "States that hearts find rest in remembering the Creator."
+    "reason": "States that hearts find inner peace through remembrance."
    },
    {
     "ref": "65:2-3",
-    "reason": "Promises a way out and unexpected provision for those mindful of God."
+    "reason": "Promises unexpected provision and relief for the mindful."
    },
    {
     "ref": "2:286",
-    "reason": "Assures that burdens are never beyond a person's capacity."
+    "reason": "Assures that no soul is burdened beyond its capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel ashamed": {
   "line": "Here are the places where the Quran speaks of turning back in guilt and shame.",
@@ -2604,14 +2709,15 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "25:70",
     "reason": "Describes how wrong actions are transformed for those who repent and believe."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel betrayed": {
   "line": "These are places in the Quran that speak about experiencing unfair treatment and betrayal.",
   "results": [
    {
     "ref": "14:42",
-    "reason": "Mentions that the Divine is not unaware of what wrongdoers do."
+    "reason": "Assures that the Divine watches all actions of wrongdoers."
    },
    {
     "ref": "26:227",
@@ -2621,223 +2727,236 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "4:148",
     "reason": "Notes that hurtful speech spoken openly is disliked, yet hearing is given to all."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel blessed": {
   "line": "Here are the places in the Quran that speak about gratitude and blessings.",
   "results": [
    {
     "ref": "55",
-    "reason": "This entire chapter invites reflection on countless visible and hidden favors granted to humanity."
+    "reason": "Invites reflection on countless visible and hidden favors granted to humanity."
    },
    {
     "ref": "14:7",
-    "reason": "A reminder that expressing gratitude leads to an increase in blessings."
+    "reason": "Reminds that expressing gratitude leads to an increase in blessings."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel broken": {
   "line": "Here are the places the Quran speaks about comfort and healing in hardship.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah describing how every difficulty is accompanied by ease and relief."
+    "reason": "Reminds that relief directly accompanies times of hardship and emotional weight."
    },
    {
     "ref": "2:155-157",
-    "reason": "Passage mentioning how those tested with loss and hardship receive blessings and mercy."
+    "reason": "Promises blessings and mercy for those who endure difficult trials."
    },
    {
     "ref": "12",
-    "reason": "Surah following a prophet through repeated heartbreaks to ultimate relief and restoration."
+    "reason": "Follows a prophet through deep heartbreaks to ultimate restoration."
    },
    {
     "ref": "21:87",
-    "reason": "Dua of a prophet calling out from the depths of darkness and distress."
+    "reason": "Describes calling out from intense distress seeking divine relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel depressed": {
   "line": "Here are some places in the Quran that speak to feelings of grief and heaviness.",
   "results": [
    {
     "ref": "93",
-    "reason": "A reminder of steadfast care during times of sadness and isolation."
+    "reason": "Reminds that steadfast care follows times of distress."
    },
    {
     "ref": "2:155-157",
-    "reason": "Tidings of comfort and inner peace for those who face hardship."
+    "reason": "Promises blessings and guidance for those enduring trials with patience."
    },
    {
     "ref": "94",
-    "reason": "Assurance that every difficulty is accompanied by relief."
+    "reason": "Assures that ease accompanies every hardship."
    },
    {
     "ref": "12",
-    "reason": "The story of patience through profound sorrow and separation."
+    "reason": "Describes patience through profound sorrow and separation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel distant from god": {
   "line": "Here are the places where the Quran speaks about feeling close to Allah.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "An assurance that the Divine hears every call and is very near to those who ask."
+    "reason": "Promises that the Divine answers every call and is very near to those who ask."
    },
    {
     "ref": "50:16",
-    "reason": "A reminder that the Creator is closer to every person than their own life source."
+    "reason": "Reminds that the Creator is closer to every person than their own life source."
    },
    {
     "ref": "39:53",
-    "reason": "A call to never despair of boundless mercy, for all shortcomings can be mended."
+    "reason": "Invites never to despair of boundless mercy since all faults can be forgiven."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel empty": {
   "line": "These are places where the Quran speaks to the heart and fills the void.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find rest only through the remembrance of the Creator."
+    "reason": "Reminds that hearts find lasting peace through the remembrance of God."
    },
    {
     "ref": "2:186",
-    "reason": "The Divine responds directly to those who reach out."
+    "reason": "Assures that the Divine is always near and responds to calls."
    },
    {
     "ref": "50:16",
-    "reason": "The Creator is closer to each person than their own jugular vein."
+    "reason": "Describes closeness to the individual beyond inner thoughts."
    },
    {
     "ref": "15:56",
-    "reason": "Despair is something only those who have lost hope fall into."
+    "reason": "Notes that only those who stray fall into despair regarding mercy."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel far from allah": {
   "line": "These are places in the Quran that speak about nearness and turning back.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "Direct response to the closeness and responsiveness to those who call."
+    "reason": "Reminds that closeness is guaranteed to those who call."
    },
    {
     "ref": "39:53",
-    "reason": "An invitation to never despair of boundless grace."
+    "reason": "Describes boundless grace and forgiveness for the returning."
    },
    {
     "ref": "50:16",
-    "reason": "Closeness that surpasses even the jugular vein."
+    "reason": "Speaks of intense closeness surpassing the jugular vein."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel guilty": {
   "line": "Here are the places the Quran speaks about turning back and forgiveness.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "An assurance that wrongdoing is not beyond complete forgiveness."
+    "reason": "Assures complete forgiveness for those who have transgressed against themselves."
    },
    {
     "ref": "4:110",
-    "reason": "A reminder that seeking forgiveness leads to finding mercy."
+    "reason": "Reminds that seeking forgiveness after wrongdoing leads to finding mercy."
    },
    {
     "ref": "25:70",
-    "reason": "Mention of those whose misdeeds are replaced with good through sincere return."
+    "reason": "Mentions that sincere repentance transforms past misdeeds into good deeds."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel happy": {
   "line": "Here are some places the Quran speaks about gratitude and joy.",
   "results": [
    {
     "ref": "14:7",
-    "reason": "Gratitude brings an increase in blessings."
+    "reason": "Promises that gratitude brings an increase in divine blessings."
    },
    {
     "ref": "55",
-    "reason": "A reminder to recognize countless divine favors."
+    "reason": "Reminds that recognizing countless divine favors brings joy."
    },
    {
     "ref": "10:58",
-    "reason": "A call to rejoice in divine grace and mercy."
+    "reason": "Directs people to rejoice in divine grace and mercy."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel hopeless": {
   "line": "Here are places in the Quran that speak about hope and relief.",
   "results": [
    {
     "ref": "12:87",
-    "reason": "Mentions that one should never despair of relief."
+    "reason": "Advises against giving up hope in divine relief during difficult times."
    },
    {
     "ref": "39:53",
-    "reason": "Encourages turning back because mercy is always available."
+    "reason": "Assures complete forgiveness and encourages turning back without despair."
    },
    {
     "ref": "65:7",
-    "reason": "States that ease will follow hardship."
+    "reason": "Promises that relief and ease will follow times of hardship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel jealous": {
   "line": "Here are the places the Quran speaks about envy and finding contentment.",
   "results": [
    {
     "ref": "113",
-    "reason": "Seeking protection from the harm of envious people when they envy."
+    "reason": "Seeks protection from the harm of envious people when they envy."
    },
    {
     "ref": "4:54",
-    "reason": "Mentioning how some people resent others for the grace given to them."
+    "reason": "Mentions how some people resent others for the grace given to them."
    },
    {
     "ref": "43:32",
-    "reason": "Reminding that provision and status are distributed by decree, not by merit."
+    "reason": "Reminds that provision and status are distributed by decree, not by merit."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel like giving up": {
   "line": "Here are places in the Quran that speak about finding ease and strength during heavy moments.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "It highlights that relief and ease are directly tied to times of hardship and difficulty."
+    "reason": "Promises that ease always accompanies times of hardship and difficulty."
    },
    {
     "ref": "2:286",
-    "reason": "It mentions that burdens are never given beyond what a soul can bear."
+    "reason": "Assures that souls are not burdened beyond their capacity to bear."
    },
    {
     "ref": "13:28",
-    "reason": "It points to finding true rest and comfort in the remembrance of the Creator."
+    "reason": "Points to finding ultimate peace and tranquility in remembering the Creator."
    },
    {
     "ref": "65:2-3",
-    "reason": "It speaks of unexpected ways out and provision for those who remain steadfast."
+    "reason": "Promises unexpected provision and a way out for those who trust in God."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel lonely": {
   "line": "Here are the places the Quran speaks about feeling lonely.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "Proximity to the divine is assured whenever someone reaches out in prayer."
+    "reason": "Promises that a divine presence answers whenever someone reaches out in prayer"
    },
    {
     "ref": "50:16",
-    "reason": "Closeness is felt through a presence nearer than one's own life source."
+    "reason": "Describes a presence nearer to a person than their own life source"
    },
    {
     "ref": "57:4",
-    "reason": "Companionship is constant wherever someone happens to be."
+    "reason": "Reminds that constant companionship exists wherever someone happens to be"
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel lost": {
   "line": "Here are places in the Quran that speak to times of feeling lost.",
@@ -2858,56 +2977,59 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "94",
     "reason": "Points to relief and ease that accompany moments of deep weight."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel numb": {
   "line": "Here are places in the Quran that speak to the heart when it feels heavy or distant.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah that reminds us ease follows every difficulty."
+    "reason": "Reminds that relief consistently accompanies hardship."
    },
    {
     "ref": "13:28",
-    "reason": "Mention of how hearts find rest through the remembrance of Allah."
+    "reason": "States that hearts find peace through remembering the divine."
    },
    {
     "ref": "65:2-3",
-    "reason": "Comfort for anyone going through hardship, promising a way out and unexpected provision."
+    "reason": "Promises unexpected provision and sufficiency for those who trust."
    },
    {
     "ref": "2:286",
-    "reason": "Reassurance that no soul is burdened beyond what it can bear."
+    "reason": "Assures that souls are not burdened beyond their capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel overwhelmed": {
   "line": "Here are some places where the Quran brings comfort during overwhelming moments.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Ease always accompanies difficulty."
+    "reason": "Promises that ease always accompanies every hardship."
    },
    {
     "ref": "13:28",
-    "reason": "Remembrance brings rest to the heart."
+    "reason": "States that hearts find rest through remembrance."
    },
    {
     "ref": "65:2-3",
-    "reason": "A way out is provided for those conscious of Allah."
+    "reason": "Promises provision and sufficiency for those trusting Allah."
    },
    {
     "ref": "2:286",
-    "reason": "Burdens are never beyond capacity."
+    "reason": "Affirms that souls are not burdened beyond capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel rejected": {
   "line": "Here are places in the Quran that speak to feelings of rejection and hardship.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Assures that relief and ease accompany every single difficulty encountered."
+    "reason": "Promises that ease accompanies every single difficulty encountered."
    },
    {
     "ref": "12:87",
@@ -2915,96 +3037,101 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "21:87",
-    "reason": "Mentions calling out in deep distress from the darkness of rejection."
+    "reason": "Mentions calling out in deep distress from the darkness of trials."
    },
    {
     "ref": "39:53",
     "reason": "Invites those who feel overwhelmed to turn to boundless forgiveness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel sad": {
   "line": "Here are some places in the Quran that bring comfort in sadness.",
   "results": [
    {
     "ref": "93",
-    "reason": "A reminder that light follows the darkness and personal care has never ceased."
+    "reason": "Reminds that personal care and light follow difficult times."
    },
    {
     "ref": "2:155-157",
-    "reason": "Glad tidings for those who endure difficult times with patience."
+    "reason": "Promises peace and mercy for those enduring hardship with patience."
    },
    {
     "ref": "3:139",
-    "reason": "Reassurance against despair and low spirits."
+    "reason": "Prohibits despair and reassures believers of their standing."
    },
    {
     "ref": "12",
-    "reason": "The complete journey through hardship and separation ending in relief and reunion."
+    "reason": "Describes a long journey through hardship leading to ultimate relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel stuck": {
   "line": "Here are places in the Quran that speak about finding a way forward.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Every difficult moment carries ease wrapped right within it."
+    "reason": "Promises that hardship is always accompanied by ease."
    },
    {
     "ref": "65:2-3",
-    "reason": "A path opens up from unexpected places for those mindful of their Maker."
+    "reason": "Promises a way out and unexpected provision for the mindful."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find steady rest when they remember their Creator."
+    "reason": "Describes how hearts find rest through remembrance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel tired": {
   "line": "Here are places where the Quran speaks about finding ease and comfort.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Hardship is directly accompanied by ease."
+    "reason": "Promises that hardship is directly accompanied by ease."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find rest through the remembrance of Allah."
+    "reason": "Reminds that hearts find rest through the remembrance of Allah."
    },
    {
     "ref": "65:2-3",
-    "reason": "Ease is granted to those who are mindful of Allah."
+    "reason": "Promises that provision and relief come to those mindful of Allah."
    },
    {
     "ref": "2:286",
-    "reason": "No soul is burdened beyond its capacity."
+    "reason": "Affirms that no soul is burdened beyond its capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel ungrateful": {
   "line": "Here are the places the Quran speaks about gratitude and its rewards.",
   "results": [
    {
     "ref": "14:7",
-    "reason": "Acknowledging blessings leads to an increase in goodness and provision."
+    "reason": "Promises that gratitude brings abundance while ingratitude leads to severe punishment."
    },
    {
     "ref": "55",
     "reason": "Repeatedly asks which of the creator's favors can be denied."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel unloved": {
   "line": "These places in the Quran mention how the Creator's love and care embrace people.",
   "results": [
    {
     "ref": "3:31",
-    "reason": "Mentions following the Prophet to receive the love of Allah and forgiveness."
+    "reason": "Promises that following the Prophet brings the love and forgiveness of Allah."
    },
    {
     "ref": "2:165",
-    "reason": "Describes the immense love those who believe hold for Allah above all else."
+    "reason": "Describes the intense love believers hold for Allah above all else."
    },
    {
     "ref": "5:54",
@@ -3012,100 +3139,105 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "2:222",
-    "reason": "States that Allah truly loves those who turn to Him in repentance and purity."
+    "reason": "States that Allah loves those who turn to Him in repentance and purity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel weak": {
   "line": "Here are places in the Quran that speak about finding strength and solace.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Ease is promised alongside every hardship."
+    "reason": "Promises that relief accompanies every single difficulty."
    },
    {
     "ref": "2:153",
-    "reason": "Patience and prayer are highlighted as sources of inner strength."
+    "reason": "Advises seeking strength through endurance and prayer."
    },
    {
     "ref": "3:139",
-    "reason": "Remembrance not to despair or grieve, for ultimate strength belongs to the believers."
+    "reason": "Tells believers not to weaken or grieve."
    },
    {
     "ref": "2:286",
-    "reason": "Burdens are never placed beyond a soul's capacity to bear."
+    "reason": "States that no soul is burdened beyond its capacity."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find ultimate rest and reassurance through remembrance."
+    "reason": "Describes how hearts find peace through remembrance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i feel worthless": {
   "line": "Here are places in the Quran that speak about the immense worth bestowed upon humanity.",
   "results": [
    {
     "ref": "95:4",
-    "reason": "Creation was formed in the most upright and dignified stature."
+    "reason": "Describes humanity as formed in the most upright and dignified stature."
    },
    {
     "ref": "17:70",
-    "reason": "Honor and high status were granted to humanity over much of creation."
+    "reason": "Reminds that great honor and high status were granted to humanity."
    },
    {
     "ref": "49:13",
-    "reason": "True worth in the sight of the Creator comes from inner consciousness, not outward appearances."
+    "reason": "Explains that true worth before the Creator comes from inner consciousness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i have doubts about my faith": {
   "line": "Here are some places where the Quran addresses uncertainty and belief.",
   "results": [
    {
     "ref": "2:2",
-    "reason": "Mentions that there is no doubt in this guidance for those who are mindful."
+    "reason": "States that this scripture is completely free of doubt and provides guidance for the mindful."
    },
    {
     "ref": "41:53",
-    "reason": "Describes how signs are shown in the horizons and within oneself until the truth becomes clear."
+    "reason": "Describes signs in creation and within human beings that make the truth manifest."
    },
    {
     "ref": "10:57",
-    "reason": "Speaks of guidance and healing for what is in the hearts coming as a reminder."
+    "reason": "Speaks of healing for inner doubts and guidance sent down for humanity."
    },
    {
     "ref": "2:255",
-    "reason": "Directs thoughts to the absolute majesty and sustaining power of the One who manages all existence."
+    "reason": "Directs thoughts to the absolute majesty and sustaining power of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i need motivation": {
   "line": "Here are places in the Quran that speak about finding strength and motivation.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Ease always accompanies difficulty."
+    "reason": "Promises that relief always accompanies difficulty."
    },
    {
     "ref": "3:139",
-    "reason": "Reminds believers not to despair or grieve, for they will overcome."
+    "reason": "Reminds believers not to grieve and promises ultimate success."
    },
    {
     "ref": "2:153",
-    "reason": "Encourages seeking strength through patience and regular prayer."
+    "reason": "Encourages seeking strength through patience and prayer."
    },
    {
     "ref": "12:87",
-    "reason": "Advises never to lose hope in relief."
+    "reason": "Advises never to lose hope in divine relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i overthink": {
   "line": "Here are some places in the Quran where the heart finds rest and relief.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Mentions how hearts find true peace through remembrance."
+    "reason": "Speaks of how hearts find true peace through remembrance."
    },
    {
     "ref": "94:5-6",
@@ -3119,14 +3251,15 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "65:3",
     "reason": "Explains that provision and relief come from unexpected places when trust is placed correctly."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i regret": {
   "line": "Here are the places where the Quran speaks about turning back and seeking forgiveness.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "Mentions that all missteps can be forgiven for those who turn back."
+    "reason": "Promises that all missteps are forgiven for those who turn back."
    },
    {
     "ref": "4:110",
@@ -3134,75 +3267,79 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "25:70",
-    "reason": "Speaks of those who replace misdeeds with good deeds through sincere turning."
+    "reason": "Speaks of replacing misdeeds with good deeds through sincere turning."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i sinned": {
   "line": "Here are the places the Quran speaks about turning back after a misstep.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "An assurance that wrongdoing does not bar anyone from seeking pardon."
+    "reason": "Assures that mercy remains available for those who committed wrongs."
    },
    {
     "ref": "4:110",
-    "reason": "Mention of finding forgiveness for any misstep when seeking it properly."
+    "reason": "Explains that seeking pardon brings forgiveness for missteps."
    },
    {
     "ref": "25:70",
-    "reason": "Good news for those who mend their ways and replace misdeeds with right action."
+    "reason": "Promises transformation of misdeeds into good for those who repent."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i want to be closer to allah": {
   "line": "These places in the Quran speak about drawing close to Allah.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "An assurance that the Divine hears and responds to those who call out."
+    "reason": "Reminds that the Creator responds directly to those who call upon Him."
    },
    {
     "ref": "50:16",
-    "reason": "A reminder that the Creator is closer to every person than their jugular vein."
+    "reason": "Describes how the Creator is closer to each person than their jugular vein."
    },
    {
     "ref": "39:53",
-    "reason": "An invitation not to despair of mercy, for all shortcomings can be forgiven."
+    "reason": "Invites turning back with the promise that all shortcomings can be forgiven."
    },
    {
     "ref": "13:28",
-    "reason": "The reassurance that hearts find tranquility through the remembrance of the Divine."
+    "reason": "Shows how hearts find deep tranquility through the remembrance of the Divine."
    }
-  ]
+  ],
+  "vetted": true
  },
  "i was hurt": {
   "line": "Here are places in the Quran that speak about experiencing harm and hurt.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Mentions tests of hardship and gives glad tidings to those who remain steadfast."
+    "reason": "Promises blessings and divine mercy for those who endure adversity and hardship."
    },
    {
     "ref": "14:42",
-    "reason": "Assures that nothing done by wrongdoers escapes notice."
+    "reason": "Assures that unjust actions do not escape divine awareness and ultimate reckoning."
    },
    {
     "ref": "26:227",
-    "reason": "Notes the eventual outcome for those who face injustice and respond with patience."
+    "reason": "Exempts believers who stand up for themselves after facing injustice."
    },
    {
     "ref": "4:148",
-    "reason": "States that harsh speech is not liked except from one who has been wronged."
+    "reason": "Permits speaking out against wrongdoing for someone who has been treated unjustly."
    }
-  ]
+  ],
+  "vetted": true
  },
  "iblis": {
   "line": "Here are the places in the Quran where the story of Iblis is mentioned.",
   "results": [
    {
-    "ref": "2:30-39",
-    "reason": "Describes the refusal to bow before Adam and the subsequent expulsion."
+    "ref": "2:34",
+    "reason": "Describes the refusal to bow before Adam."
    },
    {
     "ref": "7:11-20",
@@ -3216,7 +3353,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "38:71-80",
     "reason": "Explains the creation from fire and the granted respite until the appointed day."
    }
-  ]
+  ],
+  "vetted": true
  },
  "iblis refuses to bow": {
   "line": "Here are the places the Quran speaks about that moment.",
@@ -3226,97 +3364,94 @@ export const BOOK: Record<string, AskAnswer> = {
     "reason": "Describes the refusal to bow and the resulting enmity."
    },
    {
-    "ref": "2:30-39",
+    "ref": "2:34-39",
     "reason": "Details the command to bow and the refusal that followed."
    },
    {
     "ref": "38:71-80",
     "reason": "Recounts the creation and the refusal to bow."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ibrahim": {
   "line": "Here are the places where the Quran speaks about Ibrahim.",
   "results": [
    {
     "ref": "14:35-41",
-    "reason": "He offers heartfelt prayers for his family, city, and descendants."
+    "reason": "Offers heartfelt prayers for his family, city, and descendants."
    },
    {
     "ref": "37:99-108",
-    "reason": "He submits entirely to a profound trial regarding his beloved son."
+    "reason": "Submits entirely to a profound trial regarding his beloved son."
    },
    {
     "ref": "2:124-131",
-    "reason": "He is tested with various commands and establishes foundations for guidance."
+    "reason": "Is tested with various commands and establishes foundations for guidance."
    },
    {
     "ref": "21:51-60",
-    "reason": "He stands firmly against idolatry and is saved from a blazing fire."
+    "reason": "Stands firmly against idolatry and challenges his people."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ibrahim and ismail": {
   "line": "Here are the places where the Quran speaks about Ibrahim and Ismail together.",
   "results": [
    {
     "ref": "2:124-131",
-    "reason": "They were tested with building the sacred foundation together and prayed for guidance."
+    "reason": "Describes their joint commission to purify the sacred sanctuary and raise its foundations."
    },
    {
     "ref": "14:35-41",
-    "reason": "A prayer for peace and security over the sacred land and its people."
+    "reason": "Records a heartfelt prayer for security, gratitude for offspring, and family devotion."
    },
    {
     "ref": "37:100-109",
-    "reason": "A profound test of faith involving a willing sacrifice and joyful glad tidings."
+    "reason": "Relates the severe trial of the vision of sacrifice and its divine resolution."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ibrahim breaks the idols": {
   "line": "Here are the places where the Quran recounts breaking the idols.",
   "results": [
    {
-    "ref": "21:51-60",
-    "reason": "He questioned his people about their carved objects, challenged them, and dismantled them."
+    "ref": "21:57-60",
+    "reason": "Describes his plan against the idols and reducing them to pieces."
    },
    {
     "ref": "37:83-92",
-    "reason": "He visited their sanctuaries, addressed their feast offerings, and left them in pieces."
-   },
-   {
-    "ref": "6:74-83",
-    "reason": "He reasoned with his father and people about taking carved statues as deities."
-   },
-   {
-    "ref": "19:41-50",
-    "reason": "He distanced himself from his family's carved objects and invoked his Lord for guidance."
+    "reason": "Describes him turning to their idols and challenging them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "idris": {
   "line": "Here are the places where the Quran speaks about Idris.",
   "results": [
    {
     "ref": "19:56-57",
-    "reason": "Described as a man of truth and a prophet, raised to a high station."
+    "reason": "Describes him as a truthful prophet raised to a high station."
    },
    {
     "ref": "21:85-86",
-    "reason": "Mentioned among the steadfast who were patient and engulfed in mercy."
+    "reason": "Mentions him among the steadfast who received divine mercy."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ikhlas": {
   "line": "Here are the places in the Quran that speak about sincerity and pure devotion.",
   "results": [
    {
     "ref": "112",
-    "reason": "Proclaims the absolute oneness, uniqueness, and independence of the Creator."
+    "reason": "Proclaims the absolute oneness and uniqueness of the Creator."
    },
    {
     "ref": "39:3",
-    "reason": "Directs sincere devotion and worship exclusively to the Creator alone."
+    "reason": "States that sincere devotion belongs exclusively to the Creator."
    },
    {
     "ref": "98:5",
@@ -3324,9 +3459,10 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "39:11",
-    "reason": "Instructs dedicating obedience and worship sincerely to the Creator."
+    "reason": "Instructs dedicating worship sincerely to the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "illness": {
   "line": "Here are the places in the Quran where healing and physical hardship are mentioned.",
@@ -3343,14 +3479,15 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "10:57",
     "reason": "Speaks of guidance arriving as a healing for what is within hearts."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im angry": {
   "line": "Here is where the Quran speaks about managing anger and keeping a calm heart.",
   "results": [
    {
     "ref": "3:134",
-    "reason": "Describes those who restrain their anger and pardon people as beloved to Allah."
+    "reason": "Describes those who restrain their anger and pardon others as beloved to Allah."
    },
    {
     "ref": "41:34",
@@ -3358,68 +3495,72 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "42:37",
-    "reason": "Mentions those who forgive when they are angry as a mark of faith."
+    "reason": "Mentions those who forgive when they experience anger as a mark of faith."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im anxious": {
   "line": "Here are some places the Quran offers comfort for anxious hearts.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah describing how burdens are lifted and ease follows every hardship."
+    "reason": "Describes how burdens are lifted and ease follows hardship."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find deep tranquility through the remembrance of Allah."
+    "reason": "Reminds that hearts find peace through remembering Allah."
    },
    {
     "ref": "65:2-3",
-    "reason": "Whoever relies on Allah finds that He provides a way out of difficulty."
+    "reason": "Promises provision and a way out for those who trust Allah."
    },
    {
     "ref": "2:286",
-    "reason": "Allah does not burden any soul beyond what it can bear."
+    "reason": "States that souls are not burdened beyond their capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im bored": {
   "line": "Here are some places in the Quran that speak about reflection and the purpose of life.",
   "results": [
    {
     "ref": "51:56",
-    "reason": "Mentions the fundamental purpose for which humanity and the unseen were created."
+    "reason": "States the fundamental purpose of creating humanity and unseen beings."
    },
    {
     "ref": "67:2",
-    "reason": "Speaks about life and death being created to test who is best in deeds."
+    "reason": "Explains that life and death test human deeds."
    },
    {
     "ref": "3:190-191",
-    "reason": "Describes those who reflect on the creation of the heavens and the earth."
+    "reason": "Describes deep reflection on the creation of the universe."
    },
    {
     "ref": "10:101",
-    "reason": "Invites observation of the signs present throughout the heavens and the earth."
+    "reason": "Encourages observation of signs across the universe."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im confused": {
   "line": "Here are the places the Quran speaks about finding clarity and guidance when feeling confused.",
   "results": [
    {
     "ref": "93",
-    "reason": "Mentions finding direction after a time of uncertainty."
+    "reason": "Reminds that guidance follows times of searching and uncertainty."
    },
    {
     "ref": "6:125",
-    "reason": "Describes how an open chest comes from understanding right guidance."
+    "reason": "Describes how receiving guidance brings inner peace and clarity."
    },
    {
     "ref": "2:2",
-    "reason": "Points to this book as a source of clear direction for those seeking clarity."
+    "reason": "Points to this book as a source of clear direction for seekers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im depressed": {
   "line": "Here are places in the Quran that speak about what you are feeling.",
@@ -3440,149 +3581,157 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "13:28",
     "reason": "Shows how hearts find rest and stillness through the remembrance of the Divine."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im grateful": {
   "line": "These passages highlight expressions and outcomes of gratitude.",
   "results": [
    {
     "ref": "55",
-    "reason": "Repeatedly calls attention to numerous divine favors, inviting appreciation for creation and blessings."
+    "reason": "Repeats a refrain asking which divine favors can be denied."
    },
    {
     "ref": "14:7",
-    "reason": "Mentions that appreciation leads to an increase in blessings."
+    "reason": "Promises an increase in blessings for those who show appreciation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im lonely": {
   "line": "Here are the places the Quran speaks about feeling lonely or seeking comfort.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "It states that absolute closeness is present and answers those who reach out."
+    "reason": "Promises that closeness is present and answers those who reach out."
    },
    {
     "ref": "50:16",
-    "reason": "It mentions that life is accompanied by a presence closer than one's own breath."
+    "reason": "Mentions that life is accompanied by a presence closer than one's own breath."
    },
    {
     "ref": "13:28",
-    "reason": "It describes how inner calm is found through the remembrance of the Creator."
+    "reason": "Describes how inner calm is found through the remembrance of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im lost": {
   "line": "Here are the places the Quran addresses feeling lost and searching for guidance.",
   "results": [
    {
     "ref": "1",
-    "reason": "A direct request for guidance on the straight path repeated in every prayer."
+    "reason": "Speaks of seeking guidance to the straight path."
    },
    {
     "ref": "93",
-    "reason": "Comfort for feeling directionless, reminding of past care and ongoing support."
+    "reason": "Reminds that past care offers comfort during times of uncertainty."
    },
    {
     "ref": "2:186",
-    "reason": "A reminder that help is close and answers those who reach out."
+    "reason": "Promises that a responsive creator is always close to those who reach out."
    },
    {
     "ref": "6:125",
-    "reason": "An explanation of how inner clarity and openness unfold."
+    "reason": "Describes how divine guidance brings inner clarity and openness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im sad": {
   "line": "Here are some places in the Quran that speak to feelings of sadness.",
   "results": [
    {
     "ref": "93",
-    "reason": "Comfort is offered during times of emotional weight, reminding of ongoing care and past support."
+    "reason": "Comforts the heart by recalling past blessings and ongoing divine care."
    },
    {
     "ref": "2:155-157",
-    "reason": "Glad tidings are given to those who face trials with patience, knowing all return to the Creator."
+    "reason": "Promises blessings and mercy for those who remain patient during hardship."
    },
    {
     "ref": "3:139",
-    "reason": "Reassurance is provided against losing heart or grief, emphasizing strength through faith."
+    "reason": "Forbids sadness and loss of heart for believers."
    },
    {
     "ref": "9:40",
-    "reason": "Tranquility is sent down to steady the heart during moments of deep distress and isolation."
+    "reason": "Assures inner tranquility during moments of distress."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im scared": {
   "line": "Here are some places the Quran offers comfort during times of fear.",
   "results": [
    {
     "ref": "20:46",
-    "reason": "Reassurance that divine presence is near, watching and listening without fail."
+    "reason": "Promises that divine presence and watchfulness remove the need for fear."
    },
    {
     "ref": "3:173",
-    "reason": "The response of believers when facing overwhelming threats or intimidating circumstances."
+    "reason": "Describes believers finding steadfast faith and trust when facing frightening threats."
    },
    {
     "ref": "3:175",
-    "reason": "A reminder to recognize who holds true power instead of fearing external forces."
+    "reason": "Reminds that instigators of fear are powerless and directs awe toward the Creator."
    },
    {
     "ref": "2:255",
-    "reason": "Protection and ultimate security found in the infinite watchfulness of the Eternal."
+    "reason": "Describes eternal protection and absolute watchfulness that bring ultimate security."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im stressed": {
   "line": "Here are some places the Quran offers comfort and relief during stress.",
   "results": [
    {
     "ref": "94",
-    "reason": "Reminds that relief always accompanies difficulty."
+    "reason": "Speaks of ease following hardship."
    },
    {
     "ref": "13:28",
-    "reason": "Describes how hearts find ultimate rest through remembrance."
+    "reason": "Describes how hearts find rest through remembrance."
    },
    {
     "ref": "65:2-3",
-    "reason": "Provides reassurance of unexpected ways out and provisions."
+    "reason": "Promises ways out and provisions for those who trust."
    },
    {
     "ref": "2:286",
-    "reason": "Assures that no soul is burdened beyond its capacity."
+    "reason": "Assures that souls are not burdened beyond capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im tired": {
   "line": "Here are some places in the Quran to bring rest and ease to a tired soul.",
   "results": [
    {
     "ref": "94",
-    "reason": "Mentions that with every difficulty comes ease and relief."
+    "reason": "Promises that hardship is always accompanied by ease."
    },
    {
     "ref": "13:28",
-    "reason": "States that hearts find true peace through the remembrance of Allah."
+    "reason": "States that hearts find peace in remembering Allah."
    },
    {
     "ref": "65:2-3",
-    "reason": "Explains that Allah provides a way out and relief for those who are mindful."
+    "reason": "Promises provision and a way out for the mindful."
    },
    {
     "ref": "2:286",
-    "reason": "Assures that burdens are never beyond what a soul can bear."
+    "reason": "Assures that souls are only tested within their capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "im worried": {
   "line": "Here are places where the Quran speaks of bringing comfort to a worried heart.",
   "results": [
    {
     "ref": "94",
-    "reason": "Reminds that ease always accompanies times of deep pressure and difficulty."
+    "reason": "Reminds that ease accompanies times of deep pressure and difficulty."
    },
    {
     "ref": "13:28",
@@ -3596,49 +3745,52 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:286",
     "reason": "States that no soul is burdened beyond what it can bear."
    }
-  ]
+  ],
+  "vetted": true
  },
  "iman": {
   "line": "Here are the places the Quran speaks about faith and belief.",
   "results": [
    {
     "ref": "2:2-4",
-    "reason": "Guidance and certainty belong to those who believe without seeing and establish prayer."
+    "reason": "Describes the qualities and certainty of those who truly believe."
    },
    {
     "ref": "49:15",
-    "reason": "True believers are those who have faith in Allah and His messenger without wavering."
+    "reason": "Defines true believers as unwavering in faith and striving for Allah."
    },
    {
     "ref": "2:285",
-    "reason": "The messenger and the believers put their complete trust in Allah and His revelations."
+    "reason": "Highlights the firm belief of the messenger and believers in all revelations."
    },
    {
     "ref": "9:124-125",
-    "reason": "Every revelation that comes down increases those who have faith in their belief."
+    "reason": "Shows how revealed chapters increase the believers in their faith."
    },
    {
     "ref": "8:2-4",
-    "reason": "Believers feel their hearts tremble at remembrance and find their reliance strengthened."
+    "reason": "Describes how believers experience trembling hearts and strengthened faith upon remembrance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "infertility": {
   "line": "Here are the places the Quran speaks about hoping for a child.",
   "results": [
    {
     "ref": "21:89-90",
-    "reason": "A prophet prays for offspring and receives a miraculous response despite old age."
+    "reason": "Describes a prophet praying for offspring and receiving a miraculous response despite old age."
    },
    {
     "ref": "3:38",
-    "reason": "A righteous figure calls upon his Lord in prayer asking for good descendants."
+    "reason": "Speaks of a righteous figure calling upon his Lord in prayer asking for good descendants."
    },
    {
     "ref": "19:2-6",
-    "reason": "A prophet calls upon his Lord in private, expressing his deep longing for an heir."
+    "reason": "Describes a prophet calling upon his Lord in private, expressing deep longing for an heir."
    }
-  ]
+  ],
+  "vetted": true
  },
  "inheritance": {
   "line": "Here are the places in the Quran where inheritance is discussed, and a qualified scholar can give a ruling.",
@@ -3651,189 +3803,196 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "4:176",
     "reason": "Details the distribution for those who leave no children or parents, focusing on siblings."
    }
-  ]
+  ],
+  "vetted": true
  },
  "injustice": {
   "line": "Here are places in the Quran where injustice and wrongdoing are mentioned.",
   "results": [
    {
     "ref": "14:42",
-    "reason": "Assurances that the divine response to injustice is merely delayed until a destined day."
+    "reason": "Speaks of the delay in divine retribution for wrongdoers until a destined day."
    },
    {
     "ref": "26:227",
-    "reason": "An exception made for those who suffer wrong and respond by standing up for themselves."
+    "reason": "Describes believers who stand up for themselves after suffering wrong."
    },
    {
     "ref": "4:148",
-    "reason": "Permission to speak openly about being wronged without facing blame."
+    "reason": "Permits speaking openly about being wronged without facing divine disapproval."
    }
-  ]
+  ],
+  "vetted": true
  },
  "inner peace": {
   "line": "Here are places in the Quran that speak about finding inner peace.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "It mentions how hearts find tranquility through the remembrance of the Divine."
+    "reason": "Describes how hearts find rest through the remembrance of the Divine."
    },
    {
     "ref": "48:4",
-    "reason": "It describes the descent of serenity into the hearts of the faithful to increase their conviction."
+    "reason": "Describes the descent of serenity into the hearts of the faithful."
    },
    {
     "ref": "94",
-    "reason": "It recounts the easing of a burdened heart and the relief that follows hardship."
+    "reason": "Recounts the easing of a burdened chest and granting relief."
    },
    {
     "ref": "2:153",
-    "reason": "It connects steadfastness and prayer with the accompanying support for those who persevere."
+    "reason": "Connects steadfastness and prayer with divine companionship for the persevering."
    }
-  ]
+  ],
+  "vetted": true
  },
  "insecurity": {
   "line": "Here are places in the Quran that speak about self-worth and finding security.",
   "results": [
    {
     "ref": "95:4",
-    "reason": "Reminds that humanity has been formed in the best stature and design."
+    "reason": "Affirms the noble design of human creation."
    },
    {
     "ref": "17:70",
-    "reason": "Highlights the dignity and honor bestowed upon human beings across creation."
+    "reason": "Highlights the innate dignity and honor given to humanity."
    },
    {
     "ref": "49:13",
-    "reason": "States that true worth and standing come from consciousness of the divine rather than status."
+    "reason": "States that true worth comes from awareness rather than lineage."
    },
    {
     "ref": "93:7",
-    "reason": "Points to finding guidance and care during times of uncertainty and being lost."
+    "reason": "Points to finding guidance and care during times of uncertainty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "insomnia": {
   "line": "Here are some passages where the Quran speaks of peace, rest, and remembrance.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Mention of hearts finding stillness through remembrance."
+    "reason": "Reminds that hearts find peace through remembrance."
    },
    {
     "ref": "78:9-11",
-    "reason": "Sleep described as a means of rest and the night as a covering."
+    "reason": "Describes sleep as a means of rest."
    },
    {
     "ref": "25:47",
-    "reason": "The night appointed for rest."
+    "reason": "Mentions the night and sleep appointed for rest."
    },
    {
     "ref": "2:255",
-    "reason": "A verse of ultimate protection often recited before sleep."
+    "reason": "Describes the eternal watcher who never sleeps."
    }
-  ]
+  ],
+  "vetted": true
  },
  "intercession": {
   "line": "These are the places the Quran speaks about intercession, and a qualified scholar can explain them further.",
   "results": [
    {
     "ref": "2:255",
-    "reason": "No one can intercede with the Creator except by His explicit permission."
+    "reason": "Explains that no one can intercede with the Creator except by His explicit permission."
    },
    {
     "ref": "34:23",
-    "reason": "Intercession is of no avail before Him except for those whom He permits."
+    "reason": "States that intercession is of no avail before Him except for those whom He permits."
    },
    {
     "ref": "39:44",
-    "reason": "All intercession belongs entirely to the Creator, who holds dominion over the heavens and earth."
+    "reason": "Declares that all intercession belongs entirely to the Creator who holds dominion over everything."
    },
    {
     "ref": "20:109",
-    "reason": "On that Day, no intercession will benefit anyone except whom the Most Merciful allows and approves."
+    "reason": "Describes that no intercession will benefit on that Day except by the Most Merciful's permission."
    },
    {
     "ref": "53:26",
-    "reason": "Many intercessors in the heavens hold no power until permission is granted to whomever He wills."
+    "reason": "Notes that celestial intercessors hold no power until permission is granted to whomever He wills."
    }
-  ]
+  ],
+  "vetted": true
  },
  "interest": {
   "line": "Here are the places the Quran speaks about interest, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "2:275-281",
-    "reason": "This passage contrasts trade with transactions involving increased returns and details consequences."
+    "reason": "Describes the prohibition of financial interest and details its spiritual and economic consequences."
    },
    {
     "ref": "3:130",
-    "reason": "This verse addresses the compounding nature of excess charges in financial dealings."
+    "reason": "Prohibits taking doubled and multiplied financial interest."
    }
-  ]
+  ],
+  "vetted": true
  },
  "iqra": {
   "line": "Here is where the Quran speaks about reading and the first revelation.",
   "results": [
    {
     "ref": "96:1-5",
-    "reason": "Instructs reading in the name of the Creator who taught humanity through the pen."
+    "reason": "Directly commands reading in the name of the Creator and mentions teaching through the pen."
    },
    {
     "ref": "17:14",
-    "reason": "Tells each person to read their own record on the day of account."
-   },
-   {
-    "ref": "68:1",
-    "reason": "Swears by the pen and what is written."
+    "reason": "Instructs a person to read their own record on the day of account."
    }
-  ]
+  ],
+  "vetted": true
  },
  "is dating haram": {
   "line": "Here is where the Quran speaks about boundaries in relationships, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "17:32",
-    "reason": "Prohibits approaching unlawful intimacy, describing it as a shameful path."
+    "reason": "Prohibits approaching unlawful intimacy and calls it a shameful path."
    },
    {
     "ref": "24:30-31",
-    "reason": "Directs believers to lower their gaze and guard their modesty."
+    "reason": "Instructs believers to lower their gaze and guard modesty."
    },
    {
     "ref": "5:5",
-    "reason": "Outlines lawful arrangements for marriage and chastity between men and women."
+    "reason": "Permits lawful marriage while forbidding secret lovers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "is gambling haram": {
   "line": "Here are the places the Quran speaks about it, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "5:90-91",
-    "reason": "Describes gambling alongside intoxicants as a defilement and something to avoid completely."
+    "reason": "Describes gambling as an abomination from Satan's work and commands avoiding it."
    },
    {
     "ref": "2:219",
-    "reason": "Mentions that the harm in gambling is greater than its benefit for people."
+    "reason": "Explains that the sin in gambling is greater than its benefit for people."
    }
-  ]
+  ],
+  "vetted": true
  },
  "is it haram": {
   "line": "Here are the places the Quran speaks on this matter, and a qualified scholar can provide a proper ruling.",
   "results": [
    {
     "ref": "2:168",
-    "reason": "Mention is made of partaking of what is lawful and good on earth."
+    "reason": "Speaks of consuming what is lawful and good on earth."
    },
    {
     "ref": "5:87",
-    "reason": "Prohibition is noted against making unlawful what has been made good."
+    "reason": "Forbids making unlawful what has been provided."
    },
    {
     "ref": "6:119",
-    "reason": "Detail is given regarding what has been forbidden in detail."
+    "reason": "Details what has been forbidden."
    }
-  ]
+  ],
+  "vetted": true
  },
  "is mortgage haram": {
   "line": "Here are the places the Quran speaks about interest, and a qualified scholar can give you a ruling.",
@@ -3846,352 +4005,371 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "3:130",
     "reason": "Instructs believers to avoid taking compound interest."
    }
-  ]
+  ],
+  "vetted": true
  },
  "is music haram": {
   "line": "These are the places where the Quran speaks on speech and sound, and a qualified scholar can provide a ruling.",
   "results": [
    {
     "ref": "31:6",
-    "reason": "Mentions idle talk that misleads from the path."
+    "reason": "Speaks of purchasing idle speech to mislead others without knowledge."
    },
    {
     "ref": "22:30",
-    "reason": "Advises avoiding false speech."
+    "reason": "Advises avoiding false speech alongside honoring sacred limits."
    },
    {
     "ref": "17:64",
-    "reason": "Speaks of swaying people with voices."
+    "reason": "Describes attempting to mislead people using voices and cavalry."
    }
-  ]
+  ],
+  "vetted": true
  },
  "isa": {
   "line": "Here are the places where the Quran speaks about Isa.",
   "results": [
    {
     "ref": "19:30-33",
-    "reason": "He speaks as an infant to declare his mission and destiny."
+    "reason": "Speaks of his miraculous infancy speech and blessed destiny."
    },
    {
     "ref": "3:45-49",
-    "reason": "The angels bring the news of his birth and his signs."
+    "reason": "Describes the angelic announcement of his birth and miraculous signs."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ishaq": {
   "line": "Here are the places the Quran mentions Ishaq.",
   "results": [
    {
     "ref": "37:112-113",
-    "reason": "Mentioned as a righteous prophet and blessed alongside his family."
+    "reason": "Describes him as a righteous prophet blessed alongside his offspring."
    },
    {
     "ref": "19:49-50",
-    "reason": "Granted prophethood and exalted status along with his brother."
+    "reason": "Mentions him granted as a gift along with prophethood."
    },
    {
-    "ref": "11:69-73",
-    "reason": "Announced to his parents as a glad tiding by visiting angels."
+    "ref": "11:71-73",
+    "reason": "Announces his birth as a glad tiding to his parents."
    },
    {
     "ref": "21:72-73",
-    "reason": "Bestowed as a gift along with prophethood and righteous leadership."
+    "reason": "Speaks of him bestowed as a gift with righteousness and leadership."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ismail": {
   "line": "Here are the places the Quran speaks about Ismail.",
   "results": [
    {
     "ref": "19:54-55",
-    "reason": "Mentions keeping promises, being a messenger and prophet, and pleasing his Lord."
+    "reason": "Describes his truthfulness, prophethood, and devotion to his family."
    },
    {
     "ref": "21:85",
-    "reason": "Lists him among the steadfast who were granted mercy."
+    "reason": "Lists him among the steadfast individuals granted mercy."
    },
    {
     "ref": "38:48",
-    "reason": "Remembers him as one of the steadfast and excellent people."
+    "reason": "Remembers him as one of the righteous and steadfast people."
    },
    {
-    "ref": "2:125-127",
-    "reason": "Speaks of raising the foundations of the House alongside his father."
+    "ref": "2:125",
+    "reason": "Speaks of purifying the House and raising its foundations alongside his father."
    }
-  ]
+  ],
+  "vetted": true
  },
  "isra and miraj": {
   "line": "Here are the places where the Quran speaks about the night journey.",
   "results": [
    {
     "ref": "17:1",
-    "reason": "Mentions the miraculous journey from the sacred sanctuary to the distant sanctuary."
+    "reason": "Describes the night journey from the sacred sanctuary to the distant sanctuary."
    },
    {
     "ref": "53:1-10",
-    "reason": "Describes the profound sights witnessed during the ascent into the highest realms."
+    "reason": "Describes the heavenly ascent and the profound sights witnessed."
    }
-  ]
+  ],
+  "vetted": true
  },
  "istighfar": {
   "line": "Here are the places the Quran speaks about seeking forgiveness.",
   "results": [
    {
     "ref": "3:135",
-    "reason": "Seeking forgiveness immediately after falling into wrongdoing."
+    "reason": "Describes seeking forgiveness immediately after wrong actions."
    },
    {
     "ref": "39:53",
-    "reason": "An assurance that all wrong actions can be forgiven."
+    "reason": "Promises that all wrong actions can be forgiven."
    },
    {
     "ref": "4:110",
-    "reason": "Finding forgiveness after turning to seek it."
+    "reason": "Reminds that turning to seek forgiveness leads to mercy."
    },
    {
     "ref": "71:10-12",
-    "reason": "Seeking forgiveness brings rain, increase in wealth, and strength."
+    "reason": "Speaks of seeking forgiveness to receive rain and provision."
    }
-  ]
+  ],
+  "vetted": true
  },
  "istikhara": {
   "line": "Here are the places the Quran speaks about turning to Allah for guidance in decisions.",
   "results": [
    {
     "ref": "3:159",
-    "reason": "Consulting and then placing complete reliance on the decision."
+    "reason": "Instructs consulting others before making a resolute choice and trusting Allah."
    },
    {
     "ref": "2:216",
-    "reason": "Recognizing that the outcome chosen may differ from what is desired."
+    "reason": "Notes that the chosen outcome may differ from personal desires."
    },
    {
     "ref": "65:3",
-    "reason": "Sufficient support for whoever entrusts their affairs completely."
+    "reason": "Promises sufficient support for anyone who fully entrusts their affairs to Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jahannam": {
   "line": "These are the places where the Quran describes the Fire.",
   "results": [
    {
     "ref": "67:6-11",
-    "reason": "It describes the roaring sounds of the blaze and the questioning of its keepers."
+    "reason": "Describes the punishment of hellfire and the questioning of its inmates by its keepers."
    },
    {
     "ref": "56:41-50",
-    "reason": "It speaks of scorching winds, scalding water, and shadows of black smoke."
+    "reason": "Details the torment of those on the left with scorching winds and scalding water."
    },
    {
     "ref": "78:21-30",
-    "reason": "It depicts it as a place of lying in wait, boiling water, and pus as recompense."
+    "reason": "Depicts hell as an ambush filled with boiling water and pus as a fitting penalty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jannah": {
   "line": "Here are some of the places in the Quran that speak about Paradise.",
   "results": [
    {
     "ref": "55:46-55",
-    "reason": "Describes gardens, flowing springs, shaded retreats, and abundant rewards awaiting those who are mindful."
+    "reason": "Describes two gardens with flowing springs and fruits prepared for the mindful."
    },
    {
     "ref": "56:10-19",
-    "reason": "Details the joyful reception and elevated states granted to those closest to the Divine."
+    "reason": "Details gardens of delight and luxuries granted to those closest to the Divine."
    },
    {
     "ref": "76:5-14",
-    "reason": "Portrays pure drinks, luxurious settings, and garments of silk worn by those who fulfilled their commitments."
+    "reason": "Portrays gardens, silk garments, and shaded comforts given as reward for righteousness."
    },
    {
     "ref": "3:133",
-    "reason": "Invites believers toward a vast garden prepared for those who practice self-restraint and forgiveness."
+    "reason": "Describes a vast garden prepared for those who practice self-restraint and forgiveness."
    },
    {
     "ref": "13:35",
-    "reason": "Illustrates the permanent shade, everlasting fruits, and ultimate destination promised to the righteous."
+    "reason": "Illustrates the permanent shade and everlasting fruits promised to the righteous."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jealousy": {
   "line": "Here are the places the Quran speaks about jealousy and envy.",
   "results": [
    {
     "ref": "113",
-    "reason": "Seeking protection from the harm of an envious person when they act on their envy."
+    "reason": "Seeks refuge from the evil of the envier when envious."
    },
    {
     "ref": "4:54",
-    "reason": "Mentioning those who feel resentment toward others for what has been granted to them."
+    "reason": "Addresses those who resent others for divine favors."
    },
    {
     "ref": "12",
-    "reason": "Illustrating how sibling rivalry and envy led to plotting against Yusuf in his youth."
+    "reason": "Illustrates how envy among brothers led to plotting."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jesus": {
   "line": "Here are the places the Quran speaks about Isa.",
   "results": [
    {
     "ref": "19:16-25",
-    "reason": "The narrative surrounding the miraculous birth and early days of Isa."
+    "reason": "Describes the miraculous events surrounding the birth of Isa."
    },
    {
     "ref": "3:42-49",
-    "reason": "The announcement to Maryam and the signs given to Isa."
+    "reason": "Recounts the angelic announcement of Isa and his miraculous signs."
    },
    {
     "ref": "5:110-115",
-    "reason": "The blessings and miracles granted to Isa by Allah's permission."
+    "reason": "Details the divine favors and miracles given to Isa."
    },
    {
     "ref": "4:171",
-    "reason": "A description of Isa as a messenger and a word from Allah."
+    "reason": "Defines the true nature and message of Isa."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jews and christians": {
   "line": "Here are some of the places where the Quran speaks about Jews and Christians.",
   "results": [
    {
     "ref": "2:62",
-    "reason": "Mentions those who believed, along with followers of earlier traditions, and their reward."
+    "reason": "Speaks of believers alongside those who follow Judaism and Christianity and their ultimate reward."
    },
    {
     "ref": "5:69",
-    "reason": "Describes the ultimate standing of those who believed and the followers of earlier traditions."
+    "reason": "Describes the spiritual standing and reward of believers, Jews, Sabians, and Christians."
    },
    {
     "ref": "5:82",
-    "reason": "Describes differing attitudes toward the believers among various religious communities."
+    "reason": "Describes varying degrees of hostility and affection from different religious communities toward believers."
    },
    {
     "ref": "2:111-113",
-    "reason": "Addresses exclusive claims made by different religious communities regarding salvation."
+    "reason": "Addresses exclusive claims to salvation made by followers of Judaism and Christianity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jihad": {
   "line": "These are the places the Quran speaks about striving in the path of Allah.",
   "results": [
    {
     "ref": "2:190-194",
-    "reason": "Defending oneself against aggressors while keeping within proper limits."
+    "reason": "Describes fighting in defense against those who initiate aggression."
    },
    {
     "ref": "9:41",
-    "reason": "Advancing with whatever resources are available for the cause."
+    "reason": "Commands mobilizing with resources and lives for the cause."
    },
    {
     "ref": "22:78",
-    "reason": "Exerting sincere effort as is truly due to the Divine."
+    "reason": "Calls for exerting sincere effort in devotion to the Divine."
    },
    {
     "ref": "29:6",
-    "reason": "Striving for one's own betterment, noting that the benefit returns inward."
+    "reason": "States that striving ultimately benefits the one who undertakes it."
    },
    {
     "ref": "9:111",
-    "reason": "Trading worldly life for the ultimate reward through devotion."
+    "reason": "Describes fighting and sacrificing in the cause for ultimate reward."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jinn": {
   "line": "Here are the places in the Quran that speak about the unseen creation of jinn.",
   "results": [
    {
     "ref": "72",
-    "reason": "An entire chapter dedicated to describing their listening to the Quran and their diverse ways."
+    "reason": "Speaks of a group listening to the Quran and their diverse ways."
    },
    {
     "ref": "55:15",
-    "reason": "Mention of the substance from which they were created alongside human creation."
+    "reason": "Describes their creation from a smokeless flame of fire."
    },
    {
     "ref": "15:27",
-    "reason": "Their creation from a smokeless flame of fire before human existence."
+    "reason": "Reminds that they were created from a smokeless flame before humans."
    }
-  ]
+  ],
+  "vetted": true
  },
  "job": {
   "line": "Here is where the Quran speaks about work and earning a living.",
   "results": [
    {
     "ref": "62:10",
-    "reason": "Spreads out to seek provision after prayer is finished."
+    "reason": "Speaks of dispersing to seek provision after prayer."
    },
    {
     "ref": "17:35",
-    "reason": "Commands fairness and accurate weights in business transactions."
+    "reason": "Commands fairness and accurate weights in business."
    },
    {
     "ref": "83:1-3",
-    "reason": "Addresses honesty and fairness in measuring for others."
+    "reason": "Warns those who give short measure in commerce."
    }
-  ]
+  ],
+  "vetted": true
  },
  "jonah": {
   "line": "Here are the places the Quran speaks about Jonah.",
   "results": [
    {
     "ref": "21:87-88",
-    "reason": "He called out from the darkness and distress, and he was saved from it."
+    "reason": "Describes his call from the darkness and subsequent rescue."
    },
    {
     "ref": "37:139-148",
-    "reason": "He left in anger, boarded a ship, was swallowed, and was later restored to a large community."
+    "reason": "Describes his journey on the ship, being swallowed, and restoration."
    },
    {
     "ref": "68:48-50",
-    "reason": "Patience was advised, cautioning against acting with the impatience shown by him in distress."
+    "reason": "Warns against his impatience while in distress."
    }
-  ]
+  ],
+  "vetted": true
  },
  "joy": {
   "line": "Here are some of the places in the Quran where gladness and joy are mentioned.",
   "results": [
    {
     "ref": "10:58",
-    "reason": "It invites people to rejoice in the grace and mercy that has come to them."
+    "reason": "Invites people to rejoice in divine grace and mercy."
    },
    {
     "ref": "3:170",
-    "reason": "It describes those who are joyful over what has been bestowed upon them from bounty."
+    "reason": "Describes those joyful over bounty bestowed by Allah."
    },
    {
     "ref": "30:4",
-    "reason": "It mentions how believers will rejoice on a certain day over the triumph."
+    "reason": "Mentions believers rejoicing on a day of victory."
    },
    {
     "ref": "84:9",
-    "reason": "It speaks of returning to family with gladness."
+    "reason": "Speaks of returning to family with gladness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "justice": {
   "line": "Here is where the Quran speaks about justice.",
   "results": [
    {
     "ref": "4:135",
-    "reason": "Emphasizes standing firm for fairness, even against one's own interests or family."
+    "reason": "Speaks of standing firm for absolute fairness even against personal interests."
    },
    {
     "ref": "5:8",
-    "reason": "Calls for maintaining uprightness and fairness, ensuring animosity does not lead to bias."
+    "reason": "Calls for maintaining fairness without letting animosity cause bias."
    },
    {
     "ref": "16:90",
-    "reason": "Commands fairness, doing good, and generosity toward relatives while forbidding wrongdoing."
+    "reason": "Commands fairness and doing good while forbidding wrongdoing."
    }
-  ]
+  ],
+  "vetted": true
  },
  "keeping promises": {
   "line": "Here are the places the Quran speaks about keeping promises.",
   "results": [
    {
     "ref": "17:34",
-    "reason": "Emphasizes that covenants and promises must be fulfilled."
+    "reason": "Emphasizes that covenants must be fulfilled and will be questioned."
    },
    {
     "ref": "23:8",
@@ -4199,7 +4377,7 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "2:177",
-    "reason": "Mentions fulfilling promises as a characteristic of true righteousness."
+    "reason": "Mentions fulfilling promises as a core trait of true righteousness."
    },
    {
     "ref": "5:1",
@@ -4207,9 +4385,10 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "16:91",
-    "reason": "Instructs keeping covenants once made and honoring oaths."
+    "reason": "Instructs keeping covenants once made and honoring solemn oaths."
    }
-  ]
+  ],
+  "vetted": true
  },
  "khadijah": {
   "line": "Here are the places where the Quran speaks in contexts connected to Khadijah.",
@@ -4233,46 +4412,44 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "23:1-2",
-    "reason": "Believers attain success when they possess humility and stillness during their worship."
+    "reason": "Describes true believers as those who attain success through humility in their prayers."
    },
    {
     "ref": "2:45",
-    "reason": "Perseverance and proper devotion in worship become a source of comfort for those who are humble."
-   },
-   {
-    "ref": "29:45",
-    "reason": "Regular remembrance through prayer deters harmful actions and anchors the heart."
+    "reason": "Mentions that prayer is difficult except for those who possess humble devotion."
    },
    {
     "ref": "57:16",
-    "reason": "Hearts soften towards remembrance rather than hardening over time."
+    "reason": "Asks when the hearts of believers will soften in humility toward divine remembrance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "killing": {
   "line": "Here are the places the Quran speaks about this, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "5:32",
-    "reason": "Taking an innocent life is compared to harming all of humanity, while saving one is immense."
+    "reason": "Compares taking an innocent life to destroying all of humanity."
    },
    {
     "ref": "4:92-93",
-    "reason": "Unintentional harm carries specific atonement, while intentional wrongdoing brings severe consequences."
+    "reason": "Outlines the legal consequences and penalties for both accidental and intentional taking of life."
    },
    {
     "ref": "6:151",
-    "reason": "Forbidden acts include ending a life that has been made sacred without a just cause."
+    "reason": "Forbids taking any human life except by lawful justice."
    },
    {
     "ref": "17:33",
-    "reason": "Sacred life must not be ended unlawfully, and protections are established for those facing injustice."
+    "reason": "Prohibits unlawful taking of life and grants rights to the victim's guardian."
    },
    {
     "ref": "25:68-69",
-    "reason": "Righteous individuals do not take a life forbidden by God except for a just cause."
+    "reason": "States that the righteous avoid unlawful killing and face severe punishment otherwise."
    }
-  ]
+  ],
+  "vetted": true
  },
  "kindness": {
   "line": "Here are some places where the Quran speaks about kindness and good character.",
@@ -4293,212 +4470,226 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:83",
     "reason": "Commands speaking kindly to people alongside fulfilling essential duties."
    }
-  ]
+  ],
+  "vetted": true
  },
  "knowledge": {
   "line": "These are the places in the Quran where seeking and valuing knowledge are highlighted.",
   "results": [
    {
     "ref": "20:114",
-    "reason": "A prayer asking for an increase in knowledge."
+    "reason": "Speaks of a prayer asking for an increase in knowledge."
    },
    {
     "ref": "58:11",
-    "reason": "Mention of elevated ranks for those given knowledge and faith."
+    "reason": "Describes elevated ranks for those who possess faith and knowledge."
    },
    {
     "ref": "39:9",
-    "reason": "A comparison between those who have knowledge and those who do not."
+    "reason": "Compares those who have knowledge with those who do not."
    },
    {
     "ref": "96:1-5",
-    "reason": "The early teachings regarding the pen and what humanity did not know."
+    "reason": "Highlights teaching through the pen and revealing what was unknown."
    }
-  ]
+  ],
+  "vetted": true
  },
  "last two verses of baqarah": {
   "line": "These are the final verses of Surat al-Baqarah.",
   "results": [
    {
     "ref": "2:285-286",
-    "reason": "These passages conclude the chapter with a statement of belief and supplications for mercy and relief."
+    "reason": "Constitutes the final two verses of the chapter containing foundational beliefs and supplications."
    }
-  ]
+  ],
+  "vetted": true
  },
  "laylatul qadr": {
   "line": "Here is where the Quran speaks about that blessed night.",
   "results": [
    {
     "ref": "97",
-    "reason": "An entire chapter dedicated to describing the immense value and blessings of that night."
+    "reason": "Describes the immense value and blessings of that night."
    },
    {
     "ref": "44:3-4",
-    "reason": "Mention of it being a blessed night wherein every wise decree is made distinct."
+    "reason": "Mentions it as a blessed night wherein every wise decree is made distinct."
    }
-  ]
+  ],
+  "vetted": true
  },
  "loneliness": {
   "line": "Here are the places the Quran speaks about feeling lonely or seeking closeness.",
   "results": [
    {
     "ref": "50:16",
-    "reason": "Proximity is closer than the jugular vein."
+    "reason": "Reminds that closeness to the creator is greater than physical proximity."
    },
    {
     "ref": "2:186",
-    "reason": "Responds directly to callers when they reach out."
+    "reason": "Promises that answering callers is assured when they reach out."
    },
    {
     "ref": "57:4",
-    "reason": "Presence is with you wherever you are."
+    "reason": "Assures constant divine presence and watchful awareness everywhere."
    }
-  ]
+  ],
+  "vetted": true
  },
  "losing a child": {
   "line": "Here are the places the Quran speaks about losing a child.",
   "results": [
    {
     "ref": "12",
-    "reason": "Enduring the profound heartache of a missing child with steadfast patience."
+    "reason": "Describes enduring the profound heartache of a missing child with steadfast patience."
    },
    {
     "ref": "21:89-90",
-    "reason": "Supplicating for offspring and having prayers answered with mercy."
+    "reason": "Reminds that suppplicating for offspring is answered with mercy."
    }
-  ]
+  ],
+  "vetted": true
  },
  "loss": {
   "line": "Here are the places the Quran speaks about grief and loss.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Glad tidings are given to those who patiently endure when facing trials and hardships."
+    "reason": "Promises that those enduring hardship and trials will receive blessings and mercy."
    },
    {
     "ref": "93",
-    "reason": "Comfort is offered through the reminder of previous care and enduring divine support."
+    "reason": "Comforts by recalling past care and constant divine support during times of sorrow."
    },
    {
     "ref": "12",
-    "reason": "Patience through deep separation and sorrow is shown through the journey of a prophet."
+    "reason": "Describes enduring profound separation and grief through patience and trust in God."
    }
-  ]
+  ],
+  "vetted": true
  },
  "lost my job": {
   "line": "Here are the places the Quran speaks about finding provision and relief during hardship.",
   "results": [
    {
     "ref": "65:2-3",
-    "reason": "Ways out and unexpected sustenance are provided for those who are mindful."
+    "reason": "Promises unexpected sustenance and sufficiency for those who trust in God."
    },
    {
     "ref": "11:6",
-    "reason": "All moving creatures on earth have their provision guaranteed by the Creator."
+    "reason": "States that the provision of all living creatures is guaranteed by God."
    },
    {
     "ref": "51:22",
-    "reason": "Sustenance and what is promised to humanity are located above in heaven."
+    "reason": "Mentions that sustenance and destined promises are located in the heavens."
    }
-  ]
+  ],
+  "vetted": true
  },
  "love": {
   "line": "These are the places in the Quran where love is mentioned.",
   "results": [
    {
     "ref": "3:31",
-    "reason": "Following the Messenger brings the affection of the Divine."
+    "reason": "Describes how following the messenger brings the divine affection and forgiveness."
    },
    {
     "ref": "2:165",
-    "reason": "Those who believe have the strongest affection for the Creator."
+    "reason": "Compares rivals of devotion with the intense love believers hold for the Creator."
    },
    {
     "ref": "5:54",
-    "reason": "A people whom the Creator loves and who love Him in return."
+    "reason": "Mentions a steadfast people who love the Creator and receive His affection in return."
    },
    {
     "ref": "2:222",
-    "reason": "The Creator holds affection for those who turn back and stay clean."
+    "reason": "States that the Creator holds affection for those who repent and stay clean."
    }
-  ]
+  ],
+  "vetted": true
  },
  "loving the prophet": {
   "line": "Here are the places the Quran speaks about honouring and loving the Prophet.",
   "results": [
    {
     "ref": "33:56",
-    "reason": "Mentions blessings upon the Prophet and invites believers to honour him deeply."
+    "reason": "Directs believers to invoke blessings and peace upon the Prophet."
    },
    {
     "ref": "48:29",
-    "reason": "Describes the companions standing firmly by the Prophet and honouring him."
+    "reason": "Depicts the devoted followers alongside the Messenger of Allah."
    },
    {
     "ref": "9:128",
-    "reason": "Describes the deep care, compassion, and concern the Prophet held for believers."
+    "reason": "Highlights the deep compassion and care of the Messenger for believers."
    },
    {
     "ref": "3:31",
-    "reason": "Connects following the Prophet to gaining the love and forgiveness of Allah."
+    "reason": "Links devotion to Allah directly with following His Messenger."
    }
-  ]
+  ],
+  "vetted": true
  },
  "low iman": {
   "line": "Here are the places in the Quran where drawing close to Allah is mentioned.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "Allah responds directly to those who call upon Him."
+    "reason": "Promises that Allah is near and responds to those who call upon Him."
    },
    {
     "ref": "39:53",
-    "reason": "Allah reminds callers not to despair of His encompassing mercy."
+    "reason": "Reminds that Allah forgives all sins and grants limitless mercy."
    },
    {
     "ref": "50:16",
-    "reason": "Allah is closer to every person than their jugular vein."
+    "reason": "Describes how closely Allah knows every person and their innermost thoughts."
    },
    {
     "ref": "2:152",
-    "reason": "Remembrance brings mutual remembrance between the servant and the Creator."
+    "reason": "Promises that remembering the Creator leads to His remembrance in return."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find deep tranquility through the remembrance of Allah."
+    "reason": "Reminds that hearts find deep peace through the remembrance of Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "lowering the gaze": {
   "line": "Here are the places the Quran speaks about lowering the gaze.",
   "results": [
    {
     "ref": "24:30",
-    "reason": "Instructing men to guard their modesty and lower their gaze."
+    "reason": "Instructs men to lower their gaze and guard their modesty."
    },
    {
     "ref": "24:31",
-    "reason": "Instructing women to guard their modesty and lower their gaze."
+    "reason": "Instructs women to lower their gaze and guard their modesty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "luqman": {
   "line": "Here are the places where Luqman is mentioned in the Quran.",
   "results": [
    {
     "ref": "31:12-19",
-    "reason": "Wisdom was granted to Luqman, who used it to advise his son with profound guidance."
+    "reason": "Describes the wisdom given to Luqman and his profound advice to his son."
    }
-  ]
+  ],
+  "vetted": true
  },
  "luqman advice to his son": {
   "line": "Here are the passages where Luqman shares his wisdom with his son.",
   "results": [
    {
     "ref": "31:12-19",
-    "reason": "Wisdom, gratitude, avoiding associating partners with Allah, and good character are highlighted."
+    "reason": "Describes the wisdom and moral guidance given by Luqman to his son."
    }
-  ]
+  ],
+  "vetted": true
  },
  "lust": {
   "line": "These are the places where the Quran speaks about guarding desires and purity.",
@@ -4523,490 +4714,503 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "23:5-6",
     "reason": "Success is attributed to those who guard their private parts except with spouses."
    }
-  ]
+  ],
+  "vetted": true
  },
  "lut": {
   "line": "These are the places in the Quran that speak about the people of Lut.",
   "results": [
    {
     "ref": "11:77-83",
-    "reason": "Angels visit him to warn him of the impending destruction of his town."
+    "reason": "Describes the angels arriving at his home and the subsequent destruction of his town."
    },
    {
     "ref": "15:57-66",
-    "reason": "Messengers arrive at his home to deliver news of the punishment coming to his people."
+    "reason": "Describes messengers coming to him with news of the impending punishment for his people."
    },
    {
     "ref": "26:160-169",
-    "reason": "He urges his people to turn away from their harmful ways and warns them of punishment."
+    "reason": "Relates his warnings to his people regarding their actions and his prayer for deliverance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "lying": {
   "line": "These are the places in the Quran where dishonesty and false statements are mentioned.",
   "results": [
    {
     "ref": "22:30",
-    "reason": "Avoiding false statements and speaking truthfully is emphasized alongside other duties."
+    "reason": "Warns against false statements near the end of the ayah."
    },
    {
     "ref": "2:42",
-    "reason": "Warning against mixing truth with falsehood or hiding the truth knowingly."
+    "reason": "Forbids concealing the truth and mixing it with falsehood."
    },
    {
     "ref": "16:105",
-    "reason": "Falsehood is attributed only to those who do not believe."
+    "reason": "States that inventing falsehoods is characteristic of disbelievers."
    },
    {
     "ref": "9:119",
-    "reason": "Believers are urged to remain consistently truthful and aligned with the honest."
+    "reason": "Directs believers to remain truthful and associate with the honest."
    }
-  ]
+  ],
+  "vetted": true
  },
  "madyan": {
   "line": "Here are the places in the Quran where Madyan is mentioned.",
   "results": [
    {
     "ref": "28:22-28",
-    "reason": "Musa arrives in the region and finds a well where water is being drawn for flocks."
+    "reason": "Describes arrival in the region and meeting the daughters at the well."
    },
    {
     "ref": "11:84-93",
-    "reason": "Shuayb delivers messages to his people in the region regarding fairness and honesty."
+    "reason": "Recounts the prophet addressing the people of the region regarding honesty and faith."
    },
    {
     "ref": "7:85-93",
-    "reason": "A prophet reminds the inhabitants to deal justly and refrain from corruption in commerce."
+    "reason": "Details the prophet warning the community in the region against corruption and deceit."
    }
-  ]
+  ],
+  "vetted": true
  },
  "making a decision": {
   "line": "Here are the places where the Quran speaks about making a decision.",
   "results": [
    {
     "ref": "3:159",
-    "reason": "Consulting others and then placing complete reliance on the Divine."
+    "reason": "Describes consulting others and then placing complete reliance on the Divine."
    },
    {
     "ref": "2:216",
-    "reason": "Not knowing which outcomes are ultimately better or worse for oneself."
+    "reason": "Reminds that human beings do not know which outcomes are ultimately better or worse."
    },
    {
     "ref": "65:3",
-    "reason": "Sustenance and ease arriving from unexpected places for those who trust."
+    "reason": "Promises sustenance and ease arriving from unexpected places for those who trust."
    }
-  ]
+  ],
+  "vetted": true
  },
  "marriage": {
   "line": "Here are the places the Quran speaks about marriage.",
   "results": [
    {
     "ref": "30:21",
-    "reason": "Mentions tranquility, affection, and mercy placed between spouses as a sign."
+    "reason": "Describes tranquility, affection, and mercy placed between spouses as a sign."
    },
    {
     "ref": "25:74",
-    "reason": "A supplication asking for spouses and offspring who bring comfort and joy."
+    "reason": "Provides a supplication asking for spouses and offspring who bring comfort."
    },
    {
     "ref": "2:187",
-    "reason": "Describes spouses as garments for one another, symbolizing closeness and protection."
+    "reason": "Describes spouses as garments for one another symbolizing closeness."
    },
    {
     "ref": "24:32",
-    "reason": "Encourages supporting marriage for those who are able."
+    "reason": "Encourages facilitating marriage for unmarried individuals and the righteous."
    },
    {
     "ref": "2:221",
-    "reason": "Addresses values and faith in the context of marriage."
+    "reason": "Addresses faith considerations in the context of marriage."
    }
-  ]
+  ],
+  "vetted": true
  },
  "mary": {
   "line": "These are the passages in the Quran that speak about Maryam.",
   "results": [
    {
     "ref": "19:16-25",
-    "reason": "Describes the angelic visit, the miraculous birth, and the response of her people."
+    "reason": "Describes her seclusion, the angelic visitation, and the birth of her son."
    },
    {
     "ref": "3:42-47",
-    "reason": "Recounts her chosen status, her dedication in the sanctuary, and the announcement of a son."
-   },
-   {
-    "ref": "3:48-51",
-    "reason": "Mentions the teachings given to her son and his mission to the children of Israel."
+    "reason": "Recounts her purification, selection, and the announcement of her child."
    },
    {
     "ref": "21:91",
-    "reason": "Honours her chastity and the breath of life placed within her and her child as a sign."
+    "reason": "Honours her chastity and the divine breath placed within her."
    }
-  ]
+  ],
+  "vetted": true
  },
  "maryam": {
   "line": "These are the places in the Quran where Maryam is mentioned.",
   "results": [
    {
     "ref": "19:16-25",
-    "reason": "The account of the birth of Isa and the events surrounding it."
+    "reason": "Describes the events surrounding Maryam and the birth of her son."
    },
    {
     "ref": "3:42-47",
-    "reason": "The selection and preparation of Maryam for her unique role."
-   },
-   {
-    "ref": "3:48-49",
-    "reason": "The message given to Maryam regarding her future child."
+    "reason": "Relates the selection of Maryam and the announcement of her future child."
    }
-  ]
+  ],
+  "vetted": true
  },
  "materialism": {
   "line": "Here is where the Quran addresses attachment to worldly life and materialism.",
   "results": [
    {
     "ref": "57:20",
-    "reason": "This passage compares worldly life to fleeting rain that pleases farmers before withering away."
+    "reason": "Describes worldly life as a temporary distraction and illusion."
    },
    {
     "ref": "102",
-    "reason": "A short surah warning against being consumed by the pursuit of accumulation until death."
+    "reason": "Warns against the distraction of mutual rivalry in accumulation."
    },
    {
     "ref": "18:45-46",
-    "reason": "This description likens mortal possessions to plants blown away by the wind while enduring deeds remain."
+    "reason": "Compares fleeting worldly wealth to plants scattered by the wind."
    },
    {
     "ref": "28:76-82",
-    "reason": "The story of one who boasted in his immense wealth, which ultimately could not protect him."
+    "reason": "Recounts the fate of one consumed by immense wealth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "memorizing quran": {
   "line": "These are the places in the Quran that speak about making recitation easy and learning.",
   "results": [
    {
     "ref": "54:17",
-    "reason": "Mentions that guidance has been made easy to learn and take heed from."
+    "reason": "Affirms that scripture has been made easy to learn and retain."
    },
    {
     "ref": "20:114",
-    "reason": "A request for expansion in knowledge and understanding."
+    "reason": "Requests increase in knowledge and understanding of revelation."
    },
    {
     "ref": "96:1-5",
-    "reason": "The early encouragement to read, learn, and use the pen."
+    "reason": "Encourages reading, learning, and the use of the pen for knowledge."
    }
-  ]
+  ],
+  "vetted": true
  },
  "mercy of allah": {
   "line": "Here are some places in the Quran where the mercy of Allah is mentioned.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "Assures that His forgiveness encompasses all wrongdoings for those who turn to Him."
+    "reason": "Assures that divine forgiveness encompasses all wrongdoings for those who turn to Him."
    },
    {
     "ref": "7:156",
-    "reason": "States that His compassion encompasses everything that exists."
+    "reason": "States that divine compassion encompasses everything that exists in creation."
    },
    {
     "ref": "6:54",
-    "reason": "Notes that He has decreed compassion upon Himself for those who do wrong out of ignorance and then reform."
+    "reason": "Notes that He has decreed compassion upon Himself for those who reform."
    }
-  ]
+  ],
+  "vetted": true
  },
  "migration to madinah": {
   "line": "Here are the places the Quran speaks about the migration and those involved.",
   "results": [
    {
     "ref": "9:40",
-    "reason": "Mentions the companion who accompanied the Prophet during the journey while hiding in a cave."
+    "reason": "Describes the Prophet's departure accompanied by his companion while hiding."
    },
    {
     "ref": "8:72",
-    "reason": "Speaks of those who migrated, striving with their wealth and lives, and those who gave them refuge."
+    "reason": "Speaks of those who undertook migration alongside those providing refuge."
    },
    {
     "ref": "59:8",
-    "reason": "Praises the poor migrants who left their homes and possessions seeking bounty and pleasure."
+    "reason": "Praises the impoverished migrants who left their homes seeking divine pleasure."
    },
    {
     "ref": "59:9",
-    "reason": "Describes the residents of Madinah who welcomed the migrants and gave them preference over themselves."
-   },
-   {
-    "ref": "48:26",
-    "reason": "Refers to the tranquility sent down during the events surrounding the journey."
+    "reason": "Describes the residents of Madinah welcoming the migrants with generosity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "miscarriage": {
   "line": "Here is where the Quran speaks about comfort during times of deep grief and loss.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Mentions endurance during sudden loss and the reassurance given to those facing hardship."
+    "reason": "Speaks of patience and endurance during times of loss and sudden hardship."
    },
    {
     "ref": "93",
-    "reason": "Offers comfort and reminds the heart that ongoing care and presence never leave."
+    "reason": "Describes divine comfort and reassurance given during times of distress."
    }
-  ]
+  ],
+  "vetted": true
  },
  "missing someone": {
   "line": "Here are places in the Quran that speak about holding onto hope and comfort.",
   "results": [
    {
     "ref": "12:87",
-    "reason": "Instructs not to despair of relief and to hold firm to hope."
+    "reason": "Instructs holding on to hope and awaiting relief during separation."
    },
    {
     "ref": "12",
-    "reason": "Relates a profound story of separation, longing, and eventual joyful reunion."
+    "reason": "Relates a lifelong story of separation, longing, and eventual reunion."
    },
    {
     "ref": "39:53",
-    "reason": "Reminds that mercy is vast and offers reassurance to turn back in hope."
+    "reason": "Assures vast mercy and offers reassurance against despair."
    }
-  ]
+  ],
+  "vetted": true
  },
  "modesty": {
   "line": "Here are the places the Quran speaks about modesty.",
   "results": [
    {
     "ref": "24:30",
-    "reason": "Directs believing men to lower their gaze and guard their chastity."
+    "reason": "Directs believing men to lower their gaze and guard chastity."
    },
    {
     "ref": "24:31",
-    "reason": "Directs believing women to lower their gaze, guard their chastity, and cover their adornments."
+    "reason": "Instructs believing women regarding modesty and covering adornments."
    },
    {
     "ref": "33:59",
-    "reason": "Instructs the Prophet's wives, daughters, and believing women to draw their outer garments over themselves."
+    "reason": "Instructs women to draw their outer garments over themselves."
    }
-  ]
+  ],
+  "vetted": true
  },
  "money problems": {
   "line": "Here are the places the Quran speaks about money problems and provision.",
   "results": [
    {
     "ref": "65:2-3",
-    "reason": "Mentions that whoever is mindful of Allah receives provision from unexpected sources and sufficiency."
+    "reason": "Promises unexpected provision and sufficiency for those who are mindful of Allah."
    },
    {
     "ref": "11:6",
-    "reason": "States that every creature's sustenance is guaranteed by Allah."
+    "reason": "States that every living creature's sustenance is guaranteed by Allah."
    },
    {
     "ref": "51:22",
-    "reason": "Reminds that provision and what is promised to you are in heaven."
+    "reason": "Reminds that provision and all promised things are in the heavens."
    },
    {
     "ref": "65:7",
-    "reason": "Notes that provision is granted according to means, and ease follows hardship."
+    "reason": "Notes that provision depends on means and that ease follows hardship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "motivation": {
   "line": "Here are some places in the Quran that provide drive and encouragement.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Difficulty is consistently accompanied by ease."
+    "reason": "Reminds that hardship is consistently accompanied by ease."
    },
    {
     "ref": "3:139",
-    "reason": "Believers are told not to lose heart or grieve, for they will prevail."
+    "reason": "Instructs believers not to lose heart or grieve since they will prevail."
    },
    {
     "ref": "65:3",
-    "reason": "Provision and support come from unexpected sources for those who rely on Allah."
+    "reason": "Promises unexpected provision for those who rely on Allah."
    },
    {
     "ref": "3:200",
-    "reason": "Patience, perseverance, and steadfastness are encouraged for ultimate success."
+    "reason": "Encourages patience, perseverance, and steadfastness for success."
    }
-  ]
+  ],
+  "vetted": true
  },
  "mountains": {
   "line": "Here are the places the Quran speaks about mountains.",
   "results": [
    {
     "ref": "78:6-7",
-    "reason": "Describing the earth as resting upon firm anchors."
+    "reason": "Describes rocky elevations serving as stabilizing pegs for the earth."
    },
    {
     "ref": "16:81",
-    "reason": "Mentioning places of shelter carved within rocky elevations."
+    "reason": "Mentions shelters carved within rocky elevations as a divine benefit."
    },
    {
     "ref": "21:31",
-    "reason": "Describing heavy masses that stabilize the earth beneath us."
+    "reason": "Describes firm masses placed in the earth to prevent movement."
    },
    {
     "ref": "79:32",
-    "reason": "Mentioning how firm heights were set firmly in place."
+    "reason": "States that elevated landmasses were set firmly in place."
    },
    {
     "ref": "56:5-6",
-    "reason": "Describing such masses crumbling into dust when times change."
+    "reason": "Describes rocky elevations crumbling completely into scattered dust."
    }
-  ]
+  ],
+  "vetted": true
  },
  "moving to a new place": {
   "line": "Here are some places in the Quran that speak about journeys and new beginnings.",
   "results": [
    {
     "ref": "11:41",
-    "reason": "It mentions calling upon Allah's name when embarking and when arriving at a destination."
+    "reason": "Mentions invoking divine guidance during travel and upon arrival at a destination."
    },
    {
     "ref": "43:13-14",
-    "reason": "It expresses gratitude for safe transport and turning the heart back to the Creator upon settling."
+    "reason": "Describes gratitude for safe transport and acknowledging the return to the Creator upon settling."
    },
    {
     "ref": "65:2-3",
-    "reason": "It highlights that a way out and unexpected provision are granted to those who are mindful of Allah."
+    "reason": "Promises unexpected provision and sufficiency for those who are mindful of Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "munafiqun": {
   "line": "Here is where the Quran speaks about hypocrisy and hypocrites.",
   "results": [
    {
     "ref": "63",
-    "reason": "An entire chapter dedicated to describing their characteristics, behavior, and attitudes toward the believers."
+    "reason": "Describes the characteristics and behaviors of hypocrites in detail."
    },
    {
     "ref": "9:101",
-    "reason": "Mentions that hypocrites exist in Madinah and among the nomadic Arabs around it, unknown to the Prophet."
+    "reason": "Mentions hypocrites residing in Madinah and surrounding nomadic regions."
    },
    {
     "ref": "4:142-143",
-    "reason": "Describes their approach to prayer and how they waver between belief and disbelief without standing firmly with either side."
+    "reason": "Describes their insincere prayer habits and wavering between beliefs."
    },
    {
     "ref": "3:167",
-    "reason": "Portrays their outward words differing from what is truly hidden inside their hearts during critical moments."
+    "reason": "Portrays their outward speech differing from the hidden contents of their hearts."
    }
-  ]
+  ],
+  "vetted": true
  },
  "musa": {
   "line": "Here are the places in the Quran where the story and mentions of Musa are found.",
   "results": [
    {
     "ref": "20:9-18",
-    "reason": "The detailed account of the burning bush, the confrontation with Pharaoh, and the exodus."
+    "reason": "Describes the beginning of the divine calling of Musa at the sacred valley."
    },
    {
     "ref": "28:3-12",
-    "reason": "The narrative covering his birth, his time in Madyan, and his call to prophethood."
+    "reason": "Relates the early history of Musa from his infancy to his nursing."
    },
    {
     "ref": "26:10-19",
-    "reason": "The journey to Pharaoh and the miraculous parting of the sea."
+    "reason": "Recounts the divine call given to Musa and his initial mission to Pharaoh."
    },
    {
     "ref": "7:103-112",
-    "reason": "The signs shown to Pharaoh and the contest with the magicians of Egypt."
+    "reason": "Portrays the arrival of Musa before Pharaoh with clear signs."
    },
    {
     "ref": "18:60-69",
-    "reason": "The journey of seeking knowledge and meeting the righteous companion."
+    "reason": "Describes the journey of Musa to find the righteous servant for knowledge."
    }
-  ]
+  ],
+  "vetted": true
  },
  "musa and khidr": {
   "line": "Here are the places the Quran recounts the journey of Musa and Khidr.",
   "results": [
    {
     "ref": "18:60-65",
-    "reason": "Musa journeys with his servant to meet a righteous servant blessed with knowledge."
+    "reason": "Describes the journey of Musa to find the righteous servant."
    },
    {
     "ref": "18:66-75",
-    "reason": "Musa asks to follow along, leading to events that challenge his understanding of patience."
+    "reason": "Details Musa accompanying the wise servant and questioning his actions."
    },
    {
     "ref": "18:79-82",
-    "reason": "The wisdom behind each action is revealed before they part ways."
+    "reason": "Explains the hidden wisdom behind the actions before they part."
    }
-  ]
+  ],
+  "vetted": true
  },
  "musa and pharaoh": {
   "line": "Here are the places in the Quran where the history of Moses and Pharaoh is told.",
   "results": [
    {
     "ref": "28:3-12",
-    "reason": "Describes the early life, flight, and return of Moses to confront the Egyptian ruler."
+    "reason": "Relates the early history of Moses and his involvement with the Egyptian ruler."
    },
    {
     "ref": "20:9-18",
-    "reason": "Details the encounter at the burning bush and the confrontation with the magicians."
+    "reason": "Describes the initial calling of Moses in the valley."
    },
    {
     "ref": "7:103-112",
-    "reason": "Recounts the signs sent to the Egyptian court and the eventual parting of the sea."
+    "reason": "Recounts the mission of Moses to the Egyptian ruler and the demonstration of signs."
    },
    {
     "ref": "26:10-19",
-    "reason": "Emphasizes the dialogue, the challenge of the magicians, and the escape of the believers."
+    "reason": "Portrays the confrontation between Moses and the Egyptian ruler."
    },
    {
     "ref": "10:75-84",
-    "reason": "Mentions the rejection of the signs and the final drowning of the pursuer."
+    "reason": "Details the encounter involving Moses, Aaron, and the Egyptian court."
    }
-  ]
+  ],
+  "vetted": true
  },
  "my dad is sick": {
   "line": "Here are the places the Quran speaks about asking for healing and relief.",
   "results": [
    {
     "ref": "21:83-84",
-    "reason": "A prophet calls out during immense suffering and receives complete healing and mercy."
+    "reason": "Describes a prophet's prayer during severe affliction and the granting of healing."
    },
    {
     "ref": "26:80",
-    "reason": "A prophet acknowledges that healing comes solely from the Creator."
+    "reason": "States that the Creator is the one who grants healing."
    },
    {
     "ref": "17:82",
-    "reason": "The revelation is described as a source of healing and mercy for people."
+    "reason": "Describes scripture as a source of healing and mercy for believers."
    },
    {
     "ref": "10:57",
-    "reason": "Guidance from the Creator serves as a healing for what is in the chests."
+    "reason": "Mentions guidance from the Lord as a healing for what is in the chests."
    }
-  ]
+  ],
+  "vetted": true
  },
  "my father died": {
   "line": "Here are the places the Quran speaks about grief and returning to Allah.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Patient endurance when facing tragedy brings blessings and mercy."
+    "reason": "Promises blessings and mercy for those who remain patient during tragic losses."
    },
    {
     "ref": "3:185",
-    "reason": "Every living soul will experience death, and rewards are given in full on the final day."
+    "reason": "States that every soul must experience death and face the final reckoning."
    },
    {
     "ref": "29:57",
-    "reason": "Every soul will taste death, and eventually everyone returns to their Creator."
+    "reason": "Reminds that every soul will taste death before returning to their Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "my iman is low": {
   "line": "Here are the places the Quran speaks about feeling distant and drawing close.",
   "results": [
    {
     "ref": "2:186",
-    "reason": "Mentions closeness to the divine and responding when someone calls."
+    "reason": "Promises that the divine is near and answers those who call upon Him."
    },
    {
     "ref": "39:53",
-    "reason": "Advises never to despair of grace because everything can be pardoned."
+    "reason": "Advises never to despair of grace because all wrongdoings can be forgiven."
    },
    {
     "ref": "50:16",
@@ -5016,154 +5220,163 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:255",
     "reason": "Describes the eternal care and absolute sovereignty upholding the heavens and earth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "my mom is sick": {
   "line": "Here are the places the Quran speaks about asking for healing and relief.",
   "results": [
    {
     "ref": "26:80",
-    "reason": "He is the one who heals when illness strikes."
+    "reason": "Describes how healing comes from Him when illness strikes."
    },
    {
     "ref": "17:82",
-    "reason": "It brings down healing and mercy for those who believe."
+    "reason": "Speaks of healing and mercy sent down within the scripture."
    },
    {
     "ref": "10:57",
-    "reason": "Guidance and healing are sent down for what rests in the chests."
+    "reason": "Reminds that healing is sent down for what rests in the chests."
    }
-  ]
+  ],
+  "vetted": true
  },
  "my mother died": {
   "line": "Here are the places the Quran speaks about grief and returning to Allah.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Patient endurance brings blessings and the covering of mercy upon facing the loss of loved ones."
+    "reason": "Promises blessings and mercy for those who endure the loss of loved ones with patience."
    },
    {
     "ref": "2:156",
-    "reason": "A reminder of our ultimate return when bearing any difficult trial or tragedy."
+    "reason": "Reminds that facing tragedy brings comfort through the recognition of our return to God."
    },
    {
     "ref": "3:185",
-    "reason": "Every soul will taste mortality, and true fulfillment comes after this life concludes."
+    "reason": "States that every soul must taste mortality and ultimate accountability follows."
    }
-  ]
+  ],
+  "vetted": true
  },
  "names of allah": {
   "line": "Here are the places where the Quran mentions the names and attributes.",
   "results": [
    {
     "ref": "59:22-24",
-    "reason": "A concluding passage listing numerous divine titles and supreme attributes."
+    "reason": "Lists numerous divine titles and supreme attributes."
    },
    {
     "ref": "7:180",
-    "reason": "An instruction to invoke the most beautiful titles when calling upon the Divine."
+    "reason": "Directs believers to invoke the most beautiful names."
    },
    {
     "ref": "17:110",
-    "reason": "An encouragement to call upon the Creator by whichever of the most beautiful titles is used."
+    "reason": "Encourages calling upon the Creator by His beautiful names."
    }
-  ]
+  ],
+  "vetted": true
  },
  "nature": {
   "line": "Here are some places where the Quran points to the wonders of nature.",
   "results": [
    {
     "ref": "3:190-191",
-    "reason": "Points to the alternation of day and night and creation as signs for thoughtful minds."
+    "reason": "Points to the creation of the heavens and earth and the alternation of day and night."
    },
    {
     "ref": "2:164",
-    "reason": "Lists the sky, earth, winds, rain, and ships as signs for those who use reason."
+    "reason": "Lists creation, weather, winds, and living creatures as signs for understanding people."
    },
    {
     "ref": "30:22",
-    "reason": "Mentions the creation of the heavens and earth and diverse languages as signs."
+    "reason": "Mentions the creation of the heavens and earth along with diverse languages and colors."
    },
    {
     "ref": "55:1-10",
-    "reason": "Describes the balance established in the universe, the stars, trees, and the sky."
+    "reason": "Describes cosmic bodies, plants, the sky, and the earth in precise balance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "neighbors": {
   "line": "Here are the places in the Quran where neighbors are mentioned.",
   "results": [
    {
     "ref": "4:36",
-    "reason": "Instructs kindness toward both close neighbors and distant neighbors."
+    "reason": "Instructs kindness toward both close and distant neighbors."
    },
    {
     "ref": "2:83",
-    "reason": "Recalls a covenant to treat neighbors with goodness."
+    "reason": "Recalls a covenant to treat kin and others with goodness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "night and day": {
   "line": "Here are the places the Quran speaks about the alternation of night and day.",
   "results": [
    {
     "ref": "3:190",
-    "reason": "Creation contains profound signs in the constant alternation of the dark and bright hours."
+    "reason": "Describes the alternation of dark and bright hours as a sign for people of intellect."
    },
    {
     "ref": "2:164",
-    "reason": "The regular succession of the dark and light periods is a sign for those who use reason."
+    "reason": "Mentions the regular succession of periods as a sign for those who reason."
    },
    {
     "ref": "10:6",
-    "reason": "The variation between the dark hours and the daylight points to signs for those who are mindful."
+    "reason": "Points to the variation between dark and bright hours as signs for the mindful."
    },
    {
     "ref": "36:37",
-    "reason": "The daytime is revealed by stripping away the darkness of the hours that precede it."
+    "reason": "Explains the stripping of brightness from the dark hours."
    },
    {
     "ref": "25:62",
-    "reason": "The alternation of the dark and bright periods serves as a reminder for those seeking to be grateful."
+    "reason": "States that the dark and bright periods follow each other for those seeking gratitude."
    }
-  ]
+  ],
+  "vetted": true
  },
  "night of power": {
   "line": "Here are the places where the Quran speaks about this blessed night.",
   "results": [
    {
     "ref": "97",
-    "reason": "A complete surah describing the supreme value and peace of that blessed night."
+    "reason": "Describes the supreme value and peace of that blessed night."
    },
    {
     "ref": "44:3-4",
-    "reason": "Describing the night when every wise matter is decreed."
+    "reason": "Mentions the blessed night when every wise matter is decreed."
    }
-  ]
+  ],
+  "vetted": true
  },
  "night prayer": {
   "line": "Here are the places the Quran speaks about standing in the night in prayer.",
   "results": [
    {
     "ref": "73:1-6",
-    "reason": "Instructions are given to rise during the night for worship, with a short portion left for rest."
+    "reason": "Directs to stand for prayer during the night except for a small part of it."
    },
    {
     "ref": "17:79",
-    "reason": "An optional night prayer is encouraged as a means of rising to a praised status."
+    "reason": "Encourages waking up for voluntary night prayer to attain an exalted station."
    },
    {
     "ref": "32:16",
-    "reason": "Believers are described as forsaking their beds at night to call upon their Lord in hope and fear."
+    "reason": "Describes believers leaving their beds at night to call upon their Lord."
    }
-  ]
+  ],
+  "vetted": true
  },
  "no compulsion in religion": {
   "line": "Here is where the Quran speaks on compulsion in faith.",
   "results": [
    {
     "ref": "2:256",
-    "reason": "Directly states that coercion has no place in belief since clarity has arrived."
+    "reason": "States that coercion has no place in belief since clarity has arrived."
    },
    {
     "ref": "10:99",
@@ -5173,100 +5386,102 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "88:21-22",
     "reason": "Directs the Prophet to remind others rather than act as a controller over them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "noahs ark": {
   "line": "Here are the passages in the Quran that speak about the ark.",
   "results": [
    {
-    "ref": "11:25-34",
-    "reason": "Detailed account of the vessel being built and surviving the flood waters."
-   },
-   {
     "ref": "23:23-30",
-    "reason": "Instructions given to construct the vessel and the deliverance that followed."
+    "reason": "Describes the building of the vessel and the deliverance of the believers."
    },
    {
     "ref": "71",
-    "reason": "Supplications made during the long period of warning before the flood."
+    "reason": "Relates the persistent message and supplication of the prophet before the flood."
    },
    {
     "ref": "54:9-16",
-    "reason": "Remembrance of the vessel made of planks and nails that carried the believers."
+    "reason": "Recounts the creation of the vessel of planks and nails and the flood waters."
    },
    {
-    "ref": "10:71-73",
-    "reason": "The safety granted aboard the vessel to those who believed."
+    "ref": "10:73",
+    "reason": "Describes the rescue of the believers in the vessel and the drowning of the deniers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "nobody understands me": {
   "line": "Here are the places the Quran speaks about feeling completely understood and known.",
   "results": [
    {
     "ref": "50:16",
-    "reason": "Mentions that closeness to every individual surpasses physical proximity."
+    "reason": "Describes complete divine awareness of innermost human thoughts and ultimate closeness."
    },
    {
     "ref": "2:186",
-    "reason": "Assures an immediate response to every call."
+    "reason": "Promises that closeness and immediate response are granted to those who call."
    }
-  ]
+  ],
+  "vetted": true
  },
  "nostalgia": {
   "line": "Here is where the Quran speaks about yearning and memory.",
   "results": [
    {
     "ref": "12",
-    "reason": "A life story marked by profound longing and the eventual reunion of separated loved ones."
+    "reason": "Describes a lifelong journey of separation and eventual reunion between family members."
    },
    {
     "ref": "93",
-    "reason": "Comfort for someone looking back at difficult times and remembering gentle care."
+    "reason": "Comforts by reflecting on past hardships and the enduring care received."
    }
-  ]
+  ],
+  "vetted": true
  },
  "nuh": {
   "line": "Here are the places the Quran mentions the story of Nuh.",
   "results": [
    {
     "ref": "71",
-    "reason": "A complete account of speaking to the people and calling them continuously."
+    "reason": "Relates the continuous calling of the people."
    },
    {
     "ref": "11:25-34",
-    "reason": "Building the ark and the great flood washing away those who rejected the message."
+    "reason": "Describes addressing the people and their response."
    },
    {
     "ref": "23:23-30",
-    "reason": "Warning the community and building the ark under divine guidance."
+    "reason": "Recounts warning the community and constructing the ark."
    }
-  ]
+  ],
+  "vetted": true
  },
  "old age": {
   "line": "Here are the places the Quran speaks about old age.",
   "results": [
    {
     "ref": "30:54",
-    "reason": "Describes the cycle of life from weakness to strength and back to weakness in old age."
+    "reason": "Describes the transition through weakness, strength, and back to weakness and old age."
    },
    {
     "ref": "16:70",
-    "reason": "Mentions that some people reach an advanced age where they no longer know what they once knew."
+    "reason": "Mentions reaching an advanced age where previous knowledge fades."
    },
    {
     "ref": "22:5",
-    "reason": "Notes that humans pass through various stages, including reaching the lowest state of old age."
+    "reason": "Outlines human life stages up to the lowest state of old age."
    },
    {
     "ref": "19:4",
-    "reason": "Zakariyya speaks of his advanced age, brittle bones, and graying hair when praying for a child."
+    "reason": "Describes physical signs of old age including brittle bones and graying hair."
    },
    {
     "ref": "2:266",
-    "reason": "Uses the image of weak, elderly parents with dependent children as a metaphor for unexpected hardship."
+    "reason": "Depicts reaching old age with dependent weak offspring as a life stage."
    }
-  ]
+  ],
+  "vetted": true
  },
  "oneness of allah": {
   "line": "Here are the places where the Quran speaks about the oneness of Allah.",
@@ -5283,70 +5498,74 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:163",
     "reason": "Affirms that there is no deity worthy of worship except the sole Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "oppression": {
   "line": "These are the places where the Quran addresses unfair treatment and oppression.",
   "results": [
    {
     "ref": "14:42",
-    "reason": "Mentions that the wrongdoer's actions are monitored until a delayed day."
+    "reason": "Describes how wrongdoers are monitored until a delayed day."
    },
    {
     "ref": "26:227",
-    "reason": "Exceptions are noted for those who face injustice and respond with fairness."
+    "reason": "Mentions those who take action after facing injustice."
    },
    {
     "ref": "4:148",
-    "reason": "Indicates that speaking openly of unfair treatment is permitted for those affected."
+    "reason": "Permits speaking openly about unfair treatment for those affected."
    },
    {
     "ref": "42:40",
-    "reason": "States that the penalty for an injury is equal to it, while forgiveness brings reward."
+    "reason": "Outlines retribution for harm and forgiveness for wrongdoers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "orphans": {
   "line": "Here are the places where the Quran speaks about orphans.",
   "results": [
    {
     "ref": "93:9-10",
-    "reason": "Mentions early life experiences and instructs on how to treat those who have lost a parent."
+    "reason": "Instructs on how to treat those who have lost a parent."
    },
    {
     "ref": "107",
-    "reason": "Describes the attitude of those who push away the vulnerable and neglect their care."
+    "reason": "Describes the attitude of those who neglect the vulnerable."
    },
    {
     "ref": "76:8",
-    "reason": "Praises those who feed the needy despite their own desire for food."
+    "reason": "Praises those who feed the needy including children who lost parents."
    },
    {
     "ref": "4:2",
-    "reason": "Instructs on guarding property and wealth entrusted to the care of guardians."
+    "reason": "Instructs on guarding wealth entrusted to the care of guardians."
    }
-  ]
+  ],
+  "vetted": true
  },
  "overthinking": {
   "line": "Here are places in the Quran that speak about overthinking and inner worries.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find deep calm and rest through the remembrance of the Creator."
+    "reason": "Promises that remembrance of the Creator brings deep calm to hearts."
    },
    {
     "ref": "94:5-6",
-    "reason": "Every difficult situation comes paired with built-in ease and relief."
+    "reason": "Assures that every hardship is accompanied by relief."
    },
    {
     "ref": "65:2-3",
-    "reason": "Solutions and provision appear unexpectedly for those who rely on Allah."
+    "reason": "Promises unexpected provision and sufficiency for those who rely on Allah."
    },
    {
     "ref": "2:286",
-    "reason": "No soul is burdened beyond its capacity to bear."
+    "reason": "Affirms that no soul is burdened beyond its capacity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "overwhelmed": {
   "line": "Here are some places where the Quran brings comfort during overwhelming moments.",
@@ -5367,28 +5586,30 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:286",
     "reason": "Assures that no soul is burdened beyond its capacity to endure."
    }
-  ]
+  ],
+  "vetted": true
  },
  "panic": {
   "line": "Here are places in the Quran that speak about finding calm in distress.",
   "results": [
    {
     "ref": "94",
-    "reason": "This surah speaks of relief following distress and the easing of heavy burdens."
+    "reason": "Reminds that relief and ease always follow times of distress."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find tranquility through the remembrance of the Divine."
+    "reason": "Promises that hearts find peace through the remembrance of the Divine."
    },
    {
     "ref": "65:2-3",
-    "reason": "A way out and unexpected provision are promised to those mindful of their Creator."
+    "reason": "Promises a way out and provision for those who rely on the Creator."
    },
    {
     "ref": "2:286",
-    "reason": "No soul is burdened beyond what it can bear."
+    "reason": "States that no soul is burdened beyond its capacity to bear."
    }
-  ]
+  ],
+  "vetted": true
  },
  "paradise": {
   "line": "Here are the places where the Quran describes Paradise.",
@@ -5413,198 +5634,206 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "39:73",
     "reason": "Describes groups being welcomed through open gates with greetings of peace and eternal residence."
    }
-  ]
+  ],
+  "vetted": true
  },
  "parents": {
   "line": "Here are the places in the Quran that speak about parents.",
   "results": [
    {
     "ref": "17:23-24",
-    "reason": "Emphasizes absolute kindness, respect, and compassionate prayer for those who raised you."
+    "reason": "Commands excellent treatment, respectful speech, and compassionate prayers for parents."
    },
    {
     "ref": "31:14",
-    "reason": "Highlights the immense physical hardship and enduring care mothers experience during upbringing."
+    "reason": "Highlights the hardship of maternal upbringing and gratitude toward parents."
    },
    {
     "ref": "46:15",
-    "reason": "Urges gratitude toward those who raised you, especially as one reaches maturity and adulthood."
+    "reason": "Urges kindness to parents and gratitude for their care upon reaching maturity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "patience": {
   "line": "Here are the places the Quran speaks about patience.",
   "results": [
    {
     "ref": "2:153",
-    "reason": "Ease accompanies every hardship faced with endurance."
+    "reason": "Instructs believers to seek divine help through steadfast endurance and prayer."
    },
    {
     "ref": "3:200",
-    "reason": "Endurance and perseverance bring ultimate success."
+    "reason": "Urges believers to practice endurance and perseverance to achieve success."
    }
-  ]
+  ],
+  "vetted": true
  },
  "patience of ayyub": {
   "line": "Here are the places in the Quran that speak about the patience of Ayyub.",
   "results": [
    {
     "ref": "38:41-44",
-    "reason": "This passage describes calling upon the Lord during severe hardship and being found steadfast."
+    "reason": "Describes endurance during severe hardship and being praised for steadfastness."
    },
    {
     "ref": "21:83-84",
-    "reason": "These verses recount calling out from deep distress and receiving relief and restoration."
+    "reason": "Describes calling out during extreme distress and receiving relief."
    }
-  ]
+  ],
+  "vetted": true
  },
  "peace": {
   "line": "Here are the places the Quran speaks about peace.",
   "results": [
    {
     "ref": "25:63",
-    "reason": "Describes those who walk gently and respond with peaceful words when addressed by the ignorant."
+    "reason": "Describes responding with peaceful words to the ignorant."
    },
    {
     "ref": "10:25",
-    "reason": "Invites toward the home of peace and guides whoever is willed toward a straight path."
+    "reason": "Invites toward the home of peace and a straight path."
    },
    {
     "ref": "8:61",
-    "reason": "Advises inclining toward peace and placing trust in God when others incline toward it."
+    "reason": "Advises inclining toward peace and trusting in God."
    }
-  ]
+  ],
+  "vetted": true
  },
  "peace of mind": {
   "line": "Here are places in the Quran where peace of mind and inner calm are mentioned.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find tranquility through the remembrance of the Divine."
+    "reason": "Describes how hearts find peace through remembering the Divine."
    },
    {
     "ref": "94:1-8",
-    "reason": "Ease and relief are promised to follow closely after times of hardship."
+    "reason": "Promises that relief and ease follow closely after hardship."
    },
    {
     "ref": "48:4",
-    "reason": "Divine reassurance is sent down to strengthen the hearts of those with faith."
+    "reason": "Explains how tranquility is sent to strengthen believers' hearts."
    },
    {
     "ref": "2:255",
-    "reason": "The supreme authority and protection of the Eternal bring ultimate comfort to the mind."
+    "reason": "Describes divine protection and supreme authority bringing comfort."
    },
    {
     "ref": "3:139",
-    "reason": "Believers are reminded not to despair or grieve, for they have the highest support."
+    "reason": "Advises believers not to grieve while having higher support."
    }
-  ]
+  ],
+  "vetted": true
  },
  "people of lut": {
   "line": "These are the places where the Quran recounts the story of Lot's people.",
   "results": [
    {
     "ref": "11:77-83",
-    "reason": "Angels visit the prophet, warn the inhabitants, and bring about their destruction."
+    "reason": "Describes the angels visiting the settlement and bringing destruction upon its inhabitants."
    },
    {
     "ref": "15:57-66",
-    "reason": "Messengers arrive at the settlement and overturn it in the morning."
+    "reason": "Relates the messengers rescuing the believers and destroying the settlement."
    },
    {
     "ref": "26:160-169",
-    "reason": "The community rejects their Warner, leading to a rain of ruin upon them."
+    "reason": "Recounts the prophet warning his people against transgression and praying for rescue."
    },
    {
     "ref": "7:80-84",
-    "reason": "The city ignores warnings against transgression and is pelted with a rain of stones."
+    "reason": "Details the community rejecting the prophet and suffering a rain of destruction."
    }
-  ]
+  ],
+  "vetted": true
  },
  "people of the cave": {
   "line": "Here are the places where the Quran speaks about the people of the cave.",
   "results": [
    {
     "ref": "18:9-18",
-    "reason": "This passage narrates their story, how they took shelter, and their time spent hiding."
+    "reason": "Describes the youths seeking refuge in the cave and their miraculous sleep."
    },
    {
     "ref": "18:9",
-    "reason": "This verse introduces them as a sign among the wonders of past accounts."
+    "reason": "Introduces the sleepers of the cave as a wondrous sign."
    },
    {
     "ref": "18:25-26",
-    "reason": "These verses mention the exact duration of their stay and Allah's knowledge of the unseen."
+    "reason": "States the duration of their stay in the cave."
    }
-  ]
+  ],
+  "vetted": true
  },
  "people of the elephant": {
   "line": "Here is where the Quran speaks about the companions of the elephant.",
   "results": [
    {
     "ref": "105",
-    "reason": "This short chapter recounts how a massive attacking force with elephants was thwarted."
+    "reason": "Describes the defeat of the army of the elephant."
    }
-  ]
+  ],
+  "vetted": true
  },
  "pharaoh": {
   "line": "Here are the places the Quran speaks about Pharaoh.",
   "results": [
    {
     "ref": "28:3-12",
-    "reason": "The account of Pharaoh's tyranny, the crossing of the river, and the rise of Musa."
-   },
-   {
-    "ref": "20:9-18",
-    "reason": "Musa confronting Pharaoh with signs and the challenge of the magicians."
+    "reason": "Describes Pharaoh's tyranny and the events involving his household and infant Musa."
    },
    {
     "ref": "7:103-112",
-    "reason": "The various plagues sent to Pharaoh's people and their eventual drowning."
+    "reason": "Details Musa confronting Pharaoh with signs and the reaction of Pharaoh's chiefs."
    },
    {
     "ref": "10:75-84",
-    "reason": "Pharaoh's reaction to the signs and his final moments in the water."
+    "reason": "Relates Pharaoh and his chiefs rejecting the signs and summoning magicians."
    },
    {
     "ref": "79:15-24",
-    "reason": "A summary of Pharaoh's arrogance and the lesson found in his end."
+    "reason": "Describes Musa sent to Pharaoh and Pharaoh's extreme arrogance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "plants": {
   "line": "Here are the places where the Quran mentions plants and vegetation.",
   "results": [
    {
     "ref": "6:99",
-    "reason": "Water sent from the sky brings forth all kinds of growing plants and green foliage."
+    "reason": "Describes water from the sky bringing forth various plants, grains, and fruits."
    },
    {
     "ref": "50:7-11",
-    "reason": "The earth is spread out and made to produce pairs of every beautiful plant and tree."
+    "reason": "Describes the earth producing pairs of plants, gardens, and crops through blessed water."
    },
    {
     "ref": "16:10-11",
-    "reason": "Water from the sky produces crops, olives, palm trees, grapes, and every kind of fruit."
+    "reason": "Mentions water from the sky producing crops, olives, palms, grapes, and various fruits."
    },
    {
     "ref": "22:5",
-    "reason": "Dead earth stirs, swells, and produces every beautiful kind of plant when water falls on it."
+    "reason": "Describes the dead earth stirring, swelling, and producing plants when water falls upon it."
    },
    {
     "ref": "36:33-35",
-    "reason": "Dead earth is brought to life, producing grain, gardens of palms and vines, and springing forth water."
+    "reason": "Describes the dead earth being revived to produce grain, gardens, and flowing springs."
    }
-  ]
+  ],
+  "vetted": true
  },
  "polygamy": {
   "line": "Here are the places the Quran speaks about this topic, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "4:3",
-    "reason": "It speaks about marrying multiple spouses with the condition of maintaining fairness and justice."
+    "reason": "Speaks of marrying multiple women with the condition of justice."
    }
-  ]
+  ],
+  "vetted": true
  },
  "pork": {
   "line": "Here are the places the Quran speaks about pork, and a qualified scholar can give a ruling.",
@@ -5625,77 +5854,81 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "16:115",
     "reason": "Reiterates the prohibition on swine meat and improper slaughter."
    }
-  ]
+  ],
+  "vetted": true
  },
  "poverty": {
   "line": "Here is where the Quran speaks about sustenance, need, and hardship.",
   "results": [
    {
     "ref": "65:2-3",
-    "reason": "Mentions provision from unexpected sources for those who are mindful of their creator."
+    "reason": "Promises unexpected provision for those who remain mindful of their creator."
    },
    {
     "ref": "11:6",
-    "reason": "States that every creature's sustenance is guaranteed and known."
+    "reason": "States that the sustenance of every creature on earth is guaranteed by Allah."
    },
    {
     "ref": "51:22",
-    "reason": "Points to the sky as the source of provisions and what is promised."
+    "reason": "Points to the heavens as the source of provisions and promised matters."
    },
    {
     "ref": "65:7",
-    "reason": "Describes how provisions vary and that relief is given according to capacity."
+    "reason": "Describes spending according to means and promises ease after hardship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "prayer": {
   "line": "Here are some places where the Quran speaks about prayer.",
   "results": [
    {
     "ref": "29:45",
-    "reason": "It highlights how regular communion with the Creator protects against harmful deeds."
+    "reason": "Speaks of establishing prayer to prevent wrongdoings and remember the Divine."
    },
    {
     "ref": "2:45",
-    "reason": "It advises seeking strength and patience through steadfast devotion and humility."
+    "reason": "Advises seeking strength through patience and regular worship."
    },
    {
     "ref": "20:14",
-    "reason": "It calls to establish regular prayer for the remembrance of the Divine."
+    "reason": "Calls for establishing prayer specifically for the remembrance of the Creator."
    },
    {
     "ref": "23:1-2",
-    "reason": "It describes those who attain success as being deeply focused and humble in their worship."
+    "reason": "Describes successful believers as those who show humility in their worship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "predestination": {
   "line": "These are the places the Quran speaks about predestination and decree.",
   "results": [
    {
     "ref": "57:22",
-    "reason": "Every event in creation and personal life is recorded before it occurs."
+    "reason": "Speaks of every event in creation being recorded before its occurrence."
    },
    {
     "ref": "64:11",
-    "reason": "Every difficulty that happens is by decree, and the heart is guided."
+    "reason": "States that every difficulty occurs by divine permission."
    },
    {
     "ref": "9:51",
-    "reason": "Nothing happens except what has been decreed for humanity."
+    "reason": "Affirms that nothing happens except what is decreed."
    },
    {
     "ref": "33:38",
-    "reason": "Divine decree is a pre-determined command that is always fulfilled."
+    "reason": "Describes divine decree as a pre-determined and fulfilled command."
    }
-  ]
+  ],
+  "vetted": true
  },
  "pregnancy": {
   "line": "These places in the Quran speak about the journey of pregnancy and motherhood.",
   "results": [
    {
     "ref": "31:14",
-    "reason": "Mentions carrying a child through increasing weakness and hardship."
+    "reason": "Describes carrying a child through increasing weakness and hardship."
    },
    {
     "ref": "46:15",
@@ -5703,49 +5936,51 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "22:5",
-    "reason": "Speaks of stages of creation and incomplete development in the womb."
+    "reason": "Speaks of stages of creation and development in the womb."
    },
    {
     "ref": "13:8",
-    "reason": "States that the divine knows what every female womb carries and absorbs."
+    "reason": "States that the divine knows what every female womb carries."
    }
-  ]
+  ],
+  "vetted": true
  },
  "pride": {
   "line": "Here are the places where the Quran speaks about pride.",
   "results": [
    {
     "ref": "31:18-19",
-    "reason": "Advises turning away from arrogance and walking with measured humility."
+    "reason": "Advises avoiding arrogance and walking with measured humility."
    },
    {
     "ref": "25:63",
-    "reason": "Describes those who walk upon the earth in humility when addressed gently."
+    "reason": "Describes those who walk upon the earth in humility."
    },
    {
     "ref": "17:37",
-    "reason": "Forbids walking upon the earth with haughty pride and self-importance."
+    "reason": "Forbids walking upon the earth with haughty pride."
    },
    {
     "ref": "16:23",
-    "reason": "States that the divine dislike for the arrogant is clear."
+    "reason": "States that God does not love the arrogant."
    }
-  ]
+  ],
+  "vetted": true
  },
  "prophets": {
   "line": "These are some of the places in the Quran where the prophets are mentioned.",
   "results": [
    {
     "ref": "21",
-    "reason": "Mentions many prophets and their steadfast calls to truth."
+    "reason": "Mentions numerous prophets and their steadfast calls to truth."
    },
    {
     "ref": "12",
-    "reason": "Relates the comprehensive story of a prophet through trials and triumph."
+    "reason": "Relates the detailed story of a prophet through trials."
    },
    {
     "ref": "28",
-    "reason": "Details the life and journey of a prophet from infancy to leadership."
+    "reason": "Details the life and journey of a prophet from infancy."
    },
    {
     "ref": "19",
@@ -5755,179 +5990,189 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "18",
     "reason": "Features narratives of prophets alongside other historical accounts."
    }
-  ]
+  ],
+  "vetted": true
  },
  "protection": {
   "line": "Here are the places the Quran speaks about seeking protection.",
   "results": [
    {
     "ref": "113",
-    "reason": "Seeking refuge from external harms, darkness, and malice."
+    "reason": "Seeks refuge in the Lord of dawn from all external evils."
    },
    {
     "ref": "114",
-    "reason": "Seeking refuge from whispering doubts and unseen influences."
+    "reason": "Seeks refuge in the Lord of mankind from whispering influences."
    },
    {
     "ref": "2:255",
-    "reason": "Reciting the verse of the Throne guards and preserves the sleeper."
+    "reason": "Describes the divine preservation of the heavens and the earth."
    },
    {
     "ref": "16:98",
-    "reason": "Turning to divine shelter before reading the scripture."
+    "reason": "Directs seeking refuge from the outcast tempter before reading scripture."
    }
-  ]
+  ],
+  "vetted": true
  },
  "provision": {
   "line": "Here are the places the Quran speaks about provision.",
   "results": [
    {
     "ref": "65:2-3",
-    "reason": "Ways out and unexpected sustenance are provided for those who are mindful."
+    "reason": "Promises unexpected sustenance for those who are mindful."
    },
    {
     "ref": "11:6",
-    "reason": "All living creatures on Earth rely entirely on sustenance provided."
+    "reason": "States that all living creatures rely entirely on provided sustenance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "purifying the heart": {
   "line": "Here are some places where the Quran speaks about purifying the heart and soul.",
   "results": [
    {
     "ref": "91:7-10",
-    "reason": "True success belongs to the one who nurtures and purifies the inner self."
+    "reason": "Describes success belonging to the one who purifies the soul."
    },
    {
     "ref": "87:14-15",
-    "reason": "Success comes to those who cleanse themselves and remember their Creator in prayer."
+    "reason": "States that success belongs to those who cleanse themselves."
    },
    {
     "ref": "2:151",
-    "reason": "The Messenger came to teach wisdom and guide people toward inner purity."
+    "reason": "Explains that the messenger purifies people and teaches wisdom."
    },
    {
     "ref": "24:21",
-    "reason": "Inner growth and moral refinement are gifts bestowed by the Creator's grace."
+    "reason": "Reminds that spiritual purification comes through divine grace."
    }
-  ]
+  ],
+  "vetted": true
  },
  "purpose of life": {
   "line": "These are the places where the Quran speaks about the purpose of human life.",
   "results": [
    {
     "ref": "51:56",
-    "reason": "Creation was brought about solely for the recognition and service of the Creator."
+    "reason": "States that humanity and jinn were created solely to serve the Creator."
    },
    {
     "ref": "67:2",
-    "reason": "Existence is designed as a trial to distinguish those whose actions are best."
+    "reason": "Explains that life and death are created to test whose deeds are best."
    },
    {
     "ref": "23:115",
-    "reason": "Humanity was not brought into being without intent or consequence."
+    "reason": "Rejects the notion that human creation was pointless without any return."
    }
-  ]
+  ],
+  "vetted": true
  },
  "qadr": {
   "line": "Here are the places the Quran speaks about destiny and decree.",
   "results": [
    {
     "ref": "97",
-    "reason": "A whole surah dedicated to the night when decrees are sent down."
+    "reason": "Describes the night of decree and its immense blessings."
    },
    {
     "ref": "44:3-4",
-    "reason": "The blessed night on which every wise matter is decreed."
+    "reason": "Speaks of the blessed night when every wise matter is decreed."
    },
    {
     "ref": "54:49",
-    "reason": "Everything in existence is created in exact measure."
+    "reason": "States that everything is created in exact measure."
    },
    {
     "ref": "87:1-3",
-    "reason": "The Creator determines all things and guides them to their purpose."
+    "reason": "Reminds that the Creator determines all things and guides them."
    }
-  ]
+  ],
+  "vetted": true
  },
  "qarun": {
   "line": "Here are the places the Quran speaks about Qarun.",
   "results": [
    {
     "ref": "28:76-82",
-    "reason": "He was given immense wealth but grew arrogant, ignoring those who advised him gratitude and humility."
+    "reason": "Describes his immense wealth, arrogance, and subsequent punishment by the earth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "rain": {
   "line": "These are the places the Quran speaks about rain and its blessings.",
   "results": [
    {
     "ref": "25:48-49",
-    "reason": "Water comes from above to give life to dead land and quench creation."
+    "reason": "Describes water coming from above to give life to dead land and quench creation."
    },
    {
     "ref": "15:22",
-    "reason": "Winds are sent to carry moisture and bring down water for sustenance."
+    "reason": "Explains that winds carry moisture and bring down water for sustenance."
    },
    {
     "ref": "30:48",
-    "reason": "Clouds are raised and spread across the sky, releasing water in measured amounts."
+    "reason": "Shows clouds forming and releasing water in measured amounts across the sky."
    },
    {
     "ref": "50:9-11",
-    "reason": "Blessed water descends from the sky to grow gardens and harvest crops."
+    "reason": "Tells of blessed water descending from the sky to grow gardens and crops."
    },
    {
     "ref": "16:65",
-    "reason": "Water sent down from the sky revives the earth after its death."
+    "reason": "Speaks of water sent down from the sky to revive the earth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "raising children": {
   "line": "Here are some places where the Quran speaks about raising children.",
   "results": [
    {
     "ref": "25:74",
-    "reason": "A prayer for family life to be a source of comfort."
+    "reason": "Prays for spouses and offspring to be a source of comfort and guidance."
    },
    {
-    "ref": "31:12-19",
-    "reason": "Wise advice given to a son regarding faith and character."
+    "ref": "31:13-19",
+    "reason": "Shares wise guidance and moral instruction given by a parent to a son."
    },
    {
     "ref": "66:6",
-    "reason": "Protecting oneself and those in one's care from harm."
+    "reason": "Instructs believers to protect themselves and their families from severe peril."
    },
    {
     "ref": "18:46",
-    "reason": "Reflections on offspring and lasting good deeds."
+    "reason": "Reflects on offspring as part of worldly adornment alongside lasting good deeds."
    }
-  ]
+  ],
+  "vetted": true
  },
  "ramadan": {
   "line": "Here are the places in the Quran that speak about Ramadan.",
   "results": [
    {
     "ref": "2:183-185",
-    "reason": "This passage introduces the obligation of fasting and mentions the period in which the Quran was revealed."
+    "reason": "Describes the obligation of fasting and the month of the Quran."
    },
    {
     "ref": "2:187",
-    "reason": "This verse outlines what is permitted during the nights of the fast."
+    "reason": "Outlines the rules and permissions concerning fasting nights."
    }
-  ]
+  ],
+  "vetted": true
  },
  "reading quran": {
   "line": "Here are the places where the Quran speaks about reading and studying its words.",
   "results": [
    {
     "ref": "17:9",
-    "reason": "Mentions that this scripture guides toward the most upright path."
+    "reason": "Describes how this scripture guides people toward the most upright path."
    },
    {
     "ref": "38:29",
-    "reason": "Describes a blessed scripture sent down so people may ponder its verses and learn."
+    "reason": "Describes a blessed scripture sent down for people to ponder its verses."
    },
    {
     "ref": "54:17",
@@ -5935,304 +6180,320 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "73:4",
-    "reason": "Encourages reciting the scripture at a slow, measured, and thoughtful pace."
+    "reason": "Encourages reciting the scripture at a measured and thoughtful pace."
    },
    {
     "ref": "47:24",
     "reason": "Asks why people do not reflect deeply on the scripture and its meanings."
    }
-  ]
+  ],
+  "vetted": true
  },
  "reflecting on the quran": {
   "line": "Here are some places where the Quran speaks about engaging with its words.",
   "results": [
    {
     "ref": "38:29",
-    "reason": "Mentions a blessed scripture sent down so people may ponder its verses and so those with intellect may take heed."
+    "reason": "Speaks of a blessed scripture sent down to be pondered and heeded."
    },
    {
     "ref": "47:24",
-    "reason": "Asks why people do not ponder the scripture, or whether there are locks upon their hearts."
+    "reason": "Asks why people do not ponder the scripture or if their hearts are locked."
    },
    {
     "ref": "17:9",
-    "reason": "Describes the scripture as guiding to that which is most upright and giving glad tidings to those who do good deeds."
+    "reason": "Describes the scripture as guiding to that which is most upright."
    },
    {
     "ref": "54:17",
-    "reason": "States that the scripture has been made easy to remember, asking if there is anyone who will take heed."
+    "reason": "States that the scripture is made easy for remembrance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "regret": {
   "line": "These are the places in the Quran that speak about turning back with remorse.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "Calls on people not to despair of mercy when turning back from shortcomings."
+    "reason": "Speaks of turning back from shortcomings and seeking mercy."
    },
    {
     "ref": "25:70",
-    "reason": "Describes how wrong actions transform when followed by sincere return and right deeds."
+    "reason": "Describes making amends and changing previous wrong actions."
    },
    {
     "ref": "4:110",
-    "reason": "Mentions finding forgiveness after seeking it for wrongs committed."
+    "reason": "Mentions seeking forgiveness after committing wrongs."
    },
    {
     "ref": "3:135",
-    "reason": "Describes those who remember their Creator and ask for forgiveness immediately after a misstep."
+    "reason": "Describes seeking forgiveness immediately after a misstep."
    },
    {
     "ref": "7:23",
-    "reason": "The supplication of the first human parents upon realizing their mistake and asking for mercy."
+    "reason": "Describes asking for mercy upon realizing a mistake."
    }
-  ]
+  ],
+  "vetted": true
  },
  "relying on allah": {
   "line": "Here is where the Quran speaks about placing your trust in Allah.",
   "results": [
    {
     "ref": "65:3",
-    "reason": "Sustenance and security are promised to those who rely entirely upon the Almighty."
+    "reason": "Promises that sufficient support comes to those who place their trust in the Almighty."
    },
    {
     "ref": "3:159",
-    "reason": "Believers are instructed to place their affairs in Allah's hands after taking action."
+    "reason": "Instructs believers to place their matters in the Almighty after consulting and deciding."
    },
    {
     "ref": "9:51",
-    "reason": "Believers are reminded that only what has been decreed for them can ever happen."
+    "reason": "Reminds that only decreed outcomes occur and believers should rely entirely upon the Almighty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "remembering allah": {
   "line": "Here are the places where the Quran speaks about keeping remembrance of Allah close.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find absolute rest and tranquility through keeping remembrance of Allah."
+    "reason": "Describes how hearts find absolute rest and tranquility through keeping remembrance of Allah."
    },
    {
     "ref": "2:152",
-    "reason": "Allah promises to remember those who keep Him in their remembrance."
+    "reason": "Promises that Allah will remember those who keep Him in their remembrance."
    },
    {
     "ref": "33:41-42",
-    "reason": "Believers are called to engage in abundant remembrance of Allah morning and evening."
+    "reason": "Calls believers to engage in abundant remembrance of Allah morning and evening."
    }
-  ]
+  ],
+  "vetted": true
  },
  "remembrance of allah": {
   "line": "Here are the places the Quran speaks about remembering Allah.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Hearts find tranquility through remembering the Creator."
+    "reason": "Describes how hearts find inner peace through remembrance of God."
    },
    {
     "ref": "2:152",
-    "reason": "Creator promises to remember those who remember Him."
+    "reason": "Promises that God will remember those who remember Him."
    },
    {
     "ref": "33:41-42",
-    "reason": "Believers are urged to remember the Creator often."
+    "reason": "Urges believers to engage in frequent remembrance and glorification."
    }
-  ]
+  ],
+  "vetted": true
  },
  "repentance": {
   "line": "Here are the places the Quran speaks about turning back in repentance.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "A call to never despair, as the source of all forgiveness embraces every wrong."
+    "reason": "Speaks of forgiveness for those who turn back."
    },
    {
     "ref": "4:110",
-    "reason": "Finding forgiveness and mercy after seeking it following a misstep."
+    "reason": "Describes finding mercy after seeking forgiveness."
    },
    {
     "ref": "25:70",
-    "reason": "The promise that wrong actions are replaced with good deeds for those who return."
+    "reason": "Promises transformed deeds for those who repent."
    },
    {
     "ref": "3:135",
-    "reason": "The description of those who quickly seek forgiveness upon realizing a mistake."
+    "reason": "Describes seeking forgiveness immediately after a mistake."
    }
-  ]
+  ],
+  "vetted": true
  },
  "resurrection": {
   "line": "These are the places where the Quran speaks about resurrection.",
   "results": [
    {
     "ref": "3:185",
-    "reason": "Every soul will experience death and will be brought forward on the final day."
+    "reason": "Describes receiving full compensation on the final day."
    },
    {
     "ref": "21:35",
-    "reason": "Every living soul will experience death, and all will ultimately return."
+    "reason": "States that all living souls will ultimately return."
    },
    {
     "ref": "29:57",
-    "reason": "Every soul will taste death, and everyone will be brought back."
+    "reason": "Affirms that every soul will experience death and return."
    },
    {
     "ref": "62:8",
-    "reason": "The one who knows the unseen and the seen will gather all back to account for their deeds."
+    "reason": "Describes being returned to be informed of past deeds."
    },
    {
     "ref": "75:1-10",
-    "reason": "The day of rising is affirmed, and the One who created humans has the power to bring them back."
+    "reason": "Affirms the day of rising and assembly."
    }
-  ]
+  ],
+  "vetted": true
  },
  "revenge": {
   "line": "Here are the places where the Quran speaks about responding to harm.",
   "results": [
    {
     "ref": "42:40",
-    "reason": "Equates responding to harm with an equal countermeasure, though pardoning brings a reward from Allah."
+    "reason": "Equates responding to harm with an equal countermeasure."
    },
    {
     "ref": "16:126",
-    "reason": "Permits retaliating with the exact measure of harm received, but notes that patience is better."
+    "reason": "Permits retaliating with the exact measure of harm received."
    },
    {
     "ref": "2:194",
-    "reason": "Directs a proportional response when attacked, coupled with mindfulness of Allah."
+    "reason": "Directs a proportional response when attacked."
    },
    {
     "ref": "3:134",
-    "reason": "Praises those who hold back their anger and pardon others."
+    "reason": "Praises those who hold back anger and pardon others."
    },
    {
     "ref": "41:34",
-    "reason": "Advises repelling hostility with what is better, turning an enemy into a close friend."
+    "reason": "Advises repelling hostility with a better response."
    }
-  ]
+  ],
+  "vetted": true
  },
  "riba": {
   "line": "These are the places the Quran speaks about interest, and a qualified scholar can give a ruling.",
   "results": [
    {
     "ref": "2:275-281",
-    "reason": "Contrast is drawn between commerce and usury, with warnings about consequences and instructions to leave remaining claims."
+    "reason": "Contrasts commercial trade with usury and warns against consuming interest."
    },
    {
     "ref": "3:130",
-    "reason": "Believers are instructed not to consume compounded interest out of awareness of accountability."
+    "reason": "Instructs believers to avoid consuming compounded interest."
    }
-  ]
+  ],
+  "vetted": true
  },
  "rights of husband": {
   "line": "These are the places in the Quran that speak about marriage and the roles within it.",
   "results": [
    {
     "ref": "4:34",
-    "reason": "Mentions leadership in the family and the responsibilities entrusted to men."
+    "reason": "Describes the responsibilities of men and the handling of marital discord."
    },
    {
     "ref": "2:228",
-    "reason": "Describes mutual rights and responsibilities within marriage and the status of partners."
+    "reason": "Describes mutual rights between spouses and the degree of authority held by men."
    }
-  ]
+  ],
+  "vetted": true
  },
  "rights of women": {
   "line": "Here are the places where the Quran speaks about the rights and affairs of women.",
   "results": [
    {
     "ref": "4:19",
-    "reason": "Directs fair, honorable treatment and prohibits harshness or taking back what was given."
+    "reason": "Directs honorable treatment and forbids taking back property from wives."
    },
    {
     "ref": "4:4",
-    "reason": "Establishes the mandatory marriage gift given directly to the bride as her own property."
+    "reason": "Mandates giving marriage gifts directly to women as their own property."
    },
    {
     "ref": "4:7",
-    "reason": "Guarantees a distinct share of inheritance for women from family estates."
+    "reason": "Guarantees women a required share of inheritance from family estates."
    },
    {
     "ref": "33:35",
-    "reason": "Outlines spiritual equality and identical divine rewards for faithful men and women."
+    "reason": "Outlines spiritual equality and identical divine rewards for faithful women."
    },
    {
     "ref": "2:228",
-    "reason": "Describes mutual rights and responsibilities within marriage with fairness."
+    "reason": "Describes balanced mutual rights and responsibilities within marriage."
    }
-  ]
+  ],
+  "vetted": true
  },
  "rizq": {
   "line": "These are the places where the Quran speaks about provision.",
   "results": [
    {
     "ref": "65:2-3",
-    "reason": "Mindfulness brings unexpected sustenance from places not anticipated."
+    "reason": "Promises unexpected sustenance for those mindful of God."
    },
    {
     "ref": "11:6",
-    "reason": "Every living creature depends on sustenance guaranteed by the Creator."
+    "reason": "States that God guarantees sustenance for every living creature."
    },
    {
     "ref": "51:22",
-    "reason": "Sustenance and everything promised are found above."
+    "reason": "Indicates that sustenance is decreed in the heavens."
    }
-  ]
+  ],
+  "vetted": true
  },
  "sabr": {
   "line": "Here are some of the places the Quran speaks about patience.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Hardship is consistently paired with ease."
+    "reason": "Reminds that every hardship is followed by ease."
    },
    {
     "ref": "2:153",
-    "reason": "Perseverance is supported through patience and prayer."
+    "reason": "Instructs seeking strength through patience and prayer."
    },
    {
     "ref": "3:200",
-    "reason": "Believers are urged to persevere, outlast, and remain steadfast together."
+    "reason": "Calls believers to practice patience and mutual steadfastness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "sadness": {
   "line": "Here are some places in the Quran that speak about sadness.",
   "results": [
    {
     "ref": "9:40",
-    "reason": "Comfort is given to a companion during a moment of deep distress in a cave."
+    "reason": "Describes comfort given to a companion during severe distress in a cave."
    },
    {
     "ref": "3:139",
-    "reason": "Believers are told not to lose heart or grieve over what has happened."
+    "reason": "Instructs believers not to lose heart or grieve over trials."
    },
    {
     "ref": "93",
-    "reason": "Assurance is offered that the Creator has not forsaken or forgotten through difficult times."
+    "reason": "Assures that the Creator has not forsaken or forgotten through difficult times."
    }
-  ]
+  ],
+  "vetted": true
  },
  "salah": {
   "line": "Here are places where the Quran speaks about prayer.",
   "results": [
    {
     "ref": "2:45",
-    "reason": "Seeking support through patience and steadfast turning in worship."
+    "reason": "Speaks of seeking support through patience and steadfast turning in worship."
    },
    {
     "ref": "29:45",
-    "reason": "Establishing worship keeps one away from wrongdoing and remembers a greater reality."
+    "reason": "Describes establishing worship to keep away from wrongdoing and remember a greater reality."
    },
    {
     "ref": "20:14",
-    "reason": "Directing one's worship specifically for remembrance."
+    "reason": "Directs worship specifically for remembrance of the divine."
    },
    {
     "ref": "23:1-2",
-    "reason": "Believers who achieve success are humble in their worship."
+    "reason": "Mentions believers who achieve success and are humble in their worship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "salawat": {
   "line": "Here is where the Quran mentions sending blessings upon the Prophet.",
@@ -6241,66 +6502,70 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "33:56",
     "reason": "Directs believers to invoke blessings and peace upon the Prophet."
    }
-  ]
+  ],
+  "vetted": true
  },
  "samiri": {
   "line": "Here are the places where the Quran mentions the Samaritan and his actions.",
   "results": [
    {
     "ref": "20:85-94",
-    "reason": "He misled the people with a calf statue during the absence of Moses."
+    "reason": "Describes how the Samiri misled the people with a calf statue and Moses' reaction upon his return."
    },
    {
     "ref": "20:87",
-    "reason": "He explained his actions and what led him to take a handful of dust from the messenger's footprint."
+    "reason": "Explains how the Samiri cast his materials to form the calf."
    }
-  ]
+  ],
+  "vetted": true
  },
  "satan": {
   "line": "Here are the places the Quran speaks about Satan.",
   "results": [
    {
-    "ref": "2:30-39",
-    "reason": "Refusing to bow before Adam and leading the first humans into disobedience."
+    "ref": "2:34-39",
+    "reason": "Describes the refusal to bow and the leading of the first humans into disobedience."
    },
    {
     "ref": "7:11-20",
-    "reason": "Vowing to mislead humankind from every straight path out of envy and pride."
+    "reason": "Describes the refusal to bow and the vow to mislead humankind."
    },
    {
     "ref": "15:32-41",
-    "reason": "Asking for respite until the Day of Judgement to tempt all people."
+    "reason": "Describes the request for respite and the vow to tempt humanity."
    },
    {
     "ref": "38:71-80",
-    "reason": "Arguing against creation and swearing to gather a following into the Fire."
+    "reason": "Describes the refusal to bow and the request for respite."
    },
    {
     "ref": "35:6",
-    "reason": "Acting as a sworn enemy to humankind who urges his followers toward destruction."
+    "reason": "Describes the role as a sworn enemy who urges followers toward destruction."
    }
-  ]
+  ],
+  "vetted": true
  },
  "school": {
   "line": "Here are the places where the Quran speaks about seeking knowledge and learning.",
   "results": [
    {
     "ref": "96:1-5",
-    "reason": "The opening words commanded reading and taught humanity what was not known."
+    "reason": "Speaks of the command to read and acquire knowledge through writing."
    },
    {
     "ref": "20:114",
-    "reason": "A prayer is taught to ask for an increase in knowledge."
+    "reason": "Teaches a supplication to ask for an increase in knowledge."
    },
    {
     "ref": "58:11",
-    "reason": "Those who have been given knowledge are raised in rank."
+    "reason": "States that people of knowledge are elevated in rank."
    },
    {
     "ref": "39:9",
-    "reason": "A question is raised asking whether those who know and those who do not know are equal."
+    "reason": "Asks whether those who know and those who do not know are equal."
    }
-  ]
+  ],
+  "vetted": true
  },
  "science in the quran": {
   "line": "Here are some places where the Quran points to the signs in creation and knowledge.",
@@ -6311,7 +6576,7 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "2:164",
-    "reason": "Mentions the alternation of night and day, ships on the sea, rain, and winds as signs for those who use reason."
+    "reason": "Mentions natural phenomena as signs for those who use reason."
    },
    {
     "ref": "20:114",
@@ -6319,55 +6584,58 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "30:22",
-    "reason": "Points to the diversity of languages and skin colors, and the creation of the heavens and earth, as signs."
+    "reason": "Points to the creation of the heavens and earth and human diversity as signs for people."
    },
    {
     "ref": "41:53",
     "reason": "Describes showing signs in the horizons and within people until the truth becomes clear."
    }
-  ]
+  ],
+  "vetted": true
  },
  "seeing allah": {
   "line": "Here are the places in the Quran that speak about seeing Allah.",
   "results": [
    {
     "ref": "75:22-23",
-    "reason": "Faces will be radiant, looking toward their Lord."
+    "reason": "Describes faces looking toward their Lord on that day."
    },
    {
     "ref": "10:26",
-    "reason": "Those who do good will have the best reward and even more."
+    "reason": "Promises an addition beyond the best reward for good doers."
    },
    {
     "ref": "83:15",
-    "reason": "Some people will on that Day be partitioned from their Lord."
+    "reason": "Mentions that some people will be veiled from their Lord."
    },
    {
     "ref": "6:103",
-    "reason": "Vision cannot perceive Him, but He perceives all vision."
+    "reason": "States that vision cannot perceive Him while He perceives all vision."
    },
    {
     "ref": "42:51",
-    "reason": "Allah does not speak to any human except by revelation or from behind a veil."
+    "reason": "Explains the ways Allah speaks to humans from behind a veil or by revelation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "seeking knowledge": {
   "line": "Here are the places where the Quran speaks about seeking knowledge.",
   "results": [
    {
     "ref": "20:114",
-    "reason": "A request to be granted an increase in knowledge."
+    "reason": "Prays for an increase in understanding and wisdom."
    },
    {
     "ref": "58:11",
-    "reason": "The status of those who have been given knowledge and faith is elevated."
+    "reason": "Elevates the standing of those blessed with faith and learning."
    },
    {
     "ref": "39:9",
-    "reason": "A rhetorical question asking whether those who know and those who do not know are equal."
+    "reason": "Compares those who possess insight with those who lack it."
    }
-  ]
+  ],
+  "vetted": true
  },
  "self worth": {
   "line": "Here are the places the Quran speaks about human self-worth and dignity.",
@@ -6384,154 +6652,158 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "49:13",
     "reason": "Teaches that true distinction before God comes from character rather than background."
    }
-  ]
+  ],
+  "vetted": true
  },
  "shame": {
   "line": "These are the places where the Quran speaks about modesty, dignity, and turning back.",
   "results": [
    {
     "ref": "7:26",
-    "reason": "Clothing and inward awareness protect human dignity and cover shortcomings."
+    "reason": "Describes clothing and inner awareness as coverings that protect human dignity."
    },
    {
     "ref": "24:30-31",
-    "reason": "Guarding one's gaze and practicing modesty bring inner honor."
+    "reason": "Instructs believers to lower their gaze and maintain modesty."
    },
    {
     "ref": "39:53",
-    "reason": "Turning back to grace washes away every heavy weight."
+    "reason": "Calls those who have wronged themselves not to despair of Allah's mercy."
    },
    {
     "ref": "7:23",
-    "reason": "A sincere plea for forgiveness offered when realizing a mistake."
+    "reason": "Expresses regret and an honest plea for forgiveness after a mistake."
    }
-  ]
+  ],
+  "vetted": true
  },
  "shaytan": {
   "line": "Here are the places where the Quran speaks about Shaytan.",
   "results": [
    {
     "ref": "2:30-39",
-    "reason": "Refusal to bow before Adam and the subsequent expulsion from paradise."
+    "reason": "Describes the refusal to bow before Adam and the subsequent expulsion by the devil."
    },
    {
     "ref": "7:11-20",
-    "reason": "Vowing to mislead humanity and tempting the first humans in the garden."
+    "reason": "Relates the refusal to bow, the vow to mislead humanity, and the temptation in the garden."
    },
    {
     "ref": "38:71-80",
-    "reason": "Challenging human worth and swearing to lead everyone astray except the sincere."
+    "reason": "Depicts the creation of man, the refusal to bow, and the ensuing challenge and expulsion."
    },
    {
     "ref": "20:115-123",
-    "reason": "Whispering false promises and causing the departure from the garden."
+    "reason": "Recounts the warning against the enemy, the whispered temptation, and the departure from paradise."
    }
-  ]
+  ],
+  "vetted": true
  },
  "shirk": {
   "line": "Here are the places in the Quran that speak about associating partners with Allah.",
   "results": [
    {
     "ref": "31:13",
-    "reason": "Wise advice points out that ascribing partners to Allah is a great injustice."
+    "reason": "Speaks of wise advice pointing out that ascribing partners to Allah is a great injustice."
    },
    {
     "ref": "4:48",
-    "reason": "It mentions that associating partners with Allah is a fault that is not overlooked, while anything less is forgiven for whom He wills."
+    "reason": "Reminds that associating partners with Allah is a fault that is not overlooked."
    },
    {
     "ref": "6:88",
-    "reason": "It states that if any partners had been set up alongside Allah, previous good deeds would have been erased."
+    "reason": "States that if any partners had been set up alongside Allah, previous good deeds would have been erased."
    },
    {
     "ref": "39:65",
-    "reason": "It warns that previous deeds will be lost and loss will follow if partners are set up alongside Him."
+    "reason": "Warns that previous deeds will be lost and loss will follow if partners are set up."
    },
    {
     "ref": "22:31",
-    "reason": "It describes turning purely to Allah while avoiding the falsehood of ascribing partners to Him."
+    "reason": "Describes turning purely to Allah while avoiding the falsehood of ascribing partners to Him."
    }
-  ]
+  ],
+  "vetted": true
  },
  "shuayb": {
   "line": "Here are the places the Quran speaks about Shu'ayb.",
   "results": [
    {
     "ref": "11:84-93",
-    "reason": "He advised his community to deal fairly and worship God alone, but they rejected him."
+    "reason": "Relates the story of Shuayb preaching to his people and their rejection."
    },
    {
     "ref": "7:85-93",
-    "reason": "He called his people to honesty and justice before facing a severe tremor."
-   },
-   {
-    "ref": "26:141-150",
-    "reason": "He warned his people against fraud and corruption in trade."
+    "reason": "Describes Shuayb calling his people to justice and the resulting punishment."
    }
-  ]
+  ],
+  "vetted": true
  },
  "siblings": {
   "line": "Here are some of the places in the Quran where siblings are mentioned.",
   "results": [
    {
     "ref": "12",
-    "reason": "The complex dynamics, tests, and eventual reconciliation among a large group of brothers."
+    "reason": "Describes the complex relationships, conflicts, and eventual reunion among a group of brothers."
    },
    {
     "ref": "20:29-32",
-    "reason": "A request for a brother to be appointed as a helper and partner in a mission."
+    "reason": "Relates a prayer asking for a brother to be appointed as a helper and supporter."
    },
    {
     "ref": "28:11",
-    "reason": "A sister keeping a watchful eye on her infant brother's whereabouts in a time of danger."
+    "reason": "Describes a sister watching over her infant brother in a time of peril."
    },
    {
     "ref": "5:27-32",
-    "reason": "The tragic outcome of conflict between the two sons of Adam."
+    "reason": "Relates the tragic conflict and fatal outcome between the two sons of Adam."
    },
    {
     "ref": "4:11-12",
-    "reason": "Guidance regarding inheritance shares distributed among brothers and sisters."
+    "reason": "Outlines inheritance shares distributed among brothers and sisters."
    }
-  ]
+  ],
+  "vetted": true
  },
  "sickness": {
   "line": "These are the places in the Quran that speak about healing and illness.",
   "results": [
    {
     "ref": "26:80",
-    "reason": "Mentions the One who brings healing during times of illness."
+    "reason": "Describes the One who grants healing in times of illness."
    },
    {
     "ref": "17:82",
-    "reason": "Describes what is sent down as healing and mercy."
+    "reason": "Describes the scripture as a healing and mercy."
    },
    {
     "ref": "10:57",
-    "reason": "Speaks of guidance and a healing for what is in the chests."
+    "reason": "Mentions a healing for what is in the chests alongside guidance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "signs of allah": {
   "line": "Here are the places the Quran points to the signs of Allah in creation.",
   "results": [
    {
     "ref": "2:164",
-    "reason": "Creation of the heavens, earth, weather, and seas point to the Creator."
+    "reason": "Describes natural phenomena as clear proofs for reasoning people."
    },
    {
     "ref": "3:190-191",
-    "reason": "The alternation of night and day contains signs for those who reflect."
+    "reason": "Points to cosmic creation as evidence for mindful people."
    },
    {
     "ref": "30:22",
-    "reason": "Diversity of languages, colors, and creation are signs for people of knowledge."
+    "reason": "Highlights linguistic and physical diversity as proofs for knowledgeable people."
    },
    {
     "ref": "10:5-6",
-    "reason": "The precise movement of the sun, moon, and changing seasons point to truth."
+    "reason": "Details celestial orbits and diurnal changes as evidence for mindful people."
    }
-  ]
+  ],
+  "vetted": true
  },
  "signs of the last day": {
   "line": "Here are some of the places in the Quran that speak about the final hour.",
@@ -6556,14 +6828,15 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "79:1-7",
     "reason": "Refers to the violent shaking and the preceding blast that echoes."
    }
-  ]
+  ],
+  "vetted": true
  },
  "sincerity": {
   "line": "Here are the places the Quran speaks about sincerity in worship and actions.",
   "results": [
    {
     "ref": "39:2-3",
-    "reason": "Directs devotion entirely to Allah with pure, unmixed dedication."
+    "reason": "Directs devotion entirely to Allah with pure dedication."
    },
    {
     "ref": "98:5",
@@ -6573,7 +6846,8 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "39:11",
     "reason": "Commands complete sincerity of heart and action for Allah alone."
    }
-  ]
+  ],
+  "vetted": true
  },
  "slavery": {
   "line": "Here is where the Quran speaks about slavery, and a qualified scholar can provide a ruling.",
@@ -6594,14 +6868,15 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "58:3",
     "reason": "References freeing someone in bondage as part of specific legal penances."
    }
-  ]
+  ],
+  "vetted": true
  },
  "social media": {
   "line": "Here is where the Quran speaks about speaking and gathering among people.",
   "results": [
    {
     "ref": "49:11-12",
-    "reason": "Warns against mockery, suspicion, gossip, and speaking ill of others."
+    "reason": "Warns against mockery, suspicion, and spreading gossip about others."
    },
    {
     "ref": "49:6",
@@ -6613,81 +6888,74 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "33:70",
-    "reason": "Calls for mindful, upright speech at all times."
+    "reason": "Calls for mindful and upright communication at all times."
    }
-  ]
+  ],
+  "vetted": true
  },
  "solomon": {
   "line": "These are the places in the Quran where the stories and events of Sulayman are mentioned.",
   "results": [
    {
     "ref": "27:17-19",
-    "reason": "Sulayman gathered his armies of jinn, men, and birds, and smiled at the speech of an ant."
+    "reason": "Describes Solomon gathering his armies and hearing the speech of an ant."
    },
    {
     "ref": "27:20-29",
-    "reason": "Sulayman communicated with the hoopoe bird, sent a letter to the Queen of Sheba, and welcomed her."
+    "reason": "Describes Solomon inspecting the birds, receiving news of Sheba, and sending a letter."
    },
    {
     "ref": "38:30-39",
-    "reason": "Sulayman was granted a magnificent kingdom, praised Allah, and commanded the winds and jinn."
+    "reason": "Speaks of Solomon receiving his kingdom, testing, and control over the wind and jinn."
    }
-  ]
+  ],
+  "vetted": true
  },
  "someone died": {
   "line": "Here are the places the Quran speaks about grief and loss.",
   "results": [
    {
     "ref": "2:155-157",
-    "reason": "Brings glad tidings to those who endure difficult trials with patience and perseverance."
-   },
-   {
-    "ref": "93",
-    "reason": "Assures that the Creator neither abandons nor forsakes through changing seasons."
-   },
-   {
-    "ref": "12",
-    "reason": "Relates profound human sorrow and the beautiful patience maintained through deep separation."
+    "reason": "Mentions returning to the Creator upon facing calamity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "someone hurt me": {
   "line": "Here are places where the Quran speaks about responding to mistreatment.",
   "results": [
    {
     "ref": "41:34",
-    "reason": "Responding to harshness with graciousness can transform hostility into deep closeness."
+    "reason": "Advises responding to mistreatment with goodness to transform hostility into friendship."
    },
    {
     "ref": "42:40",
-    "reason": "Returning harm with equivalent harm is permitted, but forgiveness holds a greater reward."
-   },
-   {
-    "ref": "16:90",
-    "reason": "Absolute justice, goodness, and generosity toward others are commanded."
+    "reason": "Outlines retribution for harm while praising forgiveness and reconciliation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "speaking the truth": {
   "line": "Here are some of the places where the Quran speaks about speaking the truth.",
   "results": [
    {
     "ref": "33:70",
-    "reason": "Instructs those who believe to remain conscious of their Creator and always speak with honesty."
+    "reason": "Instructs believers to remain conscious of their Creator and speak with honesty."
    },
    {
     "ref": "9:119",
-    "reason": "Urges believers to stay mindful and remain consistently in the company of those who are truthful."
+    "reason": "Urges believers to stay mindful and remain in the company of the truthful."
    },
    {
     "ref": "4:135",
-    "reason": "Calls for upholding justice and bearing true witness, even if it goes against oneself or loved ones."
+    "reason": "Calls for upholding justice and bearing true witness even against oneself."
    },
    {
     "ref": "16:90",
-    "reason": "Commands upholding justice and doing good, while prohibiting dishonesty and wrongdoing."
+    "reason": "Commands justice and doing good while prohibiting wrongdoing and misconduct."
    }
-  ]
+  ],
+  "vetted": true
  },
  "spouse": {
   "line": "Here are the places in the Quran where spouses are mentioned.",
@@ -6704,142 +6972,150 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:187",
     "reason": "Describes spouses as a garment for one another."
    }
-  ]
+  ],
+  "vetted": true
  },
  "starting something new": {
   "line": "These are the places where the Quran speaks about beginning anew and finding ease.",
   "results": [
    {
     "ref": "94",
-    "reason": "This surah speaks of hardship being accompanied by ease and lifting burdens."
+    "reason": "Speaks of relief following hardship and encourages turning to the Lord."
    },
    {
     "ref": "65:2-3",
-    "reason": "These verses mention a way out and unexpected provision for those who are mindful."
+    "reason": "Promises provision and support for those who rely on the Creator."
    },
    {
     "ref": "1",
-    "reason": "This opening chapter begins by praising the Sustainer and asking for the straight path."
+    "reason": "Begins with praise and asks for guidance along the right path."
    }
-  ]
+  ],
+  "vetted": true
  },
  "stories of the prophets": {
   "line": "Here are some places in the Quran that recount the stories of the prophets.",
   "results": [
    {
     "ref": "12",
-    "reason": "Follows the journey of Yusuf through trials, imprisonment, and eventual leadership."
+    "reason": "Relates the complete journey of Yusuf from his early trials to leadership."
    },
    {
     "ref": "18",
-    "reason": "Relates the accounts of the youths of the cave, the traveler with two gardens, and Musa with Khidr."
+    "reason": "Describes the historical accounts of the cave dwellers and Musa."
    },
    {
     "ref": "19",
-    "reason": "Highlights the accounts of Maryam, Zakariyya, Yahya, Isa, and Ibrahim."
+    "reason": "Details the personal histories and prayers of multiple early prophets."
    },
    {
     "ref": "28",
-    "reason": "Details the life of Musa from infancy through his encounters with Pharaoh."
+    "reason": "Narrates the life and journey of Musa from infancy to prophecy."
    },
    {
     "ref": "21",
-    "reason": "Brings together the accounts of numerous prophets and their prayers during hardship."
+    "reason": "Presents a collection of accounts regarding numerous prophets and messengers."
    }
-  ]
+  ],
+  "vetted": true
  },
  "story of the companions": {
   "line": "Here are the places in the Quran that speak about the companions of the Prophet.",
   "results": [
    {
     "ref": "9:100",
-    "reason": "Describes the early believers from among those who migrated and those who supported them."
+    "reason": "Praises the earliest believers from the migrants and supporters."
    },
    {
     "ref": "48:29",
-    "reason": "Portrays the companions as firm against opposition and compassionate among themselves."
+    "reason": "Portrays the companions and their qualities in divine scriptures."
    },
    {
     "ref": "59:8-10",
-    "reason": "Praises those who left their homes and those who welcomed them with open hearts."
+    "reason": "Praises the migrants and those who welcomed them."
    },
    {
     "ref": "8:72-75",
-    "reason": "Mentions the bonds of brotherhood and mutual support among those who believed and migrated."
+    "reason": "Describes the bonds of brotherhood and mutual support among believers."
    },
    {
     "ref": "3:172-173",
-    "reason": "Commends those who responded to the call after facing a difficult trial."
+    "reason": "Commends those who responded to the call after trials."
    }
-  ]
+  ],
+  "vetted": true
  },
  "story of yusuf": {
   "line": "Here is where the Quran recounts the story.",
   "results": [
    {
     "ref": "12",
-    "reason": "The entire surah is dedicated to recounting these events."
+    "reason": "Describes the detailed events in the life of the prophet Yusuf from youth to adulthood."
    }
-  ]
+  ],
+  "vetted": true
  },
  "stress": {
   "line": "Here are some places the Quran speaks about relief from stress and pressure.",
   "results": [
    {
     "ref": "94:5-6",
-    "reason": "Ease accompanies every single instance of hardship."
+    "reason": "Promises that relief consistently accompanies times of severe difficulty."
    },
    {
     "ref": "13:28",
-    "reason": "Hearts find true rest through the remembrance of Allah."
+    "reason": "Describes how hearts find deep peace through remembering Allah."
    },
    {
     "ref": "65:2-3",
-    "reason": "A way out and unexpected provision are granted to those mindful of Allah."
+    "reason": "Promises unexpected provision and sufficiency for those who trust Allah."
    },
    {
     "ref": "2:286",
-    "reason": "Burdens are never placed beyond a soul's capacity to bear."
+    "reason": "Assures that souls are never burdened beyond their capacity to bear."
    }
-  ]
+  ],
+  "vetted": true
  },
  "studying": {
   "line": "Here are places where the Quran speaks about seeking knowledge and divine help in learning.",
   "results": [
    {
     "ref": "20:114",
-    "reason": "A prayer to increase in knowledge."
+    "reason": "Prays for an increase in knowledge."
    },
    {
     "ref": "96:1-5",
-    "reason": "The very first revelation emphasizes reading, the pen, and what humans did not know."
+    "reason": "Emphasizes reading, writing, and learning what was unknown."
    },
    {
     "ref": "20:25-28",
-    "reason": "A prayer for clarity of speech and an open heart."
+    "reason": "Asks for clarity of speech and ease in understanding."
    },
    {
     "ref": "58:11",
-    "reason": "Those who are given knowledge are raised in rank."
+    "reason": "States that those granted knowledge are raised in rank."
    }
-  ]
+  ],
+  "vetted": true
  },
  "success": {
   "line": "Here are some of the places where the Quran speaks about success.",
   "results": [
    {
     "ref": "23:1-10",
-    "reason": "These passages describe the qualities of believers who attain ultimate fulfillment."
+    "reason": "Describes the traits of believers who achieve ultimate success."
    },
    {
     "ref": "91:9-10",
-    "reason": "This verse highlights that inner purification leads to achievement."
+    "reason": "States that self-purification leads to success."
    },
    {
     "ref": "3:185",
-    "reason": "This reminder points out that true triumph lies in being spared the Fire and entering paradise."
+    "reason": "Defines ultimate triumph as escaping the Fire and entering paradise."
    }
-  ]
+  ],
+  "vetted": true
  },
  "suicide": {
   "line": "These are the places where the Quran speaks about this, and a qualified scholar can give guidance.",
@@ -6852,494 +7128,518 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "2:195",
     "reason": "Warns against casting oneself into destruction with one's own hands."
    }
-  ]
+  ],
+  "vetted": true
  },
  "sulaiman": {
   "line": "Here is where the Quran speaks about Sulayman.",
   "results": [
    {
     "ref": "27:17-19",
-    "reason": "He heard an ant warn her colony as his disciplined armies approached."
+    "reason": "Describes his armies and his reaction to an ant."
    },
    {
     "ref": "27:20-29",
-    "reason": "He corresponded with the Queen of Sheba, who eventually embraced faith."
+    "reason": "Details his inspection of birds and message to Sheba."
    },
    {
     "ref": "38:30-39",
-    "reason": "He remembered his Lord amidst his kingdom and was granted immense authority."
+    "reason": "Describes his kingdom, trial, and granted authority."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah asr": {
   "line": "Here is the short surah that speaks about time and human loss.",
   "results": [
    {
     "ref": "103",
-    "reason": "It speaks about time, loss, faith, righteous deeds, and encouraging patience and truth."
+    "reason": "Describes humanity's state of loss and the path to salvation through faith, deeds, and truth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah fatiha": {
   "line": "Here is the opening chapter of the Quran.",
   "results": [
    {
     "ref": "1",
-    "reason": "The complete opening chapter recited in every prayer praising the Creator and seeking guidance."
+    "reason": "Describes praise to the Creator and seeking the straight path."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah for protection": {
   "line": "These are the chapters the Quran sets apart for seeking protection.",
   "results": [
    {
     "ref": "113",
-    "reason": "Seeking refuge from external harms, darkness, envy, and unseen threats."
+    "reason": "Seeks divine refuge from external harms and unseen threats."
    },
    {
     "ref": "114",
-    "reason": "Seeking refuge from whispered doubts and promptings within human consciousness."
+    "reason": "Seeks divine refuge from whispered doubts and promptings."
    },
    {
     "ref": "2:255",
-    "reason": "A verse containing divine preservation that guards the heavens and the earth without fatigue."
+    "reason": "Describes divine preservation guarding the heavens and the earth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah hujurat": {
   "line": "Here is the surah you asked about.",
   "results": [
    {
     "ref": "49",
-    "reason": "The entire surah provides guidance on manners, community ethics, social harmony, and mutual respect."
+    "reason": "Provides comprehensive guidance on community ethics, social harmony, and mutual respect."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah ikhlas": {
   "line": "Here is the surah you asked about.",
   "results": [
    {
     "ref": "112",
-    "reason": "This short chapter declares the absolute uniqueness and oneness of the Creator."
+    "reason": "Declares the absolute uniqueness and oneness of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah kahf": {
   "line": "Here is the surah you are looking for.",
   "results": [
    {
     "ref": "18",
-    "reason": "The entire chapter is known as Surah Al-Kahf."
+    "reason": "Describes the entire chapter known as Surah Al-Kahf."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah maryam": {
   "line": "Here is the surah dedicated to Maryam.",
   "results": [
    {
     "ref": "19",
-    "reason": "The entire surah bearing her name recounts the story of Maryam and Isa."
+    "reason": "Describes the accounts of Maryam and several prophets."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah mulk": {
   "line": "Here is the surah you are looking for.",
   "results": [
    {
     "ref": "67",
-    "reason": "This surah speaks about the dominion of the universe and the purpose of life and death."
+    "reason": "Speaks about the dominion over the universe and the purpose of life and death."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah nas": {
   "line": "Here is the surah you asked about.",
   "results": [
    {
     "ref": "114",
-    "reason": "Seeking protection with the Lord of mankind from hidden whispers and all sources of evil."
+    "reason": "Describes seeking refuge with the Lord of mankind from the whispers of evil."
    }
-  ]
+  ],
+  "vetted": true
  },
  "surah waqiah": {
   "line": "Here is the chapter you are looking for.",
   "results": [
    {
     "ref": "56",
-    "reason": "This entire surah speaks about the realities of the next life and different human outcomes."
+    "reason": "Speaks about the realities of the next life and different human outcomes."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tabuk": {
   "line": "These are the places in the Quran where the expedition of Tabuk is mentioned.",
   "results": [
    {
     "ref": "9:38-39",
-    "reason": "Addresses those called to march forth when facing a difficult journey."
+    "reason": "Addresses believers who hesitated when called to march forth on expedition."
    },
    {
     "ref": "9:42",
-    "reason": "Mentions those who would have followed if the distance had been easier."
+    "reason": "Describes those who declined the distant journey due to hardship."
    },
    {
     "ref": "9:81-82",
-    "reason": "Speaks about those who stayed behind and rejoiced at remaining behind."
+    "reason": "Speaks about those who rejoiced at staying behind instead of marching."
    },
    {
     "ref": "9:83",
-    "reason": "Instructs the Prophet regarding future permissions to march out."
+    "reason": "Instructs the Prophet regarding those who previously stayed behind."
    },
    {
     "ref": "9:117-118",
-    "reason": "Tells of the turning in mercy toward those three who were left behind."
+    "reason": "Tells of divine mercy toward those who participated in the difficult hour and those left behind."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tahajjud": {
   "line": "Here are the places the Quran speaks about praying through the night.",
   "results": [
    {
     "ref": "73:1-6",
-    "reason": "An early instruction to stand through much of the night in worship."
+    "reason": "Speaks of standing through much of the night in worship."
    },
    {
     "ref": "17:79",
-    "reason": "A command to spend a portion of the night in extra prayer."
+    "reason": "Commands spending a portion of the night in extra prayer."
    },
    {
     "ref": "32:16",
-    "reason": "A description of those who leave their beds at night to call upon their Lord."
+    "reason": "Describes those who leave their beds at night to call upon their Lord."
    }
-  ]
+  ],
+  "vetted": true
  },
  "talut and jalut": {
   "line": "Here are the places in the Quran where the story of Talut and Jalut appears.",
   "results": [
    {
     "ref": "2:246",
-    "reason": "The elders asked their prophet for a king to fight in the cause."
+    "reason": "Describes the Israelite elders asking their prophet to appoint a king for battle."
    },
    {
     "ref": "2:247",
-    "reason": "Talut was appointed over them despite objections regarding wealth."
+    "reason": "Describes the appointment of Talut as king despite objections."
    },
    {
     "ref": "2:248",
-    "reason": "The prophet brought them a sign of peace and a legacy."
+    "reason": "Describes the sign of Talut's kingship through the coming of the ark."
    },
    {
     "ref": "2:249",
-    "reason": "The army was tested with a river before facing the enemy."
+    "reason": "Describes the river test and the encounter with Jalut's forces."
    },
    {
     "ref": "2:250",
-    "reason": "The believers prayed for patience and victory against Jalut's forces."
+    "reason": "Describes the believers praying for patience and victory against Jalut."
    },
    {
     "ref": "2:251",
-    "reason": "Dawud defeated Jalut and was granted wisdom and sovereignty."
+    "reason": "Describes Dawud defeating Jalut and receiving wisdom and sovereignty."
    }
-  ]
+  ],
+  "vetted": true
  },
  "taqwa": {
   "line": "Here are the places where the Quran speaks about mindfulness and consciousness of Allah.",
   "results": [
    {
     "ref": "2:197",
-    "reason": "Provisions are mentioned for journeys, alongside the reminder that consciousness of Allah is the greatest preparation."
+    "reason": "Reminds that mindful awareness of Allah serves as the greatest provision."
    },
    {
     "ref": "3:102",
-    "reason": "Believers are urged to maintain awareness of Allah properly and to remain steadfast until the end of life."
+    "reason": "Urges believers to maintain proper consciousness of Allah until the end of life."
    },
    {
     "ref": "49:13",
-    "reason": "Humanity is reminded that the most honoured among people are those who possess deep consciousness of Allah."
+    "reason": "States that the most honored individuals before Allah are those with deep awareness."
    },
    {
     "ref": "2:2",
-    "reason": "Guidance is described as being specifically for those who maintain inner awareness and reverence for Allah."
+    "reason": "Describes the scripture as providing guidance specifically for those who maintain awareness."
    },
    {
     "ref": "59:18",
-    "reason": "Everyone is called to be conscious of Allah and to look closely at what they have prepared for tomorrow."
+    "reason": "Calls believers to remain conscious of Allah and evaluate their deeds for tomorrow."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tasbih": {
   "line": "Here are the places in the Quran where remembering and glorifying God is mentioned.",
   "results": [
    {
     "ref": "33:41-42",
-    "reason": "Believers are urged to remember God frequently and to glorify Him morning and evening."
-   },
-   {
-    "ref": "13:28",
-    "reason": "Hearts find rest and peace through the remembrance of God."
-   },
-   {
-    "ref": "2:152",
-    "reason": "God invites people to remember Him so that He will remember them in return."
+    "reason": "Directs believers to engage in the glorification of God during morning and evening."
    },
    {
     "ref": "20:130",
-    "reason": "Glorifying God with praise is mentioned during specific times of the day and night."
+    "reason": "Instructs glorifying God with praise during specific times of day and night."
    },
    {
     "ref": "50:39-40",
-    "reason": "Patience and glorifying God are encouraged before sunrise, sunset, and during the night."
+    "reason": "Urges patience and the glorification of God before sunrise, sunset, and at night."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tattoos": {
   "line": "Here are the places where the Quran speaks about changing creation.",
   "results": [
    {
     "ref": "4:119",
-    "reason": "Mentions altering the creation of Allah as a way people are influenced."
+    "reason": "Speaks of altering the creation of Allah as a way people are influenced."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tawakkul": {
   "line": "Here are places in the Quran where trusting in Allah is mentioned.",
   "results": [
    {
     "ref": "65:3",
-    "reason": "Sufficiency is promised for everyone who relies completely upon Allah."
+    "reason": "Promises sufficiency for those who rely upon Allah."
    },
    {
     "ref": "3:159",
-    "reason": "Believers are instructed to place their trust in Allah after making a decision."
+    "reason": "Instructs believers to place their trust in Allah."
    },
    {
     "ref": "9:51",
-    "reason": "Believers are reminded that nothing can happen except what has been decreed."
+    "reason": "Reminds believers to place their trust in Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tawbah": {
   "line": "Here are the places the Quran speaks about turning back in repentance.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "An invitation to turn back from wrongdoing because all shortcomings can be covered."
+    "reason": "Invites turning back from wrongdoing with the promise that all shortcomings are covered."
    },
    {
     "ref": "4:110",
-    "reason": "Finding that turning back leads to grace for those who correct their wrongs."
+    "reason": "Shows that seeking grace after wrongdoing leads to finding mercy."
    },
    {
     "ref": "25:70",
-    "reason": "Turning back alongside correct action leads to wrongdoing being replaced by goodness."
+    "reason": "Describes how turning back and doing right leads to shortcomings being replaced with goodness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tawheed": {
   "line": "Here are some places where the Quran speaks about the oneness of God.",
   "results": [
    {
     "ref": "112",
-    "reason": "A direct declaration of divine uniqueness, absolute independence, and complete singularity."
+    "reason": "Declares absolute divine uniqueness and independence."
    },
    {
     "ref": "2:255",
-    "reason": "Proclaims absolute divine sovereignty, eternity, and complete independence from all creation."
+    "reason": "Proclaims divine sovereignty and singularity."
    },
    {
     "ref": "2:163",
-    "reason": "Affirms that there is only one deity, entirely devoted to mercy."
+    "reason": "Affirms that there is only one deity."
    },
    {
     "ref": "59:22-24",
-    "reason": "Lists supreme divine attributes, highlighting absolute uniqueness and creative lordship."
+    "reason": "Lists supreme divine attributes and uniqueness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "temptation": {
   "line": "Here are the places the Quran speaks about temptation.",
   "results": [
    {
     "ref": "12:33",
-    "reason": "Seeking refuge from the pull of persistent enticement."
+    "reason": "Describes choosing prison over yielding to a persistent seduction attempt."
    },
    {
     "ref": "12:53",
-    "reason": "Acknowledging the soul's inclination towards wrongdoing."
+    "reason": "Acknowledges that the human soul naturally inclines toward wrongful desires."
    },
    {
     "ref": "7:200-201",
-    "reason": "Seeking protection from whispers when negative impulses arise."
+    "reason": "Instructs seeking refuge in God when negative impulses from whispers arise."
    }
-  ]
+  ],
+  "vetted": true
  },
  "tests from allah": {
   "line": "Here are some places in the Quran that speak about tests from Allah.",
   "results": [
    {
     "ref": "2:155",
-    "reason": "Mentions being tested through fear, hunger, loss of wealth, lives, and crops."
+    "reason": "Mentions facing trials through fear, hunger, and loss."
    },
    {
     "ref": "29:2-3",
-    "reason": "States that people will be tested so those who are truthful and those who lie become known."
+    "reason": "States that people are tested to distinguish the truthful."
    },
    {
     "ref": "67:2",
-    "reason": "Explains that life and death were created to test who is best in deeds."
+    "reason": "Explains that life and death are created to test deeds."
    },
    {
     "ref": "2:216",
-    "reason": "Notes that people may dislike something that is ultimately good for them."
+    "reason": "Notes that disliked duties may ultimately be good."
    }
-  ]
+  ],
+  "vetted": true
  },
  "thamud": {
   "line": "Here are the places in the Quran where the story of Thamud is mentioned.",
   "results": [
    {
     "ref": "7:73-79",
-    "reason": "The people rejected the messenger and the sign of the camel, facing a sudden tremor."
+    "reason": "Relates the story of the prophet Salih and the people of Thamud."
    },
    {
     "ref": "11:61-68",
-    "reason": "A warning was given to the community before a mighty blast overtook their homes."
+    "reason": "Describes the warning given to Thamud and their destruction by a mighty blast."
    },
    {
     "ref": "26:141-150",
-    "reason": "The people were reminded of their secure buildings before being overtaken for disbelief."
+    "reason": "Recounts the rejection of the messenger by Thamud and their dwellings."
    },
    {
     "ref": "91:11-15",
-    "reason": "The people defied the messenger and brought ruin upon themselves by harming the camel."
+    "reason": "Summarizes the defiance of Thamud and their ruin for harming the camel."
    }
-  ]
+  ],
+  "vetted": true
  },
  "thankful": {
   "line": "Here are some places where the Quran speaks about gratitude and its rewards.",
   "results": [
    {
     "ref": "14:7",
-    "reason": "Mentions the promise of increase for those who express appreciation."
+    "reason": "Promises that showing appreciation leads to receiving greater abundance."
    },
    {
     "ref": "55",
-    "reason": "Repeatedly asks which of the countless blessings bestowed will be denied."
+    "reason": "Describes numerous divine favors and asks which ones are denied."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the akhirah": {
   "line": "Here are the places where the Quran speaks about the next life.",
   "results": [
    {
     "ref": "3:185",
-    "reason": "Every soul will taste death, and the full recompense will only be given on the Day of Resurrection."
+    "reason": "Describes receiving full recompense and entering paradise or the fire on resurrection day."
    },
    {
     "ref": "21:35",
-    "reason": "Every soul will taste death, and all are tested through adversity and prosperity before returning."
+    "reason": "States that all souls will ultimately return to their lord after worldly trials."
    },
    {
     "ref": "62:8",
-    "reason": "The death from which people flee will surely overtake them, and they will be returned to the Knower of the unseen."
+    "reason": "Explains that everyone returns to the knower of the unseen to be informed of their deeds."
    },
    {
     "ref": "29:57",
-    "reason": "Every soul shall taste death, and ultimately everyone is brought back to their Lord."
+    "reason": "Affirms that every soul tastes death and returns to its lord."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the ansar": {
   "line": "Here are the places in the Quran that speak about the Ansar.",
   "results": [
    {
     "ref": "59:9",
-    "reason": "Describes their generosity and love for those who migrated to them, prioritizing them despite their own needs."
+    "reason": "Describes their generosity and selflessness toward the migrating believers."
    },
    {
     "ref": "9:100",
-    "reason": "Mentions them alongside the early migrants, noting divine acceptance and the ultimate reward prepared for them."
+    "reason": "Mentions them alongside the early migrants and notes divine pleasure with them."
    },
    {
     "ref": "48:29",
-    "reason": "Portrays their steadfast character and spiritual strength alongside the Prophet and his companions."
+    "reason": "Portrays their steadfast character and spiritual devotion alongside the Messenger."
    },
    {
     "ref": "8:72-74",
-    "reason": "Speaks of the bond of mutual protection and alliance formed between them and the migrants."
+    "reason": "Speaks of the bond of mutual alliance and protection between them and the migrants."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the bridge": {
   "line": "Here are the places the Quran speaks about the bridge and crossing over.",
   "results": [
    {
     "ref": "19:71-72",
-    "reason": "Everyone must pass over it, and the mindful are saved while the unjust are left behind."
+    "reason": "Describes how everyone must cross over and the righteous are saved."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the cave of thawr": {
   "line": "Here is where the Quran speaks about the sanctuary in the cave during the migration.",
   "results": [
    {
     "ref": "9:40",
-    "reason": "Mentions two companions seeking shelter in a cave while reassurance descended upon them from above."
+    "reason": "Describes two companions in the cave when reassurance was sent down."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the companions": {
   "line": "Here are the places where the Quran speaks about the companions of the Prophet.",
   "results": [
    {
     "ref": "9:100",
-    "reason": "Describes the early forerunners from the Muhajirun and Ansar and those who followed them in good deeds."
+    "reason": "Describes the early forerunners and those who followed them faithfully."
    },
    {
     "ref": "59:8-10",
-    "reason": "Praises the poor emigrants and those who welcomed them with open hearts and brotherhood."
+    "reason": "Praises the emigrants, the helpers, and those who came after them."
    },
    {
     "ref": "48:29",
-    "reason": "Portrays the Prophet and those with him as firm against outsiders and compassionate among themselves."
+    "reason": "Portrays the prophet and his companions in their devotion and mutual compassion."
    },
    {
     "ref": "8:72-75",
-    "reason": "Highlights those who believed, emigrated, struggled, gave refuge, and supported one another."
+    "reason": "Highlights the bonds among those who believed, emigrated, and gave refuge."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the cow": {
   "line": "Here is where the Quran speaks about the cow.",
   "results": [
    {
     "ref": "2",
-    "reason": "This surah takes its name from the story of the golden calf and the required sacrifice."
+    "reason": "Takes its name from the story of the sacred animal sacrifice."
    },
    {
     "ref": "2:67-73",
-    "reason": "Details the command to sacrifice a specific cow and the dialogue surrounding it."
+    "reason": "Details the command to sacrifice a specific animal and the dialogue surrounding it."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the earth": {
   "line": "Here are the places where the Quran describes the earth and its creation.",
   "results": [
    {
     "ref": "2:164",
-    "reason": "Creation of the earth and the alternation of night and day as signs for people."
+    "reason": "Describes the creation of the earth and natural signs."
    },
    {
     "ref": "3:190-191",
-    "reason": "The creation of the heavens and the earth as a reminder for those who reflect."
+    "reason": "Speaks of reflecting upon the creation of the heavens and the earth."
    },
    {
     "ref": "79:30",
-    "reason": "The spreading out of the earth."
+    "reason": "Describes the spreading out of the earth."
    },
    {
     "ref": "50:7",
-    "reason": "The spreading out of the earth and the placing of firm mountains upon it."
+    "reason": "Describes the spreading out of the earth and firm mountains."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the elephant": {
   "line": "Here is where the Quran speaks of the army of the elephant.",
@@ -7348,95 +7648,97 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "105",
     "reason": "Describes what happened to those who came with elephants to destroy the sacred house."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the fire": {
   "line": "Here are the places where the Quran speaks about the fire.",
   "results": [
    {
     "ref": "56:41-50",
-    "reason": "Describes the torment, scorching winds, and boiling water experienced by those destined for the fire."
+    "reason": "Describes the scorching torment and boiling water experienced by those in the blaze."
    },
    {
     "ref": "67:6-11",
-    "reason": "Portrays the roar of the blaze as it is stoked and the profound regret of those cast within."
+    "reason": "Portrays the roaring blaze of hell and the deep regret of those cast inside."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the first revelation": {
   "line": "Here are the places the Quran speaks about the very beginning of revelation.",
   "results": [
    {
     "ref": "96:1-5",
-    "reason": "Instructs reading in the name of the Creator who taught humanity through the pen."
+    "reason": "Describes the very beginning of revelation instructing to read in the name of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the flood": {
   "line": "Here are the places the Quran speaks about the flood.",
   "results": [
    {
-    "ref": "11:25-34",
-    "reason": "Detailed account of the ark being built and the waters rising over the earth."
-   },
-   {
     "ref": "71",
-    "reason": "An entire surah dedicated to the prophet's call and the waters overtaking the deniers."
+    "reason": "Describes the prophet's call and the waters overtaking the deniers."
    },
    {
-    "ref": "23:23-30",
-    "reason": "Brief account of the vessel being built and launched as the waters surged."
+    "ref": "23:27-30",
+    "reason": "Describes the vessel being built and launched as the waters surged."
    },
    {
     "ref": "54:9-16",
-    "reason": "Poetic description of the gates of the heavens opening and the waters rushing forth."
+    "reason": "Describes the gates of the heavens opening and the waters rushing forth."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the golden calf": {
   "line": "Here are the places the Quran speaks about the golden calf.",
   "results": [
    {
     "ref": "2:51-54",
-    "reason": "Recounts the creation of the calf in the messenger's absence and the resulting repentance."
+    "reason": "Recounts the worship of the calf in the messenger's absence and the subsequent repentance."
    },
    {
     "ref": "7:148-154",
-    "reason": "Describes the people fashioning an idol from ornaments while awaiting the mountain covenant."
+    "reason": "Describes the people fashioning an idol from ornaments and the leader's return in anger."
    },
    {
     "ref": "20:85-94",
-    "reason": "Details the crafting of the hollow figure that produced a sound and the leader's return in grief."
+    "reason": "Details the crafting of the hollow figure and the leader's confrontation upon returning."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the grave": {
   "line": "Here are the places the Quran speaks about graves and what comes after.",
   "results": [
    {
     "ref": "102:1-2",
-    "reason": "Humans remain distracted by worldly accumulation until they visit their graves."
+    "reason": "Describes worldly distraction until reaching the graves."
    },
    {
     "ref": "22:7",
-    "reason": "Certainty comes that everyone in their graves will be raised up by Allah."
+    "reason": "States that Allah will resurrect those in the graves."
    },
    {
     "ref": "35:22",
-    "reason": "Those who are alive and those who are in the graves are not equal."
+    "reason": "Compares the living to those inside the graves."
    },
    {
     "ref": "82:4",
-    "reason": "Graves will be overturned and emptied when the final hour arrives."
+    "reason": "Describes the scattering of graves on judgment day."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the heart": {
   "line": "Here are the places where the Quran speaks about the heart.",
   "results": [
    {
     "ref": "13:28",
-    "reason": "Mentions finding inner peace through remembrance."
+    "reason": "Speaks of finding inner peace through remembrance."
    },
    {
     "ref": "2:225",
@@ -7450,95 +7752,100 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "50:37",
     "reason": "Addresses having a heart or being attentive."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the hereafter": {
   "line": "Here are some places where the Quran speaks about the hereafter.",
   "results": [
    {
     "ref": "3:185",
-    "reason": "Every soul will taste death and receive its full compensation on the final day."
+    "reason": "Describes the final reward and the true nature of the worldly life."
    },
    {
     "ref": "29:57",
-    "reason": "Every soul shall taste death, then to Allah you will all be returned."
+    "reason": "Describes the inevitable return of all souls to Allah."
    },
    {
     "ref": "21:35",
-    "reason": "Every soul shall taste death, and you are tested with evil and good as a trial."
+    "reason": "Mentions the return of all people for final judgment after worldly trials."
    },
    {
     "ref": "62:8",
-    "reason": "The death from which you flee will surely meet you, then you will be returned to the Knower of the unseen."
+    "reason": "States that humanity will return to the Knower of the unseen to be informed of their deeds."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the hijrah": {
   "line": "Here are the places in the Quran that speak about the migration.",
   "results": [
    {
     "ref": "9:40",
-    "reason": "Mentions two companions resting in a cave during the migration while surrounded by danger."
+    "reason": "Describes two companions in a cave during the migration while facing danger."
    },
    {
     "ref": "8:72-75",
-    "reason": "Speaks of those who left their homes and wealth to aid the faith alongside the Ansar."
+    "reason": "Speaks of those who left their homes and wealth to aid the faith."
    },
    {
     "ref": "59:8",
-    "reason": "Describes the first migrants who left their homes and possessions seeking bounty and pleasure."
+    "reason": "Describes those who were driven from their homes and possessions seeking divine pleasure."
    },
    {
     "ref": "16:41-42",
-    "reason": "Promises a good dwelling in this world for those who migrated after facing oppression."
+    "reason": "Promises a good worldly dwelling for those who migrated after facing oppression."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the hypocrites": {
   "line": "Here are the places the Quran speaks about the hypocrites.",
   "results": [
    {
     "ref": "63",
-    "reason": "A whole surah dedicated to describing the traits and behaviors of the hypocrites."
+    "reason": "Describes the traits, behaviors, and inner states of the hypocrites."
    },
    {
     "ref": "2:8-17",
-    "reason": "Describes those who claim belief outwardly while their hearts remain doubtful."
+    "reason": "Describes those who claim belief outwardly while harboring doubt and deceit."
    },
    {
     "ref": "4:138-142",
-    "reason": "Warns of the painful consequence awaiting those who ally with disbelievers over believers."
+    "reason": "Outlines the behaviors and ultimate destination of those who ally with disbelievers."
    },
    {
     "ref": "9:64-68",
-    "reason": "Details their fear of exposure and their mockery of the believers."
+    "reason": "Details their fear of exposure, mockery of the faith, and promised punishment."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the kaaba": {
   "line": "Here are the places the Quran speaks about the Kaaba.",
   "results": [
    {
     "ref": "3:96",
-    "reason": "Mentions the ancient sanctuary established for all people as a blessed guidance."
+    "reason": "Describes the first sanctuary established for humanity as a blessed guidance."
    },
    {
     "ref": "2:125-127",
-    "reason": "Describes the foundations being raised and the sanctuary being purified for those who worship there."
+    "reason": "Describes raising the foundations of the sanctuary and purifying it for worshippers."
    },
    {
     "ref": "22:26-27",
-    "reason": "Directs the site to be kept pure and calls people to come to it from every distant path."
+    "reason": "Directs the preparation of the sanctuary site and calls people to journey there."
    },
    {
     "ref": "105:1-5",
-    "reason": "Recalls the protection of the sacred house against an attacking army of elephants."
+    "reason": "Recalls the divine protection of the sacred house against an attacking army."
    },
    {
     "ref": "5:97",
-    "reason": "Refers to the sacred house as a means of support and uprightness for humanity."
+    "reason": "Refers to the sacred house as a support and uprightness for humanity."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the moon": {
   "line": "Here are the places where the Quran mentions the moon.",
@@ -7559,129 +7866,136 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "54:1",
     "reason": "Points to a momentous event involving the splitting of the moon in the past."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the muhajirun": {
   "line": "Here are the places in the Quran that speak about the Muhajirun.",
   "results": [
    {
     "ref": "59:8",
-    "reason": "Describes those who left their homes and possessions seeking bounty and support."
+    "reason": "Describes those driven from their homes seeking bounty and supporting Allah."
    },
    {
     "ref": "9:100",
-    "reason": "Mentions the early forerunners among them and those who followed them in good."
+    "reason": "Mentions the forerunners among those who migrated and their supporters."
    },
    {
     "ref": "8:72",
-    "reason": "Speaks of those who believed, migrated, and struggled with their wealth and lives."
+    "reason": "Speaks of those who believed and migrated and struggled in the cause."
    },
    {
     "ref": "8:74",
-    "reason": "Describes those who believed, migrated, and fought alongside their brothers."
+    "reason": "Describes those who believed and migrated and fought alongside their allies."
    },
    {
     "ref": "48:29",
     "reason": "Portrays the companions with the Prophet and their devoted qualities."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the night journey": {
   "line": "Here are the places the Quran speaks about the night journey.",
   "results": [
    {
     "ref": "17:1",
-    "reason": "Mentions the miraculous nighttime travel from the sacred sanctuary to the distant sanctuary."
+    "reason": "Describes the miraculous nighttime travel from one sanctuary to another."
    },
    {
     "ref": "53:1-10",
     "reason": "Describes breathtaking heavenly sights witnessed during the ascent into the highest realms."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the people of the book": {
   "line": "Here are the places where the Quran speaks about the people of the book.",
   "results": [
    {
     "ref": "3:110",
-    "reason": "Mention of righteousness and wrongdoing among them, noting many are rebellious."
+    "reason": "Mentions belief and rebellion among them."
    },
    {
     "ref": "2:105",
-    "reason": "Mention of reluctance from them and the polytheists regarding any good sent down."
+    "reason": "Describes their reluctance toward any good sent down."
    },
    {
     "ref": "5:15",
-    "reason": "A reminder of the guidance brought to them after much of the scripture was concealed."
+    "reason": "Addresses them regarding the clear guidance brought by the messenger."
    },
    {
     "ref": "3:113-115",
-    "reason": "Distinction is made for a steadfast group among them who recite and bow in devotion."
+    "reason": "Distinguishes a steadfast righteous group among them."
    },
    {
     "ref": "9:29",
-    "reason": "Direct instructions concerning engagement with those among them who do not follow certain bounds."
+    "reason": "Outlines engagement terms for those among them who cross specific bounds."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the people of the garden": {
   "line": "Here is where the Quran speaks about the people of the garden.",
   "results": [
    {
     "ref": "68:17-26",
-    "reason": "Describes the owners of a plantation who plotted to harvest its fruits secretly while excluding the needy, only to find it reduced to black ashes by morning."
+    "reason": "Describes the owners of a garden who plotted to deny the needy and lost everything."
    },
    {
     "ref": "18:32-41",
-    "reason": "Recounts the parable of a wealthy man confident in his lush gardens and abundant wealth, who lost everything and realized the true value of turning to Allah."
+    "reason": "Recounts the parable of a man boasting in his two lush gardens."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the poor": {
   "line": "Here are some of the places in the Quran that speak about the poor.",
   "results": [
    {
     "ref": "93:9-10",
-    "reason": "Instructs how to treat those who ask for help and those who have nothing."
+    "reason": "Describes the proper treatment of orphans and those in need."
    },
    {
     "ref": "107",
-    "reason": "Describes the attitude of those who neglect the hungry and fail to offer assistance."
+    "reason": "Condemns those who fail to feed the needy and give assistance."
    },
    {
     "ref": "76:8",
-    "reason": "Mentions those who share their food out of love for the Creator with the needy."
+    "reason": "Praises those who feed the needy out of love for the Creator."
    },
    {
     "ref": "2:274",
-    "reason": "Describes the reward for those who give quietly and openly day and night to those in need."
+    "reason": "Promises rewards for those who spend their wealth supporting the needy."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the prophet muhammad": {
   "line": "These are some of the places in the Quran where the Prophet Muhammad is mentioned.",
   "results": [
    {
     "ref": "33:21",
-    "reason": "He is described as an excellent pattern of conduct for those looking to the divine."
+    "reason": "Describes him as an excellent pattern of conduct for believers."
    },
    {
     "ref": "21:107",
-    "reason": "His mission is described as a mercy sent to all worlds."
+    "reason": "Describes his mission as a mercy sent to all worlds."
    },
    {
     "ref": "68:4",
-    "reason": "He is addressed and affirmed as possessing a noble standard of character."
+    "reason": "Affirms that he possesses a noble standard of character."
    },
    {
     "ref": "48:29",
-    "reason": "His description and that of his companions are highlighted alongside their steadfastness."
+    "reason": "Describes his identity and the traits of his companions."
    },
    {
     "ref": "33:40",
-    "reason": "His status as a messenger and the final seal of the prophets is clarified."
+    "reason": "Clarifies his status as the messenger and the seal of prophets."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the queen of sheba": {
   "line": "Here are the places where the Quran speaks about the Queen of Sheba.",
@@ -7697,34 +8011,36 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "17:9",
-    "reason": "Points directly to the path that is straightest and most upright."
+    "reason": "Speaks of guidance toward the straightest path."
    },
    {
     "ref": "38:29",
-    "reason": "Invites reflection upon its verses and learning from their wisdom."
+    "reason": "Invites reflection upon its verses and wisdom."
    },
    {
     "ref": "54:17",
-    "reason": "Makes clear that the guidance within is easy to remember and absorb."
+    "reason": "Makes clear that it is easy to remember."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the sabbath breakers": {
   "line": "These are the places in the Quran that speak about the Sabbath breakers.",
   "results": [
    {
     "ref": "2:65-66",
-    "reason": "Those who violated the Sabbath faced a severe transformation as a consequence."
+    "reason": "Describes the punishment of those who transgressed the Sabbath."
    },
    {
     "ref": "7:163-166",
-    "reason": "A coastal community tested on the Sabbath faced punishment for transgression."
+    "reason": "Relates the story of a coastal community that violated the Sabbath."
    },
    {
     "ref": "4:154",
-    "reason": "A solemn covenant was taken from them regarding the observance of the Sabbath."
+    "reason": "Mentions the strict covenant prohibiting Sabbath violation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the sacrifice": {
   "line": "Here are the places where the Quran speaks about sacrifice.",
@@ -7735,160 +8051,168 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "22:36-37",
-    "reason": "Explains that the meat and blood do not reach God, but rather the piety."
+    "reason": "Explains that animal offerings are for remembrance and piety rather than flesh."
    },
    {
     "ref": "2:196",
-    "reason": "Mentions the offering associated with pilgrimage rites."
+    "reason": "Mentions the sacrificial offering associated with pilgrimage rites and exemptions."
    },
    {
     "ref": "5:27-31",
     "reason": "Recounts the narrative of the two sons of Adam presenting offerings."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the scale": {
   "line": "Here is where the Quran speaks about deeds being weighed on the scales.",
   "results": [
    {
     "ref": "21:47",
-    "reason": "Just scales will be set up on the day of account so no soul is wronged."
+    "reason": "Describes the setting up of just scales on the day of account."
    },
    {
     "ref": "101:6-9",
-    "reason": "The outcome of the weighing determines whether a life is heavy with good or light."
+    "reason": "Relates the outcome of weighed deeds to pleasant or harsh abodes."
    },
    {
     "ref": "7:8-9",
-    "reason": "Those whose scales are heavy find success, while those whose scales are light suffer loss."
+    "reason": "States that the weighing is true and determines success or loss."
    },
    {
     "ref": "23:102-103",
-    "reason": "Those with heavy scales succeed, and those with light scales lose their souls."
+    "reason": "Explains that heavy scales bring success while light ones bring loss."
    },
    {
     "ref": "99:7-8",
-    "reason": "Even the smallest deeds of good and bad will be seen when weighed."
+    "reason": "Promises that even the smallest atom of good or bad will be seen."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the sea": {
   "line": "Here are some of the places where the Quran mentions the sea and its wonders.",
   "results": [
    {
     "ref": "2:164",
-    "reason": "Describes ships sailing upon the sea carrying what benefits humanity."
+    "reason": "Mentions ships sailing upon the sea as a sign of creation."
    },
    {
     "ref": "14:32",
-    "reason": "Mentions that ships sail through the sea by command."
+    "reason": "Describes ships sailing through the sea by divine command."
    },
    {
     "ref": "16:14",
-    "reason": "Speaks of eating fresh meat and extracting ornaments from the sea."
+    "reason": "Speaks of extracting food and ornaments from the sea."
    },
    {
     "ref": "18:109",
-    "reason": "Uses the sea as a metaphor to show that words would run out before divine wisdom does."
+    "reason": "Uses the sea as a metaphor for divine words."
    },
    {
     "ref": "55:19-20",
-    "reason": "Describes two seas flowing side by side with a barrier between them."
+    "reason": "Describes two meeting seas separated by a barrier."
    },
    {
     "ref": "42:32",
-    "reason": "Mentions ships moving through the sea like mountains."
+    "reason": "Describes ships moving through the sea like mountains."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the she camel": {
   "line": "Here is where the Quran speaks about the she-camel.",
   "results": [
    {
     "ref": "91:11-15",
-    "reason": "Mentions the community that rejected the sign given to them."
+    "reason": "Describes the people who rejected and slaughtered the camel."
    },
    {
     "ref": "7:73-79",
-    "reason": "Describes the camel as a clear sign and the warning given regarding her."
+    "reason": "Describes the camel as a sign and the warning given to the people."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the sky": {
   "line": "Here is where the Quran speaks about the sky and its creation.",
   "results": [
    {
     "ref": "67:3-4",
-    "reason": "Creation of layered heavens without any flaws."
+    "reason": "Describes the creation of layered heavens without any flaws."
    },
    {
     "ref": "50:6",
-    "reason": "How the sky above was built and adorned."
+    "reason": "Describes how the sky above was built and adorned."
    },
    {
     "ref": "15:16",
-    "reason": "Constellations placed in the sky."
+    "reason": "Speaks of constellations placed in the sky."
    },
    {
     "ref": "21:32",
-    "reason": "The sky made as a protected ceiling."
+    "reason": "Describes the sky made as a protected ceiling."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the slander against aisha": {
   "line": "Here are the places where the Quran speaks about this event.",
   "results": [
    {
     "ref": "24:11-20",
-    "reason": "Addresses the false accusations, provides guidance on dealing with malicious rumors, and outlines the lessons learned from the ordeal."
+    "reason": "Addresses the false accusations and provides guidance on dealing with malicious rumors."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the soul": {
   "line": "Here are the places where the Quran speaks about the soul.",
   "results": [
    {
     "ref": "91:7-10",
-    "reason": "Creation and the inspiration given to the human soul regarding virtue and wickedness."
+    "reason": "Describes the creation of the soul and its inspiration toward virtue and wickedness."
    },
    {
     "ref": "50:16",
-    "reason": "Nearness to humanity, including what the soul whispers within."
+    "reason": "Speaks of what the human soul whispers."
    },
    {
     "ref": "17:85",
-    "reason": "The nature of the soul as a matter known by the Creator."
+    "reason": "Explains that the nature of the soul belongs to the divine command."
    },
    {
     "ref": "39:42",
-    "reason": "The taking of souls during sleep and at the time of death."
+    "reason": "Describes the taking of souls during sleep and death."
    },
    {
     "ref": "89:27-30",
-    "reason": "The tranquil soul returning in contentment to its Lord."
+    "reason": "Addresses the tranquil soul returning to its Lord."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the stars": {
   "line": "Here is where the Quran mentions the stars.",
   "results": [
    {
     "ref": "16:16",
-    "reason": "Describes them as signs used by people for navigation."
+    "reason": "Mentions markers and celestial bodies used for guidance."
    },
    {
     "ref": "86:1-3",
-    "reason": "Mentions the piercing star that illuminates the night sky."
+    "reason": "Swears by the night visitor and describes the piercing star."
    },
    {
     "ref": "56:75-76",
-    "reason": "Uses their setting places as an oath for a grand matter."
+    "reason": "Takes an oath by the positions of the stars."
    },
    {
     "ref": "6:97",
-    "reason": "Highlights how they guide travelers through the darkness of land and sea."
+    "reason": "Explains the creation of stars to guide through darkness."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the sun": {
   "line": "Here are some of the places in the Quran where the sun is mentioned.",
@@ -7920,25 +8244,26 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "33:21",
-    "reason": "The Prophet's life serves as an excellent model for those seeking Allah."
+    "reason": "Describes the Prophet's life as an exemplary model for believers."
    },
    {
     "ref": "59:7",
-    "reason": "Believers are instructed to accept what the Messenger gives and leave what he forbids."
+    "reason": "Instructs believers to accept the guidance and commands of the Messenger."
    },
    {
     "ref": "4:80",
-    "reason": "Obeying the Messenger is described as obedience to Allah Himself."
+    "reason": "Equates obedience to the Messenger with obedience to Allah."
    },
    {
     "ref": "3:31",
-    "reason": "Following the Prophet is linked to gaining the love and forgiveness of Allah."
+    "reason": "Links following the Messenger to attaining the love and forgiveness of Allah."
    },
    {
     "ref": "4:65",
-    "reason": "True faith requires fully accepting the Prophet's judgment in disputes without internal hesitation."
+    "reason": "Requires accepting the judgment of the Messenger completely and without hesitation."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the three quls": {
   "line": "Here are the three chapters known as the three Quls.",
@@ -7955,16 +8280,18 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "114",
     "reason": "Seeks protection from whispers and inner doubts."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the throne verse": {
   "line": "Here is the verse of the throne from the Quran.",
   "results": [
    {
     "ref": "2:255",
-    "reason": "Describes the absolute sovereignty, knowledge, and eternal watchfulness of the Creator over the universe."
+    "reason": "Describes the throne and the absolute sovereignty and knowledge of the Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the two gardens": {
   "line": "Here is where the Quran speaks about the parable of the two gardens.",
@@ -8013,17 +8340,18 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "21:87-88",
-    "reason": "A prophet is rescued from distress after calling out from the darkness."
+    "reason": "Describes the prophet invoking from the darkness and being saved from distress."
    },
    {
     "ref": "37:139-148",
-    "reason": "A messenger finds himself cast onto a shore while unwell after abandoning his mission."
+    "reason": "Relates being swallowed by the whale after fleeing on a loaded ship."
    },
    {
     "ref": "68:48-50",
-    "reason": "Patience is advised while awaiting relief, unlike the companion of the fish."
+    "reason": "Advises patience while referencing the companion of the fish calling out in distress."
    }
-  ]
+  ],
+  "vetted": true
  },
  "the world": {
   "line": "Here are the places the Quran speaks about this worldly life.",
@@ -8076,59 +8404,62 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "103",
-    "reason": "Emphasizes that all people are in loss except those who hold to faith, truth, and patience."
+    "reason": "Emphasizes the passage of time and how all people are in loss except the faithful."
    },
    {
     "ref": "10:5",
-    "reason": "Mentions the creation of the sun and moon and the calculation of years and time."
+    "reason": "Mentions the calculation of years and time through the sun and moon."
    },
    {
     "ref": "17:12",
-    "reason": "Describes the alternation of night and day as signs of time given by the Creator."
+    "reason": "Describes calculating years and time through the alternation of night and day."
    },
    {
     "ref": "78:10-11",
-    "reason": "Designates the night for rest and the day for work as part of the natural rhythm."
+    "reason": "Designates the night and day for natural rhythms of rest and livelihood."
    },
    {
     "ref": "30:54-55",
-    "reason": "Reflects on the stages of human life and how time passes swiftly in worldly existence."
+    "reason": "Reflects on human stages of life and the brief passage of worldly time."
    }
-  ]
+  ],
+  "vetted": true
  },
  "travel": {
   "line": "Here are the places in the Quran where travelling is mentioned.",
   "results": [
    {
     "ref": "43:13-14",
-    "reason": "Mentions remembering a specific phrase of gratitude when settling onto mounts for journeys."
+    "reason": "Describes reciting a prayer of gratitude when settling onto mounts for travel."
    },
    {
     "ref": "11:41",
-    "reason": "Records a specific invocation to recite when embarking on a ship and when anchoring."
+    "reason": "Records an invocation to recite when embarking on a ship."
    }
-  ]
+  ],
+  "vetted": true
  },
  "treaty of hudaybiyyah": {
   "line": "Here are the places the Quran speaks about the peaceful agreement at Hudaybiyyah.",
   "results": [
    {
     "ref": "48:1-3",
-    "reason": "A clear breakthrough and victory was granted during this journey."
+    "reason": "Promises a clear breakthrough associated with the events."
    },
    {
     "ref": "48:10",
-    "reason": "Believers pledged loyalty under a tree, placing their hands in the Prophet's hand."
+    "reason": "Describes the pledge of allegiance made by the believers."
    },
    {
     "ref": "48:18-19",
-    "reason": "Pleasure was expressed with those who made the pledge, and a near victory was promised in return."
+    "reason": "Mentions divine pleasure regarding the pledge under the tree."
    },
    {
     "ref": "48:24-27",
-    "reason": "Prevailing over opponents without fighting at the sacred boundary is mentioned, along with the calm sent down."
+    "reason": "Describes restrained hostilities and the peace achieved at Mecca."
    }
-  ]
+  ],
+  "vetted": true
  },
  "trials": {
   "line": "Here are the places the Quran speaks about trials.",
@@ -8169,26 +8500,28 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "65:3",
-    "reason": "Sustenance and sufficiency are promised to those who place their total reliance on the Creator."
+    "reason": "Promises that reliance on the Creator brings unexpected provision and absolute sufficiency."
    },
    {
     "ref": "3:159",
-    "reason": "Believers are advised to make their decisions and then place their full confidence in Allah."
+    "reason": "Advises placing complete confidence in Allah after making firm decisions."
    },
    {
     "ref": "9:51",
-    "reason": "The faithful are reminded that only what has been decreed for them will ever happen."
+    "reason": "Reminds that only pre-decreed outcomes happen and believers rely solely on Him."
    }
-  ]
+  ],
+  "vetted": true
  },
  "umrah": {
   "line": "Here are the places the Quran speaks about Umrah and related rites.",
   "results": [
    {
     "ref": "2:196",
-    "reason": "Direct instructions and rules regarding completing the pilgrimage and Umrah."
+    "reason": "Speaks of completing the pilgrimage and Umrah for the sake of Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "unemployment": {
   "line": "Here is where the Quran speaks about sustenance, provision, and trusting in difficult times.",
@@ -8279,13 +8612,14 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "114",
-    "reason": "Seeking refuge from the whispers that quietly prompt doubt and hesitation."
+    "reason": "Describes seeking refuge from the whispers that quietly prompt doubt and hesitation."
    },
    {
     "ref": "7:200-201",
-    "reason": "Seeking shelter when negative impulses stir from an unseen source."
+    "reason": "Reminds that seeking shelter is necessary when negative impulses stir from an unseen source."
    }
-  ]
+  ],
+  "vetted": true
  },
  "water": {
   "line": "Here are the places the Quran speaks about water.",
@@ -8418,17 +8752,18 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "51:56",
-    "reason": "Humans and jinn were created solely to direct their devotion and worship to the Creator."
+    "reason": "States that humanity and jinn were created solely to worship."
    },
    {
     "ref": "67:2",
-    "reason": "Life and death are created to test who among humanity performs the best deeds."
+    "reason": "Describes life and death as a test of deeds."
    },
    {
     "ref": "23:115",
-    "reason": "Existence is purposeful rather than a playful accident without ultimate accountability."
+    "reason": "Rejects the notion that creation was without purpose or return."
    }
-  ]
+  ],
+  "vetted": true
  },
  "why did allah create us": {
   "line": "These are the places where the Quran speaks about the purpose of creation.",
@@ -8445,79 +8780,84 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "23:115",
     "reason": "Asks whether humanity thought they were made aimlessly without returning to their Creator."
    }
-  ]
+  ],
+  "vetted": true
  },
  "why does allah test us": {
   "line": "Here are the places the Quran speaks about being tested.",
   "results": [
    {
     "ref": "29:2-3",
-    "reason": "People are tested to show who is truthful and who is not."
+    "reason": "Explains that people are tested so truthfulness is distinguished from falsehood."
    },
    {
     "ref": "2:155",
-    "reason": "Believers face trials through fear, hunger, loss of wealth, lives, and crops."
+    "reason": "Outlines trials involving fear, hunger, and loss to test believers."
    },
    {
     "ref": "67:2",
-    "reason": "Life and death were created to show whose deeds are best."
+    "reason": "States that life and death are created to test whose deeds are best."
    }
-  ]
+  ],
+  "vetted": true
  },
  "will allah forgive me": {
   "line": "Here are the places the Quran speaks about forgiveness.",
   "results": [
    {
     "ref": "39:53",
-    "reason": "It mentions that everything can be forgiven completely."
+    "reason": "Promises that all sins can be completely forgiven by Allah."
    },
    {
     "ref": "4:110",
-    "reason": "It describes seeking forgiveness and finding grace."
+    "reason": "Describes finding Allah forgiving after seeking grace."
    },
    {
     "ref": "25:70",
-    "reason": "It speaks of turning in repentance and changing misdeeds into good."
+    "reason": "Speaks of replacing past misdeeds with good through sincere repentance."
    },
    {
     "ref": "42:30",
-    "reason": "It notes that many misdeeds are pardoned."
+    "reason": "Notes that many misdeeds are pardoned by Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "wisdom": {
   "line": "Here are the places where the Quran speaks about wisdom.",
   "results": [
    {
     "ref": "31:12",
-    "reason": "Mentions the granting of wisdom to a devoted figure to encourage gratitude."
+    "reason": "Speaks of granting wisdom to Luqman and the importance of showing gratitude."
    },
    {
     "ref": "2:269",
-    "reason": "Describes wisdom as a profound good bestowed upon whoever is chosen."
+    "reason": "Describes wisdom as a great good bestowed upon whomsoever is chosen."
    },
    {
     "ref": "16:125",
-    "reason": "Instructs calling others toward the path with wisdom and gentle guidance."
+    "reason": "Instructs calling to the path of the Lord with wisdom and fair preaching."
    }
-  ]
+  ],
+  "vetted": true
  },
  "wives of the prophet": {
   "line": "Here are the places in the Quran that speak about the Prophet's wives.",
   "results": [
    {
     "ref": "33:28-34",
-    "reason": "Addresses the choice given to the wives regarding worldly comforts versus Allah and His Messenger."
+    "reason": "Addresses the duties, status, and choices of the prophet's wives."
    },
    {
     "ref": "33:50-53",
-    "reason": "Outlines specific guidelines concerning marriage laws, privileges, and etiquette within the household."
+    "reason": "Outlines specific marriage regulations, privileges, and household rules regarding the prophet's wives."
    },
    {
     "ref": "66:1-5",
-    "reason": "Addresses internal household matters involving the wives and offers guidance on mutual understanding and repentance."
+    "reason": "Addresses a household incident involving the prophet's wives and offers guidance."
    }
-  ]
+  ],
+  "vetted": true
  },
  "women in islam": {
   "line": "Here are some of the places in the Quran that speak about women.",
@@ -8542,179 +8882,189 @@ export const BOOK: Record<string, AskAnswer> = {
     "ref": "49:13",
     "reason": "Proclaims that all humans are created from male and female into nations for mutual recognition."
    }
-  ]
+  ],
+  "vetted": true
  },
  "work": {
   "line": "Here are the places in the Quran that speak about work and earning.",
   "results": [
    {
     "ref": "62:10",
-    "reason": "Scattering across the land to seek provision after prayer is mentioned."
+    "reason": "Encourages seeking provision across the land after completing prayer."
    },
    {
     "ref": "17:35",
-    "reason": "Measuring with a fair balance and weighing with correct scales is commanded."
+    "reason": "Commands fulfilling measures accurately and weighing with a fair balance."
    },
    {
     "ref": "83:1-3",
-    "reason": "Defrauding others in measurements and weights is addressed."
+    "reason": "Addresses unfair practices in weighing and measuring against others."
    },
    {
     "ref": "53:39-41",
-    "reason": "A person is only entitled to what they strive for, and their effort will be seen."
+    "reason": "States that individuals attain only what they strive for and will see their effort."
    }
-  ]
+  ],
+  "vetted": true
  },
  "worry": {
   "line": "Here are the places the Quran speaks about relief from worry.",
   "results": [
    {
     "ref": "94",
-    "reason": "Surah describing how every difficulty is accompanied by ease."
+    "reason": "Speaks of relief following hardship to reassure the troubled mind."
    },
    {
     "ref": "13:28",
-    "reason": "Reminding that hearts find rest through the remembrance of Allah."
+    "reason": "Reminds that hearts find rest through the remembrance of Allah."
    },
    {
     "ref": "65:2-3",
-    "reason": "Stating that a way out and unexpected provision are granted to those mindful of Allah."
+    "reason": "Promises a way out and unexpected provision for the mindful."
    },
    {
     "ref": "2:286",
-    "reason": "A prayer affirming that no soul is burdened beyond its capacity."
+    "reason": "Affirms that burdens do not exceed capacity and offers supplication."
    }
-  ]
+  ],
+  "vetted": true
  },
  "worship": {
   "line": "Here are the places where the Quran speaks about worshipping Allah.",
   "results": [
    {
     "ref": "51:56",
-    "reason": "Explains that humans and jinn were created for the sole purpose of serving Allah."
+    "reason": "Explains that humans and jinn were created for the purpose of serving Allah."
    },
    {
     "ref": "2:21",
-    "reason": "Calls on humanity to serve their Creator, who made them and those before them."
+    "reason": "Calls on humanity to serve their Creator who made them."
    },
    {
     "ref": "22:77",
-    "reason": "Directs believers to bow, prostrate, serve their Lord, and do good to succeed."
+    "reason": "Directs believers to bow, prostrate, and serve their Lord."
    },
    {
     "ref": "1:5",
-    "reason": "Declares that worship and seeking help are directed to Allah alone."
+    "reason": "Declares that worship and seeking help belong to Allah alone."
    }
-  ]
+  ],
+  "vetted": true
  },
  "yahya": {
   "line": "Here are the places in the Quran that mention Yahya.",
   "results": [
    {
     "ref": "19:7-15",
-    "reason": "The announcement of his birth, his unique name, and his righteous character are described."
+    "reason": "Describes the birth announcement, unique name, and righteous character of Yahya."
    },
    {
     "ref": "3:38-41",
-    "reason": "A prayer for righteous offspring is answered with the glad tidings of his birth."
+    "reason": "Relates the prayer for righteous offspring and the glad tidings of his birth."
    },
    {
     "ref": "21:89-90",
-    "reason": "His birth is mentioned as part of the stories of prophets who called upon their Lord."
+    "reason": "Mentions the granting of Yahya in response to a prophet's prayer."
    },
    {
     "ref": "6:85",
-    "reason": "He is listed among the righteous prophets who were guided by Allah."
+    "reason": "Lists Yahya among the righteous prophets guided by Allah."
    }
-  ]
+  ],
+  "vetted": true
  },
  "yaqub": {
   "line": "Here are the places the Quran mentions Yaqub.",
   "results": [
    {
     "ref": "12",
-    "reason": "He experienced deep grief over the loss of his son Yusuf."
+    "reason": "Speaks of his life events, family struggles, and deep grief over his sons."
    },
    {
     "ref": "19:49-50",
-    "reason": "He was granted as a gift to Ibrahim along with Ishaq, and all were blessed."
+    "reason": "Describes him being granted as a blessed gift alongside Ishaq."
    },
    {
     "ref": "21:72-73",
-    "reason": "He was granted along with Ishaq as an additional gift, and all were made righteous leaders."
+    "reason": "Mentions him being granted as a gift and made a righteous leader."
    },
    {
     "ref": "2:132-133",
-    "reason": "He advised his sons to submit fully to Allah in their final moments."
+    "reason": "Recounts his final advice to his sons regarding true submission."
    }
-  ]
+  ],
+  "vetted": true
  },
  "youth": {
   "line": "Here are the places where the Quran mentions youth and young people.",
   "results": [
    {
     "ref": "18:9-18",
-    "reason": "A group of young believers sought refuge in a cave and were protected."
+    "reason": "Relates the story of the young believers who sought refuge in the cave."
    },
    {
     "ref": "21:60",
-    "reason": "A young man spoke out against the idols of his people."
+    "reason": "Mentions a young man who spoke about the idols of his people."
    },
    {
     "ref": "12:23-24",
-    "reason": "A young man faced a test of character and remained steadfast."
+    "reason": "Describes a young man remaining steadfast when faced with temptation."
    },
    {
     "ref": "28:14",
-    "reason": "A young man reached his full strength and maturity, endowed with wisdom."
+    "reason": "Tells of a young man reaching maturity and receiving wisdom and knowledge."
    }
-  ]
+  ],
+  "vetted": true
  },
  "yusuf": {
   "line": "Here is where the Quran speaks about Yusuf.",
   "results": [
    {
     "ref": "12",
-    "reason": "This entire surah recounts the events and trials of Yusuf's life."
+    "reason": "Recounts the life events and trials of Yusuf from beginning to end."
    }
-  ]
+  ],
+  "vetted": true
  },
  "zakariya": {
   "line": "Here are the places in the Quran where Zakariya is mentioned.",
   "results": [
    {
     "ref": "19:2-6",
-    "reason": "Zakariya calls upon his Lord privately, asking for an heir to inherit his legacy."
+    "reason": "Describes Zakariya calling upon his Lord privately and asking for an heir."
    },
    {
     "ref": "3:38-41",
-    "reason": "Zakariya prays for righteous offspring at the sanctuary, receiving the news of Yahya."
+    "reason": "Describes Zakariya praying for offspring at the sanctuary and receiving glad tidings."
    },
    {
     "ref": "21:89-90",
-    "reason": "Zakariya calls upon his Lord for an heir, and his prayer is answered with Yahya."
+    "reason": "Describes Zakariya calling upon his Lord for an heir and the answer to his prayer."
    }
-  ]
+  ],
+  "vetted": true
  },
  "zakat": {
   "line": "Here are the places where the Quran speaks about charitable giving and support.",
   "results": [
    {
     "ref": "9:60",
-    "reason": "Categories of people eligible to receive prescribed financial support are detailed."
+    "reason": "Details categories of people eligible to receive prescribed financial support."
    },
    {
     "ref": "2:43",
-    "reason": "Establishing regular prayer and giving specified charity are mentioned together."
+    "reason": "Mentions establishing regular prayer and giving specified charity together."
    },
    {
     "ref": "9:103",
-    "reason": "Taking a portion of wealth to purify and cleanse those who give is described."
+    "reason": "Describes taking a portion of wealth to purify and cleanse those who give."
    },
    {
     "ref": "2:177",
-    "reason": "Giving wealth out of love to relatives, orphans, and the needy is highlighted."
+    "reason": "Highlights giving wealth to relatives, orphans, and the needy along with charity."
    }
-  ]
+  ],
+  "vetted": true
  }
 };
