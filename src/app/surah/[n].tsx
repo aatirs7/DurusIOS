@@ -10,7 +10,7 @@ import { RecitedAyah } from "@/components/RecitedAyah";
 import { PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
 import { QuickBar } from "@/components/QuickBar";
-import { FootnoteCard, TranslationLine, TransliterationLine, WordGrid } from "@/components/QuranLayers";
+import { FootnoteSheet, TranslationLine, TransliterationLine, WordGrid, type FootnoteRef } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { haptics } from "@/lib/haptics";
 import { Text } from "@/components/Text";
@@ -189,7 +189,7 @@ export default function SurahReader() {
   const wantsLayers = view !== "arabic" && quranApiConfigured();
   const [qf, setQf] = useState<QfChapter | null>(null);
   const [qfState, setQfState] = useState<"idle" | "loading" | "error">("idle");
-  const [footnote, setFootnote] = useState<number | null>(null);
+  const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
   /* The long-press zoom, and whether its layers are loading. */
   const [zoom, setZoom] = useState<number | null>(null);
   /* Tapping an ayah reveals its translation, a second tap adds the
@@ -698,7 +698,7 @@ export default function SurahReader() {
       </View>
 
       {/* Quick options (the owner, 13 Dec 2026: the reader's features were hard to find); see QuickBar. */}
-      {!following && !(selected && sel !== null) && footnote === null ? (
+      {!following && !(selected && sel !== null) ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
           <QuickBar
             view={chosenView}
@@ -821,11 +821,13 @@ export default function SurahReader() {
         </View>
       ) : null}
 
-      {footnote !== null && qf?.footnotes[footnote] ? (
-        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5), paddingHorizontal: MARGIN }]}>
-          <FootnoteCard text={qf.footnotes[footnote]} onClose={() => setFootnote(null)} colors={colors} />
-        </View>
-      ) : null}
+      <FootnoteSheet
+        note={footnote}
+        text={footnote ? (qf?.footnotes[footnote.id] ?? null) : null}
+        where={footnote ? `${meta.en} ${footnote.key}` : ""}
+        onClose={() => setFootnote(null)}
+        colors={colors}
+      />
 
       <PageTip id="reader" />
 

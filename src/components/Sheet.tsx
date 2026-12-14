@@ -76,7 +76,9 @@ export function Sheet({
     dim.value = withTiming(0, { duration: CLOSE_MS });
     const id = setTimeout(() => setMounted(false), CLOSE_MS);
     return () => clearTimeout(id);
-  }, [visible, height, y, dim]);
+    /* Only opening and closing move it; shared values are stable. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const cardStyle = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, y.value) }] }));
   const dimStyle = useAnimatedStyle(() => ({ opacity: dim.value }));
