@@ -8,8 +8,9 @@ import { useTheme } from "@/theme/useTheme";
 
 /*
   One ayah drawn word by word as it is recited: the word being said in
-  lapis, words marked to check underlined in clay (a tajweed note: dotted,
-  in saffron, so a memorization slip and a pronunciation note read apart), and, for practice from
+  lapis, words marked to check in clay, softly lit and underlined (a tajweed
+  note: dotted, in saffron, so a memorization slip and a pronunciation note
+  read apart). A marked word always shows, even hidden. For practice from
   memory, words not yet said kept fully hidden (the word itself, in clear
   ink, so it holds its place and appears right there when said; the owner,
   14 Dec 2026: a faint ghost could still be read).
@@ -53,9 +54,17 @@ export function RecitedAyah({
           ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
             { color: "transparent" }
           : mark?.kind === "tajweed"
-            ? { backgroundColor: withAlpha(theme.colors.saffron, theme.dark ? 0.3 : 0.2), textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
+            ? { color: theme.colors.saffron, textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
             : mark
-              ? { color: theme.colors.clay, backgroundColor: withAlpha(theme.colors.clay, theme.dark ? 0.28 : 0.16), textDecorationLine: "underline", textDecorationColor: theme.colors.clay }
+              ? /* A slip of memory: the word itself in clay, softly lit and underlined, never a box (the owner, 14 Dec 2026). */
+                {
+                  color: theme.colors.clay,
+                  textDecorationLine: "underline",
+                  textDecorationColor: theme.colors.clay,
+                  textShadowColor: withAlpha(theme.colors.clay, theme.dark ? 0.6 : 0.4),
+                  textShadowRadius: 8,
+                  textShadowOffset: { width: 0, height: 0 },
+                }
               : n === current
                 ? { color: theme.colors.lapis, backgroundColor: withAlpha(theme.colors.lapis, theme.dark ? 0.38 : 0.18) }
                 : undefined;

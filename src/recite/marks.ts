@@ -1,4 +1,4 @@
-import type { WordRef } from "@tilawa/core";
+import type { CheckerEvent, WordRef } from "@tilawa/core";
 
 /* What the recitation screens share, apart from the engine. */
 
@@ -10,6 +10,36 @@ export type Mark = {
   /* For a tajweed mark: what to listen for, in plain words. */
   note?: string;
 };
+
+const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: "missed", added_word: "added", skipped_passage: "skipped" };
+
+/*
+  The checker's verdicts, as marks. A mistake is "suspected" first and ends
+  confirmed, resolved (the reciter corrected it) or uncertain. Shown: a
+  confirmed one, and a suspected word left out once the reciter has read on
+  past it ("due", a word still owed). Taken down if it then ends resolved
+  or uncertain. A plain suspicion is the checker thinking aloud, never shown.
+*/
+export function applyChecker(marks: Mark[], e: Pick<CheckerEvent, "id" | "state" | "errorClass" | "location" | "due">): Mark[] {
+  const note = TAJWEED[e.errorClass];
+  const kind = KIND[e.errorClass] ?? (note ? "tajweed" : undefined);
+  if (!kind) return marks;
+  const rest = marks.filter((x) => x.id !== e.id);
+  if (e.state === "resolved" || e.state === "uncertain") return rest;
+  return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed" || e.due === true, note }];
+}
+
+/*
+  How far into each ayah the reciter has got: the furthest word heard, and
+  999 for an ayah said through (a passage moving into a later ayah).
+*/
+export function heardTo(heard: Record<string, number>, w: WordRef, passage: { surah: number; fromAyah: number } | null): Record<string, number> {
+  const k = ayahKey(w);
+  if ((heard[k] ?? 0) >= w.word) return heard;
+  const next = { ...heard, [k]: w.word };
+  if (passage && w.surah === passage.surah) for (let a = passage.fromAyah; a < w.ayah; a++) next[`${passage.surah}:${a}`] = Math.max(next[`${passage.surah}:${a}`] ?? 0, 999);
+  return next;
+}
 
 /* Tilawa's pronunciation classes, as a learner would hear them from a teacher. */
 export const TAJWEED: Record<string, string> = {

@@ -318,8 +318,11 @@ export default function SurahReader() {
   useEffect(() => {
     if (followPhase === "denied" || followPhase === "error") setFollowFrom(null);
   }, [followPhase]);
+  /* After reciting along, the words to check stay lit on the page until Done (the owner, 14 Dec 2026: no mistakes showed). */
+  const [review, setReview] = useState(false);
   const stopFollowing = () => {
     void followStop();
+    setReview(follow.shownMarks.length > 0);
     setFollowFrom(null);
   };
   const toggleFollow = (hide = false) => {
@@ -329,6 +332,7 @@ export default function SurahReader() {
       return router.push(`/recite?surah=${n}&from=${visibleAyah}&to=${Math.min(meta.ayahs, visibleAyah + 4)}${hide ? "&hide=1" : ""}`);
     haptics.hold();
     setSelected(null);
+    setReview(false);
     setFollowHide(hide);
     setFollowFrom(visibleAyah);
   };
@@ -337,19 +341,27 @@ export default function SurahReader() {
     () => () => {
       void followStop();
       setFollowFrom(null);
+      setReview(false);
     },
     [n, followStop],
   );
   const followAyah = following && follow.word && follow.word.surah === n ? follow.word.ayah : null;
-  /* Ayahs drawn word by word while reciting along: from where you started on. */
-  const recited = (ayah: number) => following && followFrom !== null && ayah >= followFrom;
+  /* Ayahs drawn word by word while reciting along (from where you started on), and afterwards the ones with words to check. */
+  const marksIn = (ayah: number) => follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`);
+  const recited = (ayah: number) => (following ? followFrom !== null && ayah >= followFrom : review && marksIn(ayah).length > 0);
   const recitedProps = (ayah: number) => ({
     words: ayahs[ayah - 1].split(" "),
     current: followAyah === ayah ? (follow.word?.word ?? null) : null,
-    marks: follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`),
-    hide: followHide,
+    marks: marksIn(ayah),
+    hide: following && followHide,
     heard: follow.heard[`${n}:${ayah}`] ?? 0,
   });
+  /* "2 words to check" under an ayah: slips of memory, not tajweed notes (those are counted in the bar). */
+  const checkLine = (ayah: number) => {
+    if (!recited(ayah)) return null;
+    const k = new Set(marksIn(ayah).filter((m) => m.kind !== "tajweed").map((m) => m.at.word)).size;
+    return k > 0 ? `${k} ${k === 1 ? "word" : "words"} to check` : null;
+  };
 
   /* Jump to the ayah search or the Map asked for. Heights vary, so this asks
      FlatList and retries once its estimate has laid out. */
@@ -585,7 +597,14 @@ export default function SurahReader() {
         style={[s.ayah, (highlight === ayah || isSel || listenAyah === ayah) && { backgroundColor: selColor }]}
       >
         {recited(ayah) ? (
-          <RecitedAyah style={quran} {...recitedProps(ayah)} />
+          <>
+            <RecitedAyah style={quran} {...recitedProps(ayah)} />
+            {checkLine(ayah) ? (
+              <Text variant="label" color="clay" style={{ textAlign: "center" }}>
+                {checkLine(ayah)}
+              </Text>
+            ) : null}
+          </>
         ) : qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
           <WordGrid ayah={qa} under={view === "wordTranslation" ? "meaning" : "translit"} colors={colors} quran={quran} />
         ) : (
@@ -725,7 +744,7 @@ export default function SurahReader() {
         initialNumToRender={Math.max(12, (startAyah ? rowOf(startAyah) : 0) + 4)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) + (listening ? BAR_H + space(1) : 0) }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah]}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}
         renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
         windowSize={9}
         maxToRenderPerBatch={6}
@@ -758,7 +777,7 @@ export default function SurahReader() {
       </View>
 
       {/* Quick options (the owner, 13 Dec 2026: the reader's features were hard to find); see QuickBar. */}
-      {!following && !(selected && sel !== null) ? (
+      {!following && !review && !(selected && sel !== null) ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
           <QuickBar
             view={chosenView}
@@ -841,7 +860,24 @@ export default function SurahReader() {
         </View>
       ) : null}
 
-      {selected && sel !== null && !following ? (
+      {/* After reciting along: how many to check, and Done. Mounted plainly, never faded. */}
+      {review && !following ? (
+        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
+          <Glass interactive style={s.toolbar}>
+            <View style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.clay }} />
+              <Text variant="label">{`${follow.shownMarks.length} to check, marked in the page`}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Done checking" onPress={() => setReview(false)} style={s.tool}>
+              <Text variant="label" color="lapis">
+                Done
+              </Text>
+            </Pressable>
+          </Glass>
+        </View>
+      ) : null}
+
+      {selected && sel !== null && !following && !review ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
           <Glass interactive style={s.toolbar}>
             <View style={s.toolLabel}>

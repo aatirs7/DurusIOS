@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react-native";
 
 import { RecitedAyah, markLine } from "./RecitedAyah";
 import type { Mark } from "@/recite/useRecite";
+import { THEMES } from "@/theme/tokens";
 
 const words = ["قُلْ", "هُوَ", "ٱللَّهُ", "أَحَدٌ"];
 const style = { fontSize: 20 };
@@ -40,6 +41,16 @@ describe("RecitedAyah", () => {
     const c = colours();
     expect(c[3]).not.toBe("transparent");
     expect(c[3]).not.toBeNull();
+  });
+
+  it("draws a word to check in clay with a soft light, never a box", async () => {
+    const mark: Mark = { id: "x", kind: "missed", at: { surah: 112, ayah: 1, word: 2 }, confirmed: true };
+    await render(<RecitedAyah words={words} style={style} marks={[mark]} />);
+    const word = screen.getByText(words[1]);
+    const flat = Object.assign({}, ...[word.props.style].flat(3));
+    expect(flat.color).toBe(THEMES.light.colors.clay);
+    expect(flat.textShadowRadius).toBeGreaterThan(0);
+    expect(flat.backgroundColor).toBeUndefined();
   });
 
   it("says marks as hints", () => {

@@ -5,7 +5,7 @@ import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
 import { useModelState } from "./model";
 import type { Mark, RecitePhase } from "./marks";
-import { TAJWEED, ayahKey } from "./marks";
+import { applyChecker, heardTo } from "./marks";
 import { canRecite } from "./native";
 
 /*
@@ -25,7 +25,6 @@ import { canRecite } from "./native";
 
 export { ayahKey, type Mark, type RecitePhase } from "./marks";
 
-const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: "missed", added_word: "added", skipped_passage: "skipped" };
 
 
 export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } = {}) {
@@ -53,24 +52,10 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
       const w = (passageRef.current && e.state === "locked" ? e.expected : null) ?? (e.state === "locked" || e.state === "ambiguous" ? e.observed[0]?.word : null) ?? null;
       if (!w) return;
       setWord(w);
-      setHeard((h) => {
-        const k = ayahKey(w);
-        if ((h[k] ?? 0) >= w.word) return h;
-        const next = { ...h, [k]: w.word };
-        /* Moving into a later ayah means the earlier ones were said through. */
-        const p = passageRef.current;
-        if (p && w.surah === p.surah) for (let a = p.fromAyah; a < w.ayah; a++) next[`${p.surah}:${a}`] = Math.max(next[`${p.surah}:${a}`] ?? 0, 999);
-        return next;
-      });
+      /* Moving into a later ayah means the earlier ones were said through. */
+      setHeard((h) => heardTo(h, w, passageRef.current));
     } else if (e.type === "checker") {
-      const note = TAJWEED[e.errorClass];
-      const kind = KIND[e.errorClass] ?? (note ? "tajweed" : undefined);
-      if (!kind) return;
-      setMarks((m) => {
-        const rest = m.filter((x) => x.id !== e.id);
-        if (e.state === "resolved" || e.state === "uncertain") return rest;
-        return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed", note }];
-      });
+      setMarks((m) => applyChecker(m, e));
     }
   }, []);
 
