@@ -3,16 +3,21 @@ import { persist } from "zustand/middleware";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
-export type ThemeChoice = "light" | "dark" | "system";
+export type ThemeChoice = "light" | "dark" | "flower" | "system";
 
 type ThemeState = Hydratable & {
   choice: ThemeChoice;
   setChoice: (next: ThemeChoice) => void;
-  /* The corner glyph is two states only. System stays available in Settings for
-     anyone who wants it, but a corner control that cycles three ways is a
-     control you have to think about. */
-  toggle: (resolvedDark: boolean) => void;
+  /* The corner glyph walks Flower, Light, Dark and round to Flower again
+     (owner, 14 Dec). System stays in Settings; from System the walk starts
+     at whichever of light or dark it resolved to. */
+  toggle: (current: "light" | "dark" | "flower") => void;
 };
+
+/* The one order the corner glyph walks: flower, then light, then dark. */
+export function nextLook(current: "light" | "dark" | "flower"): "light" | "dark" | "flower" {
+  return current === "flower" ? "light" : current === "light" ? "dark" : "flower";
+}
 
 export const useThemeChoice = create<ThemeState>()(
   persist(
@@ -21,7 +26,7 @@ export const useThemeChoice = create<ThemeState>()(
       markHydrated: () => set({ _hydrated: true }),
       choice: "system",
       setChoice: (choice) => set({ choice }),
-      toggle: (resolvedDark) => set({ choice: resolvedDark ? "light" : "dark" }),
+      toggle: (current) => set({ choice: nextLook(current) }),
     }),
     {
       name: "durus:theme",

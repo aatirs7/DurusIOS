@@ -49,8 +49,7 @@ import { FlowerBackdrop } from "@/onboarding/FlowerBackdrop";
 import { ThemePick, type Look } from "@/onboarding/ThemePick";
 import { useThemeChoice } from "@/state/theme";
 import { GardenHifz, GardenMap } from "@/onboarding/GardenHifz";
-import { GARDEN_STYLES, Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
-import { Story } from "@/onboarding/Story";
+import { Garden, LookPicker, PICKER_H, THE_LOOK } from "@/onboarding/Tour";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
@@ -607,12 +606,6 @@ export default function Onboarding() {
   const completeOnboarding = useSession((st) => st.completeOnboarding);
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
   const savedName = usePrefs((st) => st.name);
-  const savedLook = usePrefs((st) => st.gardenLook);
-  /* A look saved before the list changed falls back to the first. */
-  const gardenLook = GARDEN_STYLES.some((x) => x.value === savedLook) ? savedLook : GARDEN_STYLES[0].value;
-  const setGardenLook = usePrefs((st) => st.setGardenLook);
-  const flowerTheme = usePrefs((st) => st.flowerTheme);
-  const setFlowerTheme = usePrefs((st) => st.setFlowerTheme);
   const setThemeChoice = useThemeChoice((st) => st.setChoice);
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;
@@ -740,15 +733,11 @@ export default function Onboarding() {
   );
   const exitPreview = preview || rerun ? exitPill(false) : null;
 
-  /* The garden runs through the whole first run in the preview and Run setup again (owner, 13 Dec),
-     and after "Choose your look" only if they picked Flower: Light and Dark get their own plain pages. */
-  const garden = preview || rerun;
-  const look: Look = flowerTheme ? "flower" : theme.dark ? "dark" : "light";
-  const flowery = garden && (step === "open" || look === "flower");
-  const pickLook = (l: Look) => {
-    setFlowerTheme(l === "flower");
-    setThemeChoice(l === "dark" ? "dark" : "light");
-  };
+  /* The garden runs through the whole first run for everyone (owner, 14 Dec: Bloom garden),
+     and after "Choose your look" only if they picked Flower: Light and Dark get the app's own ground. */
+  const look: Look = theme.key;
+  const flowery = step === "open" || look === "flower";
+  const pickLook = (l: Look) => setThemeChoice(l);
   const HOURS: Partial<Record<Step, number>> = { open: 0, theme: 0, name: 0, hifz: 1, reminders: 2, signin: 1, map: 2 };
 
   if (step === "open") {
@@ -768,15 +757,15 @@ export default function Onboarding() {
     return (
       <View style={s.safe}>
         {/* No Exit preview pill here: it sat on the progress bars and Skip. */}
-        {/* The Garden welcome in six looks (src/onboarding/Tour.tsx), shown in the preview and in Run setup again with a
-            row of chips on top to switch looks in place; new learners get the Story until the owner picks one. */}
+        {/* The Garden welcome, Bloom garden for everyone (src/onboarding/Tour.tsx, THE_LOOK). The preview and
+            Run setup again keep their Exit or Cancel pill in a row above it. */}
         {preview || rerun ? (
           <>
-            <Garden key={gardenLook} look={gardenLook} top={PICKER_H} onDone={() => setStep("theme")} />
-            <LookPicker value={gardenLook} onChange={setGardenLook} extra={exitPill(true)} />
+            <Garden look={THE_LOOK} top={PICKER_H} onDone={() => setStep("theme")} />
+            <LookPicker looks={false} value={THE_LOOK} onChange={() => {}} extra={exitPill(true)} />
           </>
         ) : (
-          <Story onDone={() => setStep("name")} />
+          <Garden look={THE_LOOK} onDone={() => setStep("theme")} />
         )}
       </View>
     );
@@ -788,8 +777,8 @@ export default function Onboarding() {
         <FlowerBackdrop hour={HOURS[step] ?? 0} count={step === "hifz" || step === "map" ? chosen.size : undefined} tall={step === "map"} />
       ) : null}
       {/* Light and Dark picked: the app's own ground, its breathing washes and faint Arabic words (owner, 13 Dec). */}
-      {garden && !flowery ? <Breath /> : null}
-      {(garden && !flowery) || (step === "hifz" && !flowery) ? <WordField /> : null}
+      {flowery ? null : <Breath />}
+      {flowery ? null : <WordField />}
       <View style={s.pad}>
         <TopBar
           exit={preview || rerun ? exitPill(true) : undefined}
@@ -798,7 +787,7 @@ export default function Onboarding() {
             step === "theme"
               ? () => setStep("story")
               : step === "name"
-              ? () => setStep(garden ? "theme" : "story")
+              ? () => setStep("theme")
               : step === "hifz"
               ? () => setStep("name")
               : step === "reminders"

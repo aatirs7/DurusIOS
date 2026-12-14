@@ -21,7 +21,7 @@ export function useTheme(): Theme {
   const scheme = useColorScheme();
   const choice = useThemeChoice((s) => s.choice);
   const key: SchemeKey =
-    choice === "system" ? ((scheme ?? "light") as SchemeKey) : choice;
+    choice === "system" ? (scheme === "dark" ? "dark" : "light") : choice;
   return THEMES[key] ?? THEMES.light;
 }
 
@@ -34,7 +34,7 @@ type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
 /**
  * StyleSheet.create cannot take dynamic values, so theme dependent styles are
- * built once per palette and cached. The cache is bounded at two entries, one
+ * built once per palette and cached. The cache is bounded at three entries, one
  * per scheme, so it never grows.
  *
  * Use at module scope:  const useStyles = makeStyles((t) => ({ ... }))

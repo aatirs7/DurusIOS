@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet } from "react-native";
 import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { THEMES } from "@/theme/tokens";
+import { THEMES, type SchemeKey } from "@/theme/tokens";
 
 /*
   A soft change of theme instead of a snap, every step continuous:
@@ -23,16 +23,16 @@ const OUT_MS = 420;
 const PEAK = 0.9;
 const soft = Easing.inOut(Easing.sin);
 
-let start: ((toDark: boolean, apply: () => void) => void) | null = null;
+let start: ((from: SchemeKey, to: SchemeKey, apply: () => void) => void) | null = null;
 let busy = false;
 
-export function switchTheme(toDark: boolean, apply: () => void, still = false) {
+export function switchTheme(from: SchemeKey, to: SchemeKey, apply: () => void, still = false) {
   if (still || !start) {
     apply();
     return;
   }
   if (busy) return;
-  start(toDark, apply);
+  start(from, to, apply);
 }
 
 export function ThemeFade() {
@@ -42,11 +42,9 @@ export function ThemeFade() {
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
-    start = (toDark, apply) => {
+    start = (fromKey, toKey, apply) => {
       busy = true;
-      const to = THEMES[toDark ? "dark" : "light"].colors.paper;
-      const from = THEMES[toDark ? "light" : "dark"].colors.paper;
-      setPair([from, to]);
+      setPair([THEMES[fromKey].colors.paper, THEMES[toKey].colors.paper]);
       mix.value = 0;
       veil.value = withTiming(PEAK, { duration: IN_MS, easing: soft });
       later(IN_MS + 20, () => {

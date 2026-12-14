@@ -7,7 +7,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { space } from "@/theme/layout";
-import { THEMES, withAlpha, type Palette } from "@/theme/tokens";
+import { FLOWER_SKY, THEMES, withAlpha, type Palette } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
@@ -15,13 +15,16 @@ import { useTheme } from "@/theme/useTheme";
   Choose your look (owner, 13 Dec): Flower, Light or Dark, each shown as a tiny
   drawing of the Search tab, so a learner enters the app on the look they like.
   Tapping one applies it at once, so the rest of setup is already in it.
-  The Flower theme itself is the next build; until then it sits on the light
-  palette (prefs.flowerTheme).
+  Flower is a real third theme (THEMES.flower, components/FlowerGround).
 */
 
-export type Look = "flower" | "light" | "dark";
+import { LookIcon, type Look } from "@/components/LookIcon";
 
-const FLOWER = { top: "#97A3D2", mid: "#C6C2E0", low: "#F1D2C2", ink: "#1E356F", soft: "#56679A", card: "#FBF7EE" } as const;
+export type { Look };
+export { LookIcon };
+
+/* The Flower card draws the real Flower theme: its sky and its ink. */
+const FLOWER = { ...FLOWER_SKY, ink: THEMES.flower.colors.ink, soft: THEMES.flower.colors.inkSoft, card: THEMES.flower.colors.surface } as const;
 
 /* A tiny Search tab: greeting, search bar, three results, tab bar. */
 function Mini({ look, w, h }: { look: Look; w: number; h: number }) {
@@ -101,30 +104,6 @@ function Flower({ x, y, r, color, stem }: { x: number; y: number; r: number; col
 }
 
 /* The icon on the toggle for each look. */
-export function LookIcon({ look, color, size = 18 }: { look: Look; color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {look === "flower" ? (
-        <>
-          {[0, 72, 144, 216, 288].map((a) => (
-            <Ellipse key={a} cx={12} cy={7.2} rx={3.1} ry={4.4} stroke={color} strokeWidth={1.5} fill="none" transform={`rotate(${a} 12 12)`} />
-          ))}
-          <Circle cx={12} cy={12} r={1.8} fill={color} />
-        </>
-      ) : look === "light" ? (
-        <>
-          <Circle cx={12} cy={12} r={4.5} stroke={color} strokeWidth={1.6} fill="none" />
-          {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-            <Path key={a} d="M12 2.5v2.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" transform={`rotate(${a} 12 12)`} />
-          ))}
-        </>
-      ) : (
-        <Path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" stroke={color} strokeWidth={1.6} fill="none" strokeLinejoin="round" />
-      )}
-    </Svg>
-  );
-}
-
 const MINI_WORDS = [
   { word: "بيت", top: 0.03, left: 0.06, size: 13 },
   { word: "مسجد", top: 0.27, left: 0.6, size: 14 },

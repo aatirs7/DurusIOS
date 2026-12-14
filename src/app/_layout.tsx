@@ -170,7 +170,8 @@ export default function RootLayout() {
          narrow type rather than an unsafe call. */
       Appearance.setColorScheme?.(null as unknown as "light");
     } else {
-      Appearance.setColorScheme?.(choice);
+      /* Flower is a light look as far as iOS is concerned. */
+      Appearance.setColorScheme?.(choice === "flower" ? "light" : choice);
     }
   }, [theme, choice]);
 

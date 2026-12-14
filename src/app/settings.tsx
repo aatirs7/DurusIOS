@@ -200,6 +200,7 @@ export default function SettingsScreen() {
             <Segmented<ThemeChoice>
               value={themeChoice}
               options={[
+                { value: "flower", label: "Flower" },
                 { value: "light", label: "Light" },
                 { value: "dark", label: "Dark" },
                 { value: "system", label: "System" },

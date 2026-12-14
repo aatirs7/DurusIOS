@@ -28,7 +28,7 @@ export type ColorToken =
 export type Hex = `#${string}`;
 export type Palette = Readonly<Record<ColorToken, Hex>>;
 
-export type SchemeKey = "light" | "dark";
+export type SchemeKey = "light" | "dark" | "flower";
 
 /*
   Light is the icon: lapis on paper. The text is a deep blue rather than a near
@@ -65,6 +65,31 @@ const dark: Palette = {
   saffron: "#d6ac5e",
 };
 
+/*
+  Flower (owner, 14 Dec): the onboarding garden carried into the app. A soft
+  dawn sky behind everything (FLOWER_SKY, drawn by components/FlowerGround),
+  so the solid ground is that sky's lavender, the ink a deep indigo that
+  reads on every part of it, and the surfaces a warm cream like the garden's
+  buttons. It is a light theme: glass, status bar and keyboards go light.
+*/
+const flower: Palette = {
+  paper: "#dcdaee",
+  surface: "#fbf7f2",
+  surfaceSunk: "#d2cfe6",
+  ink: "#172457",
+  inkSoft: "#454f82",
+  inkFaint: "#7f86ad",
+  rule: "#c4c1dc",
+  lapis: "#2f4596",
+  lapisWash: "#e2e3f4",
+  verdigris: "#2c6a58",
+  clay: "#994049",
+  saffron: "#8c6216",
+};
+
+/* The Flower ground's sky, top to foot, and the flowers' own colours stay in the garden art (src/onboarding). */
+export const FLOWER_SKY = { top: "#a9b3dc", mid: "#d2cee7", low: "#f3dccf" } as const;
+
 export type Theme = Readonly<{
   key: SchemeKey;
   dark: boolean;
@@ -74,9 +99,10 @@ export type Theme = Readonly<{
 export const THEMES: Readonly<Record<SchemeKey, Theme>> = {
   light: { key: "light", dark: false, colors: light },
   dark: { key: "dark", dark: true, colors: dark },
+  flower: { key: "flower", dark: false, colors: flower },
 };
 
-export const SCHEME_KEYS = ["light", "dark"] as const;
+export const SCHEME_KEYS = ["light", "dark", "flower"] as const;
 
 /*
   Reading tones for the Quran reader only. The app's own light and dark stay

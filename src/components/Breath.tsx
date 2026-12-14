@@ -3,6 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 
+import { FlowerGround } from "@/components/FlowerGround";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -46,9 +47,11 @@ function Wash({ id, color, size, top, left, period, delay, peak }: { id: string;
   );
 }
 
-export function Breath() {
+/* In the Flower theme the washes give way to the garden: sky, tiles, meadow and petals (./FlowerGround). */
+export function Breath({ calm = false }: { calm?: boolean }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
+  if (theme.key === "flower") return <FlowerGround calm={calm} />;
   const big = Math.round(Math.max(width, height) * 0.9);
   /* Light paper washes a soft tint out, so day gets the stronger one; night
      was already easy to see at 0.34. */
