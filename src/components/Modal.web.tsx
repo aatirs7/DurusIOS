@@ -3,7 +3,7 @@ import { Modal as RNModal, View, useWindowDimensions, type ModalProps } from "re
 
 import { useAlerts } from "@/lib/alert.web";
 import { useTheme } from "@/theme/useTheme";
-import { COLUMN, WIDE } from "@/theme/web";
+import { COLUMN, WIDE, pageColumnLeft } from "@/theme/web";
 
 /*
   Web only: React Native's Modal, with two things the browser needs.
@@ -53,16 +53,18 @@ export function Modal({ children, transparent, ...rest }: ModalProps) {
       </RNModal>
     );
   }
+  /* Over the page column: beside the sidebar on a tab, centred elsewhere. */
+  const left = pageColumnLeft(width);
   if (transparent) {
     return (
       <RNModal transparent {...rest}>
-        <View style={{ flex: 1, paddingHorizontal: (width - COLUMN) / 2 }}>{children}</View>
+        <View style={{ flex: 1, paddingLeft: left, paddingRight: Math.max(0, width - left - COLUMN) }}>{children}</View>
       </RNModal>
     );
   }
   return (
     <RNModal transparent {...rest}>
-      <View style={{ flex: 1, alignItems: "center", backgroundColor: theme.dark ? "rgba(8,10,16,0.55)" : "rgba(20,30,60,0.28)" }}>
+      <View style={{ flex: 1, paddingLeft: left, backgroundColor: theme.dark ? "rgba(8,10,16,0.55)" : "rgba(20,30,60,0.28)" }}>
         <View style={{ flex: 1, width: "100%", maxWidth: COLUMN, backgroundColor: theme.colors.paper }}>{children}</View>
       </View>
     </RNModal>

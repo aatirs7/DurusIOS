@@ -9,6 +9,7 @@
   environment first, then .env.local; for a launch build use the production
   ones (eas env:pull --environment production).
 */
+/* global __dirname */
 const { execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");

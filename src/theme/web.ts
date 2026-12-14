@@ -15,3 +15,9 @@ export function columnLeft(winW: number, besideSidebar: boolean): number {
   const from = besideSidebar ? SIDEBAR : 0;
   return from + Math.max(0, (winW - from - COLUMN) / 2);
 }
+
+/* The column's left edge for the page in view now (web only: reads the address). */
+export function pageColumnLeft(winW: number): number {
+  const path = typeof window === "undefined" ? "" : window.location.pathname;
+  return columnLeft(winW, TAB_PATHS.includes(path));
+}

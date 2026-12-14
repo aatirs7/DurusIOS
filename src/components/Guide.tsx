@@ -23,7 +23,7 @@ import { releaseOverlay } from "@/lib/overlay";
 import { usePrefs } from "@/state/prefs";
 import { MARGIN, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
-import { COLUMN, TAB_PATHS, WIDE, columnLeft } from "@/theme/web";
+import { COLUMN, WIDE, pageColumnLeft } from "@/theme/web";
 
 /*
   The page guide overlay. It sits over the whole app (tab bar included) and
@@ -194,8 +194,7 @@ function Overlay({ steps, onClose }: { steps: { step: GuideStep; rect: Box }[]; 
 */
 function webCardSides(winW: number) {
   if (winW < WIDE) return null;
-  const path = typeof window === "undefined" ? "" : window.location.pathname;
-  const left = columnLeft(winW, TAB_PATHS.includes(path)) + MARGIN;
+  const left = pageColumnLeft(winW) + MARGIN;
   return { left, right: undefined, width: Math.min(COLUMN, winW) - 2 * MARGIN };
 }
 
