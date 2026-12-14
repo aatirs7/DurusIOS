@@ -15,6 +15,7 @@ export type ColorToken =
   | "paper"
   | "surface"
   | "surfaceSunk"
+  | "track"
   | "ink"
   | "inkSoft"
   | "inkFaint"
@@ -31,6 +32,16 @@ export type Palette = Readonly<Record<ColorToken, Hex>>;
 export type SchemeKey = "light" | "dark" | "flower";
 
 /*
+  `track` is the empty part of the big progress rings (Progress, Learn,
+  Barakah). It began as surfaceSunk, which all but vanished on the Flower sky
+  (owner, 14 Dec: keep the colour, just a little more visible). So it is the
+  same hue one small step further from what is behind the ring: darker on
+  Light's paper, lighter on Dark. On Flower the rings sit high on the sky,
+  where it is darker than the old track (#b4badf to #cbc9e5), so there the
+  step is lighter too.
+*/
+
+/*
   Light is the icon: lapis on paper. The text is a deep blue rather than a near
   black, so the whole screen reads as the same ink the mark is drawn in. Still
   no pure white; the ground stays a warm off white.
@@ -39,6 +50,7 @@ const light: Palette = {
   paper: "#f6f4ef",
   surface: "#fcfbf8",
   surfaceSunk: "#eae7df",
+  track: "#e2ded3",
   ink: "#1e356f",
   inkSoft: "#56679a",
   inkFaint: "#98a3c0",
@@ -54,6 +66,7 @@ const dark: Palette = {
   paper: "#131722",
   surface: "#1b2130",
   surfaceSunk: "#232a3b",
+  track: "#29314a",
   ink: "#e9e7e1",
   inkSoft: "#a2a9b8",
   inkFaint: "#6b7385",
@@ -76,6 +89,7 @@ const flower: Palette = {
   paper: "#dcdaee",
   surface: "#fbf7f2",
   surfaceSunk: "#d2cfe6",
+  track: "#dddaef",
   ink: "#172457",
   inkSoft: "#454f82",
   inkFaint: "#7f86ad",

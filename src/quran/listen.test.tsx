@@ -1,0 +1,148 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+
+import SurahReader from "@/app/surah/[n]";
+import { stopRecitation } from "@/lib/recitation";
+import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
+
+import raw from "./__fixtures__/qf-verses-1.json";
+import { normalizeVerse, type QfChapter, type RawVerse } from "./qf";
+
+/*
+  Listening in the reader: the surah recited ayah after ayah, the ayah lit,
+  a small player to pause and stop, and the long-press zoom's speaker as a
+  play and pause switch on the same recitation. The audio module is faked;
+  each "ayah ends" is called by hand.
+*/
+
+const verses = (raw as unknown as { verses: RawVerse[] }).verses;
+const mockChapter: QfChapter = {
+  surah: 1,
+  translationId: 85,
+  translationName: null,
+  reciterId: 7,
+  ayahs: verses.map((v) => {
+    const a = normalizeVerse(v, null);
+    return { ...a, audio: { url: `https://verses.test/${a.key}.mp3`, segments: [] } };
+  }),
+  footnotes: {},
+  fetchedAt: Date.now(),
+  env: "prelive",
+};
+
+const mockSound = { played: [] as string[], onEnd: null as null | (() => void) };
+jest.mock("@/lib/wordAudio", () => ({
+  canPlayWordAudio: () => true,
+  playAudio: jest.fn(() => true),
+  playWordAudio: jest.fn(() => true),
+  playClip: jest.fn(() => true),
+  playThen: jest.fn((url: string, onEnd: () => void) => {
+    mockSound.played.push(url);
+    mockSound.onEnd = onEnd;
+    return true;
+  }),
+  pauseAudio: jest.fn(),
+  resumeAudio: jest.fn(() => true),
+  stopAudio: jest.fn(),
+  setMicOpen: jest.fn(),
+}));
+jest.mock("@/quran/remote", () => ({
+  quranApiConfigured: () => true,
+  loadChapter: jest.fn(async () => mockChapter),
+  loadVerseTranslations: jest.fn(async () => ({})),
+  prefetchChapters: jest.fn(async () => undefined),
+  chapterFromDisk: jest.fn(async () => mockChapter),
+  onChapterRefreshed: jest.fn(),
+  ayahAudioUrl: jest.fn(async (key: string) => `https://streamed.test/${key}.mp3`),
+}));
+jest.mock("expo-router", () => ({
+  useFocusEffect: () => {},
+  useSegments: () => [],
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useLocalSearchParams: () => ({ n: "1" }),
+  usePathname: () => "/surah/1",
+}));
+jest.mock("react-native-safe-area-context", () => {
+  const actual = jest.requireActual("react-native-safe-area-context");
+  return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+});
+
+const wordAudio = jest.requireMock("@/lib/wordAudio") as Record<string, jest.Mock>;
+const flush = () => act(async () => {});
+
+beforeEach(() => {
+  mockSound.played = [];
+  mockSound.onEnd = null;
+  Object.values(wordAudio).forEach((f) => typeof f === "function" && "mockClear" in f && f.mockClear());
+});
+afterEach(() => {
+  stopRecitation();
+  usePrefs.setState({ readerView: "arabic", reader: DEFAULT_LOOK });
+});
+
+it("plays the surah ayah after ayah, with a small player to pause and stop", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Listen to the surah"));
+  await flush();
+  expect(mockSound.played).toEqual(["https://verses.test/1:1.mp3"]);
+  expect(screen.getByText("Listening, 1:1")).toBeTruthy();
+  /* The recitation credit shows while it plays. */
+  expect(screen.getByText(/^Recitation by /)).toBeTruthy();
+
+  /* The ayah ends: on to the next. */
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played.at(-1)).toBe("https://verses.test/1:2.mp3");
+  expect(screen.getByText("Listening, 1:2")).toBeTruthy();
+
+  await fireEvent.press(screen.getByLabelText("Pause"));
+  expect(wordAudio.pauseAudio).toHaveBeenCalled();
+  expect(screen.getByText("Paused, 1:2")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Play"));
+  await flush();
+  expect(wordAudio.resumeAudio).toHaveBeenCalled();
+  expect(screen.getByText("Listening, 1:2")).toBeTruthy();
+
+  await fireEvent.press(screen.getAllByLabelText("Stop listening").at(-1)!);
+  expect(screen.queryByText(/^Listening, /)).toBeNull();
+  expect(screen.getByLabelText("Listen to the surah")).toBeTruthy();
+});
+
+it("stops when the reader closes", async () => {
+  const view = await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Listen to the surah"));
+  await flush();
+  wordAudio.stopAudio.mockClear();
+  await act(async () => view.unmount());
+  expect(wordAudio.stopAudio).toHaveBeenCalled();
+});
+
+it("the zoom's speaker plays and pauses its ayah, and closing the zoom stops it", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Play the ayah"));
+  await flush();
+  expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
+  await fireEvent.press(screen.getByLabelText("Pause the ayah"));
+  expect(wordAudio.pauseAudio).toHaveBeenCalled();
+  expect(screen.getByLabelText("Carry on playing the ayah")).toBeTruthy();
+  wordAudio.stopAudio.mockClear();
+  await act(async () => {
+    fireEvent.press(screen.getAllByLabelText("Close").at(-1)!);
+  });
+  expect(wordAudio.stopAudio).toHaveBeenCalled();
+});
+
+it("listens on from a long-pressed ayah", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Listen to the surah from this ayah"));
+  await flush();
+  expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
+  expect(screen.getByText("Listening, 1:2")).toBeTruthy();
+});

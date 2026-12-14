@@ -1,9 +1,12 @@
-import { Pressable, View } from "react-native";
+import { useRef } from "react";
+import { Pressable, ScrollView, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
+import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import type { QfAyah } from "@/quran/qf";
 import { FONTS } from "@/theme/typography";
-import { space } from "@/theme/layout";
+import { MARGIN, space } from "@/theme/layout";
 
 /*
   The layers Quran Foundation content adds to an ayah: a translation under it
@@ -17,7 +20,7 @@ import { space } from "@/theme/layout";
 
 type Colors = { ink: string; soft: string; rule: string; accent: string };
 
-export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; colors: Colors; onFootnote: (id: number) => void }) {
+export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; colors: Colors; onFootnote: (note: FootnoteRef) => void }) {
   if (!ayah.translation) return null;
   return (
     <Text style={{ color: colors.ink, fontSize: 16, lineHeight: 25, paddingTop: space(1) }}>
@@ -31,7 +34,7 @@ export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; co
             key={i}
             accessibilityRole="button"
             accessibilityLabel={`Footnote ${p.mark}`}
-            onPress={() => onFootnote(p.footnote)}
+            onPress={() => onFootnote({ id: p.footnote, mark: p.mark, key: ayah.key })}
             style={{ color: colors.accent, fontSize: 11, lineHeight: 16, fontFamily: FONTS.uiMedium }}
           >
             {` ${p.mark} `}
@@ -84,18 +87,73 @@ export function WordGrid({
   );
 }
 
-export function FootnoteCard({ text, onClose, colors }: { text: string; onClose: () => void; colors: Colors & { page: string } }) {
-  return (
-    <View style={{ borderRadius: 20, borderWidth: 1, borderColor: colors.rule, backgroundColor: colors.page, padding: space(2.5), gap: space(1.5) }}>
-      <Text variant="eyebrow" style={{ color: colors.soft }}>
-        Footnote
-      </Text>
-      <Text style={{ color: colors.ink, lineHeight: 24 }}>{text}</Text>
-      <Pressable accessibilityRole="button" onPress={onClose} style={{ alignSelf: "flex-start" }} hitSlop={8}>
-        <Text variant="label" style={{ color: colors.accent }}>
-          Close
-        </Text>
+/*
+  A footnote, on its own sheet (the owner, 14 Dec 2026: the boxed card over
+  the page was hard to read). The page dims behind it; tap outside, swipe the
+  top down, or tap the cross to close. The header says which footnote and
+  which ayah; the note itself is set for reading, at body size with room
+  between lines, and scrolls when it is long.
+
+  The words are Quran Foundation's, as delivered. They are only split into
+  paragraphs where the text already has line breaks, so nothing is added,
+  removed or reworded.
+*/
+export type FootnoteRef = { id: number; mark: string; key: string };
+
+export function footnoteParagraphs(text: string): string[] {
+  return text
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+export function FootnoteSheet({
+  note,
+  text,
+  where,
+  onClose,
+  colors,
+}: {
+  note: FootnoteRef | null;
+  text: string | null;
+  /* The ayah the mark is in, for the header: "Al-Faatiha 1:7". */
+  where: string;
+  onClose: () => void;
+  colors: Colors & { page: string };
+}) {
+  /* Kept while the sheet slides away, so it leaves with its words on. */
+  const last = useRef<{ note: FootnoteRef; text: string; where: string } | null>(null);
+  if (note && text) last.current = { note, text, where };
+  const shown = last.current;
+  const head = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: space(2), paddingHorizontal: MARGIN, paddingBottom: space(1.5) }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ color: colors.ink, fontSize: 17 }}>{shown ? `Footnote ${shown.note.mark}` : "Footnote"}</Text>
+        {shown ? (
+          <Text variant="label" style={{ color: colors.soft }}>
+            {shown.where}
+          </Text>
+        ) : null}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close the footnote" onPress={onClose} hitSlop={12}>
+        <Svg width={16} height={16} viewBox="0 0 24 24">
+          <Path d="M6 6l12 12M18 6L6 18" stroke={colors.soft} strokeWidth={1.8} strokeLinecap="round" fill="none" />
+        </Svg>
       </Pressable>
     </View>
+  );
+  return (
+    <Sheet visible={!!(note && text)} onClose={onClose} head={head} background={colors.page} handle={colors.rule} maxHeight={0.7} accessibilityLabel="Footnote">
+      <View style={{ height: 1, backgroundColor: colors.rule, marginHorizontal: MARGIN }} />
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: space(2), paddingBottom: space(2), gap: space(1.75) }}>
+        {shown
+          ? footnoteParagraphs(shown.text).map((p, i) => (
+              <Text key={i} selectable style={{ color: colors.ink, fontSize: 17, lineHeight: 28, maxWidth: 620 }}>
+                {p}
+              </Text>
+            ))
+          : null}
+      </ScrollView>
+    </Sheet>
   );
 }

@@ -40,46 +40,172 @@ export function canPlayWordAudio(): boolean {
 }
 
 /*
-  Play a Quran Foundation recording: a word, a whole ayah, or a downloaded
-  verse file. One shared player; a new sound replaces the last. Loaded lazily
-  so a phone on the older build (no audio module) never touches it.
-*/
-type Player = { replace(src: string): void; seekTo(s: number): Promise<void>; play(): void; pause(): void };
-let player: Player | null = null;
-let clipTimer: ReturnType<typeof setTimeout> | null = null;
+  Every sound in the app goes through here: a word, a word cut from a verse
+  file, an ayah, a surah played ayah after ayah. One shared player, so two
+  recitations can never overlap; a new sound replaces the last one at once.
 
-function load(url: string): Player | null {
-  if (!canPlayWordAudio()) return null;
+  The audio session (the owner, 14 Dec 2026: an ayah started quiet, jumped
+  loud, then went quiet). iOS has one audio session for the whole app, and
+  the microphone features leave it set for recording: the recitation engine
+  (src/recite/mic.ts) and Apple's speech recognition both set "play and
+  record" in "measurement" mode, which turns off the phone's output
+  processing, and the speech recogniser leaves the session active. Playback
+  used to set its mode only once, when the player was first made, without
+  waiting for it, and with "mix with others", which in expo-audio changes the
+  category but keeps the old mode. So a sound could start under the
+  microphone's settings and change part way through.
+
+  Now the playback mode is set again before the first sound after any
+  microphone use (and the first sound of all), and the sound waits for it:
+  once with "do not mix", the only path on which expo-audio puts the mode
+  back to default, then with "mix with others" as before. While a microphone
+  is open nothing plays, so playback never pulls the session from under it.
+
+  The player keeps the session active between sounds. Otherwise expo-audio
+  lets it go 0.1 s after every pause or finish, which can land under the next
+  ayah while it is still loading.
+*/
+type Sub = { remove(): void };
+type Player = {
+  replace(src: string): void;
+  seekTo(s: number): Promise<void>;
+  play(): void;
+  pause(): void;
+  addListener(e: "playbackStatusUpdate", f: (s: { didJustFinish?: boolean }) => void): Sub;
+};
+type Audio = typeof import("expo-audio");
+
+let audioLib: Audio | null | undefined;
+function lib(): Audio | null {
+  if (audioLib !== undefined) return audioLib;
   try {
-    if (clipTimer) clearTimeout(clipTimer);
-    clipTimer = null;
-    if (!player) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const audio = require("expo-audio") as typeof import("expo-audio");
-      void audio.setAudioModeAsync({ playsInSilentMode: true }).catch(() => undefined);
-      player = audio.createAudioPlayer(url) as unknown as Player;
-    } else {
-      player.replace(url);
-    }
-    return player;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    audioLib = canPlayWordAudio() ? (require("expo-audio") as Audio) : null;
   } catch {
-    return null;
+    audioLib = null;
   }
+  return audioLib;
 }
 
+let player: Player | null = null;
+/* Bumped by every new sound and every stop; a step that finds it moved on does nothing. */
+let gen = 0;
+let clipTimer: ReturnType<typeof setTimeout> | null = null;
+let endSub: Sub | null = null;
+/* Who started what is playing, and what to tell them when something else takes over. */
+let owner: { id: string; onLost?: () => void } | null = null;
+let micOpen = false;
+/* The session needs the playback mode again (first sound, or a microphone was used). */
+let dirty = true;
+/* Paused by the listener: a sound still loading must not start when it lands. */
+let held = false;
+
+async function playbackMode(audio: Audio) {
+  const base = { playsInSilentMode: true, allowsRecording: false, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false };
+  await audio.setAudioModeAsync({ ...base, interruptionMode: "doNotMix" }).catch(() => undefined);
+  await audio.setAudioModeAsync({ ...base, interruptionMode: "mixWithOthers" }).catch(() => undefined);
+}
+
+/* Drop the current sound's timers and listeners; silence it unless a new sound is about to replace it. */
+function halt(next: string | null, replacing: boolean) {
+  gen++;
+  held = false;
+  if (clipTimer) clearTimeout(clipTimer);
+  clipTimer = null;
+  endSub?.remove();
+  endSub = null;
+  if (!replacing) {
+    try {
+      player?.pause();
+    } catch {
+      /* Nothing playing. */
+    }
+  }
+  const lost = owner;
+  owner = null;
+  if (lost && lost.id !== next) lost.onLost?.();
+}
+
+type Start = {
+  /* Start here and stop there, in milliseconds: a word cut from a verse file. */
+  fromMs?: number;
+  toMs?: number;
+  /* Called when the sound finishes on its own (not when it is stopped or replaced). */
+  onEnd?: () => void;
+  /* A player of a sequence (the surah player): told when another sound or a stop takes over. */
+  owner?: { id: string; onLost?: () => void };
+};
+
+/* Start a sound. False when this build has no audio module, or a microphone is open. */
 /* Whether any recitation has played since launch (the offline question asks after it). */
 let played = false;
 export function playedThisLaunch(): boolean {
   return played;
 }
 
-export function playWordAudio(url: string | null): boolean {
-  const p = url ? load(url) : null;
-  if (!p) return false;
-  void p.seekTo(0).catch(() => undefined);
-  p.play();
-  played = true;
+export function startSound(url: string, o: Start = {}): boolean {
+  const audio = lib();
+  if (!audio || micOpen) return false;
+  /* The mode has to be set first: silence the old sound now rather than let it run on meanwhile. */
+  halt(o.owner?.id ?? null, !dirty);
+  owner = o.owner ?? null;
+  const my = gen;
+  const go = () => {
+    if (my !== gen) return;
+    try {
+      if (!player) player = audio.createAudioPlayer(url, { keepAudioSessionActive: true }) as unknown as Player;
+      else player.replace(url);
+      const p = player;
+      const onEnd = o.onEnd;
+      if (onEnd) {
+        try {
+          const sub = p.addListener("playbackStatusUpdate", (st) => {
+            if (!st.didJustFinish || my !== gen) return;
+            sub.remove();
+            if (endSub === sub) endSub = null;
+            onEnd();
+          });
+          endSub = sub;
+        } catch {
+          /* No status events: the next tap resets things. */
+        }
+      }
+      const begin = () => {
+        if (my !== gen || held) return;
+        p.play();
+        played = true;
+        if (o.toMs !== undefined) {
+          clipTimer = setTimeout(
+            () => {
+              if (my !== gen) return;
+              try {
+                p.pause();
+              } catch {
+                /* Already stopped. */
+              }
+            },
+            Math.max(200, o.toMs - (o.fromMs ?? 0) + 60),
+          );
+        }
+      };
+      /* A replaced sound starts at its beginning; only a clip needs a seek. */
+      if (o.fromMs) void p.seekTo(o.fromMs / 1000).catch(() => undefined).then(begin);
+      else begin();
+    } catch {
+      /* The sound could not load; nothing plays. */
+    }
+  };
+  if (dirty) {
+    void playbackMode(audio).then(() => {
+      dirty = false;
+      go();
+    });
+  } else go();
   return true;
+}
+
+export function playWordAudio(url: string | null): boolean {
+  return url ? startSound(url) : false;
 }
 
 /* Any Quran Foundation recording (a word, or a whole ayah from the reader). */
@@ -89,37 +215,57 @@ export const playAudio = playWordAudio;
   Play a recording and hear back when it finishes on its own (not when it is
   stopped or replaced), so a list can move to the next ayah or reset its icon.
 */
-let endSub: { remove(): void } | null = null;
-export function playThen(url: string, onEnd: () => void): boolean {
-  endSub?.remove();
-  endSub = null;
-  if (!playWordAudio(url) || !player) return false;
-  try {
-    const p = player as unknown as { addListener(e: string, f: (s: { didJustFinish?: boolean }) => void): { remove(): void } };
-    const sub = p.addListener("playbackStatusUpdate", (s) => {
-      if (!s.didJustFinish) return;
-      sub.remove();
-      if (endSub === sub) endSub = null;
-      onEnd();
-    });
-    endSub = sub;
-  } catch {
-    /* No status events: the icon is reset by the next tap. */
-  }
-  return true;
+export function playThen(url: string, onEnd: () => void, owner?: Start["owner"]): boolean {
+  return startSound(url, { onEnd, owner });
 }
 
 /* Stop whatever is playing, for example when the reader's zoom closes. */
 export function stopAudio() {
-  endSub?.remove();
-  endSub = null;
-  if (clipTimer) clearTimeout(clipTimer);
-  clipTimer = null;
+  halt(null, false);
+}
+
+/* Hold the current sound where it is, keeping its place and its end listener; a sound still loading waits. */
+export function pauseAudio() {
+  held = true;
   try {
     player?.pause();
   } catch {
     /* Nothing playing. */
   }
+}
+
+/* Carry on from where pauseAudio left it. */
+export function resumeAudio(): boolean {
+  const audio = lib();
+  if (!audio || !player || micOpen) return false;
+  held = false;
+  const my = gen;
+  const go = () => {
+    if (my !== gen || held) return;
+    try {
+      player?.play();
+    } catch {
+      /* Gone. */
+    }
+  };
+  if (dirty) {
+    void playbackMode(audio).then(() => {
+      dirty = false;
+      go();
+    });
+  } else go();
+  return true;
+}
+
+/*
+  A microphone is opening or has closed (src/recite/mic.ts, voice.ts).
+  Opening stops any sound, and nothing plays until it closes; after it, the
+  next sound sets the playback mode again.
+*/
+export function setMicOpen(open: boolean) {
+  if (open) halt(null, false);
+  micOpen = open;
+  dirty = true;
 }
 
 /*
@@ -128,19 +274,5 @@ export function stopAudio() {
   play, and pause at its end. Allowed by Quran Foundation as a Derived Material.
 */
 export function playClip(uri: string, fromMs: number, toMs: number): boolean {
-  const p = load(uri);
-  if (!p) return false;
-  p.seekTo(fromMs / 1000)
-    .catch(() => undefined)
-    .then(() => {
-      p.play();
-      clipTimer = setTimeout(() => {
-        try {
-          p.pause();
-        } catch {
-          /* Already stopped. */
-        }
-      }, Math.max(200, toMs - fromMs + 60));
-    });
-  return true;
+  return startSound(uri, { fromMs, toMs });
 }

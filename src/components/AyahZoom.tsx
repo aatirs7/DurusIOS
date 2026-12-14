@@ -6,7 +6,8 @@ import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
-import { canPlayWordAudio, playAudio, playClip, stopAudio } from "@/lib/wordAudio";
+import { getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
+import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
 import { localAudio } from "@/quran/offlineAudio";
 import { usePrefs } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
@@ -19,6 +20,10 @@ import { Backdrop } from "@/components/Backdrop";
   ayah large, every word over its meaning and reading, the transliteration and
   translation, and the ayah's actions. Tap a word to zoom in on that word and hear it; the speaker
   in the corner recites the whole ayah (on builds with the audio module).
+  The speaker is a play and pause switch on the app's one recitation
+  (src/lib/recitation.ts): if the surah is already playing this ayah, it
+  pauses and resumes that. Closing the zoom stops what the zoom started, and
+  leaves a surah that was already playing alone.
 
   The glass is the frame and the controls. The Quran text and its layers sit on
   a solid paper panel inside it, so they stay legible whatever is behind.
@@ -47,6 +52,8 @@ type Props = {
   onBookmark: () => void;
   /* Practise this passage by reciting; only on a build that can listen. */
   onRecite?: () => void;
+  /* Listen to the surah from this ayah to its end (the reader's Listen). */
+  onListenFrom?: () => void;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -64,6 +71,8 @@ const useStyles = makeStyles((t) => ({
 
 /* A play triangle with a speaker's sound waves. */
 const PLAY = "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11";
+/* Two bars: pause. */
+const PAUSE = "M9 6.5v11M15 6.5v11";
 
 function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number }) {
   return (
@@ -71,6 +80,10 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
       <Path d={d} stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
+}
+
+function stopOwnSound() {
+  if (getRecitation()?.mode !== "surah") stopRecitation();
 }
 
 export function AyahZoom(p: Props) {
@@ -85,8 +98,16 @@ export function AyahZoom(p: Props) {
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   /* Downloaded for offline listening: the verse file on the phone. */
   const local = p.layer ? localAudio(reciterId, p.layer.key, p.layer.audio?.url) : null;
+  const [surah, ayahNo] = (p.layer?.key ?? "0:0").split(":").map(Number);
+  const rec = useRecitation();
+  /* The app's recitation is on this very ayah (just this ayah, or the surah passing through it). */
+  const onThis = !!rec && rec.surah === surah && rec.ayah === ayahNo;
+  const sounding = onThis && rec.playing;
   const hearAyah = () => {
-    if (p.layer?.audio) playAudio(local ?? p.layer.audio.url);
+    const url = p.layer?.audio?.url;
+    if (!url) return;
+    if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
+    playRecitation("ayah", surah, ayahNo, ayahNo, async () => local ?? url);
   };
   /* A word: cut from the downloaded verse file when there is one (works
      offline), else Quran Foundation's word recording, streamed. */
@@ -96,12 +117,16 @@ export function AyahZoom(p: Props) {
     else if (p.layer) playAudio(wordAudioFor(p.layer.key, w.position));
   };
 
+  /* Closing (or unmounting, which is how the reader closes it) stops the
+     ayah or word the zoom played; a surah playing on keeps going. */
+  useEffect(() => stopOwnSound, []);
+
   /* Scale only: a zoom, never a fade, so the glass is always drawn. */
   const scale = useSharedValue(still ? 1 : 0.88);
   useEffect(() => {
     if (!p.visible) {
       setFocus(null);
-      stopAudio();
+      stopOwnSound();
       scale.value = still ? 1 : 0.88;
       return;
     }
@@ -128,8 +153,15 @@ export function AyahZoom(p: Props) {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: space(2.5) }}>
                       {/* The whole ayah, recited (Quran Foundation, the chosen reciter). */}
                       {canHear && p.layer?.audio ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Play the ayah" onPress={hearAyah} hitSlop={10}>
-                          <Icon d={PLAY} color={theme.colors.lapis} size={18} />
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}
+                          accessibilityState={{ selected: sounding }}
+                          onPress={hearAyah}
+                          hitSlop={10}
+                          style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginVertical: -7, backgroundColor: sounding ? theme.colors.lapisWash : "transparent" }}
+                        >
+                          <Icon d={sounding ? PAUSE : PLAY} color={theme.colors.lapis} size={18} />
                         </Pressable>
                       ) : null}
                       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={p.onClose} hitSlop={10}>
@@ -168,8 +200,8 @@ export function AyahZoom(p: Props) {
                         {p.layer.words.map((w) => (
                           <Pressable key={w.position} accessibilityRole="button" accessibilityLabel={w.meaning ?? `Word ${w.position}`} onPress={() => {
                               setFocus(w);
-                              /* Tapping a word says it. */
-                              if (canHear) hearWord(w);
+                              /* Tapping a word says it, unless the surah is playing on (it would cut it off). */
+                              if (canHear && !(getRecitation()?.mode === "surah" && getRecitation()?.playing)) hearWord(w);
                             }} style={s.word}>
                             <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }]}>
                               {w.text}
@@ -211,6 +243,21 @@ export function AyahZoom(p: Props) {
                         </Text>
                         <Text style={{ lineHeight: 24, textAlign: "center" }}>{p.layer.translation.map((x) => ("text" in x ? x.text : "")).join("")}</Text>
                       </View>
+                    ) : null}
+
+                    {p.onListenFrom && canHear && !focus ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Listen to the surah from this ayah"
+                        onPress={p.onListenFrom}
+                        hitSlop={8}
+                        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
+                      >
+                        <Icon d="M8 5.5v13l10.5-6.5z" color={theme.colors.lapis} size={14} />
+                        <Text variant="label" color="lapis">
+                          Listen from here
+                        </Text>
+                      </Pressable>
                     ) : null}
 
                     {p.layerState === "loading" ? (

@@ -1,5 +1,6 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { TextStyle } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
 import { Text } from "@/components/Text";
 import type { Mark } from "@/recite/useRecite";
@@ -8,14 +9,24 @@ import { useTheme } from "@/theme/useTheme";
 
 /*
   One ayah drawn word by word as it is recited: the word being said in
-  lapis, words marked to check underlined in clay (a tajweed note: dotted,
-  in saffron, so a memorization slip and a pronunciation note read apart), and, for practice from
-  memory, words not yet said kept hidden as soft blanks the size of the word
-  (the word itself, in transparent ink), revealed as they are said.
+  lapis, words marked to check in clay, softly lit and underlined (a tajweed
+  note: dotted, in saffron, so a memorization slip and a pronunciation note
+  read apart). A marked word always shows, even hidden. For practice from
+  memory, words not yet said kept fully hidden (the word itself, in clear
+  ink, so it holds its place and appears right there when said; the owner,
+  14 Dec 2026: a faint ghost could still be read).
+
+  The word being said glows (the owner, 14 Dec 2026: no square highlight):
+  lapis ink with a soft lapis halo, which brightens on the new word as it
+  fades from the last, over a fifth of a second. Words inside one line of
+  text cannot each run on the UI thread, so the step is a short JS tween of
+  this one ayah; under Reduce Motion the glow simply moves.
 
   `words` is the ayah as the reader shows it, split on spaces; word numbers
   are 1-based and match Tilawa's.
 */
+
+const GLOW_MS = 220;
 
 export function RecitedAyah({
   words,
@@ -37,6 +48,33 @@ export function RecitedAyah({
   marks?: Mark[];
 }) {
   const theme = useTheme();
+  const still = useReducedMotion();
+  /* The glow's step from the last word to this one: 0 just moved, 1 settled. */
+  const [step, setStep] = useState<{ from: number | null; t: number }>({ from: null, t: 1 });
+  const last = useRef(current);
+  useEffect(() => {
+    const from = last.current;
+    last.current = current;
+    if (from === current) return;
+    if (still) return setStep({ from: null, t: 1 });
+    const t0 = Date.now();
+    let id = 0;
+    const tick = () => {
+      const k = Math.min(1, (Date.now() - t0) / GLOW_MS);
+      setStep({ from: k < 1 ? from : null, t: k });
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    setStep({ from, t: 0 });
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [current, still]);
+  const ease = 1 - (1 - step.t) * (1 - step.t);
+  const halo = theme.dark ? 0.85 : 0.6;
+  const glow = (strength: number): TextStyle => ({
+    textShadowColor: withAlpha(theme.colors.lapis, halo * strength),
+    textShadowRadius: 12,
+    textShadowOffset: { width: 0, height: 0 },
+  });
   /* A memorization mark wins over a tajweed note on the same word. */
   const markAt = new Map<number, Mark>();
   for (const m of marks) if (!markAt.has(m.at.word) || markAt.get(m.at.word)!.kind === "tajweed") markAt.set(m.at.word, m);
@@ -46,18 +84,28 @@ export function RecitedAyah({
         const n = i + 1;
         const mark = markAt.get(n);
         const hidden = hide && n > heard && !mark;
-        /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026):
-           the word being said sits on a lapis wash, a word to check on a clay one. */
+        /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026). */
         const look: TextStyle | undefined = hidden
-          ? /* A ghost of the word, barely there, until you say it (the owner, 13 Dec 2026: blocks, then lines, looked wrong). */
-            { color: withAlpha(theme.colors.ink, theme.dark ? 0.09 : 0.07) }
+          ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
+            { color: "transparent" }
           : mark?.kind === "tajweed"
-            ? { backgroundColor: withAlpha(theme.colors.saffron, theme.dark ? 0.3 : 0.2), textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
+            ? { color: theme.colors.saffron, textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
             : mark
-              ? { color: theme.colors.clay, backgroundColor: withAlpha(theme.colors.clay, theme.dark ? 0.28 : 0.16), textDecorationLine: "underline", textDecorationColor: theme.colors.clay }
+              ? /* A slip of memory: the word itself in clay, softly lit and underlined, never a box (the owner, 14 Dec 2026). */
+                {
+                  color: theme.colors.clay,
+                  textDecorationLine: "underline",
+                  textDecorationColor: theme.colors.clay,
+                  textShadowColor: withAlpha(theme.colors.clay, theme.dark ? 0.6 : 0.4),
+                  textShadowRadius: 8,
+                  textShadowOffset: { width: 0, height: 0 },
+                }
               : n === current
-                ? { color: theme.colors.lapis, backgroundColor: withAlpha(theme.colors.lapis, theme.dark ? 0.38 : 0.18) }
-                : undefined;
+                ? { color: theme.colors.lapis, ...glow(ease) }
+                : n === step.from
+                  ? /* The word just said, its glow fading out. */
+                    glow(1 - ease)
+                  : undefined;
         return (
           <Fragment key={i}>
             {i > 0 ? " " : null}

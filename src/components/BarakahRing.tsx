@@ -44,7 +44,7 @@ export function BarakahRing({ fills, size = 184, stroke = 12 }: { fills: number[
   return (
     <Svg width={size} height={size}>
       {fills.map((_, i) => (
-        <Path key={`t${i}`} d={seg(i, 1)} stroke={theme.colors.surfaceSunk} strokeWidth={stroke} strokeLinecap="round" fill="none" />
+        <Path key={`t${i}`} d={seg(i, 1)} stroke={theme.colors.track} strokeWidth={stroke} strokeLinecap="round" fill="none" />
       ))}
       {fills.map((f, i) =>
         f > 0 ? (

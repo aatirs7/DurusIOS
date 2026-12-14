@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react-native";
+import { act, render, screen } from "@testing-library/react-native";
 
 import { RecitedAyah, markLine } from "./RecitedAyah";
 import type { Mark } from "@/recite/useRecite";
+import { THEMES } from "@/theme/tokens";
 
 const words = ["قُلْ", "هُوَ", "ٱللَّهُ", "أَحَدٌ"];
 const style = { fontSize: 20 };
@@ -23,14 +24,15 @@ function colours(): (string | null)[] {
 }
 
 describe("RecitedAyah", () => {
-  it("hides words not yet said, as faint ghosts", async () => {
+  it("hides words not yet said completely, keeping their place", async () => {
     await render(<RecitedAyah words={words} style={style} hide heard={2} current={2} />);
     const c = colours();
-    const ghost = /^rgba\(.*0\.0\d\)$/;
-    expect(c[2]).toMatch(ghost);
-    expect(c[3]).toMatch(ghost);
+    expect(c[2]).toBe("transparent");
+    expect(c[3]).toBe("transparent");
+    /* Still laid out: the words are there, only clear. */
+    expect(screen.getByText(words[3])).toBeTruthy();
     expect(c[0]).toBeNull();
-    expect(c[1]).not.toMatch(ghost);
+    expect(c[1]).not.toBe("transparent");
   });
 
   it("shows a marked word even when hidden", async () => {
@@ -39,6 +41,47 @@ describe("RecitedAyah", () => {
     const c = colours();
     expect(c[3]).not.toBe("transparent");
     expect(c[3]).not.toBeNull();
+  });
+
+  it("draws a word to check in clay with a soft light, never a box", async () => {
+    const mark: Mark = { id: "x", kind: "missed", at: { surah: 112, ayah: 1, word: 2 }, confirmed: true };
+    await render(<RecitedAyah words={words} style={style} marks={[mark]} />);
+    const word = screen.getByText(words[1]);
+    const flat = Object.assign({}, ...[word.props.style].flat(3));
+    expect(flat.color).toBe(THEMES.light.colors.clay);
+    expect(flat.textShadowRadius).toBeGreaterThan(0);
+    expect(flat.backgroundColor).toBeUndefined();
+  });
+
+  it("lights the word being said with a soft glow, never a box, and moves it softly", async () => {
+    const styleOf = (w: string) => Object.assign({}, ...[screen.getByText(w).props.style].flat(3));
+    const view = await render(<RecitedAyah words={words} style={style} current={2} />);
+    let on = styleOf(words[1]);
+    expect(on.color).toBe(THEMES.light.colors.lapis);
+    expect(on.textShadowRadius).toBeGreaterThan(0);
+    expect(on.backgroundColor).toBeUndefined();
+
+    await view.rerender(<RecitedAyah words={words} style={style} current={3} />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+    });
+    on = styleOf(words[2]);
+    expect(on.color).toBe(THEMES.light.colors.lapis);
+    expect(on.textShadowColor).toMatch(/0\.6\)$/);
+    /* The last word has let its glow go. */
+    expect(colours()[1]).toBeNull();
+  });
+
+  it("under Reduce Motion the glow moves at once", async () => {
+    (globalThis as { __reducedMotion?: boolean }).__reducedMotion = true;
+    try {
+      const view = await render(<RecitedAyah words={words} style={style} current={1} />);
+      await view.rerender(<RecitedAyah words={words} style={style} current={2} />);
+      const on = Object.assign({}, ...[screen.getByText(words[1]).props.style].flat(3));
+      expect(on.textShadowColor).toMatch(/0\.6\)$/);
+    } finally {
+      (globalThis as { __reducedMotion?: boolean }).__reducedMotion = false;
+    }
   });
 
   it("says marks as hints", () => {

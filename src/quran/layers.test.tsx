@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import SurahReader from "@/app/surah/[n]";
+import { footnoteParagraphs } from "@/components/QuranLayers";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 
 import raw from "./__fixtures__/qf-verses-1.json";
@@ -57,6 +58,25 @@ it("shows the translation with a tappable footnote", async () => {
   expect(screen.getByText("Praise belongs to God, Lord of the Worlds,")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Footnote 1"));
   expect(screen.getByText("A test footnote.")).toBeTruthy();
+  /* On its own sheet, headed with the mark and the ayah it belongs to. */
+  expect(screen.getByText("Footnote 1")).toBeTruthy();
+  expect(screen.getByText(/ 1:2$/)).toBeTruthy();
+  await act(async () => {
+    fireEvent.press(screen.getByLabelText("Close the footnote"));
+  });
+  /* It slides away, then is gone. */
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 300));
+  });
+  expect(screen.queryByText("A test footnote.")).toBeNull();
+});
+
+it("splits a footnote into paragraphs only where it already breaks, never changing its words", () => {
+  const text = "First line. Still the first, i.e. one sentence.\nSecond paragraph (2:255).\n\nThird.";
+  const parts = footnoteParagraphs(text);
+  expect(parts).toEqual(["First line. Still the first, i.e. one sentence.", "Second paragraph (2:255).", "Third."]);
+  expect(parts.join("")).toBe(text.replace(/\n/g, ""));
+  expect(footnoteParagraphs("One block, no breaks.")).toEqual(["One block, no breaks."]);
 });
 
 it("shows each word over its meaning, and over its reading", async () => {
