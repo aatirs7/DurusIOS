@@ -82,7 +82,8 @@
       }
     },
     "web": {
-      "output": "static"
+      "output": "single",
+      "favicon": "./assets/brand/icon.png"
     },
     "plugins": [
       "expo-router",

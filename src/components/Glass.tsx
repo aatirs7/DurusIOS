@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode, type Ref } from "react";
-import { AccessibilityInfo, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
@@ -43,6 +43,8 @@ function loadGlass(): GlassModule | null {
 function useReduceTransparency(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
+    /* react-native-web has neither call; the web always draws the solid fallback. */
+    if (Platform.OS === "web") return;
     let alive = true;
     AccessibilityInfo.isReduceTransparencyEnabled()
       .then((v) => alive && setOn(v))
