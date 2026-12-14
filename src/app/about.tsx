@@ -1,8 +1,9 @@
 import Constants from "expo-constants";
 import { requireOptionalNativeModule } from "expo-modules-core";
 import { useRouter } from "expo-router";
-import { Alert, Linking, Pressable, ScrollView, View } from "react-native";
+import { Linking, Pressable, ScrollView, View } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { Arabic } from "@/components/Arabic";
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
@@ -222,7 +223,7 @@ export default function About() {
             delayLongPress={1500}
             onLongPress={() => {
               setDevTools(!devTools);
-              Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, This phone.");
+              showAlert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, This phone.");
             }}
           >
             <Text style={s.mono}>{`${version} (${build})`}</Text>

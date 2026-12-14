@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { Platform } from "react-native";
 
 /*
   The only module allowed to import expo-haptics; there is an eslint rule.
@@ -19,13 +20,14 @@ import * as Haptics from "expo-haptics";
   without a Taptic Engine, and a drill must not care.
 */
 
-let enabled = true;
+/* Browsers have no taptic engine to speak of, so the web build stays still. */
+let enabled = Platform.OS !== "web";
 
 /* Set from settings.hapticsEnabled once the store has hydrated. Kept as a
    module flag rather than read through a hook, so a component deep in a drill
    does not need the settings store just to tap a tile. */
 export function setHapticsEnabled(next: boolean) {
-  enabled = next;
+  enabled = next && Platform.OS !== "web";
 }
 
 export const haptics = {

@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { showAlert } from "@/lib/alert";
 import { Text } from "@/components/Text";
 import { space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -91,7 +92,7 @@ export function BackBar({
       leave();
       return;
     }
-    Alert.alert(confirm.title, confirm.message, [
+    showAlert(confirm.title, confirm.message, [
       { text: "Stay", style: "cancel" },
       { text: "Leave", style: "destructive", onPress: leave },
     ]);

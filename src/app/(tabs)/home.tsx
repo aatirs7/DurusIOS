@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -26,6 +26,7 @@ import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
 import { spot } from "@/lib/guide";
+import { showAlert } from "@/lib/alert";
 import { haptics } from "@/lib/haptics";
 import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
@@ -233,7 +234,7 @@ export default function Home() {
         voice.current = null;
         setListening(false);
         setVoiceLevel(0);
-        if (error === "permission") Alert.alert("Voice search", "Allow the microphone and speech recognition for Durus in Settings to search by voice.");
+        if (error === "permission") showAlert("Voice search", "Allow the microphone and speech recognition for Durus in Settings to search by voice.");
       },
     }).catch(() => null);
     if (!voice.current) setListening(false);

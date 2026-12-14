@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/clerk-expo";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -38,6 +38,7 @@ import { db } from "@/data/client";
 import { syncReminders } from "@/data/reminders";
 import { updateSettings } from "@/data/settings";
 import { haptics } from "@/lib/haptics";
+import { dropStash, peekStash, stash } from "@/lib/webAuth";
 import { requestPermission } from "@/lib/notifications";
 import {
   afterReminders,
@@ -583,6 +584,10 @@ function YourMap({ chosen }: { chosen: Set<number> }) {
 
 /* ---------- the flow ---------- */
 
+/* Web only: what onboarding keeps while the page is away signing in. */
+const RESUME = "durus-onboarding-resume";
+type Resume = { chosen: number[]; adhkar: boolean; review: boolean; notify: boolean; signinFrom: Step };
+
 export default function Onboarding() {
   const s = useStyles();
   const theme = useTheme();
@@ -613,13 +618,19 @@ export default function Onboarding() {
   const markSurahs = useQuranStatus((st) => st.markSurahs);
   const { isSignedIn } = useAuth();
 
-  const [step, setStep] = useState<Step>(rerun ? "story" : "open");
-  const [chosen, setChosen] = useState<Set<number>>(new Set());
-  const [adhkar, setAdhkar] = useState(true);
-  const [review, setReview] = useState(true);
-  const [notify, setNotify] = useState(false);
+  /* Web only: the answers kept while the page was away at Google or Apple (src/lib/webAuth.ts). */
+  const [resume] = useState(() => (Platform.OS === "web" && !preview && !rerun ? peekStash<Resume>(RESUME) : null));
+  const [step, setStep] = useState<Step>(resume ? "signin" : rerun ? "story" : "open");
+  const [chosen, setChosen] = useState<Set<number>>(() => new Set(resume?.chosen ?? []));
+  const [adhkar, setAdhkar] = useState(resume?.adhkar ?? true);
+  const [review, setReview] = useState(resume?.review ?? true);
+  const [notify, setNotify] = useState(resume?.notify ?? false);
   /* Where Back from sign in goes: reminders, or Open for "I have an account". */
-  const [signinFrom, setSigninFrom] = useState<Step>("reminders");
+  const [signinFrom, setSigninFrom] = useState<Step>(resume?.signinFrom ?? "reminders");
+  const keepForReturn = useCallback(
+    () => stash(RESUME, { chosen: [...chosen], adhkar, review, notify, signinFrom } satisfies Resume),
+    [chosen, adhkar, review, notify, signinFrom],
+  );
 
   const toggle = useCallback((n: number) => {
     haptics.select();
@@ -695,6 +706,16 @@ export default function Onboarding() {
     nothing to sign in to, so it skips the gate and saves. Without this the app
     would ask to be set up on every launch.
   */
+  /* Back from Google or Apple on the web: signed in, so save what was chosen and carry on. */
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resume || resumed.current) return;
+    dropStash(RESUME);
+    if (!isSignedIn) return;
+    resumed.current = true;
+    void finish();
+  }, [resume, isSignedIn, finish]);
+
   const toSignin = useCallback(
     (from: Step, notifyNow?: boolean) => {
       setSigninFrom(from);
@@ -923,7 +944,7 @@ export default function Onboarding() {
                       </View>
                     </Glass>
                   ) : (
-                    <SignInPanel onSignedIn={() => void finish()} />
+                    <SignInPanel onSignedIn={() => void finish()} onLeave={keepForReturn} />
                   )}
                   {/* Guest mode: everything works on this phone; sign in any time from Settings. */}
                   {preview ? null : (

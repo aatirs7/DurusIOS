@@ -1,7 +1,8 @@
 import type { EngineEvent } from "@tilawa/core";
 import { useEffect, useRef, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
+import { showAlert } from "@/lib/alert";
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import { Group, LinkRow } from "@/components/Group";
@@ -89,7 +90,7 @@ export default function ReciteLab() {
     setBusy(true);
     try {
       if ((await micPermission(true)) !== "granted") {
-        Alert.alert("Microphone", "Allow the microphone for Durus in Settings to test recitation.");
+        showAlert("Microphone", "Allow the microphone for Durus in Settings to test recitation.");
         return;
       }
       setWord(null);

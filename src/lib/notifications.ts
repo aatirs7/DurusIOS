@@ -14,6 +14,11 @@ let cached: NotificationsModule | null | undefined;
 
 function load(): NotificationsModule | null {
   if (cached !== undefined) return cached;
+  /* The web build has no reminders: a browser tab cannot schedule them reliably. */
+  if (Platform.OS === "web") {
+    cached = null;
+    return cached;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     cached = require("expo-notifications") as NotificationsModule;

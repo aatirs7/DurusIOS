@@ -1,6 +1,6 @@
 import { usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Modal, View } from "react-native";
+import { Modal, Platform, View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
@@ -57,6 +57,8 @@ export function OfflinePrompt() {
   }, [inReader]);
 
   useEffect(() => {
+    /* Offline recitation is a phone feature: a browser does not keep the files. */
+    if (Platform.OS === "web") return;
     if (!arrival || !inReader || !hydrated || asked !== null || !onboarded || !canPlayWordAudio() || !quranApiConfigured()) return;
     const st = usePrefs.getState();
     if (!offlineMoment({ readerGuideSeen: (st.tipsSeen ?? []).includes("reader"), readerOpens: st.readerOpens ?? 0, played: playedThisLaunch() })) return;

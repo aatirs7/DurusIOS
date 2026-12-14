@@ -1,13 +1,14 @@
-import { useAuth, useSSO } from "@clerk/clerk-expo";
+import { useAuth, useSignIn, useSSO } from "@clerk/clerk-expo";
 import * as AuthSession from "expo-auth-session";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
+import { rememberReturn } from "@/lib/webAuth";
 import { RADIUS, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -95,15 +96,19 @@ function GoogleMark() {
 export function SignInPanel({
   onSignedIn,
   emailLink = true,
+  onLeave,
 }: {
   onSignedIn: () => void;
   /* Off on the email sign in screen itself, where the link would lead back to the same page. */
   emailLink?: boolean;
+  /* Web only: called just before the page leaves for Google or Apple, so it can keep its state. */
+  onLeave?: () => void;
 }) {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
   const { startSSOFlow } = useSSO();
+  const { signIn } = useSignIn();
   const { isSignedIn } = useAuth();
 
   const [busy, setBusy] = useState<"apple" | "google" | null>(null);
@@ -112,6 +117,7 @@ export function SignInPanel({
   /* Warms the browser on Android so the first tap does not sit on a blank
      screen. A no-op on iOS, and harmless if it throws. */
   useEffect(() => {
+    if (Platform.OS === "web") return;
     void WebBrowser.warmUpAsync().catch(() => {});
     return () => {
       void WebBrowser.coolDownAsync().catch(() => {});
@@ -124,6 +130,23 @@ export function SignInPanel({
       setBusy(which);
       setError(null);
       try {
+        /* The web leaves the page and comes back through /sso-callback (src/lib/webAuth.ts). */
+        if (Platform.OS === "web") {
+          if (isSignedIn) {
+            onSignedIn();
+            return;
+          }
+          if (!signIn) return;
+          const back = window.location.pathname;
+          onLeave?.();
+          rememberReturn(back);
+          await signIn.authenticateWithRedirect({
+            strategy,
+            redirectUrl: `${window.location.origin}/sso-callback`,
+            redirectUrlComplete: `${window.location.origin}${back}`,
+          });
+          return;
+        }
         const { createdSessionId, setActive } = await startSSOFlow({
           strategy,
           redirectUrl: AuthSession.makeRedirectUri(),
@@ -161,7 +184,7 @@ export function SignInPanel({
         setBusy(null);
       }
     },
-    [busy, startSSOFlow, onSignedIn, isSignedIn],
+    [busy, startSSOFlow, onSignedIn, isSignedIn, signIn, onLeave],
   );
 
   return (

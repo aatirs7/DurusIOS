@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 
 /*
   Word audio for the Quranic Words track: the capability check, and nothing
@@ -32,7 +33,8 @@ let cached: boolean | null = null;
 export function canPlayWordAudio(): boolean {
   if (cached !== null) return cached;
   try {
-    cached = PLAYER_WIRED && requireOptionalNativeModule("ExpoAudio") !== null;
+    /* The web build plays through expo-audio's browser player, which is always there. */
+    cached = PLAYER_WIRED && (Platform.OS === "web" || requireOptionalNativeModule("ExpoAudio") !== null);
   } catch {
     cached = false;
   }
