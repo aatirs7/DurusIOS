@@ -52,3 +52,6 @@ data-in/
 
 # App Review password and phone for eas metadata:push
 store.review.local.json
+
+# Web builds (web/build.js)
+/dist-*/
