@@ -23,13 +23,14 @@ function colours(): (string | null)[] {
 }
 
 describe("RecitedAyah", () => {
-  it("hides words not yet said, as transparent blanks", async () => {
+  it("hides words not yet said, as faint ghosts", async () => {
     await render(<RecitedAyah words={words} style={style} hide heard={2} current={2} />);
     const c = colours();
-    expect(c[2]).toBe("transparent");
-    expect(c[3]).toBe("transparent");
+    const ghost = /^rgba\(.*0\.0\d\)$/;
+    expect(c[2]).toMatch(ghost);
+    expect(c[3]).toMatch(ghost);
     expect(c[0]).toBeNull();
-    expect(c[1]).not.toBe("transparent");
+    expect(c[1]).not.toMatch(ghost);
   });
 
   it("shows a marked word even when hidden", async () => {
