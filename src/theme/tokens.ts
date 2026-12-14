@@ -104,6 +104,20 @@ const flower: Palette = {
 /* The Flower ground's sky, top to foot, and the flowers' own colours stay in the garden art (src/onboarding). */
 export const FLOWER_SKY = { top: "#a9b3dc", mid: "#d2cee7", low: "#f3dccf" } as const;
 
+/*
+  Winter over the Flower theme (owner, 14 Dec: the same garden with snow on
+  it, to try). A cooler, paler dawn (the same three stops, washed toward
+  ice blue, a faint blush kept at the foot), the snow itself, and a cold
+  blue shade for the underside of caps and the drift's crest. Switched on
+  and off in components/Winter.
+*/
+export const WINTER = {
+  sky: { top: "#b3c2e2", mid: "#dbe1f0", low: "#f1ebee" },
+  snow: "#fdfdff",
+  shade: "#d5deef",
+  frost: "#ffffff",
+} as const;
+
 export type Theme = Readonly<{
   key: SchemeKey;
   dark: boolean;

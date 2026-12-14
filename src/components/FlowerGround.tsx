@@ -6,11 +6,11 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { useTabTop } from "@/components/TabSafe";
+import { FLAKES, GROUND_SKY, SnowDrift, Snowflake, TopFrost, WINTER_ON } from "@/components/Winter";
 import { GlassGrid } from "@/onboarding/Garden";
 import { Meadow } from "@/onboarding/Hybrid";
 import { Petal } from "@/onboarding/Quiet";
 import { windStir, windT, windX } from "@/onboarding/wind";
-import { FLOWER_SKY } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -27,7 +27,8 @@ import { useTheme } from "@/theme/useTheme";
   Kept cheap, since tabs stay mounted: the sky is one static gradient, and the
   petals only fall on the screen in front (a tab behind holds none). `calm`
   drops the petals and meadow, for screens you read on. Under Reduce
-  Motion nothing moves.
+  Motion nothing moves. With WINTER_ON (./Winter) it snows: a paler sky,
+  snowflakes for petals, snow on the flowers and a drift along the foot.
 */
 function useFocused(): boolean {
   /* Read the context rather than useIsFocused, which throws outside a navigator (tests, the root). */
@@ -72,9 +73,9 @@ function Frost({ on, w, h }: { on: boolean; w: number; h: number }) {
         <Svg width={w} height={h - top}>
           <Defs>
             <LinearGradient id="flowerFrost" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={FLOWER_SKY.mid} stopOpacity={0} />
-              <Stop offset="0.35" stopColor={FLOWER_SKY.low} stopOpacity={0.55} />
-              <Stop offset="1" stopColor={FLOWER_SKY.low} stopOpacity={0.72} />
+              <Stop offset="0" stopColor={GROUND_SKY.mid} stopOpacity={0} />
+              <Stop offset="0.35" stopColor={GROUND_SKY.low} stopOpacity={0.55} />
+              <Stop offset="1" stopColor={GROUND_SKY.low} stopOpacity={0.72} />
             </LinearGradient>
           </Defs>
           <Rect width={w} height={h - top} fill="url(#flowerFrost)" />
@@ -96,21 +97,23 @@ export function FlowerGround({ calm = false, frost = false }: { calm?: boolean; 
   const measure = () => box.current?.measureInWindow?.((_x, y) => setOff(Number.isFinite(y) ? Math.min(top, Math.max(0, y)) : 0));
   return (
     <View ref={box} onLayout={measure} pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={{ position: "absolute", top: -off, left: 0, width: w, height: h, backgroundColor: FLOWER_SKY.mid }}>
+      <View style={{ position: "absolute", top: -off, left: 0, width: w, height: h, backgroundColor: GROUND_SKY.mid }}>
         <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
           <Defs>
             <LinearGradient id="flowerSky" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={FLOWER_SKY.top} />
-              <Stop offset="0.55" stopColor={FLOWER_SKY.mid} />
-              <Stop offset="1" stopColor={FLOWER_SKY.low} />
+              <Stop offset="0" stopColor={GROUND_SKY.top} />
+              <Stop offset="0.55" stopColor={GROUND_SKY.mid} />
+              <Stop offset="1" stopColor={GROUND_SKY.low} />
             </LinearGradient>
           </Defs>
           <Rect width={w} height={h} fill="url(#flowerSky)" />
         </Svg>
-        {calm || still || !focused ? null : Array.from({ length: PETALS }, (_, k) => <Petal key={k} k={k} w={w} h={h} />)}
-        {calm ? null : <Meadow page={0} count={21} short={MEADOW} still={!!still} />}
+        {calm || still || !focused ? null : WINTER_ON ? Array.from({ length: FLAKES }, (_, k) => <Snowflake key={k} k={k} w={w} h={h} />) : Array.from({ length: PETALS }, (_, k) => <Petal key={k} k={k} w={w} h={h} />)}
+        {calm ? null : <Meadow page={0} count={21} short={MEADOW} still={!!still} snow={WINTER_ON} />}
+        {calm || !WINTER_ON ? null : <SnowDrift w={w} h={h} />}
         {calm ? null : <Frost on={frost} w={w} h={h} />}
         <GlassGrid w={w} h={h} />
+        {WINTER_ON ? <TopFrost w={w} h={h} /> : null}
       </View>
     </View>
   );
