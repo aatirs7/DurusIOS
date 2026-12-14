@@ -124,7 +124,15 @@ export default function SettingsScreen() {
       }
       resetSession();
       clearDeviceStores();
-      router.replace("/onboarding");
+      /* The database was closed and deleted above and is only opened at launch,
+         so start the app again rather than carry on with no database. */
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const Updates: typeof import("expo-updates") = require("expo-updates");
+        await Updates.reloadAsync();
+      } catch {
+        router.replace("/onboarding");
+      }
     } finally {
       setDeleting(false);
     }
@@ -310,13 +318,13 @@ export default function SettingsScreen() {
                   <Stepper value={config.reminderHour2} min={5} max={22} format={hourLabel} onChange={(reminderHour2) => patch({ reminderHour2 })} />
                 </Field>
               ) : null}
-              <Field label="Class day nudge" hint="Wednesday, to add the words from class">
+              <Field label="Wednesday reminder" hint="A nudge midweek to add new words">
                 <Switch value={config.classDayReminder} onValueChange={(classDayReminder) => patch({ classDayReminder })} trackColor={sw} />
               </Field>
             </>
           ) : null}
           <LinkRow
-            label="Send a test reminder"
+            label="Try a reminder now"
             chevron={false}
             onPress={async () => {
               const ok = await sendTestReminder();
@@ -434,7 +442,7 @@ export default function SettingsScreen() {
               }
             }}
           />
-          <LinkRow label="Add cards from a pasted block" onPress={() => router.push("/paste")} />
+          {devTools ? <LinkRow label="Add cards from a pasted block" onPress={() => router.push("/paste")} /> : null}
         </Group>
 
         <Group>

@@ -70,12 +70,12 @@ THREE LOOKS
 Light, Dark, and Flower, a soft garden that drifts behind your pages.
 
 QUIET BY DESIGN
-No streaks to protect, no badges, no noise. Reminders are times you pick.
+No streaks to protect, no badges, no noise. Only the reminders you turn on.
 
 NO ACCOUNT NEEDED
-Everything works without signing in. Make an account only if you want your
-progress kept safe across phones. Export or delete your data any time from
-Settings.
+Everything works without signing in. Make an account if you want your Arabic
+lessons kept safe across phones. Export your lesson history any time, and
+delete your account from inside the app.
 
 CREDITS
 Quran text from Tanzil. Translations, word meanings and recitation from
@@ -129,16 +129,16 @@ Must agree with durus.space/privacy.
 |---|---|---|---|---|
 | Email address | Yes, only with an account | Yes | App functionality | No |
 | Name | Yes, only with an account | Yes | App functionality | No |
-| Other user content (memorization, review history, settings) | Yes, only with an account | Yes | App functionality | No |
+| Other user content (Arabic lesson and review history, course settings) | Yes, only with an account | Yes | App functionality | No |
 | Search history (search text) | Yes | **No** | App functionality | No |
 | Device ID (made by the app, to tell your phones apart in sync) | Yes, only with an account | Yes | App functionality | No |
 | Audio (microphone) | **No**: recitation is heard on the phone and never uploaded | | | |
-| Precise or coarse location | **No**: prayer times are worked out on the phone; the place never leaves it | | | |
+| Precise or coarse location | **No**: prayer times are worked out on the phone; Durus never receives it (only Apple's own geocoder sees it, to name the city) | | | |
 | Diagnostics, usage data, analytics | **No** | | | |
 
 Tracking across other companies' apps or sites: **No**.
 
-Search text is sent to an AI service (Groq, with Google Gemini as a fallback)
+Search text is sent to an AI service (Google Gemini, with Groq as a fallback)
 to find matching places, without any account or device identifier, and common
 questions are answered from a stored list. Voice search uses Apple's speech
 recognition.
@@ -165,7 +165,7 @@ Things worth seeing:
 - Read tab: open any surah, try the bar at the bottom (translation, word by
   word, recite along).
 - Barakah tab: "Show prayer times" asks for location once; times are worked
-  out on the phone and the location is not sent anywhere.
+  out on the phone and the location is never sent to our servers.
 - Widgets: Home Screen and Lock Screen widget "Prayer times" and "Prayer sky";
   the Live Activity is in Settings, Prayer times.
 

@@ -25,11 +25,39 @@
         "tinted": "./assets/brand/icon-tinted.png"
       },
       "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeSearchHistory",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+          }
+        ],
         "NSPrivacyAccessedAPITypes": [
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
             "NSPrivacyAccessedAPITypeReasons": [
-              "CA92.1"
+              "CA92.1",
+              "1C8F.1"
             ]
           },
           {
@@ -60,7 +88,10 @@
       "expo-router",
       "expo-font",
       "expo-sqlite",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        { "faceIDPermission": "Durus does not use Face ID. Your sign-in is kept in your iPhone keychain." }
+      ],
       [
         "expo-splash-screen",
         {
@@ -101,7 +132,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Durus uses your location only to work out prayer times for where you are. It stays on your phone."
+          "locationWhenInUsePermission": "Durus uses your approximate location only to work out prayer times and name your city. Durus never sends it to its servers.",
+          "locationAlwaysAndWhenInUsePermission": "Durus uses your approximate location only to work out prayer times and name your city. Durus never sends it to its servers.",
+          "locationAlwaysPermission": "Durus uses your approximate location only to work out prayer times and name your city. Durus never sends it to its servers."
         }
       ],
       [

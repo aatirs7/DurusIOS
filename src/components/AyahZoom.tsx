@@ -220,7 +220,7 @@ export function AyahZoom(p: Props) {
                     ) : null}
                     {p.layerState === "unavailable" ? (
                       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-                        Word by word, transliteration and translation appear here soon.
+                        Word by word, transliteration and translation are not available right now.
                       </Text>
                     ) : null}
                     {p.layerState === "error" ? (
