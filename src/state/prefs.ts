@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
+import type { GardenStyle } from "@/onboarding/Tour";
 
 /*
   Device preferences that have no column in settings yet.
@@ -27,9 +28,9 @@ type PrefsState = Hydratable & {
   reciteTajweed: boolean;
   /* The reader's quick options bar, folded down to one round button. */
   readerBarHidden: boolean;
-  /* Which Garden look Preview onboarding shows (owner testing, 13 Dec). */
-  gardenLook: "window" | "sheet" | "cards";
-  setGardenLook: (v: "window" | "sheet" | "cards") => void;
+  /* Which Garden look the onboarding preview shows (owner testing, 13 Dec; picked with the chips on top of it). */
+  gardenLook: GardenStyle;
+  setGardenLook: (v: GardenStyle) => void;
   setReaderBarHidden: (v: boolean) => void;
   setReciteTajweed: (on: boolean) => void;
   /* Where each surah was left, so reopening one resumes it. */

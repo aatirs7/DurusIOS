@@ -44,7 +44,7 @@ import {
   saveOnboarding,
   shouldAskPermission,
 } from "@/onboarding/save";
-import { Garden } from "@/onboarding/Garden";
+import { Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
 import { Story } from "@/onboarding/Story";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
@@ -599,6 +599,7 @@ export default function Onboarding() {
   const setAdhkarReminder = usePrefs((st) => st.setAdhkarReminder);
   const savedName = usePrefs((st) => st.name);
   const gardenLook = usePrefs((st) => st.gardenLook);
+  const setGardenLook = usePrefs((st) => st.setGardenLook);
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;
   const [name, setNameDraft] = useState(savedName);
@@ -739,8 +740,16 @@ export default function Onboarding() {
     return (
       <View style={s.safe}>
         {/* No Exit preview pill here: it sat on the progress bars and Skip. */}
-        {/* The Garden welcome pages are a test copy (src/onboarding/Garden.tsx), shown in the preview and in Run setup again; new learners get the Story. */}
-        {preview || rerun ? <Garden look={gardenLook} onDone={() => setStep("name")} /> : <Story onDone={() => setStep("name")} />}
+        {/* The Garden welcome in six looks (src/onboarding/Tour.tsx), shown in the preview and in Run setup again with a
+            row of chips on top to switch looks in place; new learners get the Story until the owner picks one. */}
+        {preview || rerun ? (
+          <>
+            <Garden key={gardenLook} look={gardenLook} top={PICKER_H} onDone={() => setStep("name")} />
+            <LookPicker value={gardenLook} onChange={setGardenLook} extra={exitPill(true)} />
+          </>
+        ) : (
+          <Story onDone={() => setStep("name")} />
+        )}
       </View>
     );
   }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { GARDEN_STYLES, Garden } from "./Garden";
+import { GARDEN_STYLES, Garden } from "./Tour";
 import { STORY } from "./heroes";
 
 /* The Garden tour: five pages, one per tab, each with its tab's line and hero; the last Next is Get started. */
@@ -26,7 +26,8 @@ describe("garden tour", () => {
   it.each(GARDEN_STYLES.map((x) => x.value))("%s look walks the five tabs and finishes on Get started", async (look) => {
     const onDone = jest.fn();
     await render(<Garden look={look} onDone={onDone} />);
-    expect(screen.getByTestId("garden-window")).toBeTruthy();
+    /* The first three looks carry the live demo; the quiet three do not. */
+    expect(screen.queryByTestId("garden-window") !== null).toBe(["window", "sheet", "cards"].includes(look));
     for (let i = 0; i < STORY.length; i++) {
       expect(screen.getByText(STORY[i].line)).toBeTruthy();
       const last = i === STORY.length - 1;

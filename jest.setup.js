@@ -100,6 +100,8 @@ jest.mock('react-native-reanimated', () => {
       in: (fn) => fn,
       inOut: (fn) => fn,
       bezier: () => (t) => t,
+      back: () => (t) => t,
+      sin: (t) => t,
     },
     ReducedMotionConfig: () => null,
   };

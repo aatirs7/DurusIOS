@@ -43,10 +43,10 @@ import { STORY } from "./heroes";
   still get the Story until the owner picks one.
 */
 
-type Sky = { key: string; label: string; title: string; top: string; mid: string; low: string; tint: string; ink: string; soft: string };
+export type Sky = { key: string; label: string; title: string; top: string; mid: string; low: string; tint: string; ink: string; soft: string };
 
 /* Copy follows STORY (./heroes); only the headline is reworded for this layout. */
-const PAGES: Sky[] = [
+export const PAGES: Sky[] = [
   { key: "search", label: "Search", title: "Ask the Quran\nanything.", top: "#97A3D2", mid: "#C6C2E0", low: "#F1D2C2", tint: "#C9C3E2", ink: "#16203A", soft: "#3F4A68" },
   { key: "read", label: "Read", title: "Read it\nword by word.", top: "#7FA9E4", mid: "#B9D2F0", low: "#DCE8F2", tint: "#BFD6F2", ink: "#16202E", soft: "#4C5868" },
   { key: "progress", label: "Progress", title: "See what\nyou carry.", top: "#F0D08E", mid: "#C9D2B4", low: "#6E9A58", tint: "#F3D39A", ink: "#1F2116", soft: "#4E513F" },
@@ -55,7 +55,7 @@ const PAGES: Sky[] = [
 ];
 
 /* The sky for one page; pages cross-fade. Behind everything, never under glass. */
-function SkyLayer({ p, i, at, w, h }: { p: Sky; i: number; at: SharedValue<number>; w: number; h: number }) {
+export function SkyLayer({ p, i, at, w, h }: { p: Sky; i: number; at: SharedValue<number>; w: number; h: number }) {
   const fade = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value - i)) }));
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fade]}>
@@ -74,13 +74,13 @@ function SkyLayer({ p, i, at, w, h }: { p: Sky; i: number; at: SharedValue<numbe
 }
 
 /* A colour wash over the garden in the hour's light, cross-fading with the sky. */
-function TintLayer({ p, i, at }: { p: Sky; i: number; at: SharedValue<number> }) {
+export function TintLayer({ p, i, at }: { p: Sky; i: number; at: SharedValue<number> }) {
   const fade = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value - i)) * 0.32 }));
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: p.tint }, fade]} />;
 }
 
 /* A five petal flower, drawn crisp: near the glass. */
-function Flower({ x, y, r, rot = 0, petal = "#FBF7EE", edge = "#E9E1D2", center = "#E39A2E" }: { x: number; y: number; r: number; rot?: number; petal?: string; edge?: string; center?: string }) {
+export function Flower({ x, y, r, rot = 0, petal = "#FBF7EE", edge = "#E9E1D2", center = "#E39A2E" }: { x: number; y: number; r: number; rot?: number; petal?: string; edge?: string; center?: string }) {
   return (
     <G transform={`translate(${x} ${y}) rotate(${rot})`}>
       {[0, 72, 144, 216, 288].map((a) => (
@@ -123,7 +123,7 @@ function Soft({ x, y, r, color, id }: { x: number; y: number; r: number; color: 
 }
 
 /* The garden, laid out on a 390 x 844 canvas and scaled to the screen. It sways a little. */
-function GardenArt({ w, h, still }: { w: number; h: number; still: boolean }) {
+export function GardenArt({ w, h, still }: { w: number; h: number; still: boolean }) {
   const t = useSharedValue(0);
   useEffect(() => {
     if (still) return;
@@ -163,7 +163,7 @@ function GardenArt({ w, h, still }: { w: number; h: number; still: boolean }) {
 }
 
 /* The glass: a fine grid of small square tiles, each lit on one edge and shaded on the other. */
-function GlassGrid({ w, h }: { w: number; h: number }) {
+export function GlassGrid({ w, h }: { w: number; h: number }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Svg width={w} height={h}>
@@ -186,14 +186,6 @@ function GlassGrid({ w, h }: { w: number; h: number }) {
   );
 }
 
-/* The three looks the owner can pick from in Settings (Onboarding look). */
-export type GardenStyle = "window" | "sheet" | "cards";
-export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
-  { value: "window", label: "Window" },
-  { value: "sheet", label: "Sheet" },
-  { value: "cards", label: "Cards" },
-];
-
 /* The heroes are laid out for a phone 390 wide; this draws one at that size and scales it into a smaller box. */
 const PHONE_W = 390;
 function ScaledHero({ index, w, h, active, still }: { index: number; w: number; h: number; active: boolean; still: boolean }) {
@@ -211,7 +203,7 @@ function ScaledHero({ index, w, h, active, still }: { index: number; w: number; 
 }
 
 /* Page state shared by the looks. `follow` false: the caller drives `at` itself (the cards follow the finger). */
-function useTour(onDone: () => void, follow = true) {
+export function useTour(onDone: () => void, follow = true) {
   const still = useReducedMotion();
   const [page, setPage] = useState(0);
   const at = useSharedValue(0);
@@ -249,7 +241,7 @@ function useTour(onDone: () => void, follow = true) {
 }
 
 /* Sky, garden, the hour's wash and the glass tiles. `drift` slides the garden a little as the pages turn. */
-function Backdrop({ at, still, drift = 0, lift = 0 }: { at: SharedValue<number>; still: boolean; drift?: number; lift?: number }) {
+export function Backdrop({ at, still, drift = 0, lift = 0 }: { at: SharedValue<number>; still: boolean; drift?: number; lift?: number }) {
   const { width: w, height: h } = useWindowDimensions();
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: -at.value * drift }] }));
   return (
@@ -268,7 +260,7 @@ function Backdrop({ at, still, drift = 0, lift = 0 }: { at: SharedValue<number>;
   );
 }
 
-function TopRow({ label, color, ink, last, onSkip }: { label: string; color: string; ink: string; last: boolean; onSkip: () => void }) {
+export function TopRow({ label, color, ink, last, onSkip }: { label: string; color: string; ink: string; last: boolean; onSkip: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 11, letterSpacing: 2, color }}>{label.toUpperCase()}</Text>
@@ -285,7 +277,7 @@ function TopRow({ label, color, ink, last, onSkip }: { label: string; color: str
   );
 }
 
-function BottomRow({ page, ink, last, onNext }: { page: number; ink: string; last: boolean; onNext: () => void }) {
+export function BottomRow({ page, ink, last, onNext }: { page: number; ink: string; last: boolean; onNext: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: PAGES.length, now: page + 1 }} style={{ flexDirection: "row", gap: 5, alignItems: "center" }}>
@@ -313,10 +305,10 @@ function useCardStyle() {
     borderColor: withAlpha(theme.colors.surface, 0.8),
   };
 }
-const SHADOW = { shadowColor: "#1A2240", shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } };
+export const SHADOW = { shadowColor: "#1A2240", shadowOpacity: 0.14, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } };
 
 /* 1. Window: the headline on the sky, the demo in a compact window, the garden open below it. */
-function WindowLook({ onDone }: { onDone: () => void }) {
+export function WindowLook({ onDone, top = 0 }: { onDone: () => void; top?: number }) {
   const insets = useSafeAreaInsets();
   const { width: w, height: h } = useWindowDimensions();
   const t = useTour(onDone);
@@ -328,7 +320,7 @@ function WindowLook({ onDone }: { onDone: () => void }) {
     <GestureDetector gesture={t.swipe}>
       <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
         <Backdrop at={t.at} still={t.still} />
-        <View style={{ flex: 1, paddingTop: insets.top + space(1.5), paddingBottom: insets.bottom + space(1.5), paddingHorizontal: MARGIN }}>
+        <View style={{ flex: 1, paddingTop: insets.top + top + space(1.5), paddingBottom: insets.bottom + space(1.5), paddingHorizontal: MARGIN }}>
           <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
           <Animated.View key={t.page} entering={t.still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(2), gap: space(1) }}>
             <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 32, lineHeight: 36, letterSpacing: -0.7, color: p.ink }}>{p.title}</Text>
@@ -348,7 +340,7 @@ function WindowLook({ onDone }: { onDone: () => void }) {
 }
 
 /* 2. Sheet: a big centred headline over the garden, the demo on a paper sheet risen from the bottom. */
-function SheetLook({ onDone }: { onDone: () => void }) {
+export function SheetLook({ onDone, top = 0 }: { onDone: () => void; top?: number }) {
   const insets = useSafeAreaInsets();
   const { width: w, height: h } = useWindowDimensions();
   const theme = useTheme();
@@ -361,7 +353,7 @@ function SheetLook({ onDone }: { onDone: () => void }) {
     <GestureDetector gesture={t.swipe}>
       <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
         <Backdrop at={t.at} still={t.still} lift={Math.round(h * 0.2)} />
-        <View style={{ paddingTop: insets.top + space(1.5), paddingHorizontal: MARGIN }}>
+        <View style={{ paddingTop: insets.top + top + space(1.5), paddingHorizontal: MARGIN }}>
           <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
         </View>
         <Animated.View key={t.page} entering={t.still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ alignItems: "center", paddingHorizontal: MARGIN, marginTop: space(4), gap: space(1.25) }}>
@@ -400,7 +392,7 @@ function SheetLook({ onDone }: { onDone: () => void }) {
 }
 
 /* 3. Cards: every tab a small card in a row you swipe through; the sky follows your finger and the garden drifts behind. */
-function CardsLook({ onDone }: { onDone: () => void }) {
+export function CardsLook({ onDone, top = 0 }: { onDone: () => void; top?: number }) {
   const insets = useSafeAreaInsets();
   const { width: w, height: h } = useWindowDimensions();
   const t = useTour(onDone, false);
@@ -433,7 +425,7 @@ function CardsLook({ onDone }: { onDone: () => void }) {
   return (
     <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
       <Backdrop at={t.at} still={t.still} drift={18} />
-      <View style={{ paddingTop: insets.top + space(1.5), paddingHorizontal: MARGIN }}>
+      <View style={{ paddingTop: insets.top + top + space(1.5), paddingHorizontal: MARGIN }}>
         <TopRow label={p.label} color={p.soft} ink={p.ink} last={t.last} onSkip={t.finish} />
       </View>
       <View style={{ flex: 1 }} />
@@ -476,10 +468,4 @@ function CardTilt({ i, at, children }: { i: number; at: SharedValue<number>; chi
     return { transform: [{ scale: 1 - d * 0.08 }, { translateY: d * 10 }] };
   });
   return <Animated.View style={[style, SHADOW, { borderRadius: 26 }]}>{children}</Animated.View>;
-}
-
-export function Garden({ onDone, look = "window" }: { onDone: () => void; look?: GardenStyle }) {
-  if (look === "sheet") return <SheetLook onDone={onDone} />;
-  if (look === "cards") return <CardsLook onDone={onDone} />;
-  return <WindowLook onDone={onDone} />;
 }
