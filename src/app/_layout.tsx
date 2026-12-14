@@ -26,6 +26,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
+import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ThemeFade } from "@/components/ThemeFade";
 import { Screen } from "@/components/Screen";
@@ -363,6 +364,8 @@ export default function RootLayout() {
               empty frame. */}
             <ThemeFade />
             <OfflinePrompt />
+            {/* Page guides dim the real page over everything, tab bar included. */}
+            <GuideHost />
             {introDone ? null : <AnimatedSplash onDone={endIntro} />}
           </NavThemeProvider>
         </SafeAreaProvider>

@@ -16,7 +16,6 @@ import Svg, { Path } from "react-native-svg";
 
 import { adhkarFor } from "@/barakah/adhkar";
 import { BENEFITS } from "@/barakah/benefits";
-import { PageTip } from "@/components/PageTip";
 import { BarakahRing, DayCell } from "@/components/BarakahRing";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
@@ -25,6 +24,7 @@ import { TabSafe } from "@/components/TabSafe";
 import { haptics } from "@/lib/haptics";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
+import { spot } from "@/lib/guide";
 import {
   PRACTICES,
   PRACTICE_BY_ID,
@@ -510,6 +510,7 @@ export default function Barakah() {
     return (
       <Pressable
         key={p.id}
+        ref={p.id === due[0]?.id ? spot("barakah.tile") : undefined}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityHint="Long press for what this is"
@@ -597,11 +598,11 @@ export default function Barakah() {
   return (
     <TabSafe style={s.safe}>
       <Breath />
-      <PageTip id="barakah" />
       <View style={[s.body, { paddingBottom: TAB_CLEAR }]}>
         <TopBar
           title="Barakah"
           subtitle="Small daily practices"
+          guide="barakah"
         />
 
         <View style={s.dateRow}>
@@ -642,7 +643,7 @@ export default function Barakah() {
         <View
           style={[s.hero, { paddingTop: roomy ? space(4) : space(2), paddingBottom: roomy ? space(2.5) : space(1.5) }]}
         >
-          <View style={{ alignItems: "center", justifyContent: "center" }}>
+          <View ref={spot("barakah.ring")} collapsable={false} style={{ alignItems: "center", justifyContent: "center" }}>
             <BarakahRing
               fills={fills}
               size={ringSize}
@@ -663,6 +664,7 @@ export default function Barakah() {
             </View>
           </View>
           <Pressable
+            ref={spot("barakah.week")}
             accessibilityRole="button"
             accessibilityLabel="Open the month"
             onPress={() => setSheet("month")}
@@ -790,6 +792,7 @@ export default function Barakah() {
             return (
               <Pressable
                 key={pr.id}
+                ref={k === 0 ? spot("barakah.prayer") : undefined}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: done ? true : late ? "mixed" : false }}
                 accessibilityLabel={`${pr.name}, ${done ? "on time" : late ? "prayed late" : "not marked"}`}

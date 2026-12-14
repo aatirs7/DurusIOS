@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { AccessibilityInfo, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { Text } from "@/components/Text";
@@ -75,8 +75,11 @@ export function Glass({
   primary = false,
   interactive = false,
   tint,
+  ref,
 }: {
   children?: ReactNode;
+  /* For a page guide to find it (src/lib/guide.ts). */
+  ref?: Ref<View>;
   style?: StyleProp<ViewStyle>;
   primary?: boolean;
   interactive?: boolean;
@@ -92,6 +95,7 @@ export function Glass({
     const { GlassView } = m;
     return (
       <GlassView
+        ref={ref as never}
         /* The primary action also carries a solid lapis base, so it can never
            vanish: Begin did once, when glass failed to draw under a fade. */
         style={[style, primary ? { backgroundColor: theme.colors.lapis } : null]}
@@ -105,7 +109,7 @@ export function Glass({
     );
   }
   return (
-    <View style={[s.solid, tint ? { backgroundColor: tint, borderColor: tint } : null, primary && s.solidPrimary, style]}>
+    <View ref={ref} style={[s.solid, tint ? { backgroundColor: tint, borderColor: tint } : null, primary && s.solidPrimary, style]}>
       {children}
     </View>
   );
@@ -117,8 +121,10 @@ export function GlassButton({
   onPress,
   primary = false,
   disabled = false,
+  ref,
 }: {
   label: string;
+  ref?: Ref<View>;
   onPress: () => void;
   primary?: boolean;
   disabled?: boolean;
@@ -126,6 +132,7 @@ export function GlassButton({
   const s = useStyles();
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
