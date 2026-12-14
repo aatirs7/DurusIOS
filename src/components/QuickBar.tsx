@@ -8,6 +8,7 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import type { ReaderView } from "@/state/prefs";
 import { RADIUS, space } from "@/theme/layout";
+import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -97,7 +98,8 @@ export function QuickBar({
         clip,
       ]}
     >
-      <Glass interactive style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(full, H), borderRadius: H / 2, overflow: "hidden" }} />
+      {/* A light lapis tint in light mode, so the bar stands off the paper; dark mode is already clear (the owner, 13 Dec 2026). */}
+      <Glass interactive tint={theme.dark ? undefined : withAlpha(theme.colors.lapis, 0.12)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(full, H), borderRadius: H / 2, overflow: "hidden" }} />
       {/* Laid out in a screen-wide box, so the row keeps its natural width while
           the clip narrows (a squeezed row re-centred the bar and slid the bubble). */}
       <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, height: H, width: screen, flexDirection: "row", alignItems: "flex-start" }}>

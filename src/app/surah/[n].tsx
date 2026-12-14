@@ -84,10 +84,10 @@ const useStyles = makeStyles((t) => ({
   },
   /* The status line sits centred, small and faint under the ayah; the number keeps the right edge (the owner, 13 Dec 2026). */
   meta: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 30 },
-  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.7, paddingHorizontal: 40 },
-  chip: { flexDirection: "row", alignItems: "center", gap: 4 },
-  chipText: { fontSize: 12, lineHeight: 16 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.5, paddingHorizontal: 40 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 3 },
+  chipText: { fontSize: 10.5, lineHeight: 14, letterSpacing: 0.2 },
+  dot: { width: 5, height: 5, borderRadius: 2.5 },
   marker: {
     position: "absolute",
     right: 0,
@@ -338,7 +338,27 @@ export default function SurahReader() {
 
   /* Switching layers keeps the ayah you were on in place (FlatList
      maintainVisibleContentPosition below) and its new text fades in (the owner,
-     13 Dec 2026: the page jumped). */
+     13 Dec 2026: the page jumped). Page view to rows rebuilds the list, so
+     that change scrolls back to the ayah you were on. */
+  const visibleRef = useRef(visibleAyah);
+  visibleRef.current = visibleAyah;
+  const lastFlow = useRef(flow);
+  useEffect(() => {
+    if (lastFlow.current === flow) return;
+    lastFlow.current = flow;
+    const a = visibleRef.current;
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        list.current?.scrollToIndex({
+          index: flow ? Math.floor((a - 1) / FLOW_CHUNK) : a - 1,
+          viewPosition: 0,
+          viewOffset: insets.top + space(2) + TOP_BAR,
+          animated: false,
+        }),
+      ),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [flow, insets.top]);
   /* The reading position is saved a moment after scrolling settles, not on
      every ayah that passes. */
   useEffect(() => {
@@ -437,11 +457,7 @@ export default function SurahReader() {
           {basmala}
         </Text>
       ) : null}
-      {wantsLayers && qfState === "loading" ? (
-        <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5) }}>
-          Loading from Quran.com. Kept on this phone after the first time.
-        </Text>
-      ) : null}
+      {/* No loading line here: it pushed the page down. The Arabic stays until the layer arrives, then fades over. */}
       {wantsLayers && qfState === "error" ? (
         <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5), textAlign: "center" }}>
           Could not reach Quran.com. Showing the Arabic; try again when you are online.

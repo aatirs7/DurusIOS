@@ -10,7 +10,30 @@ import { THEMES } from "./themes";
   made from a keyword the search already answers.
 */
 
-const FEELING = ["I feel {k}", "Feeling {k}", "What to read when {k}", "Ayahs for when I'm {k}", "Help with {k}"];
+const FEELING = ["I feel {k}", "Feeling {k}", "What to read when I feel {k}", "Ayahs for when I'm {k}"];
+const NOUN = ["Verses about {k}", "Ayahs on {k}"];
+/* A keyword that reads as a thing: not a verb ("died"), not a question ("is it too late"). */
+const thing = (k: string) =>
+  k.split(" ").length <= 2 && !/ed$/.test(k) && !/^(is|will|which|no|lost|out|how|why|can|should)\b/.test(k) && !["decide", "choose", "protect", "passing"].includes(k);
+
+/*
+  Only words that finish "I feel ..." (the owner, 13 Dec 2026: "I feel cancer").
+  Every other keyword of a feeling topic is a thing, and gets "Verses about ...".
+*/
+const FEEL_WORDS = new Set([
+  "anxious", "worried", "stressed", "overwhelmed", "nervous", "restless", "panicky",
+  "sad", "depressed", "down", "low", "miserable", "unhappy", "gloomy", "blue", "heartbroken", "broken", "empty", "numb",
+  "lonely", "alone", "lost", "distant", "far from allah", "disconnected",
+  "grateful", "thankful", "blessed",
+  "guilty", "ashamed", "regretful",
+  "afraid", "scared", "frightened", "terrified", "unsafe",
+  "angry", "furious", "mad", "irritated", "frustrated", "annoyed",
+  "hopeless", "hopeful", "despairing",
+  "tempted", "addicted", "envious", "jealous", "confused", "stuck",
+  "weak", "tired", "exhausted", "sick", "ill", "unwell",
+  "worthless", "insecure", "useless", "unloved", "rejected",
+  "wronged", "oppressed", "betrayed", "hurt", "bullied", "mistreated",
+]);
 const TOPIC = ["Verses about {k}", "Ayahs on {k}", "{K} in the Quran", "What the Quran says about {k}"];
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -26,8 +49,8 @@ export function phrases(): string[] {
     /* Only keywords that carry meaning on their own; a filler word like
        "just" would make a phrase the search cannot answer. */
     const words = t.keywords.filter((k) => k.length > 2 && !/\d/.test(k) && k.split(" ").some((w) => !FILLER.has(w)));
-    const forms = t.kind === "feeling" ? [...FEELING, ...TOPIC.slice(0, 2)] : t.kind === "topic" ? TOPIC : ["{K}"];
     for (const k of words.slice(0, 14)) {
+      const forms = t.kind === "feeling" ? (FEEL_WORDS.has(k) ? FEELING : thing(k) ? NOUN : []) : t.kind === "topic" ? TOPIC : ["{K}"];
       for (const f of forms) out.add(f.replace("{k}", k).replace("{K}", cap(k)));
     }
   }
@@ -58,6 +81,8 @@ export function complete(query: string, limit = 5): string[] {
   if (q.length < 2 || /[؀-ۿ]/.test(query)) return [];
   const words = q.split(" ");
   const last = words.pop()!;
+  /* A lone letter after almost nothing ("i c") says too little to suggest anything useful. */
+  if (last.length < 2 && q.length < 4) return [];
   const scored: { p: string; score: number }[] = [];
   for (const p of phrases()) {
     const n = norm(p);
