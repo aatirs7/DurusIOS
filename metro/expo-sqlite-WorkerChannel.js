@@ -12,6 +12,7 @@
 
   Its own imports (./Deferred and the rest) resolve into expo-sqlite/web.
 */
+/* eslint-disable import/no-unresolved -- metro.config.js resolves these inside expo-sqlite/web. */
 import { Deferred } from './Deferred';
 import { serialize, deserialize } from './SyncSerializer';
 
