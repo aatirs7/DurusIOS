@@ -302,7 +302,7 @@ export default function Home() {
   const loadingMore = askable && moreBusy === askKey(query);
 
   /* Results as one list of ayahs and surahs, plus one line saying what they are. */
-  const { items, caption } = useMemo(() => {
+  const fresh = useMemo(() => {
     const out: Item[] = [];
     if (waiting) return { items: out, caption: null };
     const seen = new Set<string>();
@@ -338,25 +338,50 @@ export default function Home() {
     return { items: out, caption: cap };
   }, [result, query, typing, picks, asking, waiting, extra]);
 
-  /* English under each ayah: from the phone if fetched before, else the server. */
+  /*
+    English under each ayah: from the phone if fetched before, else the server.
+
+    The list on screen waits for its English, so results arrive once, whole
+    (the owner, 14 Dec: they showed, then flashed and redrew when the
+    translations landed). Until a new list's English is in, the one before
+    stays up (or the loader, the first time); after 1.5 s it shows anyway.
+  */
   const [english, setEnglish] = useState<Record<string, string>>({});
+  const englishNow = useRef(english);
+  englishNow.current = english;
+  const sparkleNow = !!picks && picks.results.length > 0;
+  const [view, setView] = useState<{ items: Item[]; caption: string | null; sparkle: boolean }>({ items: [], caption: null, sparkle: false });
   useEffect(() => {
-    const keys = items.flatMap((i) => {
+    const next = { items: fresh.items, caption: fresh.caption, sparkle: sparkleNow };
+    const keys = fresh.items.flatMap((i) => {
       if (i.kind === "passage") return [`${i.surah}:${i.from}`];
       if (i.kind !== "ayah") return [];
       const r = refOf(i.index);
       return [`${r.surah}:${r.ayah}`];
     });
-    if (keys.length === 0) return;
+    if (keys.every((k) => englishNow.current[k] !== undefined)) {
+      setView(next);
+      return;
+    }
     let alive = true;
+    const fallback = setTimeout(() => alive && setView(next), 1500);
     const id = setTimeout(() => {
-      loadVerseTranslations(keys, translationId).then((c) => alive && setEnglish({ ...c }));
-    }, 250);
+      loadVerseTranslations(keys, translationId).then((c) => {
+        if (!alive) return;
+        clearTimeout(fallback);
+        setEnglish({ ...c });
+        setView(next);
+      });
+    }, 150);
     return () => {
       alive = false;
       clearTimeout(id);
+      clearTimeout(fallback);
     };
-  }, [items, translationId]);
+  }, [fresh, sparkleNow, translationId]);
+  const { items, caption } = view;
+  /* A first list is fetching its English: the loader stays. */
+  const holding = view.items.length === 0 && fresh.items.length > 0;
 
   const queryNow = useRef(query);
   queryNow.current = query;
@@ -735,12 +760,12 @@ export default function Home() {
                     </Text>
                   </Pressable>
                 ) : null}
-                {waiting ? <Seeking /> : null}
+                {waiting || holding ? <Seeking /> : null}
                 {caption ? (
-                  <View style={s.caption} accessible accessibilityLabel={picks && picks.results.length > 0 ? `Suggested by AI. ${caption}` : caption}>
+                  <View style={s.caption} accessible accessibilityLabel={view.sparkle ? `Suggested by AI. ${caption}` : caption}>
                     {/* The sparkle is a character in the text, so it sits before the first word and the note stays centred. */}
                     <Text variant="label" color="inkSoft" style={{ textAlign: "center", flexShrink: 1 }}>
-                      {picks && picks.results.length > 0 ? <Text style={{ color: theme.colors.lapis }}>{"✦  "}</Text> : null}
+                      {view.sparkle ? <Text style={{ color: theme.colors.lapis }}>{"✦  "}</Text> : null}
                       {caption}
                     </Text>
                   </View>
