@@ -44,6 +44,7 @@ import {
   saveOnboarding,
   shouldAskPermission,
 } from "@/onboarding/save";
+import { Breath } from "@/components/Breath";
 import { FlowerBackdrop } from "@/onboarding/FlowerBackdrop";
 import { ThemePick, type Look } from "@/onboarding/ThemePick";
 import { useThemeChoice } from "@/state/theme";
@@ -199,7 +200,8 @@ function Chevron() {
 
 /* Back on the left, theme on the right. Only on the question steps. */
 /* `exit` is the Cancel / Exit preview pill; it sits beside the theme toggle, not on it. */
-function TopBar({ onBack, exit }: { onBack?: () => void; exit?: ReactNode }) {
+/* `toggle` false hides the theme toggle (on Choose your look, where the cards are the toggle). */
+function TopBar({ onBack, exit, toggle = true }: { onBack?: () => void; exit?: ReactNode; toggle?: boolean }) {
   const s = useStyles();
   return (
     <View style={s.top}>
@@ -217,9 +219,11 @@ function TopBar({ onBack, exit }: { onBack?: () => void; exit?: ReactNode }) {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
         {exit}
-        <View style={s.corner}>
-          <ThemeToggle />
-        </View>
+        {toggle ? (
+          <View style={s.corner}>
+            <ThemeToggle />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -794,10 +798,13 @@ export default function Onboarding() {
       {flowery ? (
         <FlowerBackdrop hour={HOURS[step] ?? 0} count={step === "hifz" || step === "map" ? chosen.size : undefined} tall={step === "map"} />
       ) : null}
-      {step === "hifz" && !flowery ? <WordField /> : null}
+      {/* Light and Dark picked: the app's own ground, its breathing washes and faint Arabic words (owner, 13 Dec). */}
+      {garden && !flowery ? <Breath /> : null}
+      {(garden && !flowery) || (step === "hifz" && !flowery) ? <WordField /> : null}
       <View style={s.pad}>
         <TopBar
           exit={preview || rerun ? exitPill(true) : undefined}
+          toggle={step !== "theme"}
           onBack={
             step === "theme"
               ? () => setStep("story")

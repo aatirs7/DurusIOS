@@ -2,7 +2,7 @@
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useEffect } from "react";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
@@ -38,8 +38,27 @@ function Mini({ look, w, h }: { look: Look; w: number; h: number }) {
           <Stop offset="0.6" stopColor={look === "flower" ? FLOWER.mid : pal.paper} />
           <Stop offset="1" stopColor={look === "flower" ? FLOWER.low : pal.paper} />
         </LinearGradient>
+        {/* The app's breathing washes (components/Breath.tsx), held mid breath: lapis above, mist below, teal at the side. */}
+        {[
+          ["lapis", pal.lapis],
+          ["mist", pal.inkSoft],
+          ["teal", pal.verdigris],
+        ].map(([k, c]) => (
+          <RadialGradient key={k} id={`${id}-${k}`} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={c} stopOpacity={look === "dark" ? 0.26 : 0.42} />
+            <Stop offset="0.6" stopColor={c} stopOpacity={look === "dark" ? 0.09 : 0.15} />
+            <Stop offset="1" stopColor={c} stopOpacity={0} />
+          </RadialGradient>
+        ))}
       </Defs>
       <Rect width={w} height={h} fill={`url(#${id})`} />
+      {look === "flower" ? null : (
+        <>
+          <Circle cx={w * 0.15} cy={h * 0.02} r={w * 0.85} fill={`url(#${id}-lapis)`} />
+          <Circle cx={w * 0.95} cy={h * 0.92} r={w * 0.75} fill={`url(#${id}-mist)`} />
+          <Circle cx={-w * 0.05} cy={h * 0.5} r={w * 0.5} fill={`url(#${id}-teal)`} />
+        </>
+      )}
       {/* greeting */}
       <Rect x={w * 0.22} y={h * 0.08} width={w * 0.56} height={5} rx={2.5} fill={ink} opacity={0.75} />
       <Rect x={w * 0.34} y={h * 0.08 + 9} width={w * 0.32} height={3.5} rx={1.75} fill={soft} opacity={0.7} />
@@ -106,6 +125,13 @@ export function LookIcon({ look, color, size = 18 }: { look: Look; color: string
   );
 }
 
+const MINI_WORDS = [
+  { word: "بيت", top: 0.03, left: 0.06, size: 13 },
+  { word: "مسجد", top: 0.27, left: 0.6, size: 14 },
+  { word: "قلم", top: 0.62, left: 0.08, size: 12 },
+  { word: "نجم", top: 0.76, left: 0.64, size: 13 },
+];
+
 const LOOKS: { look: Look; label: string; line: string }[] = [
   { look: "flower", label: "Flower", line: "Soft skies and a garden" },
   { look: "light", label: "Light", line: "Calm paper and ink" },
@@ -140,6 +166,17 @@ function Card({ look, label, line, on, w, onPress }: { look: Look; label: string
       >
         <View style={{ width: w, height: h, borderRadius: 14, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: withAlpha(theme.colors.ink, 0.15) }}>
           <Mini look={look} w={w} h={h} />
+          {/* The faint Arabic words that float behind the app's pages, in lapis. */}
+          {look === "flower"
+            ? null
+            : MINI_WORDS.map((x) => (
+                <Text
+                  key={x.word}
+                  style={{ position: "absolute", top: x.top * h, left: x.left * w, fontFamily: FONTS.arabicRegular, fontSize: x.size, color: (look === "dark" ? THEMES.dark : THEMES.light).colors.lapis, opacity: look === "dark" ? 0.16 : 0.2 }}
+                >
+                  {x.word}
+                </Text>
+              ))}
         </View>
       </Animated.View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
