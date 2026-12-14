@@ -1,7 +1,8 @@
 import { usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, View } from "react-native";
+import { Platform, View } from "react-native";
 
+import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";

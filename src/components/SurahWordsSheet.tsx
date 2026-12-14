@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 
+import { Modal } from "@/components/Modal";
 import { Glass, GlassButton } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { useWordGlosses } from "@/data/wordGlosses";

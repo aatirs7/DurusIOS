@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, ScrollView, Switch, View } from "react-native";
+import { FlatList, Pressable, ScrollView, Switch, View } from "react-native";
 
 import Svg, { Path } from "react-native-svg";
 
+import { Modal } from "@/components/Modal";
 import { BlockRow, Group } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";

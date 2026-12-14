@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Circle, G, Rect, Text as SvgText } from "react-native-svg";
 
+import { Modal } from "@/components/Modal";
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
 import { arabicStyles } from "@/theme/typography";

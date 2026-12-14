@@ -1,0 +1,40 @@
+import { Modal as RNModal, View, useWindowDimensions, type ModalProps } from "react-native";
+
+import { useTheme } from "@/theme/useTheme";
+import { COLUMN, WIDE } from "@/theme/web";
+
+/*
+  Web only: React Native's Modal, with its contents kept to the page column
+  on a wide window (src/theme/web.ts), so a tip card or a sheet written for a
+  phone does not stretch across a desktop.
+
+  A see-through modal (a scrim and a card) is padded in from the sides rather
+  than narrowed: its scrim fills the box absolutely, so it still dims the
+  whole window while the card keeps to the column. A full-screen sheet sits
+  in the column over the page behind it, dimmed.
+*/
+export function Modal({ children, transparent, ...rest }: ModalProps) {
+  const { width } = useWindowDimensions();
+  const theme = useTheme();
+  if (width < WIDE) {
+    return (
+      <RNModal transparent={transparent} {...rest}>
+        {children}
+      </RNModal>
+    );
+  }
+  if (transparent) {
+    return (
+      <RNModal transparent {...rest}>
+        <View style={{ flex: 1, paddingHorizontal: (width - COLUMN) / 2 }}>{children}</View>
+      </RNModal>
+    );
+  }
+  return (
+    <RNModal transparent {...rest}>
+      <View style={{ flex: 1, alignItems: "center", backgroundColor: theme.dark ? "rgba(8,10,16,0.55)" : "rgba(20,30,60,0.28)" }}>
+        <View style={{ flex: 1, width: "100%", maxWidth: COLUMN, backgroundColor: theme.colors.paper }}>{children}</View>
+      </View>
+    </RNModal>
+  );
+}

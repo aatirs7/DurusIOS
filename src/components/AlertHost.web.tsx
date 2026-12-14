@@ -53,6 +53,8 @@ export function AlertHost() {
 
   useEffect(() => {
     if (!alert) return;
+    /* The page behind must not keep the keyboard: typing would land in a field under the alert. */
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         const cancel = alert.buttons.find(isCancel);
@@ -65,8 +67,9 @@ export function AlertHost() {
         e.preventDefault();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    /* Capture, so a focused control behind the alert cannot swallow the key. */
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [alert]);
 
   if (!alert) return null;

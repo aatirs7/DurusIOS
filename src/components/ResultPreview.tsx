@@ -1,6 +1,7 @@
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn } from "react-native-reanimated";
 
+import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";

@@ -19,7 +19,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppState, Appearance, Platform, Text as RNText, View } from "react-native";
+import { AppState, Appearance, Platform, Text as RNText, View, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -53,6 +53,7 @@ import { tokenCache } from "@/lib/tokenCache";
 import { useLiveUpdates } from "@/lib/updates";
 import { space } from "@/theme/layout";
 import { THEMES } from "@/theme/tokens";
+import { COLUMN, WIDE } from "@/theme/web";
 import { useTheme } from "@/theme/useTheme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -118,6 +119,9 @@ export default function RootLayout() {
   const theme = useTheme();
   const choice = useThemeChoice((s) => s.choice);
   const migration = useDurusMigrations();
+  /* A wide browser window: pages keep to a centred column (src/theme/web.ts). */
+  const { width } = useWindowDimensions();
+  const column = Platform.OS === "web" && width >= WIDE;
 
   const hydrated = useSession((s) => s._hydrated);
   const setActiveProfile = useSession((s) => s.setActiveProfile);
@@ -335,13 +339,17 @@ export default function RootLayout() {
             <Stack
               screenOptions={{
                 headerShown: false,
-                contentStyle: { backgroundColor: theme.colors.paper },
+                contentStyle: column
+                  ? { backgroundColor: theme.colors.paper, width: "100%", maxWidth: COLUMN, alignSelf: "center" }
+                  : { backgroundColor: theme.colors.paper },
                 /* Swipe right from anywhere on a page, not only the edge, to go back (the owner's ask, 4 Dec 2026). */
                 fullScreenGestureEnabled: true,
               }}
             >
               {/* One copy of each page at most: a second tap while a page is still
                   opening no longer opens it twice (the owner, 13 Dec 2026). */}
+              {/* The tabs draw their own sidebar and column on a wide web window. */}
+              <Stack.Screen name="(tabs)" options={{ contentStyle: { backgroundColor: theme.colors.paper } }} />
               {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "recite", "recite-lab", "paste", "sign-in", "numbers"].map((name) => (
                 <Stack.Screen key={name} name={name} dangerouslySingular />
               ))}

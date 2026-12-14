@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import {
   FlatList,
-  Modal,
   Pressable,
   ScrollView,
   View,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { Modal } from "@/components/Modal";
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";

@@ -733,6 +733,12 @@ export default function Onboarding() {
     [isSignedIn, finish, preview, rerun],
   );
 
+  /* The web build has no reminders, so hifz goes straight on to sign in there. */
+  const afterHifz = useCallback(() => {
+    if (Platform.OS === "web") toSignin("hifz", false);
+    else setStep("reminders");
+  }, [toSignin]);
+
   /* Permission is asked as this step is LEFT, next to the question that motivates it. */
   const leaveReminders = useCallback(async () => {
     const granted = shouldAskPermission({ adhkar, review })
@@ -984,13 +990,13 @@ export default function Onboarding() {
               <GlassButton
                 label="Continue"
                 primary
-                onPress={() => setStep("reminders")}
+                onPress={afterHifz}
               />
               <Pressable
                 accessibilityRole="button"
                 onPress={() => {
                   setChosen(new Set());
-                  setStep("reminders");
+                  afterHifz();
                 }}
                 style={s.textButton}
               >

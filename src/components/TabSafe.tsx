@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, initialWindowMetrics } from "react-native-safe-area-context";
 
 import { TabSwipe } from "@/components/TabSwipe";
@@ -33,8 +33,9 @@ export function TabSafe({ style, children }: { style?: StyleProp<ViewStyle>; chi
   return (
     <View style={[style, { paddingTop: top }]}>
       <View style={{ flex: 1 }}>{children}</View>
-      {/* Edge swipes to the neighbouring tab (src/components/TabSwipe.tsx). */}
-      <TabSwipe />
+      {/* Edge swipes to the neighbouring tab (src/components/TabSwipe.tsx). Not on the
+          web, where the edges belong to the browser's own back swipe and to the mouse. */}
+      {Platform.OS === "web" ? null : <TabSwipe />}
     </View>
   );
 }
