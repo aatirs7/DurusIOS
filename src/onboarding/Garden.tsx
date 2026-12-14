@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- painted illustration: the sky and flower colours are artwork, not UI tokens; every UI colour still comes from the theme. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -19,28 +20,36 @@ import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { MARGIN, space } from "@/theme/layout";
+import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
+import { useTheme } from "@/theme/useTheme";
+
+import { STORY } from "./heroes";
 
 /*
-  Garden: a test copy of an "adaptive welcome screen" the owner saw on X
-  (13 Dec 2026), studied frame by frame from the video: four pages, Morning,
-  Golden hour, Dusk and Night; one painted garden that stays put while the sky
-  changes colour behind it; the whole screen seen through a fine grid of
-  small square glass tiles; a small label top left, Skip top right, a bold
-  left-aligned headline, dots and Next at the bottom, "Get started" last.
+  Garden: the welcome tour in the style of an "adaptive welcome screen" the
+  owner saw on X (13 Dec 2026): one painted garden that stays put while the
+  sky changes behind it, the whole screen seen through a fine grid of small
+  glass tiles, a small label top left, Skip top right, a bold left-aligned
+  headline, dots and Next at the bottom.
 
-  The flowers here are drawn in code, not taken from the video (that artwork
-  is the designer's). Shown only in Settings, Preview onboarding, for testing;
-  new users still get the original Story.
+  The content is Durus: five pages, one per tab in tab order, each showing
+  that tab's live hero (./heroes) in a paper window. The sky walks through
+  the day's five prayers, Fajr to Isha. The flowers are drawn in code.
+
+  Shown in Settings, Preview onboarding and Run setup again; new learners
+  still get the Story until the owner picks one.
 */
 
-type Sky = { label: string; title: string; line: string; top: string; mid: string; low: string; tint: string; ink: string; soft: string };
+type Sky = { key: string; label: string; title: string; top: string; mid: string; low: string; tint: string; ink: string; soft: string };
 
+/* Copy follows STORY (./heroes); only the headline is reworded for this layout. */
 const PAGES: Sky[] = [
-  { label: "Morning", title: "A window\nto slow down.", line: "Open sky, soft light and a garden that sways with the breeze.", top: "#7FA9E4", mid: "#B9D2F0", low: "#DCE8F2", tint: "#BFD6F2", ink: "#16202E", soft: "#4C5868" },
-  { label: "Golden hour", title: "Let the day\nsettle in.", line: "Warm sun slants through the glass while the flowers drift.", top: "#F0D08E", mid: "#C9D2B4", low: "#6E9A58", tint: "#F3D39A", ink: "#1F2116", soft: "#4E513F" },
-  { label: "Dusk", title: "Ease into\nthe evening.", line: "Soft colour settles over the garden as the light fades.", top: "#E7A9A6", mid: "#B39FCB", low: "#7C76B4", tint: "#D9A8C2", ink: "#221A2A", soft: "#4F4459" },
-  { label: "Night", title: "Let your\nmind bloom.", line: "A calm space that stays with you, day and night.", top: "#6F6CA8", mid: "#4D4C88", low: "#2E3164", tint: "#6C6AA8", ink: "#F4F2FA", soft: "#CFCCE6" },
+  { key: "search", label: "Search", title: "Ask the Quran\nanything.", top: "#97A3D2", mid: "#C6C2E0", low: "#F1D2C2", tint: "#C9C3E2", ink: "#16203A", soft: "#3F4A68" },
+  { key: "read", label: "Read", title: "Read it\nword by word.", top: "#7FA9E4", mid: "#B9D2F0", low: "#DCE8F2", tint: "#BFD6F2", ink: "#16202E", soft: "#4C5868" },
+  { key: "progress", label: "Progress", title: "See what\nyou carry.", top: "#F0D08E", mid: "#C9D2B4", low: "#6E9A58", tint: "#F3D39A", ink: "#1F2116", soft: "#4E513F" },
+  { key: "learn", label: "Learn", title: "Learn the\nArabic.", top: "#E7A9A6", mid: "#B39FCB", low: "#7C76B4", tint: "#D9A8C2", ink: "#221A2A", soft: "#4F4459" },
+  { key: "barakah", label: "Barakah", title: "Build your\nbarakah.", top: "#6F6CA8", mid: "#4D4C88", low: "#2E3164", tint: "#6C6AA8", ink: "#F4F2FA", soft: "#CFCCE6" },
 ];
 
 /* The sky for one page; pages cross-fade. Behind everything, never under glass. */
@@ -182,7 +191,10 @@ export function Garden({ onDone }: { onDone: () => void }) {
   const [page, setPage] = useState(0);
   const at = useSharedValue(0);
   const done = useRef(false);
+  const theme = useTheme();
+  const [win, setWin] = useState({ width: 0, height: 0 });
   const p = PAGES[page];
+  const Hero = STORY[page].Hero;
   const last = page === PAGES.length - 1;
 
   const go = useCallback(
@@ -220,11 +232,11 @@ export function Garden({ onDone }: { onDone: () => void }) {
     <GestureDetector gesture={swipe}>
       <View style={{ flex: 1, backgroundColor: PAGES[0].top }}>
         {PAGES.map((x, i) => (
-          <SkyLayer key={x.label} p={x} i={i} at={at} w={w} h={h} />
+          <SkyLayer key={x.key} p={x} i={i} at={at} w={w} h={h} />
         ))}
         <GardenArt w={w} h={h} still={still} />
         {PAGES.map((x, i) => (
-          <TintLayer key={x.label} p={x} i={i} at={at} />
+          <TintLayer key={x.key} p={x} i={i} at={at} />
         ))}
         <GlassGrid w={w} h={h} />
 
@@ -242,17 +254,42 @@ export function Garden({ onDone }: { onDone: () => void }) {
             )}
           </View>
 
-          <Animated.View key={page} entering={still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(2.5), gap: space(1.25) }}>
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 36, lineHeight: 40, letterSpacing: -0.8, color: p.ink }}>{p.title}</Text>
-            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 290 }}>{p.line}</Text>
+          <Animated.View key={page} entering={still ? undefined : FadeIn.duration(600).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(2), gap: space(1) }}>
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 32, lineHeight: 36, letterSpacing: -0.7, color: p.ink }}>{p.title}</Text>
+            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, lineHeight: 21, color: p.soft, maxWidth: 310 }}>{STORY[page].line}</Text>
           </Animated.View>
 
-          <View style={{ flex: 1 }} />
+          {/* The tab's live hero in a paper window. Not faded: the heroes hold glass,
+              which does not draw under an animated opacity. Remounted per page so each starts fresh. */}
+          <View
+            testID="garden-window"
+            onLayout={(e) => setWin({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+            style={{
+              flex: 1,
+              marginTop: space(2),
+              marginBottom: space(2),
+              borderRadius: 28,
+              overflow: "hidden",
+              backgroundColor: withAlpha(theme.colors.paper, 0.9),
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: withAlpha(theme.colors.surface, 0.7),
+              shadowColor: theme.colors.ink,
+              shadowOpacity: 0.12,
+              shadowRadius: 18,
+              shadowOffset: { width: 0, height: 6 },
+            }}
+          >
+            {win.width > 0 ? (
+              <View key={p.key} style={{ flex: 1 }}>
+                <Hero width={win.width} height={win.height} active still={still} />
+              </View>
+            ) : null}
+          </View>
 
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: PAGES.length, now: page + 1 }} style={{ flexDirection: "row", gap: 5, alignItems: "center" }}>
               {PAGES.map((x, i) => (
-                <View key={x.label} style={{ width: i === page ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: p.ink, opacity: i === page ? 0.85 : 0.3 }} />
+                <View key={x.key} style={{ width: i === page ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: p.ink, opacity: i === page ? 0.85 : 0.3 }} />
               ))}
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={last ? "Get started" : "Next"} onPress={() => go(page + 1)} hitSlop={8}>
