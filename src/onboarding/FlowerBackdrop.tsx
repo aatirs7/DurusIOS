@@ -6,6 +6,7 @@ import { useTheme } from "@/theme/useTheme";
 
 import { GlassGrid, PAGES, SkyLayer } from "./Garden";
 import { Meadow } from "./Hybrid";
+import { Petal } from "./Quiet";
 
 /*
   The garden behind the onboarding's question steps (your name, what you have
@@ -14,7 +15,8 @@ import { Meadow } from "./Hybrid";
 
   The text on these steps is the app's own ink, so the sky follows the theme:
   in light mode it keeps walking the day (`hour` 0 to 3, the light skies), in
-  dark mode it is the night sky. A low meadow, already grown, sits at the foot.
+  dark mode it is the night sky. Petals drift down it, and a low meadow,
+  already grown, sits at the foot.
 */
 /* `count`: how many flowers stand in the meadow (one per surah chosen on the hifz step); `tall` grows them higher. */
 export function FlowerBackdrop({ hour, count, tall }: { hour: number; count?: number; tall?: boolean }) {
@@ -31,6 +33,8 @@ export function FlowerBackdrop({ hour, count, tall }: { hour: number; count?: nu
       {PAGES.map((x, i) => (
         <SkyLayer key={x.key} p={x} i={i} at={at} w={w} h={h} />
       ))}
+      {/* Petals drift down through the empty sky above the questions (owner: too empty at the top and middle). */}
+      {still ? null : Array.from({ length: 12 }, (_, k) => <Petal key={k} k={k} w={w} h={h} />)}
       <Meadow page={4} count={count} short={tall ? 0.6 : 0.32} still={still} />
       <GlassGrid w={w} h={h} />
     </View>

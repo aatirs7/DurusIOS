@@ -241,14 +241,15 @@ const pill = (ink: string) => ({
 /* Fades and lifts its children in once, on mount: drawn here rather than as a layout
    animation, which could land without its fade when nested in another entering view. */
 function Appear({ delay = 0, still, children, style }: { delay?: number; still: boolean; children: React.ReactNode; style?: object }) {
-  const g = useGrow(still, 520, delay);
+  const g = useGrow(still, 900, delay, Easing.inOut(Easing.cubic));
   const st = useAnimatedStyle(() => ({ opacity: g.value, transform: [{ translateY: (1 - g.value) * 10 }] }));
   return <Animated.View style={[style, st]}>{children}</Animated.View>;
 }
 
-const QUESTION = "I feel anxious";
+const QUESTION = "I'm anxious about my future and can't sleep";
 const FOUND = [
   { ref: "13:28", reason: "Hearts find rest in remembering Allah" },
+  { ref: "65:3", reason: "Whoever relies on Allah, He is enough for them" },
   { ref: "94:5", reason: "With hardship comes ease" },
   { ref: "2:153", reason: "Patience and prayer as a help" },
   { ref: "2:286", reason: "No soul is burdened beyond what it can bear" },
@@ -257,8 +258,9 @@ const FOUND = [
 /* Search, drawn like the app's results: the reason, the ayah in Arabic, where it is, a hairline between. */
 function MiniSearch({ p, still, compact }: { p: SkyT; still: boolean; compact?: boolean }) {
   const { height: h } = useWindowDimensions();
-  const typed = useCount(QUESTION.length, 75, 400, still);
-  const shown = useCount(FOUND.length, 380, 400 + QUESTION.length * 75 + 450, still);
+  const typed = useCount(QUESTION.length, 45, 500, still);
+  /* One result at a time, slowly, after the question is typed. */
+  const shown = useCount(FOUND.length, 700, 500 + QUESTION.length * 45 + 600, still);
   const rows = compact ? 2 : h < 760 ? 2 : 3;
   return (
     <View style={{ gap: space(0.5) }}>
@@ -267,7 +269,7 @@ function MiniSearch({ p, still, compact }: { p: SkyT; still: boolean; compact?: 
           <Circle cx={11} cy={11} r={6.5} stroke={p.soft} strokeWidth={2} fill="none" />
           <Path d="M16 16l4.5 4.5" stroke={p.soft} strokeWidth={2} strokeLinecap="round" />
         </Svg>
-        <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, color: typed ? p.ink : p.soft }}>{typed ? QUESTION.slice(0, typed) : "Search the Quran"}</Text>
+        <Text numberOfLines={1} ellipsizeMode="head" style={{ flexShrink: 1, fontFamily: FONTS.uiRegular, fontSize: 14, color: typed ? p.ink : p.soft }}>{typed ? QUESTION.slice(0, typed) : "Search the Quran"}</Text>
       </View>
       {FOUND.slice(0, Math.min(shown, rows)).map((r, i) => {
         const [sn, an] = r.ref.split(":").map(Number);
@@ -469,6 +471,9 @@ function StemBloom({ pageKey, still }: { pageKey: string; still: boolean }) {
   );
 }
 
+/* Room for the tallest mini demo (the search with two results), kept whether or not it is filled yet. */
+const DEMO_H = 236;
+
 type LookConfig = {
   center: boolean;
   bloom: "top" | "stem" | "none";
@@ -517,7 +522,8 @@ function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; 
               <Chips key={p.key} pageKey={p.key} still={t.still} center={c.center} />
             </View>
           ) : null}
-          <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeInDown.duration(600).delay(c.chips ? 900 : 500).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(c.chips ? 2.5 : 3) }}>
+          {/* A fixed height, so results arriving never push the flower and the words around (owner: the screen shifted). */}
+          <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeIn.duration(900).delay(c.chips ? 900 : 600)} style={{ marginTop: space(c.chips ? 2.5 : 3), height: DEMO_H, overflow: "hidden" }}>
             <MiniDemo pageKey={p.key} p={p} still={t.still} compact={c.bloom !== "none" || c.chips} />
           </Animated.View>
           <View style={{ flex: 1 }} />

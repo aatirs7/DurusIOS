@@ -99,7 +99,7 @@ export const usePrefs = create<PrefsState>()(
       setOfflineAudio: (offlineAudio) => set({ offlineAudio }),
       reciteTajweed: false,
       readerBarHidden: false,
-      gardenLook: "bloomDemo",
+      gardenLook: "bloomGarden",
       setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),
       setReciteTajweed: (reciteTajweed) => set({ reciteTajweed }),

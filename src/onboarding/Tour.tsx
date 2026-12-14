@@ -16,10 +16,8 @@ import { LOOKS, Look } from "./Hybrid";
   In the preview and in Run setup again a row of chips on top switches looks in place.
 */
 export type GardenStyle = keyof typeof LOOKS;
+/* The owner's last two (13 Dec); the other configs stay in LOOKS but are not offered. */
 export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
-  { value: "bloomDemo", label: "Bloom" },
-  { value: "meadowDemo", label: "Meadow" },
-  { value: "meadowCentre", label: "Meadow centred" },
   { value: "bloomGarden", label: "Bloom garden" },
   { value: "meadowBloom", label: "Meadow + bloom" },
 ];
@@ -27,7 +25,7 @@ export const GARDEN_STYLES: { value: GardenStyle; label: string }[] = [
 /* The height the look picker takes at the top. */
 export const PICKER_H = 44;
 
-export function Garden({ onDone, look = "bloomDemo", top = 0 }: { onDone: () => void; look?: GardenStyle; top?: number }) {
+export function Garden({ onDone, look = "bloomGarden", top = 0 }: { onDone: () => void; look?: GardenStyle; top?: number }) {
   return <Look name={LOOKS[look] ? look : "bloomDemo"} onDone={onDone} top={top} />;
 }
 
