@@ -643,8 +643,10 @@ export default function Onboarding() {
       notifyNow?: boolean;
       from?: Step;
     }) => {
+      /* Nothing marked means an empty map, so go straight in (owner, 14 Dec). */
       if (preview) {
-        setStep("map");
+        if (chosen.size > 0) setStep("map");
+        else router.back();
         return;
       }
       if (profileId !== null) {
@@ -670,7 +672,8 @@ export default function Onboarding() {
         );
       }
       completeOnboarding();
-      setStep("map");
+      if (chosen.size > 0) setStep("map");
+      else router.replace("/home");
     },
     [
       profileId,
@@ -683,6 +686,7 @@ export default function Onboarding() {
       markSurahs,
       completeOnboarding,
       preview,
+      router,
     ],
   );
 
