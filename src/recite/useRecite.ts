@@ -41,6 +41,8 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
   const [heard, setHeard] = useState<Record<string, number>>({});
   const [marks, setMarks] = useState<Mark[]>([]);
   const live = useRef<Listening | null>(null);
+  /* Each start is numbered; stop() moves the number on, so a start still opening lets go of the microphone as soon as it lands. */
+  const attempt = useRef(0);
   const passageRef = useRef(passage);
   passageRef.current = passage;
 
@@ -74,6 +76,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
 
   const start = useCallback(async () => {
     if (live.current || !canRecite() || model.kind !== "ready") return;
+    const my = ++attempt.current;
     setPhase("starting");
     setError(null);
     setWord(null);
@@ -81,10 +84,20 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
     setMarks([]);
     setTracker("acquiring");
     try {
-      if ((await micPermission(true)) !== "granted") return setPhase("denied");
-      live.current = await listen(passageRef.current, onEvent, setLevel, { tajweed: tajweedRef.current });
+      const allowed = (await micPermission(true)) === "granted";
+      /* Stopped while asking: stop() has already put the phase back. */
+      if (my !== attempt.current) return;
+      if (!allowed) return setPhase("denied");
+      const l = await listen(passageRef.current, onEvent, setLevel, { tajweed: tajweedRef.current });
+      /* Stopped (or left) while it was opening: close it again at once. */
+      if (my !== attempt.current || live.current) {
+        await l.stop();
+        return;
+      }
+      live.current = l;
       setPhase("listening");
     } catch (e) {
+      if (my !== attempt.current) return;
       setError(e instanceof Error ? e.message : "Listening did not start.");
       setPhase("error");
     }
@@ -92,7 +105,12 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
 
   const stop = useCallback(async () => {
     const l = live.current;
-    if (!l) return;
+    if (!l) {
+      attempt.current++;
+      setLevel(0);
+      setPhase((p) => (p === "starting" ? "idle" : p));
+      return;
+    }
     setPhase("stopping");
     await l.stop();
     live.current = null;
@@ -103,6 +121,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
   /* Leaving the screen stops the microphone. */
   useEffect(
     () => () => {
+      attempt.current++;
       void live.current?.stop();
       live.current = null;
     },
