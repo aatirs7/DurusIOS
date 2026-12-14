@@ -260,7 +260,7 @@ function Ring({
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={theme.colors.surfaceSunk}
+          stroke={theme.colors.track}
           strokeWidth={stroke}
           fill="none"
         />
