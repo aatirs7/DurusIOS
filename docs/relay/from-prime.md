@@ -3,6 +3,7 @@
 Updated: 2026-12-14 (night)
 
 ## Now
+- 14 Dec night: OTA b9142c19. Top bar: the page guide "?" moved to the left slot (before Progress's Mark); theme toggle and Settings gear back to full 40 pt boxes; toggle icon 18 to 22 (owner: toggle too small). durus.space phone hero reverted to words and flowers only, now 100lvh so it fills the screen under Safari's toolbar.
 - 14 Dec night: durus.space phone layout fixed (owner: "not mobile optimized"). The ayah map forced its column to 600 px and ran off screen (now minmax(0, 1fr)); the hero phone shows under the words on phones instead of an empty gap; sections 64 px apart on phones; the closing line about the browser shows only once the web app is live. Checked at 390 px wide, live on main.
 - 14 Dec night: durus.space now opens in Flower for every first visit (no longer follows system dark mode), and in Flower the sky and tile grid sit fixed behind the whole page, not only the hero (components/site/site.css .site::before/::after). Live on main.
 - 14 Dec night: new durus.space is LIVE (owner: "just make the site live"). durus-web main fast-forwarded to remake (5d858ef), production deploy ready; /, /privacy, /support, /sign-in all 200 and show hello@durus.space; app API still answers. "Use Durus on the web" is hidden (WEB_APP_URL null in components/site/config.ts) until app.durus.space launches. Owner still needs the ImprovMX account so hello@ stops bouncing. Pre-existing eslint errors on the site (set-state-in-effect and similar) remain; they do not block the build.
