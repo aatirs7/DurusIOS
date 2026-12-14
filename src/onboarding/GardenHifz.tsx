@@ -99,7 +99,7 @@ export function GardenMap({ surahs, ayahs }: { surahs: number; ayahs: number }) 
   return (
     <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: space(2), paddingBottom: space(14) }}>
       <Text variant="pageTitle" style={{ fontSize: 34, lineHeight: 40, textAlign: "center" }}>
-        {surahs ? "Your garden" : "Your garden starts here"}
+        {surahs ? "What you carry" : "Your map starts here"}
       </Text>
       {surahs ? (
         <View style={{ flexDirection: "row", gap: space(5), paddingTop: space(1) }}>
@@ -117,7 +117,7 @@ export function GardenMap({ surahs, ayahs }: { surahs: number; ayahs: number }) 
         </View>
       ) : null}
       <Text color="inkSoft" style={{ fontSize: 16, lineHeight: 22, textAlign: "center", maxWidth: 300 }}>
-        {surahs ? "A flower for every surah you carry. Each one you keep adds another." : "Every surah you memorize will plant a flower here."}
+        {surahs ? "See them all on the Map, and add more any time." : "Mark surahs on the Map as you memorize them."}
       </Text>
     </View>
   );

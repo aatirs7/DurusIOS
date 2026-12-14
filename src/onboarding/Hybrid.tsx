@@ -255,11 +255,11 @@ const FOUND = [
 ];
 
 /* Search, drawn like the app's results: the reason, the ayah in Arabic, where it is, a hairline between. */
-function MiniSearch({ p, still }: { p: SkyT; still: boolean }) {
+function MiniSearch({ p, still, compact }: { p: SkyT; still: boolean; compact?: boolean }) {
   const { height: h } = useWindowDimensions();
   const typed = useCount(QUESTION.length, 75, 400, still);
   const shown = useCount(FOUND.length, 380, 400 + QUESTION.length * 75 + 450, still);
-  const rows = h < 760 ? 3 : 4;
+  const rows = compact ? 2 : h < 760 ? 2 : 3;
   return (
     <View style={{ gap: space(0.5) }}>
       <View style={[pill(p.ink), { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(1.5), marginBottom: space(0.5) }]}>
@@ -406,9 +406,10 @@ function MiniBarakah({ p, still }: { p: SkyT; still: boolean }) {
 
 const MINIS = { search: MiniSearch, read: MiniRead, progress: MiniProgress, learn: MiniLearn, barakah: MiniBarakah } as const;
 
-export function MiniDemo({ pageKey, p, still }: { pageKey: string; p: SkyT; still: boolean }) {
+/* `compact`: the look has a flower above, so the search shows two results, not three, and never runs into the meadow. */
+export function MiniDemo({ pageKey, p, still, compact = false }: { pageKey: string; p: SkyT; still: boolean; compact?: boolean }) {
   const M = MINIS[pageKey as keyof typeof MINIS];
-  return M ? <M p={p} still={still} /> : null;
+  return M ? <M p={p} still={still} compact={compact} /> : null;
 }
 
 /* ---------- The looks ---------- */
@@ -517,13 +518,14 @@ function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; 
             </View>
           ) : null}
           <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeInDown.duration(600).delay(c.chips ? 900 : 500).easing(Easing.out(Easing.cubic))} style={{ marginTop: space(c.chips ? 2.5 : 3) }}>
-            <MiniDemo pageKey={p.key} p={p} still={t.still} />
+            <MiniDemo pageKey={p.key} p={p} still={t.still} compact={c.bloom !== "none" || c.chips} />
           </Animated.View>
           <View style={{ flex: 1 }} />
           {c.caption ? (
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.75, marginBottom: space(1.5), textAlign: align }}>
-              {t.last ? "Every ayah you keep, another flower." : "Your garden grows as you go."}
-            </Text>
+            /* On a cream pill so it reads over the flowers; worded about memorizing, not a garden feature the app does not have. */
+            <View style={{ alignSelf: c.center ? "center" : "flex-start", marginBottom: space(1.5), paddingHorizontal: space(1.5), height: 30, borderRadius: 15, justifyContent: "center", backgroundColor: withAlpha(CREAM, 0.85) }}>
+              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: "#16202E" }}>{t.last ? "Every ayah you keep counts." : "A little more each day."}</Text>
+            </View>
           ) : null}
           <BottomRow page={t.page} ink={p.ink} last={t.last} onNext={() => t.go(t.page + 1)} />
         </View>

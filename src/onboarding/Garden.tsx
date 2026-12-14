@@ -41,7 +41,7 @@ export const PAGES: Sky[] = [
   { key: "read", label: "Read", title: "Read it\nword by word.", top: "#7FA9E4", mid: "#B9D2F0", low: "#DCE8F2", tint: "#BFD6F2", ink: "#16202E", soft: "#4C5868" },
   { key: "progress", label: "Progress", title: "See what\nyou carry.", top: "#F0D08E", mid: "#C9D2B4", low: "#6E9A58", tint: "#F3D39A", ink: "#1F2116", soft: "#4E513F" },
   { key: "learn", label: "Learn", title: "Learn the\nArabic.", top: "#E7A9A6", mid: "#B39FCB", low: "#7C76B4", tint: "#D9A8C2", ink: "#221A2A", soft: "#4F4459" },
-  { key: "barakah", label: "Barakah", title: "Build your\nbarakah.", top: "#6F6CA8", mid: "#4D4C88", low: "#2E3164", tint: "#6C6AA8", ink: "#F4F2FA", soft: "#CFCCE6" },
+  { key: "barakah", label: "Barakah", title: "Build your\nbarakah.", top: "#4B4888", mid: "#33326B", low: "#1D2049", tint: "#4B4888", ink: "#F7F5FC", soft: "#D9D6EE" },
 ];
 
 /* The sky for one page; pages cross-fade. Behind everything, never under glass. */
@@ -251,6 +251,12 @@ export function TopRow({ label, color, ink, last, onSkip }: { label: string; col
   );
 }
 
+/* True for a pale ink, which means the page behind it is dark. */
+export function lightInk(hex: string): boolean {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 160;
+}
+
 export function BottomRow({ page, ink, last, onNext }: { page: number; ink: string; last: boolean; onNext: () => void }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -260,9 +266,16 @@ export function BottomRow({ page, ink, last, onNext }: { page: number; ink: stri
         ))}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={last ? "Get started" : "Next"} onPress={onNext} hitSlop={8}>
-        <Glass interactive style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", overflow: "hidden" }}>
-          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: ink }}>{last ? "Get started" : "Next"}</Text>
-        </Glass>
+        {lightInk(ink) ? (
+          /* On the night sky glass washes out (owner, 13 Dec: could not see Get started): a solid cream button instead. */
+          <View style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", backgroundColor: "#FBF7EE" }}>
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: "#1D2049" }}>{last ? "Get started" : "Next"}</Text>
+          </View>
+        ) : (
+          <Glass interactive style={{ borderRadius: 24, paddingHorizontal: space(2.75), height: 48, justifyContent: "center", overflow: "hidden" }}>
+            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: ink }}>{last ? "Get started" : "Next"}</Text>
+          </Glass>
+        )}
       </Pressable>
     </View>
   );
