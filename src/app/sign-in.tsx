@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "rea
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
+import { SignInPanel } from "@/components/SignIn";
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -24,6 +25,9 @@ const useStyles = makeStyles((t) => ({
     minHeight: 54,
   },
   error: { color: t.colors.clay },
+  /* A quiet "or" between the Apple and Google buttons and the email field. */
+  or: { flexDirection: "row", alignItems: "center", gap: space(1.5), marginVertical: space(0.5) },
+  orRule: { flex: 1, height: 1, backgroundColor: t.colors.rule },
 }));
 
 type Stage = "email" | "code" | "password";
@@ -176,6 +180,16 @@ export default function SignIn() {
 
             {stage === "email" ? (
               <>
+                {/* Apple and Google first, the same buttons as the welcome screen,
+                    and the same landing as a finished email sign in below. */}
+                <SignInPanel emailLink={false} onSignedIn={() => router.replace("/home")} />
+                <View style={s.or}>
+                  <View style={s.orRule} />
+                  <Text variant="label" color="inkFaint">
+                    or
+                  </Text>
+                  <View style={s.orRule} />
+                </View>
                 <TextInput
                   value={email}
                   onChangeText={setEmail}

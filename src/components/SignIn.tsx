@@ -86,7 +86,14 @@ function GoogleMark() {
   Rendered both as the last step of onboarding and, on its own, when a signed
   out app is reopened, so the two can never drift apart.
 */
-export function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
+export function SignInPanel({
+  onSignedIn,
+  emailLink = true,
+}: {
+  onSignedIn: () => void;
+  /* Off on the email sign in screen itself, where the link would lead back to the same page. */
+  emailLink?: boolean;
+}) {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
@@ -173,7 +180,9 @@ export function SignInPanel({ onSignedIn }: { onSignedIn: () => void }) {
         <Text>{busy === "google" ? "Continuing…" : "Continue with Google"}</Text>
       </Pressable>
 
-      <Button label="Sign in with email" variant="text" onPress={() => router.push("/sign-in")} />
+      {emailLink ? (
+        <Button label="Sign in with email" variant="text" onPress={() => router.push("/sign-in")} />
+      ) : null}
 
       {error ? (
         <Text variant="label" style={s.error}>
