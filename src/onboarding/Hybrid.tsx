@@ -20,6 +20,7 @@ import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { Text } from "@/components/Text";
 import { transliterateQuranWord } from "@/engine/quranTranslit";
 import { AYAHS, SURAHS } from "@/quran/tanzil";
+import { ayahForDisplay, globalIndex } from "@/quran/text";
 import { MARGIN, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { FONTS, arabicStyles } from "@/theme/typography";
@@ -237,31 +238,47 @@ const pill = (ink: string) => ({
   shadowColor: ink,
 });
 
+/* Fades and lifts its children in once, on mount: drawn here rather than as a layout
+   animation, which could land without its fade when nested in another entering view. */
+function Appear({ delay = 0, still, children, style }: { delay?: number; still: boolean; children: React.ReactNode; style?: object }) {
+  const g = useGrow(still, 520, delay);
+  const st = useAnimatedStyle(() => ({ opacity: g.value, transform: [{ translateY: (1 - g.value) * 10 }] }));
+  return <Animated.View style={[style, st]}>{children}</Animated.View>;
+}
+
 const QUESTION = "I feel anxious";
 const FOUND = [
   { ref: "13:28", reason: "Hearts find rest in remembering Allah" },
   { ref: "94:5", reason: "With hardship comes ease" },
+  { ref: "2:153", reason: "Patience and prayer as a help" },
+  { ref: "2:286", reason: "No soul is burdened beyond what it can bear" },
 ];
 
+/* Search, drawn like the app's results: the reason, the ayah in Arabic, where it is, a hairline between. */
 function MiniSearch({ p, still }: { p: SkyT; still: boolean }) {
+  const { height: h } = useWindowDimensions();
   const typed = useCount(QUESTION.length, 75, 400, still);
-  const shown = useCount(FOUND.length, 450, 400 + QUESTION.length * 75 + 500, still);
+  const shown = useCount(FOUND.length, 380, 400 + QUESTION.length * 75 + 450, still);
+  const rows = h < 760 ? 3 : 4;
   return (
-    <View style={{ gap: space(1) }}>
-      <View style={[pill(p.ink), { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(1.5) }]}>
+    <View style={{ gap: space(0.5) }}>
+      <View style={[pill(p.ink), { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(1.5), marginBottom: space(0.5) }]}>
         <Svg width={16} height={16} viewBox="0 0 24 24">
           <Circle cx={11} cy={11} r={6.5} stroke={p.soft} strokeWidth={2} fill="none" />
           <Path d="M16 16l4.5 4.5" stroke={p.soft} strokeWidth={2} strokeLinecap="round" />
         </Svg>
         <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 15, color: typed ? p.ink : p.soft }}>{typed ? QUESTION.slice(0, typed) : "Search the Quran"}</Text>
       </View>
-      {FOUND.slice(0, shown).map((r) => {
-        const [sn] = r.ref.split(":").map(Number);
+      {FOUND.slice(0, Math.min(shown, rows)).map((r, i) => {
+        const [sn, an] = r.ref.split(":").map(Number);
         return (
-          <Animated.View key={r.ref} entering={FadeInDown.duration(380).easing(Easing.out(Easing.cubic))} style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: space(1) }}>
-            <Text numberOfLines={1} style={{ flexShrink: 1, fontFamily: FONTS.uiMedium, fontSize: 14, color: p.ink }}>{r.reason}</Text>
-            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft, marginLeft: space(1) }}>{`${SURAHS[sn - 1].en} ${r.ref}`}</Text>
-          </Animated.View>
+          <Appear key={r.ref} still={still} style={{ paddingVertical: space(0.75), paddingHorizontal: space(0.5), borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: withAlpha(p.ink as `#${string}`, 0.18) }}>
+            <Text numberOfLines={1} style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink, opacity: 0.8 }}>{r.reason}</Text>
+            <Text selectable={false} numberOfLines={1} style={[arabicStyles.title, { color: p.ink, fontSize: 21, lineHeight: 40, textAlign: "right" }]}>
+              {ayahForDisplay(globalIndex(sn, an))}
+            </Text>
+            <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>{`${SURAHS[sn - 1].en} ${r.ref}`}</Text>
+          </Appear>
         );
       })}
     </View>
@@ -284,9 +301,9 @@ function MiniRead({ p, still }: { p: SkyT; still: boolean }) {
           </View>
         ))}
       </View>
-      <Animated.View key={at} entering={FadeIn.duration(250)}>
+      <Appear key={at} still={still}>
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 15, color: p.ink }}>{transliterateQuranWord(FATIHA_2[at])}</Text>
-      </Animated.View>
+      </Appear>
       <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>Al-Fatiha 1:2, word by word</Text>
     </View>
   );
@@ -335,7 +352,7 @@ function MiniLearn({ p, still }: { p: SkyT; still: boolean }) {
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 15, color: p.soft }}>{transliterateQuranWord(LEARN_WORD)}</Text>
       </View>
       {step >= 1 ? (
-        <Animated.View entering={FadeIn.duration(300)} style={{ flexDirection: "row", gap: space(0.75) }}>
+        <Appear still={still} style={{ flexDirection: "row", gap: space(0.75) }}>
           {CHOICES.map((x) => {
             const right = step >= 2 && x === "Lord";
             return (
@@ -344,12 +361,12 @@ function MiniLearn({ p, still }: { p: SkyT; still: boolean }) {
               </View>
             );
           })}
-        </Animated.View>
+        </Appear>
       ) : null}
       {step >= 3 ? (
-        <Animated.View entering={FadeIn.duration(300)}>
+        <Appear still={still}>
           <Text style={{ fontFamily: FONTS.uiRegular, fontSize: 12, color: p.soft }}>It comes back just before you would forget it</Text>
-        </Animated.View>
+        </Appear>
       ) : null}
     </View>
   );
@@ -379,9 +396,9 @@ function MiniBarakah({ p, still }: { p: SkyT; still: boolean }) {
         })}
       </View>
       {done > PRAYERS.length ? (
-        <Animated.View entering={FadeIn.duration(300)} style={[pill(p.ink), { height: 30, borderRadius: 15, paddingHorizontal: space(1.5), justifyContent: "center" }]}>
+        <Appear still={still} style={[pill(p.ink), { height: 30, borderRadius: 15, paddingHorizontal: space(1.5), justifyContent: "center" }]}>
           <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 13, color: p.ink }}>Morning adhkar, done</Text>
-        </Animated.View>
+        </Appear>
       ) : null}
     </View>
   );
@@ -413,7 +430,7 @@ function Chips({ pageKey, still, center }: { pageKey: string; still: boolean; ce
 }
 
 /* The meadow behind a look: it grows as the pages turn, swaying a little. `short` keeps it low. */
-export function Meadow({ page, short, still }: { page: number; short: number; still: boolean }) {
+export function Meadow({ page, short, still, count }: { page: number; short: number; still: boolean; count?: number }) {
   const { width: w, height: h } = useWindowDimensions();
   const sway = useSharedValue(0);
   useEffect(() => {
@@ -421,7 +438,7 @@ export function Meadow({ page, short, still }: { page: number; short: number; st
     sway.value = withRepeat(withTiming(1, { duration: 5000, easing: Easing.inOut(Easing.sin) }), -1, true);
   }, [still, sway]);
   const swayStyle = useAnimatedStyle(() => ({ transform: [{ translateX: (sway.value - 0.5) * 6 }, { rotate: `${(sway.value - 0.5) * 0.8}deg` }] }));
-  const shown = Math.min(STEMS.length, (page + 1) * PER_PAGE);
+  const shown = Math.min(STEMS.length, count ?? (page + 1) * PER_PAGE);
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, swayStyle]}>
       {STEMS.slice(0, shown).map((_, k) => (

@@ -45,6 +45,7 @@ import {
   shouldAskPermission,
 } from "@/onboarding/save";
 import { FlowerBackdrop } from "@/onboarding/FlowerBackdrop";
+import { GardenHifz, GardenMap } from "@/onboarding/GardenHifz";
 import { GARDEN_STYLES, Garden, LookPicker, PICKER_H } from "@/onboarding/Tour";
 import { Story } from "@/onboarding/Story";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
@@ -628,6 +629,19 @@ export default function Onboarding() {
     });
   }, []);
 
+  const setMany = useCallback((ns: number[], on: boolean) => {
+    haptics.select();
+    setChosen((prev) => {
+      const next = new Set(prev);
+      for (const n of ns) {
+        if (on) next.add(n);
+        else next.delete(n);
+      }
+      return next;
+    });
+  }, []);
+  const chosenAyahs = useMemo(() => [...chosen].reduce((sum, n) => sum + (SURAHS[n - 1]?.ayahs ?? 0), 0), [chosen]);
+
   /*
     Everything the flow collected, written in one go once there is an account.
     See src/onboarding/save.ts for the rules, which are tested there.
@@ -765,8 +779,10 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={flowery ? s.clear : s.safe} edges={["top", "bottom"]}>
-      {flowery ? <FlowerBackdrop hour={HOURS[step] ?? 0} /> : null}
-      {step === "hifz" ? <WordField /> : null}
+      {flowery ? (
+        <FlowerBackdrop hour={HOURS[step] ?? 0} count={step === "hifz" || step === "map" ? chosen.size : undefined} tall={step === "map"} />
+      ) : null}
+      {step === "hifz" && !flowery ? <WordField /> : null}
       <View style={s.pad}>
         <TopBar
           exit={preview || rerun ? exitPill(true) : undefined}
@@ -824,7 +840,7 @@ export default function Onboarding() {
             </KeyboardAvoidingView>
           ) : null}
 
-          {step === "hifz" ? <Hifz chosen={chosen} toggle={toggle} /> : null}
+          {step === "hifz" ? flowery ? <GardenHifz chosen={chosen} toggle={toggle} setMany={setMany} ayahs={chosenAyahs} /> : <Hifz chosen={chosen} toggle={toggle} /> : null}
 
           {step === "reminders" ? (
             <View style={{ flex: 1, justifyContent: "center", gap: space(4) }}>
@@ -916,7 +932,7 @@ export default function Onboarding() {
             </KeyboardAvoidingView>
           ) : null}
 
-          {step === "map" ? <YourMap chosen={chosen} /> : null}
+          {step === "map" ? flowery ? <GardenMap surahs={chosen.size} ayahs={chosenAyahs} /> : <YourMap chosen={chosen} /> : null}
         </View>
 
         {/* The sign in step has nothing here: its only ways forward are in the

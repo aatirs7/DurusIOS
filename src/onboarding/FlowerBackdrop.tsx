@@ -16,7 +16,8 @@ import { Meadow } from "./Hybrid";
   in light mode it keeps walking the day (`hour` 0 to 3, the light skies), in
   dark mode it is the night sky. A low meadow, already grown, sits at the foot.
 */
-export function FlowerBackdrop({ hour }: { hour: number }) {
+/* `count`: how many flowers stand in the meadow (one per surah chosen on the hifz step); `tall` grows them higher. */
+export function FlowerBackdrop({ hour, count, tall }: { hour: number; count?: number; tall?: boolean }) {
   const theme = useTheme();
   const still = useReducedMotion();
   const { width: w, height: h } = useWindowDimensions();
@@ -30,7 +31,7 @@ export function FlowerBackdrop({ hour }: { hour: number }) {
       {PAGES.map((x, i) => (
         <SkyLayer key={x.key} p={x} i={i} at={at} w={w} h={h} />
       ))}
-      <Meadow page={4} short={0.32} still={still} />
+      <Meadow page={4} count={count} short={tall ? 0.6 : 0.32} still={still} />
       <GlassGrid w={w} h={h} />
     </View>
   );
