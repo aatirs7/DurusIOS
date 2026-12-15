@@ -130,12 +130,13 @@ Must agree with durus.space/privacy.
 | Email address | Yes, only with an account | Yes | App functionality | No |
 | Name | Yes, only with an account | Yes | App functionality | No |
 | Other user content (Arabic lesson and review history, course settings) | Yes, only with an account | Yes | App functionality | No |
-| Search history (search text) | Yes | **No** | App functionality | No |
+| Search history (search text) | Yes | **No** | App functionality, Analytics (search timing until 15 Jan 2027) | No |
 | Device ID (made by the app, to tell your phones apart in sync) | Yes, only with an account | Yes | App functionality | No |
 | Audio (microphone) | **No**: recitation is heard on the phone and never uploaded | | | |
 | Precise or coarse location | **No**: prayer times are worked out on the phone; Durus never receives it (only Apple's own geocoder sees it, to name the city) | | | |
 | Diagnostics: Crash Data and Other Diagnostic Data (error reports: what broke, app and iOS version) | Yes | **No** | App functionality | No |
-| Usage data, analytics, performance data | **No** | | | |
+| Performance Data (how long each search took, until 15 Jan 2027) | Yes | **No** | Analytics | No |
+| Product interaction, other usage data, advertising data | **No** | | | |
 
 Tracking across other companies' apps or sites: **No**.
 
