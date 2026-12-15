@@ -1,6 +1,6 @@
 import type { Mark } from "@/recite/marks";
 
-import { countStrikes, failed, offTrack, partWords, strikeLimit, testParts } from "./memoTest";
+import { countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordText } from "./memoTest";
 import { SURAHS } from "./tanzil";
 
 const at = (ayah: number, word: number) => ({ surah: 67, ayah, word });
@@ -77,14 +77,34 @@ describe("offTrack", () => {
   const part = { surah: 1, from: 1, to: 7 };
   const base = { begun: true, tracker: "locked", place: null, level: 0.3 };
   it("is off when locked on another surah, as when switching to Al-Ikhlas", () => {
-    expect(offTrack(part, { ...base, place: { surah: 112, ayah: 1 } })).toBe(true);
-    expect(offTrack(part, { ...base, place: { surah: 1, ayah: 6 } })).toBe(false);
+    expect(offTrack(part, { ...base, place: { surah: 112, ayah: 1, word: 1 } })).toBe(true);
+    expect(offTrack(part, { ...base, place: { surah: 1, ayah: 6, word: 1 } })).toBe(false);
   });
   it("is off when lost while still speaking, not when quiet", () => {
     expect(offTrack(part, { ...base, tracker: "lost" })).toBe(true);
     expect(offTrack(part, { ...base, tracker: "lost", level: 0 })).toBe(false);
   });
   it("never counts before the part has been heard (a basmala first)", () => {
-    expect(offTrack(part, { ...base, begun: false, place: { surah: 27, ayah: 30 } })).toBe(false);
+    expect(offTrack(part, { ...base, begun: false, place: { surah: 27, ayah: 30, word: 1 } })).toBe(false);
+  });
+});
+
+describe("repeated words and the basmala", () => {
+  it("never tests Al-Faatiha's basmala", () => {
+    expect(testParts(1, 1, 7, new Set())).toEqual([{ surah: 1, from: 2, to: 7 }]);
+    expect(testParts(1, 1, 1, new Set())).toEqual([]);
+  });
+  it("is on track when the words heard are the words due next, wherever they lock", () => {
+    const part = { surah: 1, from: 2, to: 7 };
+    /* Saying 1:3 "ar-Rahman" can lock on the basmala's "ar-Rahman" (1:1 word 3). */
+    expect(wordText({ surah: 1, ayah: 1, word: 3 })).toBe(wordText({ surah: 1, ayah: 3, word: 1 }));
+    const s = { begun: true, tracker: "locked", level: 0.3, place: { surah: 1, ayah: 1, word: 3 } };
+    expect(offTrack(part, { ...s, next: [{ surah: 1, ayah: 3, word: 1 }] })).toBe(false);
+    expect(offTrack(part, { ...s, next: [{ surah: 1, ayah: 5, word: 1 }] })).toBe(true);
+  });
+  it("says what is left, not a score that reads like the end", () => {
+    expect(slipsLine(0, 1)).toBe("1 slip allowed");
+    expect(slipsLine(1, 2)).toBe("1 slip, 1 more allowed");
+    expect(slipsLine(1, 1)).toBe("No more slips allowed: the next one ends the test");
   });
 });

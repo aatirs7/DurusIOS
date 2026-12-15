@@ -15,6 +15,8 @@
   response is edge cached for a day, so a popular question costs one call.
 */
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { BOOK } from "./ask-book";
 import { ASK_INDEX } from "./ask-index";
 import { ayahText } from "./ask-text";
@@ -167,6 +169,85 @@ function parse(text: string): AskAnswer {
 
 /* A last guard: text that reads as a ruling is dropped (the place stays, its note goes). */
 const RULING = /\b(haram|halal|fatwa|impermissible|permissible|not allowed|is allowed|are allowed|you must|you should|you are required|obligatory on you|it is a sin|makruh|mustahabb?)\b/i;
+
+/*
+  Which model is fastest right now (owner, 15 Dec: Gemini swings from one to
+  five seconds and often answers "high demand", so pick by how each has done
+  lately). Every model call is timed; the order of models for an answer and
+  for its check follows their recent speed, with failures counting heavily.
+  The server also loads the last hour from the database (seedCalls) and
+  tests the Gemini models now and then (probeModels).
+
+  A request can carry a trace (withTrace): how it was answered and each call,
+  for the search timing log (durus-web search_timings, first month only).
+*/
+export type AskCall = { model: string; role: "first" | "vet"; ms: number; ok: boolean; at: number };
+export type AskTrace = { path: string; calls: AskCall[] };
+const traces = new AsyncLocalStorage<AskTrace>();
+export function withTrace<T>(t: AskTrace, fn: () => Promise<T>): Promise<T> {
+  return traces.run(t, fn);
+}
+function tracePath(path: string) {
+  const t = traces.getStore();
+  if (t && !t.path) t.path = path;
+}
+
+const RECENT_MS = 60 * 60 * 1000;
+const recent: AskCall[] = [];
+function keepCall(c: AskCall) {
+  recent.push(c);
+  if (recent.length > 400) recent.splice(0, recent.length - 400);
+  traces.getStore()?.calls.push(c);
+}
+/* Calls from other server instances, from the database. */
+export function seedCalls(calls: AskCall[]) {
+  const have = new Set(recent.map((c) => `${c.model}|${c.at}|${c.ms}`));
+  for (const c of calls) if (!have.has(`${c.model}|${c.at}|${c.ms}`)) recent.push(c);
+  recent.sort((a, b) => a.at - b.at);
+  if (recent.length > 400) recent.splice(0, recent.length - 400);
+}
+function timed<T>(model: string, role: AskCall["role"], fn: () => Promise<T>): Promise<T> {
+  const t0 = Date.now();
+  return fn().then(
+    (v) => {
+      keepCall({ model, role, ms: Date.now() - t0, ok: true, at: t0 });
+      return v;
+    },
+    (e: unknown) => {
+      keepCall({ model, role, ms: Date.now() - t0, ok: false, at: t0 });
+      throw e;
+    },
+  );
+}
+/* Before there is any data: what each model usually takes. */
+const USUAL_MS: Record<string, number> = { "gemini-flash-lite-latest": 1500, "openai/gpt-oss-120b": 1700, "gemini-flash-latest": 2500 };
+/* Lower is better: the median of recent good calls, plus a heavy cost for each recent failure. */
+export function modelScore(model: string, role: AskCall["role"], now = Date.now()): number {
+  const mine = recent.filter((c) => c.model === model && now - c.at < RECENT_MS && (c.role === role || role === "first"));
+  const ok = mine.filter((c) => c.ok).map((c) => c.ms).sort((a, b) => a - b);
+  const base = ok.length >= 2 ? ok[Math.floor(ok.length / 2)] : (USUAL_MS[model] ?? 3000);
+  const failRate = mine.length > 0 ? (mine.length - ok.length) / mine.length : 0;
+  return base + failRate * 5000;
+}
+function bySpeed<T extends { model: string }>(list: T[], role: AskCall["role"]): T[] {
+  const now = Date.now();
+  return list
+    .map((x, i) => ({ x, i, score: modelScore(x.model, role, now) }))
+    .sort((a, b) => a.score - b.score || a.i - b.i)
+    .map((e) => e.x);
+}
+
+/* A tiny real request to each Gemini model, timed like any other call (Groq's daily allowance is too small to spend on tests). */
+export async function probeModels(env: Record<string, string | undefined>): Promise<AskCall[]> {
+  if (!env.GEMINI_API_KEY) return [];
+  const out: AskCall[] = [];
+  for (const model of [env.GEMINI_MODEL ?? "gemini-flash-lite-latest", env.GEMINI_BACKUP_MODEL && env.GEMINI_BACKUP_MODEL !== "none" ? env.GEMINI_BACKUP_MODEL : GEMINI_BACKUP]) {
+    const before = recent.length;
+    await timed(model, "first", () => gemini("patience", env.GEMINI_API_KEY!, model)).catch(() => null);
+    out.push(...recent.slice(before));
+  }
+  return out;
+}
 
 async function groq(q: string, key: string, model: string): Promise<AskAnswer> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -338,17 +419,25 @@ async function judge(prompt: string, env: Record<string, string | undefined>): P
     allowance is 100 a day per model; once spent it fails at once and Gemini
     checks, as before.
   */
-  const tries: (() => Promise<string>)[] = [];
-  if (env.GROQ_API_KEY) tries.push(() => viaGroq(env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
+  const list: { model: string; run: () => Promise<string> }[] = [];
+  const groqMain = env.GROQ_MODEL ?? "openai/gpt-oss-120b";
+  if (env.GROQ_API_KEY) list.push({ model: groqMain, run: () => viaGroq(groqMain) });
+  /* GEMINI_VET_MODEL: a different model for the check, when it is worth it (server/eval-ask.ts compares). */
+  const vetGemini = env.GEMINI_VET_MODEL ?? env.GEMINI_MODEL ?? "gemini-flash-lite-latest";
   if (env.GEMINI_API_KEY && geminiAllowed(env))
-    tries.push(() => {
-      capUsed++;
-      /* GEMINI_VET_MODEL: a different model for the check, when it is worth it (server/eval-ask.ts compares). */
-      return viaGemini(env.GEMINI_VET_MODEL ?? env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
+    list.push({
+      model: vetGemini,
+      run: () => {
+        capUsed++;
+        return viaGemini(vetGemini);
+      },
     });
-  if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none" && Date.now() >= geminiRestUntil) tries.push(() => viaGemini(env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP));
-  if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => viaGroq(m));
-  if (tries.length === 0) throw new Error("vet_not_configured");
+  const backup = env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP;
+  if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none" && Date.now() >= geminiRestUntil) list.push({ model: backup, run: () => viaGemini(backup) });
+  if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) list.push({ model: m, run: () => viaGroq(m) });
+  if (list.length === 0) throw new Error("vet_not_configured");
+  /* Fastest lately first; Groq leads until its allowance runs out or it slows down. */
+  const tries = bySpeed(list, "vet").map((x) => () => timed(x.model, "vet", x.run));
   const parsed = (t: () => Promise<string>) => t().then((text) => JSON.parse(text) as unknown);
   const r = await race(tries.map((t) => () => parsed(t)), 1200);
   if ("v" in r) return r.v;
@@ -538,17 +627,24 @@ async function nearAnswer(q: string, vec: number[], store: AskStore, env: Record
 const GEMINI_BACKUP = "gemini-flash-latest";
 const GROQ_BACKUPS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"];
 function models(prompt: string, env: Record<string, string | undefined>): (() => Promise<AskAnswer>)[] {
-  const tries: (() => Promise<AskAnswer>)[] = [];
+  const list: { model: string; run: () => Promise<AskAnswer> }[] = [];
+  const main = env.GEMINI_MODEL ?? "gemini-flash-lite-latest";
   if (env.GEMINI_API_KEY && geminiAllowed(env))
-    tries.push(() => {
-      capUsed++;
-      return gemini(prompt, env.GEMINI_API_KEY!, env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
+    list.push({
+      model: main,
+      run: () => {
+        capUsed++;
+        return gemini(prompt, env.GEMINI_API_KEY!, main);
+      },
     });
-  if (env.GROQ_API_KEY) tries.push(() => groq(prompt, env.GROQ_API_KEY!, env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
-  if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none" && Date.now() >= geminiRestUntil) tries.push(() => gemini(prompt, env.GEMINI_API_KEY!, env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP));
-  if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => groq(prompt, env.GROQ_API_KEY!, m));
-  if (tries.length === 0) throw new Error("ask_not_configured");
-  return tries;
+  const groqMain = env.GROQ_MODEL ?? "openai/gpt-oss-120b";
+  if (env.GROQ_API_KEY) list.push({ model: groqMain, run: () => groq(prompt, env.GROQ_API_KEY!, groqMain) });
+  const backup = env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP;
+  if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none" && Date.now() >= geminiRestUntil) list.push({ model: backup, run: () => gemini(prompt, env.GEMINI_API_KEY!, backup) });
+  if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) list.push({ model: m, run: () => groq(prompt, env.GROQ_API_KEY!, m) });
+  if (list.length === 0) throw new Error("ask_not_configured");
+  /* Fastest lately first (bySpeed); the others join if it is slow or fails. */
+  return bySpeed(list, "first").map((x) => () => timed(x.model, "first", x.run));
 }
 
 /* The first answer with places, after `keep` has had its say. An empty answer is
@@ -600,7 +696,10 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   if (not.length > 0) return askMore(q, not, env);
   const canon = canonicalQuery(q);
   const mem = cache.get(q) ?? cache.get(canon);
-  if (mem) return mem;
+  if (mem) {
+    tracePath("memory");
+    return mem;
+  }
   /* Anyone, anywhere, who asked this before: the answer is kept for good. A
      checked one wins over the book, since a reader's flag lands there. The
      words as typed first, then without framing ("verses about hope" is "hope"). */
@@ -610,6 +709,7 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
     : [null, null];
   const kept = asTyped && asTyped.results?.length > 0 ? asTyped : (asCanon ?? asTyped);
   if (kept && kept.results?.length > 0 && kept.vetted) {
+    tracePath("kept");
     remember(cache, q, kept);
     return kept;
   }
@@ -617,6 +717,7 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
      The book is checked offline by server/vet-book.ts. */
   const book = BOOK[q] ?? BOOK[canon] ?? BOOK[withOrWithoutThe(canon)];
   if (book && book.vetted) {
+    tracePath("book");
     remember(cache, q, book);
     return book;
   }
@@ -634,12 +735,14 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
     vec = await embedQuery(q, env);
     const near = vec ? await nearAnswer(q, vec, store, env) : null;
     if (near) {
+      tracePath("near");
       remember(cache, q, near);
       await store.put(q, near, { alias: true }).catch(() => {});
       return near;
     }
     first = await fresh;
   } else first = await firstAnswer(q, env);
+  tracePath("ai");
   /* Never keep an empty answer. */
   if (first.results.length === 0) return first;
   const answer = await vet(q, first, env);

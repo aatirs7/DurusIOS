@@ -16,7 +16,7 @@ import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
   `passed`: ayahs recited once from memory in the memorization test
   (src/quran/memoTest.ts). Only ever added to, so unmarking and marking
   again needs no second test. Memorized but not passed is "not yet
-  confirmed" (marked with "Mark without a test"). Marks from before the
+  confirmed" (from "Mark without a test", since removed). Marks from before the
   test were cleared (version 3).
 
   `toConfirm`: the surahs picked in onboarding as already memorized. They

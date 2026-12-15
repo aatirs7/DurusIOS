@@ -93,7 +93,8 @@ export function RecitedAyah({
         const hidden = hide && n > heard && (!mark || redBlank);
         /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026). */
         const look: TextStyle | undefined = redBlank
-          ? { color: "transparent", backgroundColor: withAlpha(theme.colors.clay, theme.dark ? 0.45 : 0.3) }
+          ? /* Still hidden, underlined in clay: a word to try again (owner, 15 Dec: no block). */
+            { color: "transparent", textDecorationLine: "underline", textDecorationStyle: "solid", textDecorationColor: theme.colors.clay }
           : hidden
           ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
             { color: "transparent" }

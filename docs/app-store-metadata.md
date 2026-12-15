@@ -171,8 +171,7 @@ Things worth seeing:
   the Live Activity is in Settings, Prayer times.
 
 - Progress tab: marking ayahs memorized asks for them recited once from
-  memory (a short test, heard on the phone). "Mark without a test" at the
-  bottom of that screen skips it.
+  memory (a short test, heard on the phone).
 
 Microphone: used for recite along and the memorization test (heard on the
 phone, never uploaded) and for voice search (Apple speech recognition).
@@ -189,8 +188,7 @@ Information, Sign-in required, rather than in the notes.
 
 In Clerk, Durus, **Production**: Users, Create user, `review@durus.space`, set
 a password (Clerk, User and authentication: Password must be on). Then sign in
-as it once on a phone and mark a few surahs memorized (pass the test, or use
-"Mark without a test"), so the reviewer lands on real content. Marks are kept
+as it once on a phone and mark a few surahs memorized (by passing the test), so the reviewer lands on real content. Marks are kept
 on the phone, not the account, so this only helps on that phone.
 
 ---

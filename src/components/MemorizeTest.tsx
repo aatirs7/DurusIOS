@@ -8,7 +8,7 @@ import { RecitedAyah, markLine } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { countStrikes, failed, offTrack, partWords, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
+import { FREE_BASMALA, countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
@@ -31,8 +31,8 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   One past the limit for the part's length (src/quran/memoTest.ts) ends the
   test there. Each part passed is kept for good and its ayahs marked.
 
-  "Mark without a test" is always there (owner: for people who cannot
-  recite into the microphone); those ayahs show as not yet confirmed.
+  Al-Faatiha's basmala is shown and never tested. There is no way around
+  the test (owner, 15 Dec: "Mark without a test" removed).
 */
 
 export type TestRange = { surah: number; from: number; to: number };
@@ -50,6 +50,8 @@ const useStyles = makeStyles((t) => ({
   mic: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
   ring: { position: "absolute", width: 68, height: 68, borderRadius: 34, backgroundColor: t.colors.lapis },
   card: { borderRadius: 20, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, padding: space(2.5), gap: space(1.25) },
+  intro: { borderRadius: 24, backgroundColor: t.colors.lapisWash, padding: space(2.5), gap: space(1) },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.colors.lapis, marginTop: 7 },
   sheet: { flex: 1, backgroundColor: t.colors.paper, paddingTop: space(1.5) },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 2.5, backgroundColor: t.colors.rule, marginBottom: space(1) },
 }));
@@ -82,11 +84,19 @@ export function MemorizeTest({
   const [partIndex, setPartIndex] = useState(0);
   const part = parts[partIndex] ?? null;
   const indexes = (p: { from: number; to: number }) => Array.from({ length: p.to - p.from + 1 }, (_, k) => meta.start + p.from - 1 + k);
+  /* A part's ayahs as kept: Al-Faatiha's basmala goes with the part after it. */
+  const kept = (p: { from: number; to: number }) => (surah === FREE_BASMALA && p.from === 2 ? [meta.start, ...indexes(p)] : indexes(p));
+  const basmalaShown = surah === FREE_BASMALA && from === 1;
 
   /* Ayahs in the range that passed before are marked at once; nothing left to test, done. */
   useEffect(() => {
     const passed = new Set(useQuranStatus.getState().passed);
     const done = indexes({ from, to }).filter((i) => passed.has(i));
+    /* Only Al-Faatiha's basmala asked for: nothing to recite, it is marked. */
+    if (parts.length === 0 && basmalaShown) {
+      markPassed([meta.start]);
+      done.push(meta.start);
+    }
     if (done.length > 0) setAyahs(done, "memorized", true);
     if (parts.length === 0) onDone();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,7 +128,15 @@ export function MemorizeTest({
 
   /* Off track: once it has lasted a moment, one strike, and the word you should be on turns red. */
   const begun = Object.keys(r.heard).length > 0;
-  const isOff = on && !!part && offTrack(part, { begun, tracker: r.tracker, place: r.place, level: r.level });
+  const due = (() => {
+    const w = nextWord();
+    if (!w) return [];
+    const a = ayahs.find((x) => x.n === w.ayah);
+    const out = [w];
+    for (let k = 1; k <= 2 && a && w.word + k <= a.words.length; k++) out.push({ ...w, word: w.word + k });
+    return out;
+  })();
+  const isOff = on && !!part && offTrack(part, { begun, tracker: r.tracker, place: r.place, level: r.level, next: due });
   const [offWord, setOffWord] = useState<{ surah: number; ayah: number; word: number } | null>(null);
   const offCounted = useRef(false);
   useEffect(() => {
@@ -167,8 +185,8 @@ export function MemorizeTest({
           return;
         }
         haptics.sessionComplete();
-        markPassed(indexes(part));
-        setAyahs(indexes(part), "memorized", true);
+        markPassed(kept(part));
+        setAyahs(kept(part), "memorized", true);
         record(passageKey(surah, part.from, part.to), true);
         setResult("passed");
       });
@@ -213,19 +231,13 @@ export function MemorizeTest({
     reset();
     setPartIndex((i) => i + 1);
   };
-  const withoutTest = () => {
-    haptics.select();
-    void r.stop();
-    setAyahs(indexes({ from, to }), "memorized", true);
-    onDone();
-  };
 
   if (!part) return null;
 
   const ready = r.available && r.model.kind === "ready";
   const lastPart = partIndex === parts.length - 1;
   const label = part.from === part.to ? `Ayah ${part.from}` : `Ayahs ${part.from} to ${part.to}`;
-  const slips = `${strikes} of ${limit} ${limit === 1 ? "slip" : "slips"}`;
+  const slips = slipsLine(strikes, limit);
   const status =
     r.phase === "denied"
       ? "Allow the microphone for Durus in Settings to take the test."
@@ -233,9 +245,9 @@ export function MemorizeTest({
         ? (r.error ?? "Listening did not start.")
         : on
           ? offWord || isOff
-            ? `That is not ayah ${nextWord()?.ayah ?? part.from}. Go back to where you were. ${slips}`
+            ? `That is not ayah ${nextWord()?.ayah ?? part.from}. Go back to where you were. ${slips}.`
             : r.tracker === "locked"
-              ? `Following you. ${slips}`
+              ? `Following you. ${slips}.`
               : `Listening. Start from ayah ${part.from}.`
           : result === null
             ? "Tap the microphone and recite from memory."
@@ -263,11 +275,25 @@ export function MemorizeTest({
         ) : r.model.kind !== "ready" ? (
           <ReciteModel />
         ) : result === null && !on ? (
-          <View style={s.card}>
-            <Text style={{ textAlign: "center" }}>Recite it once from memory to mark it memorized.</Text>
-            <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-              {`The words appear as you say them, and a word to try again turns red. A slip you correct yourself never counts. ${limit === 1 ? "One slip left in is fine" : `Up to ${limit} slips left in are fine`}; one more ends the test. You only take it once.`}
+          <View style={s.intro}>
+            <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
+              Recite from memory
             </Text>
+            <Text style={{ textAlign: "center", fontSize: 18, lineHeight: 25 }}>Say it once, start to end, and it is marked memorized for good.</Text>
+            <View style={{ gap: space(0.75), paddingTop: space(0.5) }}>
+              {[
+                "The words appear as you say them.",
+                "A word to try again is underlined in red. Fixing it costs nothing.",
+                limit === 1 ? "One slip left in is fine. A second ends the test." : `Up to ${limit} slips left in are fine. One more ends the test.`,
+              ].map((line) => (
+                <View key={line} style={{ flexDirection: "row", gap: space(1), alignItems: "flex-start" }}>
+                  <View style={s.dot} />
+                  <Text variant="label" color="inkSoft" style={{ flex: 1 }}>
+                    {line}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </View>
         ) : null}
 
@@ -306,6 +332,13 @@ export function MemorizeTest({
           </View>
         ) : null}
 
+        {ready && basmalaShown && part.from === 2 ? (
+          <View style={{ gap: space(1) }}>
+            <RecitedAyah words={ayahForDisplay(meta.start).split(" ")} style={s.ayah} />
+            <Text variant="label" color="inkFaint">1:1</Text>
+            <View style={s.rule} />
+          </View>
+        ) : null}
         {ready
           ? ayahs.map((a, i) => {
               const key = `${surah}:${a.n}`;
@@ -355,13 +388,6 @@ export function MemorizeTest({
               </View>
             </Pressable>
           </>
-        ) : null}
-        {result !== "passed" ? (
-          <Pressable accessibilityRole="button" onPress={withoutTest} hitSlop={8}>
-            <Text variant="label" color="inkSoft" style={{ textAlign: "center", textDecorationLine: "underline" }}>
-              Mark without a test
-            </Text>
-          </Pressable>
         ) : null}
       </View>
     </View>

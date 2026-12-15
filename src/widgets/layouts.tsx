@@ -85,8 +85,17 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     );
   }
   const fam = env.widgetFamily;
-  const at = new Date(p.nextAt);
-  const name = p.names[p.next];
+  /*
+    The prayer in focus (owner, 15 Dec: at Asr time it showed Maghrib before
+    Asr was prayed): the one whose time has begun, until it is marked here
+    or the next one begins; then the next. Marking it on the dots moves the
+    focus on at once.
+  */
+  const mk = p.marks ?? [0, 0, 0, 0, 0];
+  const due = !!p.day && p.current >= 0 && (mk[p.current] ?? 0) === 0;
+  const focus = due ? p.current : p.next;
+  const at = new Date(due ? p.times[p.current] : p.nextAt);
+  const name = p.names[focus];
   const sky = p.sky;
 
   if (fam === "accessoryInline") {
@@ -101,7 +110,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
         {/* expo-widgets 55 cannot render AccessoryWidgetBackground (it shows "Unable to get the view"), so a faint circle stands in. */}
         <Circle modifiers={[opacity(0.18)]} />
         <VStack spacing={0}>
-          <Image systemName={SYMBOLS[p.next] as never} size={11} />
+          <Image systemName={SYMBOLS[focus] as never} size={11} />
           <Text modifiers={[font({ size: 12, weight: "bold" }), lineLimit(1)]}>{name}</Text>
           <Text modifiers={[font({ size: 11, weight: "medium" }), lineLimit(1)]}>{at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "")}</Text>
         </VStack>
@@ -115,7 +124,11 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
         <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{p.hijri || name}</Text>
         <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{`${name} at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>
-        <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
+        {due ? (
+          <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>Now, not yet marked</Text>
+        ) : (
+          <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
+        )}
       </VStack>
     );
   }
@@ -136,8 +149,8 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           key={n}
           modifiers={[
             frame({ width: 7, height: 7 }),
-            foregroundStyle(i === p.next ? sky.glow : sky.ink),
-            opacity(i === p.next ? 1 : i <= p.current ? 0.9 : 0.28),
+            foregroundStyle(i === focus ? sky.glow : sky.ink),
+            opacity(i === focus ? 1 : i <= p.current ? 0.9 : 0.28),
           ]}
         />
       ))}
@@ -192,8 +205,8 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
                 <Circle
                   modifiers={[
                     frame({ width: 18, height: 18 }),
-                    foregroundStyle(i === p.next && !done ? sky.glow : sky.ink),
-                    opacity(done ? 0.9 : i === p.next ? 0.45 : 0.18),
+                    foregroundStyle(i === focus && !done ? sky.glow : sky.ink),
+                    opacity(done ? 0.9 : i === focus ? 0.45 : 0.18),
                   ]}
                 />
               )}
@@ -208,13 +221,21 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   const nextBlock = (
     <VStack alignment="leading" spacing={2}>
       <HStack spacing={5}>
-        <Image systemName={SYMBOLS[p.next] as never} size={13} color={sky.glow} />
+        <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
         <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{p.place.toUpperCase()}</Text>
       </HStack>
       <Spacer />
       <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
       <Text date={at} dateStyle="time" modifiers={[font({ size: 15, weight: "medium" }), foregroundStyle(sky.soft)]} />
-      <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 13, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]} />
+      {due ? (
+        /* Time left to pray it: until the next prayer begins. */
+        <HStack spacing={4}>
+          <Text timerInterval={{ lower: new Date(p.prevAt), upper: new Date(p.nextAt) }} countsDown modifiers={[font({ size: 13, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]} />
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(sky.glow)]}>left</Text>
+        </HStack>
+      ) : (
+        <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 13, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]} />
+      )}
     </VStack>
   );
 
@@ -231,9 +252,9 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           <Spacer />
           <VStack alignment="trailing" spacing={5}>
             {p.names.map((n, i) => (
-              <HStack key={n} spacing={10} modifiers={[opacity(i === p.next ? 1 : i <= p.current ? 0.55 : 0.85)]}>
-                <Text modifiers={[font({ size: 14, weight: i === p.next ? "bold" : "regular" }), foregroundStyle(i === p.next ? sky.glow : sky.ink)]}>{n}</Text>
-                <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === p.next ? "bold" : "regular" }), foregroundStyle(i === p.next ? sky.glow : sky.ink), monospacedDigit()]} />
+              <HStack key={n} spacing={10} modifiers={[opacity(i === focus ? 1 : i <= p.current ? 0.55 : 0.85)]}>
+                <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{n}</Text>
+                <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink), monospacedDigit()]} />
               </HStack>
             ))}
           </VStack>

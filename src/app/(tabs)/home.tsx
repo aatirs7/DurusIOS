@@ -22,6 +22,7 @@ import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
+import { reportSearchTiming } from "@/lib/searchTiming";
 import { askKey, askMore, askQuran, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
@@ -307,11 +308,14 @@ export default function Home() {
       return;
     }
     const k = askKey(query);
+    /* From the last keystroke to the results on screen (src/lib/searchTiming.ts). */
+    const started = Date.now();
     /* Asked before on this phone, or a common search answered in the app
        (askSeed.ts): shown at once, nothing to wait for. askQuran then keeps
        the server's current answer for a seeded one, quietly, for next time. */
     if (askedBefore(query)) {
       void askQuran(k);
+      reportSearchTiming(k, Date.now() - started, "phone");
       setAsking(false);
       setSettled(k);
       return;
@@ -319,7 +323,8 @@ export default function Home() {
     let alive = true;
     let done = false;
     setAsking(true);
-    const settle = () => {
+    const settle = (how?: "server" | "none" | "slow") => {
+      if (how) reportSearchTiming(k, Date.now() - started, how);
       done = true;
       setAsking(false);
       setSettled(k);
@@ -335,7 +340,7 @@ export default function Home() {
       }
       if (!alive || done) return;
       if (a) setAi({ q: k, a });
-      settle();
+      settle(a && a.results.length > 0 ? "server" : "none");
     }, 450);
     /*
       The list waits for the answer (usually two to five seconds) and never
@@ -344,7 +349,7 @@ export default function Home() {
       show, and a later answer then stays out of the list; it is kept, so the
       same search next time is instant.
     */
-    const giveUp = setTimeout(() => alive && !done && settle(), 20000);
+    const giveUp = setTimeout(() => alive && !done && settle("slow"), 20000);
     return () => {
       alive = false;
       clearTimeout(id);

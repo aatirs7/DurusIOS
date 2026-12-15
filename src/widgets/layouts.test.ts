@@ -143,3 +143,35 @@ describe("prayer widget dots", () => {
     expect(buttons(layout(base, { widgetFamily: "systemSmall" }))).toEqual([]);
   });
 });
+
+describe("the prayer in focus", () => {
+  const layout = runtime();
+  const texts = (tree: Node): string[] => {
+    const out: string[] = [];
+    walk(tree, (n) => {
+      if (n.type === "Text" && typeof n.props.children === "string") out.push(n.props.children);
+    });
+    return out;
+  };
+  /* Asr has begun (current 2), Maghrib is next (3). */
+  const asrTime: PrayerProps = { ...base, current: 2, next: 3, nextAt: Date.UTC(2026, 11, 14, 4), prevAt: Date.UTC(2026, 11, 14, 3) };
+
+  it("shows the prayer that has begun until it is marked, with the time left", () => {
+    const t = texts(layout(asrTime, { widgetFamily: "systemMedium" }));
+    expect(t).toContain("Asr");
+    expect(t).toContain("left");
+  });
+
+  it("moves on to the next prayer once it is marked, even from a tap on the widget", () => {
+    const marked = tap(layout, asrTime, "systemMedium", "prayer_2");
+    const t = texts(layout(marked, { widgetFamily: "systemMedium" }));
+    expect(t).not.toContain("left");
+    expect(t[t.indexOf("Asr") + 1]).not.toBe(undefined);
+    const big = texts(layout(marked, { widgetFamily: "systemMedium" })).filter((x) => x === "Maghrib");
+    expect(big.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("says it is due on the Lock Screen", () => {
+    expect(texts(layout(asrTime, { widgetFamily: "accessoryRectangular" }))).toContain("Now, not yet marked");
+  });
+});

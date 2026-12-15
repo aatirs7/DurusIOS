@@ -1,6 +1,7 @@
 import type { Mark } from "@/recite/marks";
 
 import { SURAHS } from "./tanzil";
+import { normalizeArabic } from "./search";
 import { ayahForDisplay } from "./text";
 
 /*
@@ -45,10 +46,16 @@ const PART_WORDS = 300;
   passed, as unbroken runs, each one test, or cut into even parts of at most
   ten ayahs (and about 300 words) when it is long.
 */
+/*
+  Al-Faatiha's first ayah is the basmala: always shown, never tested (owner,
+  15 Dec), and marked with the ayah after it.
+*/
+export const FREE_BASMALA = 1;
+
 export function testParts(surah: number, from: number, to: number, passed: ReadonlySet<number>): TestPart[] {
   const x = SURAHS[surah - 1];
   const out: TestPart[] = [];
-  let a = Math.max(1, from);
+  let a = Math.max(surah === FREE_BASMALA ? 2 : 1, from);
   const last = Math.min(x.ayahs, to);
   while (a <= last) {
     if (passed.has(x.start + a - 1)) {
@@ -106,11 +113,37 @@ export { wordKey };
   a basmala or ta'awwudh said first never counts. The screen waits a moment
   before calling it, and one stretch off track is one strike.
 */
+type Word = { surah: number; ayah: number; word: number };
+
+/* A word's letters without vowel marks, for telling the same words apart from different ones. */
+export function wordText(w: Word): string {
+  const x = SURAHS[w.surah - 1];
+  if (!x || w.ayah < 1 || w.ayah > x.ayahs) return "";
+  return normalizeArabic(ayahForDisplay(x.start + w.ayah - 1).split(" ")[w.word - 1] ?? "");
+}
+
 export function offTrack(
   part: TestPart,
-  s: { begun: boolean; tracker: string; place: { surah: number; ayah: number } | null; level: number },
+  s: { begun: boolean; tracker: string; place: Word | null; level: number; next?: Word[] },
 ): boolean {
   if (!s.begun) return false;
-  if (s.place) return !(s.place.surah === part.surah && s.place.ayah >= part.from && s.place.ayah <= part.to);
+  if (s.place) {
+    if (s.place.surah === part.surah && s.place.ayah >= part.from && s.place.ayah <= part.to) return false;
+    /*
+      The same words said in their right place can lock onto another copy of
+      them (Al-Faatiha's "ar-Rahman ar-Rahim" on the basmala, Ar-Rahman's
+      refrain): if what is heard matches the words due next, it is on track.
+    */
+    const heard = wordText(s.place);
+    if (heard && (s.next ?? []).some((w) => wordText(w) === heard)) return false;
+    return true;
+  }
   return s.tracker === "lost" && s.level > 0.05;
+}
+
+/* The slip count in words: what is left before the test ends. */
+export function slipsLine(strikes: number, limit: number): string {
+  if (strikes === 0) return limit === 1 ? "1 slip allowed" : `${limit} slips allowed`;
+  if (strikes < limit) return `${strikes} ${strikes === 1 ? "slip" : "slips"}, ${limit - strikes} more allowed`;
+  return "No more slips allowed: the next one ends the test";
 }

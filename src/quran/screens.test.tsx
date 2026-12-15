@@ -133,12 +133,11 @@ describe("progress surah sheet", () => {
       });
       await fireEvent.press(screen.getByLabelText("Ayah 3"));
       expect(screen.getByText("Memorization test")).toBeTruthy();
-      expect(screen.getByText("Ayahs 1 to 3")).toBeTruthy();
+      /* Al-Faatiha's basmala is shown, never tested. */
+      expect(screen.getByText("Ayahs 2 to 3")).toBeTruthy();
       expect(mockPush).not.toHaveBeenCalled();
       expect(useQuranStatus.getState().events).toEqual([]);
-      await fireEvent.press(screen.getByText("Mark without a test"));
-      expect(useQuranStatus.getState().events.at(-1)).toMatchObject({ type: "ayah_status_set", memorized: true });
-      expect(useQuranStatus.getState().passed).toEqual([]);
+      expect(screen.queryByText("Mark without a test")).toBeNull();
     } finally {
       jest.useRealTimers();
     }
