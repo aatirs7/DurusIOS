@@ -6,6 +6,7 @@ Updated: 2026-12-15
 - 15 Dec, afternoon: prayer widget, from the owner's screenshot.
   - OTA 5115231f: medium and large no longer repeat the time under the big name (the list on the right has it). The line under the name now reads "in 1:51:42", or "ends in 1:51:42" while the begun prayer is not yet marked. Small keeps its time, since it has no list.
   - Colours in Edit Widget (hold the widget, Edit Widget): Sky of the hour (default, as now), Dawn, Midday, Golden hour, Sunset, Night, Paper, Ink, Lapis, Rose, Sage. Both widgets are now AppIntentConfiguration (patches/expo-widgets: generated index.swift has DurusLook, DurusLookIntent, DurusLookProvider; the extension's iOS target rises to 17.0). The colours live in tokens.ts WIDGET_LOOKS and travel in the props, so changing a colour ships by update; only a new choice needs a build.
+  - OTA 553dabbe: the name and countdown are now one centred block ("Maghrib" with "in 1:27:24" centred under it), the timer held to its own width with fixedSize.
   - NEEDS A BUILD, blocked on the owner: the non-interactive build stopped on Apple 401 (registering the widget bundle id). Owner runs `npx eas-cli build -p ios --profile production --auto-submit` and signs in to Apple. Not seen on a phone yet; the Swift was never compiled locally (no Xcode), so watch the build log for the widget target.
 - 15 Dec: OTA ca88f072 and durus-web 726bb16, after the owner's second test and notes.
   - Memorization test:
