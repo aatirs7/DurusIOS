@@ -993,7 +993,15 @@ export default function SurahReader() {
           memorized={maps.memorized[meta.start + zoom - 1] === 1}
           understood={maps.understood[meta.start + zoom - 1] === 1}
           bookmarked={bookmarks.includes(meta.start + zoom - 1)}
-          onMemorized={() => (maps.memorized[meta.start + zoom - 1] === 1 ? setAyah(meta.start + zoom - 1, "memorized", false) : markMemorized(n, zoom, zoom))}
+          onMemorized={() => {
+            const g = meta.start + zoom - 1;
+            if (maps.memorized[g] === 1) return setAyah(g, "memorized", false);
+            if (useQuranStatus.getState().passed.includes(g)) return markMemorized(n, zoom, zoom);
+            /* The test is a new screen: close the zoom first, or it opens hidden behind it. */
+            const a = zoom;
+            setZoom(null);
+            setTimeout(() => markMemorized(n, a, a), 400);
+          }}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
           onListenFrom={

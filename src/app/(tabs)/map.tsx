@@ -368,9 +368,12 @@ function SurahSheet({
   onClose,
   onRead,
   onTest,
+  onMemorize,
 }: {
   surah: number | null;
   onClose: () => void;
+  /* Open the memorization test: the screen closes every sheet first. */
+  onMemorize: (n: number, from: number, to: number) => void;
   /* Test yourself on this surah's memorized and understood ayahs. */
   onTest: (n: number) => void;
   /* Open the surah in Read: the screen closes every sheet first. */
@@ -384,11 +387,11 @@ function SurahSheet({
   const passedList = useQuranStatus((st) => st.passed);
   const passed = useMemo(() => new Set(passedList), [passedList]);
   const markMemorized = useMarkMemorized();
-  /* Marking memorized may open the test, so the sheet closes first. */
+  /* Passed before: marked right here. Otherwise the test opens, once both sheets are closed (a screen pushed under a sheet stays hidden behind it). */
   const memorize = (from: number, to: number) => {
     const all = Array.from({ length: to - from + 1 }, (_, k) => x.start + from - 1 + k).every((i) => passed.has(i));
-    if (!all) onClose();
-    markMemorized(x.n, from, to);
+    if (all) markMemorized(x.n, from, to);
+    else onMemorize(x.n, from, to);
   };
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
   const maps = useMemo(() => foldStatus(events), [events]);
@@ -756,6 +759,12 @@ export default function ProgressTab() {
     setSheet(null);
     setPick((x) => ({ ...x, open: false }));
     setTimeout(() => router.push(`/surah/${n}`), 600);
+  };
+  const markMemorized = useMarkMemorized();
+  const openMemorize = (n: number, from: number, to: number) => {
+    setSheet(null);
+    setPick((x) => ({ ...x, open: false }));
+    setTimeout(() => markMemorized(n, from, to), 600);
   };
   const openTest = (n?: number) => {
     setSheet(null);
@@ -1224,6 +1233,7 @@ export default function ProgressTab() {
           onClose={() => setSheet(null)}
           onRead={openRead}
           onTest={openTest}
+          onMemorize={openMemorize}
         />
       </PickSheet>
     </TabSafe>

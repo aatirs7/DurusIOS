@@ -132,6 +132,11 @@ describe("progress surah sheet", () => {
         jest.advanceTimersByTime(500);
       });
       await fireEvent.press(screen.getByLabelText("Ayah 3"));
+      /* Both sheets close first, then the test opens. */
+      expect(mockPush).not.toHaveBeenCalled();
+      await act(async () => {
+        jest.advanceTimersByTime(700);
+      });
       expect(useQuranStatus.getState().events).toEqual([]);
       expect(mockPush).toHaveBeenCalledWith({ pathname: "/memorize-test", params: { surah: "1", from: "1", to: "3" } });
     } finally {
