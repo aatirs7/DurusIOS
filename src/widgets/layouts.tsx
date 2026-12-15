@@ -34,6 +34,7 @@ declare const padding: typeof M.padding;
 declare const frame: typeof M.frame;
 declare const opacity: typeof M.opacity;
 declare const monospacedDigit: typeof M.monospacedDigit;
+declare const fixedSize: typeof M.fixedSize;
 declare const lineLimit: typeof M.lineLimit;
 declare const tint: typeof M.tint;
 declare const multilineTextAlignment: typeof M.multilineTextAlignment;
@@ -232,22 +233,25 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
         <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{p.place.toUpperCase()}</Text>
       </HStack>
       <Spacer />
-      <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
-      {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
-      {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
-      {/*
-        The words come before the countdown ("Maghrib in 1:51:42", owner 15
-        Dec): a timer Text takes all the width it is offered, so a word after
-        it would be pushed to the far edge.
-      */}
-      <HStack spacing={5}>
-        <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
-        <Text
-          timerInterval={{ lower: new Date(p.prevAt), upper: due ? new Date(p.nextAt) : at }}
-          countsDown
-          modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]}
-        />
-      </HStack>
+      {/* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */}
+      <VStack alignment="center" spacing={2}>
+        <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
+        {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
+        {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
+        {/*
+          "Maghrib in 1:51:42" (owner, 15 Dec). A timer Text takes all the
+          width it is offered, so fixedSize holds it to its own width and the
+          line can be centred.
+        */}
+        <HStack spacing={5}>
+          <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
+          <Text
+            timerInterval={{ lower: new Date(p.prevAt), upper: due ? new Date(p.nextAt) : at }}
+            countsDown
+            modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), fixedSize()]}
+          />
+        </HStack>
+      </VStack>
     </VStack>
   );
 
