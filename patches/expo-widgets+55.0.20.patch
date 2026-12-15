@@ -29,3 +29,143 @@ index 2c45354..8d96243 100644
        WidgetsStorage.set(newTimeline, forKey: "__expo_widgets_\(source)_timeline")
      }
  
+diff --git a/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift b/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift
+index 3f48c02..f68b543 100644
+--- a/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift
++++ b/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift
+@@ -5,4 +5,12 @@ public struct WidgetsTimelineEntry: WidgetKit.TimelineEntry {
+   public let name: String
+   public let props: [String: Any]?
+   public let entryIndex: Int?
++
++  // Durus patch: public, so the generated configurable widgets can build entries.
++  public init(date: Date, name: String, props: [String: Any]?, entryIndex: Int?) {
++    self.date = date
++    self.name = name
++    self.props = props
++    self.entryIndex = entryIndex
++  }
+ }
+diff --git a/node_modules/expo-widgets/ios/Widgets/Utils.swift b/node_modules/expo-widgets/ios/Widgets/Utils.swift
+index 1cd5ca9..4f0c67f 100644
+--- a/node_modules/expo-widgets/ios/Widgets/Utils.swift
++++ b/node_modules/expo-widgets/ios/Widgets/Utils.swift
+@@ -2,7 +2,8 @@ import SwiftUI
+ import WidgetKit
+ import Foundation
+ 
+-func parseTimeline(identifier: String, name: String, family: WidgetFamily) -> [WidgetsTimelineEntry] {
++// Durus patch: public, for the configurable widgets in the generated index.swift.
++public func parseTimeline(identifier: String, name: String, family: WidgetFamily) -> [WidgetsTimelineEntry] {
+   let timeline = WidgetsStorage.getArray(forKey: "__expo_widgets_\(name)_timeline") ?? []
+ 
+   let entries: [WidgetsTimelineEntry?] = timeline.enumerated().map { index, entry in
+diff --git a/node_modules/expo-widgets/plugin/build/index.js b/node_modules/expo-widgets/plugin/build/index.js
+index 39d4918..fbc1c5c 100644
+--- a/node_modules/expo-widgets/plugin/build/index.js
++++ b/node_modules/expo-widgets/plugin/build/index.js
+@@ -15,7 +15,8 @@ const withTargetXcodeProject_1 = __importDefault(require("./xcode/withTargetXcod
+ const pkg = require('expo-widgets/package.json');
+ const withWidgets = (config, props) => {
+     let plugins = [];
+-    const deploymentTarget = '16.2';
++    // Durus patch: 17.0 for AppIntentConfiguration (the Edit Widget colours).
++    const deploymentTarget = '17.0';
+     const targetName = 'ExpoWidgetsTarget';
+     let bundleIdentifier = props?.bundleIdentifier;
+     if (!bundleIdentifier) {
+diff --git a/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js b/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
+index 4cbe4da..b6aab09 100644
+--- a/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
++++ b/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
+@@ -69,7 +69,9 @@ const createIndexSwift = (widgets, targetPath) => {
+     const numberOfBundles = Math.ceil(numberOfWidgets / 4);
+     let output = `import WidgetKit
+ import SwiftUI
++import AppIntents
+ internal import ExpoWidgets
++${durusLookSwift}
+ `;
+     if (numberOfWidgets > 0) {
+         for (let i = 0; i < numberOfBundles; i++) {
+@@ -104,6 +106,71 @@ struct ExportWidgets${index}: WidgetBundle {
+     ${!isLastChunk ? `ExportWidgets${index + 1}().body` : `WidgetLiveActivity()`}
+   }
+ }`;
++/*
++  Durus patch (owner, 15 Dec): hold a widget, Edit Widget, pick its colours.
++  Every widget is an AppIntentConfiguration whose provider reads the same
++  stored timeline as WidgetsTimelineProvider and adds the pick to each
++  entry's props as "look" (a key of the app's tokens.ts WIDGET_LOOKS). The
++  colours themselves come from the app in the props, so only a new choice
++  in this list needs a build.
++*/
++const durusLookSwift = `
++enum DurusLook: String, AppEnum {
++  case sky, dawn, midday, golden, sunset, night, paper, ink, lapis, rose, sage
++
++  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Colours"
++  static var caseDisplayRepresentations: [DurusLook: DisplayRepresentation] = [
++    .sky: "Sky of the hour",
++    .dawn: "Dawn",
++    .midday: "Midday",
++    .golden: "Golden hour",
++    .sunset: "Sunset",
++    .night: "Night",
++    .paper: "Paper",
++    .ink: "Ink",
++    .lapis: "Lapis",
++    .rose: "Rose",
++    .sage: "Sage",
++  ]
++}
++
++struct DurusLookIntent: WidgetConfigurationIntent {
++  static var title: LocalizedStringResource = "Colours"
++  static var description = IntentDescription("Choose the widget's colours.")
++
++  @Parameter(title: "Colours", default: .sky)
++  var look: DurusLook
++
++  init() {}
++}
++
++struct DurusLookProvider: AppIntentTimelineProvider {
++  let name: String
++
++  func placeholder(in context: Context) -> WidgetsTimelineEntry {
++    WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil)
++  }
++
++  func snapshot(for configuration: DurusLookIntent, in context: Context) async -> WidgetsTimelineEntry {
++    entries(for: configuration, in: context).first ?? placeholder(in: context)
++  }
++
++  func timeline(for configuration: DurusLookIntent, in context: Context) async -> Timeline<WidgetsTimelineEntry> {
++    let list = entries(for: configuration, in: context)
++    return Timeline(entries: list.isEmpty ? [placeholder(in: context)] : list, policy: .atEnd)
++  }
++
++  private func entries(for configuration: DurusLookIntent, in context: Context) -> [WidgetsTimelineEntry] {
++    let group = Bundle.main.object(forInfoDictionaryKey: "ExpoWidgetsAppGroupIdentifier") as? String ?? ""
++    let look = configuration.look.rawValue
++    return parseTimeline(identifier: group, name: name, family: context.family).map { entry in
++      var props = entry.props ?? [:]
++      props["look"] = look
++      return WidgetsTimelineEntry(date: entry.date, name: entry.name, props: props, entryIndex: entry.entryIndex)
++    }
++  }
++}
++`;
+ const widgetSwift = (widget) => `import WidgetKit
+ import SwiftUI
+ internal import ExpoWidgets
+@@ -112,7 +179,7 @@ struct ${widget.name}: Widget {
+   let name: String = "${widget.name}"
+ 
+   var body: some WidgetConfiguration {
+-    StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
++    AppIntentConfiguration(kind: name, intent: DurusLookIntent.self, provider: DurusLookProvider(name: name)) { entry in
+       WidgetsEntryView(entry: entry)
+     }
+     .configurationDisplayName("${widget.displayName}")

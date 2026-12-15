@@ -156,16 +156,17 @@ describe("the prayer in focus", () => {
   /* Asr has begun (current 2), Maghrib is next (3). */
   const asrTime: PrayerProps = { ...base, current: 2, next: 3, nextAt: Date.UTC(2026, 11, 14, 4), prevAt: Date.UTC(2026, 11, 14, 3) };
 
-  it("shows the prayer that has begun until it is marked, with the time left", () => {
+  it("shows the prayer that has begun until it is marked, with the time it ends in", () => {
     const t = texts(layout(asrTime, { widgetFamily: "systemMedium" }));
     expect(t).toContain("Asr");
-    expect(t).toContain("left");
+    expect(t).toContain("ends in");
   });
 
   it("moves on to the next prayer once it is marked, even from a tap on the widget", () => {
     const marked = tap(layout, asrTime, "systemMedium", "prayer_2");
     const t = texts(layout(marked, { widgetFamily: "systemMedium" }));
-    expect(t).not.toContain("left");
+    expect(t).not.toContain("ends in");
+    expect(t).toContain("in");
     expect(t[t.indexOf("Asr") + 1]).not.toBe(undefined);
     const big = texts(layout(marked, { widgetFamily: "systemMedium" })).filter((x) => x === "Maghrib");
     expect(big.length).toBeGreaterThanOrEqual(2);
@@ -173,5 +174,23 @@ describe("the prayer in focus", () => {
 
   it("says it is due on the Lock Screen", () => {
     expect(texts(layout(asrTime, { widgetFamily: "accessoryRectangular" }))).toContain("Now, not yet marked");
+  });
+});
+
+describe("the colours picked in Edit Widget", () => {
+  const layout = runtime();
+  const fills = (tree: Node): string[] => {
+    const out: string[] = [];
+    walk(tree, (n) => {
+      if (n.type === "Rectangle") out.push(JSON.stringify(n.props.modifiers ?? n.props));
+    });
+    return out;
+  };
+  const ink = { top: "#000001", low: "#000002", ink: "#ffffff", soft: "#cccccc", glow: "#eeeeee" };
+
+  it("wears the picked colours, and the hour's sky when none is picked or the key is unknown", () => {
+    expect(fills(layout({ ...base, looks: { ink }, look: "ink" }, { widgetFamily: "systemMedium" })).join()).toContain("#000001");
+    expect(fills(layout({ ...base, looks: { ink } }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
+    expect(fills(layout({ ...base, looks: { ink }, look: "sky" }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
   });
 });

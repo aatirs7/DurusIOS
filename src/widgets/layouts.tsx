@@ -60,6 +60,13 @@ export type PrayerProps = {
   sky: Sky;
   /* The Hijri date of this entry, e.g. "5 Rajab 1448" (lib/time.ts). */
   hijri: string;
+  /*
+    The colour choices by key (tokens.ts WIDGET_LOOKS), and the one picked in
+    Edit Widget, which the widget extension adds to each entry (builds after 15 Dec).
+    No pick, or "sky", wears the sky of the hour.
+  */
+  looks?: Record<string, Sky>;
+  look?: string;
   /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
   day?: string;
   marks?: number[];
@@ -96,7 +103,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   const focus = due ? p.current : p.next;
   const at = new Date(due ? p.times[p.current] : p.nextAt);
   const name = p.names[focus];
-  const sky = p.sky;
+  const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
 
   if (fam === "accessoryInline") {
     /* One line of text only: the time is written out here, in the phone's own format. */
@@ -226,16 +233,21 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       </HStack>
       <Spacer />
       <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
-      <Text date={at} dateStyle="time" modifiers={[font({ size: 15, weight: "medium" }), foregroundStyle(sky.soft)]} />
-      {due ? (
-        /* Time left to pray it: until the next prayer begins. */
-        <HStack spacing={4}>
-          <Text timerInterval={{ lower: new Date(p.prevAt), upper: new Date(p.nextAt) }} countsDown modifiers={[font({ size: 13, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]} />
-          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(sky.glow)]}>left</Text>
-        </HStack>
-      ) : (
-        <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 13, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]} />
-      )}
+      {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
+      {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
+      {/*
+        The words come before the countdown ("Maghrib in 1:51:42", owner 15
+        Dec): a timer Text takes all the width it is offered, so a word after
+        it would be pushed to the far edge.
+      */}
+      <HStack spacing={5}>
+        <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
+        <Text
+          timerInterval={{ lower: new Date(p.prevAt), upper: due ? new Date(p.nextAt) : at }}
+          countsDown
+          modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit()]}
+        />
+      </HStack>
     </VStack>
   );
 
@@ -295,7 +307,7 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       </ZStack>
     );
   }
-  const sky = p.sky;
+  const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
   const at = new Date(p.nextAt);
   const wide = env.widgetFamily === "systemMedium";
   return (
@@ -323,7 +335,7 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
 export const nextPrayerActivity = (p: PrayerProps) => {
   "widget";
   const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
-  const sky = p.sky;
+  const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
   const at = new Date(p.nextAt);
   const range = { lower: new Date(p.prevAt), upper: at };
   const symbol = SYMBOLS[p.next] as never;

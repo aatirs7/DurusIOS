@@ -1,4 +1,4 @@
-import { WIDGET_SKIES } from "@/theme/tokens";
+import { WIDGET_LOOKS, WIDGET_SKIES } from "@/theme/tokens";
 import { hijriDate } from "@/lib/time";
 import type { PrayerProps } from "@/widgets/layouts";
 
@@ -7,6 +7,16 @@ import { dayAt, localDayStart, PRAYER_NAMES, standing, type AsrRule, type Method
 /* What the prayer widgets show at each moment, as plain data (sent to the widgets by src/widgets/sync.ts). */
 
 const ARABIC = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"];
+
+/* Every colour choice a widget can be given (Edit Widget), by key. */
+function looks(): Record<string, PrayerProps["sky"]> {
+  const out: Record<string, PrayerProps["sky"]> = {};
+  for (const k of Object.keys(WIDGET_LOOKS)) {
+    const c = WIDGET_LOOKS[k];
+    out[k] = { top: c.top, low: c.low, ink: c.ink, soft: c.soft, glow: c.glow };
+  }
+  return out;
+}
 
 /* Everything a widget shows at the moment `now`. */
 export function momentAt(place: Place, method: Method, asr: AsrRule, now: number): PrayerProps {
@@ -29,6 +39,7 @@ export function momentAt(place: Place, method: Method, asr: AsrRule, now: number
     nextAt: st.nextAt,
     prevAt: st.prevAt,
     sky: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow },
+    looks: looks(),
     hijri: hijriDate(d) ?? "",
   };
 }
@@ -59,6 +70,7 @@ export function placeholder(now: number): PrayerProps {
     nextAt: 0,
     prevAt: now,
     sky: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow },
+    looks: looks(),
     hijri: hijriDate(new Date(now)) ?? "",
   };
 }

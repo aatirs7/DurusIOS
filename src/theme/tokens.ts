@@ -171,3 +171,22 @@ export const WIDGET_SKIES: readonly WidgetSky[] = [
   { top: "#e7a9a6", low: "#7c76b4", ink: "#221a2a", soft: "#4f4459", glow: "#f6f4ef" },
   { top: "#2b2d63", low: "#4b4888", ink: "#f7f5fc", soft: "#d9d6ee", glow: "#f1d27a" },
 ];
+
+/*
+  The widgets' colour choices (owner, 15 Dec: hold the widget, Edit Widget,
+  pick the colours). The keys match the Colours list in the widget extension
+  (the DurusLook list that patches/expo-widgets adds to the extension), so a new key needs a build; changing a colour
+  here ships in an update. "sky" is not listed: it is the sky of the hour.
+*/
+export const WIDGET_LOOKS: Readonly<Record<string, WidgetSky>> = {
+  dawn: WIDGET_SKIES[1],
+  midday: WIDGET_SKIES[2],
+  golden: WIDGET_SKIES[3],
+  sunset: WIDGET_SKIES[4],
+  night: WIDGET_SKIES[5],
+  paper: { top: "#f8f6f1", low: "#ece7dc", ink: "#1e356f", soft: "#56679a", glow: "#2a4a8b" },
+  ink: { top: "#14161c", low: "#23262f", ink: "#f2efe8", soft: "#a09c93", glow: "#e3bd62" },
+  lapis: { top: "#24407d", low: "#36589e", ink: "#f6f4ef", soft: "#c9d4ec", glow: "#f1d27a" },
+  rose: { top: "#f3dcdc", low: "#e2bfc4", ink: "#3a1e26", soft: "#7a5560", glow: "#9c454d" },
+  sage: { top: "#dfe8dc", low: "#bfd0c2", ink: "#17302a", soft: "#4d6a5f", glow: "#34705f" },
+};
