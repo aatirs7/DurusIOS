@@ -3,6 +3,10 @@
 Updated: 2026-12-15
 
 ## Now
+- 15 Dec, afternoon: prayer widget, from the owner's screenshot.
+  - OTA 5115231f: medium and large no longer repeat the time under the big name (the list on the right has it). The line under the name now reads "in 1:51:42", or "ends in 1:51:42" while the begun prayer is not yet marked. Small keeps its time, since it has no list.
+  - Colours in Edit Widget (hold the widget, Edit Widget): Sky of the hour (default, as now), Dawn, Midday, Golden hour, Sunset, Night, Paper, Ink, Lapis, Rose, Sage. Both widgets are now AppIntentConfiguration (patches/expo-widgets: generated index.swift has DurusLook, DurusLookIntent, DurusLookProvider; the extension's iOS target rises to 17.0). The colours live in tokens.ts WIDGET_LOOKS and travel in the props, so changing a colour ships by update; only a new choice needs a build.
+  - NEEDS A BUILD, blocked on the owner: the non-interactive build stopped on Apple 401 (registering the widget bundle id). Owner runs `npx eas-cli build -p ios --profile production --auto-submit` and signs in to Apple. Not seen on a phone yet; the Swift was never compiled locally (no Xcode), so watch the build log for the widget target.
 - 15 Dec: OTA ca88f072 and durus-web 726bb16, after the owner's second test and notes.
   - Memorization test:
     - Al-Faatiha's basmala is always shown and never tested; it is marked with ayah 2.
@@ -343,6 +347,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Chat bridge on. The connector can read this relay and the task queue.
 
 ## Blocked on the owner
+- Widget colours build (15 Dec): run `npx eas-cli build -p ios --profile production --auto-submit` and sign in to Apple when asked; the non-interactive run hit Apple 401.
 
 - **Clerk production, five steps (owner, 14 Dec).** (1) Done. (2) Apple: Services ID com.elysiumventures.durus.signin with Sign in with Apple, domain clerk.durus.space, return URL https://clerk.durus.space/v1/oauth_callback; a Sign in with Apple key (.p8); paste the key and its Key ID into Clerk, Production, SSO connections, Apple. (3) Google: OAuth web client with redirect https://clerk.durus.space/v1/oauth_callback; client ID and secret into Clerk, Production, SSO connections, Google. (4) Clerk Production, Users, create review@durus.space with a password. (5) Tell Prime done.
 - Build 13 was refused by Apple (ITMS-90683: no NSPhotoLibraryUsageDescription; a bundled audio library mentions the photo library). String added; build 14 built and uploaded to TestFlight on 4 Dec (Apple processing can take a few minutes more). Apple also warned that from April 2027 builds need the iOS 27 SDK (Xcode 27); nothing to do yet.
