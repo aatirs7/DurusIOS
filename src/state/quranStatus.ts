@@ -71,7 +71,7 @@ export const useQuranStatus = create<QuranStatusState>()(
     }),
     {
       name: "durus:quran-status",
-      version: 4,
+      version: 5,
       /*
         Version 3 (owner, 15 Dec: "I'm the only user, reset my marks"): marks
         made before the memorization test are cleared once, memorized and
@@ -80,14 +80,20 @@ export const useQuranStatus = create<QuranStatusState>()(
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<QuranStatusState>;
         if (from < 3) return { ...p, events: [], passed: [], toConfirm: [] } as QuranStatusState;
-        /* Version 4 (owner, 15 Dec): the screenshot fill (screenshotFill.ts), added to what is there. */
-        if (from < 4) {
-          const fill = screenshotFill(Date.now());
-          return {
-            ...p,
-            events: [...fill.events, ...(p.events ?? [])],
-            passed: [...new Set([...(p.passed ?? []), ...fill.passed])].sort((a, b) => a - b),
-          } as QuranStatusState;
+        /*
+          Versions 4 and 5 (owner, 15 Dec): the screenshot fill
+          (screenshotFill.ts), round one then round two, added to what is there.
+        */
+        const rounds: (1 | 2)[] = from < 4 ? [1, 2] : from < 5 ? [2] : [];
+        if (rounds.length > 0) {
+          let events = p.events ?? [];
+          let passed = p.passed ?? [];
+          for (const r of rounds) {
+            const fill = screenshotFill(Date.now(), r);
+            events = [...fill.events, ...events];
+            passed = [...passed, ...fill.passed];
+          }
+          return { ...p, events, passed: [...new Set(passed)].sort((a, b) => a - b) } as QuranStatusState;
         }
         return p as QuranStatusState;
       },
