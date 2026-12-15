@@ -3,6 +3,23 @@
 Updated: 2026-12-15
 
 ## Now
+- 15 Dec: OTA ca88f072 and durus-web 726bb16, after the owner's second test and notes.
+  - Memorization test:
+    - Al-Faatiha's basmala is always shown and never tested; it is marked with ayah 2.
+    - Off track no longer fires when the words heard match the next words due but lock onto another copy of them (1:3 "ar-Rahman ar-Rahim" locking on the basmala, Ar-Rahman's refrain). Matched by letters without vowel marks.
+    - A word to retry is now a clay underline under the hidden word, not the big red block.
+    - "Mark without a test" is removed (owner changed their mind), so there is no way around the test.
+    - The slip line now says what is left ("1 slip allowed", "No more slips allowed: the next one ends the test") instead of "1 of 1".
+    - The intro card is now a soft blue card with three short points.
+  - Prayer widget: the prayer whose time has begun stays in focus until it is marked or the next one begins, with "left" counting down to the next prayer. Marking it on the dots moves the focus on. The Lock Screen says "Now, not yet marked".
+  - Search timing, until 15 Jan 2027, is kept in the Neon table search_timings, with three kinds of row:
+    - app: time from the search starting to results on screen, from the phone.
+    - server: how each search was answered (memory, kept, book, near, ai), with every model call timed.
+    - probe: the Gemini models are tested every 15 minutes.
+  - The privacy page has a Search timing section, dated 15 Dec.
+  - Model order now follows the last hour's speed and failures, shared between server instances through that table. Groq is not probed because of its 100 a day limit.
+  - Live check: a new wording took 2.3 s on the server (Gemini lite 0.7 s plus its check 0.8 s). Tests 629 pass.
+  - App Store App Privacy should add Search History, not linked, used for app functionality and analytics; I will change that when the owner signs in.
 - 15 Dec: search faster (owner: "a verse about the stars" took 6 s). Causes: Gemini flash-lite is overloaded today (about half the calls answered 503 "high demand", good ones 1 to 5.5 s; the 2.5 models now 404), the check step waited on it, two database look ups ran one after the other, the answer was written before replying, and "a verse about X" was not seen as framing so it missed the ready answer for X. Now: the check goes to Groq first (about 0.5 s; free allowance 100 a day per model, then Gemini as before), hedges 1.2 s instead of 2 and 2.5, both wordings looked up at once, the database write runs after the reply (durus-web route, next/server after), framing covers a/an/any/some verse(s)/ayah, is there, that mention(s), talk(s) about, and "the X" vs "X" both find a ready answer (server and app seed, OTA b8f31a0e). Live, new wordings 1.6 to 2.8 s (was 4.5 to 6), repeats 0.2 s, "is there a verse about the moon" 0.3 s. The free Gemini key job to pre-answer more questions is still the bigger win, waiting on the owner's key.
 - 15 Dec: OTA a783177f, memorization test reworked after the owner's first try (switched from Al-Faatiha to Al-Ikhlas mid way: nothing caught, "0 of 1 slips", Show next word kept appearing). Causes: the checker only judges words inside the passage, and nothing treated leaving the passage as a mistake. Now: src/quran/memoTest.ts offTrack (engine locked on a place outside the part, or lost while the reciter is still speaking, only after the part has been heard so a basmala first never counts); 2.5 s off track is one strike and the word you should be on turns a red blank. A word still owed shows as a red blank to retry; a settled slip shows the word in clay. The test is now src/components/MemorizeTest.tsx: the Progress surah sheet turns into it in place (owner: no new page), no scroll bar; the reader and the Progress banner open it on a page sheet. Route /memorize-test removed. Tests 605 pass. Needs the owner's retry of the same switch test.
 - 15 Dec: OTA cad8b606. Progress surah sheet: the ayah circles are one centered block (owner: center them when the row is not full); a short surah sits in the middle, a long one keeps an even grid with its last row aligned to the rows above.
