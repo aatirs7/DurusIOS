@@ -1,0 +1,74 @@
+import type { Mark } from "@/recite/marks";
+
+import { countStrikes, failed, partWords, strikeLimit, testParts } from "./memoTest";
+import { SURAHS } from "./tanzil";
+
+const at = (ayah: number, word: number) => ({ surah: 67, ayah, word });
+const mark = (id: string, kind: Mark["kind"], w: Mark["at"], o: Partial<Mark> = {}): Mark => ({ id, kind, at: w, confirmed: true, final: true, ...o });
+
+describe("strikeLimit: a little looser for longer parts", () => {
+  it.each([
+    [15, 1],
+    [50, 1],
+    [51, 2],
+    [150, 2],
+    [300, 3],
+    [301, 4],
+  ])("%i words -> %i", (w, n) => expect(strikeLimit(w)).toBe(n));
+});
+
+describe("testParts", () => {
+  const none = new Set<number>();
+  it("tests a short surah in one sitting", () => {
+    expect(testParts(112, 1, 4, none)).toEqual([{ surah: 112, from: 1, to: 4 }]);
+    expect(testParts(67, 1, 30, none)).toEqual([{ surah: 67, from: 1, to: 30 }]);
+  });
+
+  it("cuts a long surah into even parts of at most ten ayahs", () => {
+    const parts = testParts(2, 1, 286, none);
+    expect(parts[0].from).toBe(1);
+    expect(parts[parts.length - 1].to).toBe(286);
+    for (const p of parts) expect(p.to - p.from + 1).toBeLessThanOrEqual(10);
+    for (let i = 1; i < parts.length; i++) expect(parts[i].from).toBe(parts[i - 1].to + 1);
+  });
+
+  it("skips ayahs already passed, so only the rest is tested", () => {
+    const start = SURAHS[112 - 1].start;
+    expect(testParts(112, 1, 4, new Set([start, start + 1]))).toEqual([{ surah: 112, from: 3, to: 4 }]);
+    expect(testParts(112, 1, 4, new Set([start, start + 1, start + 2, start + 3]))).toEqual([]);
+    expect(testParts(112, 1, 4, new Set([start + 1]))).toEqual([
+      { surah: 112, from: 1, to: 1 },
+      { surah: 112, from: 3, to: 4 },
+    ]);
+  });
+
+  it("counts words as the reciter screens show them", () => {
+    expect(partWords({ surah: 112, from: 1, to: 4 })).toBeGreaterThan(10);
+    expect(partWords({ surah: 112, from: 1, to: 4 })).toBeLessThan(25);
+  });
+});
+
+describe("countStrikes", () => {
+  it("counts settled slips, never tajweed notes", () => {
+    const m = [mark("a", "wrong", at(1, 2)), mark("b", "tajweed", at(1, 3))];
+    expect(countStrikes(m, [], false)).toEqual({ strikes: 1, skipped: false });
+  });
+
+  it("does not count a word still owed until the recitation is over", () => {
+    const owed = [mark("a", "missed", at(2, 1), { final: false })];
+    expect(countStrikes(owed, [], false).strikes).toBe(0);
+    expect(countStrikes(owed, [], true).strikes).toBe(1);
+  });
+
+  it("counts a shown word once, even if the checker also marks it", () => {
+    const m = [mark("a", "missed", at(3, 4))];
+    expect(countStrikes(m, ["67:3:4"], false).strikes).toBe(1);
+    expect(countStrikes([], ["67:3:4", "67:3:5"], false).strikes).toBe(2);
+  });
+
+  it("ends the test one past the limit, or on a skipped passage", () => {
+    expect(failed({ strikes: 1, skipped: false }, 1)).toBe(false);
+    expect(failed({ strikes: 2, skipped: false }, 1)).toBe(true);
+    expect(failed(countStrikes([mark("s", "skipped", at(5, 1))], [], false), 4)).toBe(true);
+  });
+});

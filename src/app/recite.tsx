@@ -11,12 +11,10 @@ import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
 import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
@@ -27,8 +25,8 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   in lapis, anything to check underlined in clay. With "Hide the words" on,
   the passage starts as blanks and fills in as you say it, for practising
   from memory. At the end the learner says how it went, which spaces the
-  passage's next revision (src/state/revision.ts); "I had it" with the words
-  hidden also marks the ayahs memorized.
+  passage's next revision (src/state/revision.ts). Marking memorized is the
+  memorization test's job (src/app/memorize-test.tsx), never a self-report.
 
   Opened from the reader's ayah bar, from Revise, or with
   ?surah=67&from=1&to=10&hide=1.
@@ -64,8 +62,6 @@ export default function Recite() {
   const [done, setDone] = useState(false);
   const [saved, setSaved] = useState<null | "good" | "work">(null);
   const record = useRevision((st) => st.record);
-  const events = useQuranStatus((st) => st.events);
-  const setAyahs = useQuranStatus((st) => st.setAyahs);
 
   const ayahs = useMemo(() => Array.from({ length: to - from + 1 }, (_, i) => ({ n: from + i, words: ayahForDisplay(meta.start + from + i - 1).split(" ") })), [meta.start, from, to]);
   const on = (r.phase === "listening" || r.phase === "starting") && !done;
@@ -92,11 +88,6 @@ export default function Recite() {
   const judge = (good: boolean) => {
     haptics.hold();
     record(passageKey(surah, from, to), good);
-    if (good && hide) {
-      const maps = foldStatus(events);
-      const missing = ayahs.map((a) => meta.start + a.n - 1).filter((g) => maps.memorized[g] !== 1);
-      setAyahs(missing, "memorized", true);
-    }
     setSaved(good ? "good" : "work");
   };
 

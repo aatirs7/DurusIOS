@@ -7,6 +7,8 @@ export type Mark = {
   kind: "wrong" | "missed" | "added" | "skipped" | "tajweed";
   at: WordRef;
   confirmed: boolean;
+  /* Settled as a mistake by the checker (not just owed): what the memorization test counts. */
+  final?: boolean;
   /* For a tajweed mark: what to listen for, in plain words. */
   note?: string;
 };
@@ -26,7 +28,7 @@ export function applyChecker(marks: Mark[], e: Pick<CheckerEvent, "id" | "state"
   if (!kind) return marks;
   const rest = marks.filter((x) => x.id !== e.id);
   if (e.state === "resolved" || e.state === "uncertain") return rest;
-  return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed" || e.due === true, note }];
+  return [...rest, { id: e.id, kind, at: e.location, confirmed: e.state === "confirmed" || e.due === true, final: e.state === "confirmed", note }];
 }
 
 /*

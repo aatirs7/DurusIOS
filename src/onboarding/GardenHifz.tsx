@@ -167,7 +167,7 @@ export function GardenMap({ surahs, ayahs }: { surahs: number; ayahs: number }) 
         </View>
       ) : null}
       <Text color="inkSoft" style={{ fontSize: 16, lineHeight: 22, textAlign: "center", maxWidth: 300 }}>
-        {surahs ? "See them all on the Map, and add more any time." : "Mark surahs on the Map as you memorize them."}
+        {surahs ? "Recite each one once from memory on the Progress tab to add it to your map." : "Mark surahs on the Progress tab as you memorize them."}
       </Text>
     </View>
   );

@@ -14,7 +14,7 @@ import { useRevision } from "./revision";
 */
 export function clearDeviceStores() {
   useBarakah.setState({ events: [], tracked: DEFAULT_TRACKED, since: null });
-  useQuranStatus.setState({ events: [] });
+  useQuranStatus.setState({ events: [], passed: [], toConfirm: [] });
   useRevision.setState({ log: {} });
   useAyahQuiz.setState({ history: {} });
   /* Downloaded recitation goes with the account, and the choice to keep it. */

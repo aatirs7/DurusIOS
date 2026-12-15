@@ -114,7 +114,9 @@ it("zooms into an ayah on long press, then into a word", async () => {
   const word = mockChapter.ayahs[1].words[0];
   await fireEvent.press(screen.getByLabelText(word.meaning!));
   expect(screen.getByText("Tap to go back to the ayah")).toBeTruthy();
-  await fireEvent.press(screen.getAllByText("Memorized")[0]);
+  /* Already passed in the memorization test, so Memorized marks it at once. */
   const { useQuranStatus } = jest.requireActual("@/state/quranStatus");
+  useQuranStatus.setState({ passed: [1] });
+  await fireEvent.press(screen.getAllByText("Memorized")[0]);
   expect(useQuranStatus.getState().events.at(-1)).toMatchObject({ type: "ayah_status_set", index: 1, memorized: true });
 });

@@ -14,9 +14,10 @@ import { useQuranStatus } from "@/state/quranStatus";
 */
 
 const params: { n: string; ayah?: string } = { n: "1" };
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useSegments: () => [],
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => params,
   usePathname: () => "/home",
   useFocusEffect: () => {},
@@ -101,8 +102,9 @@ describe("reader variants", () => {
 });
 
 describe("progress surah sheet", () => {
-  it("marks an ayah from the Mark button", async () => {
+  it("marks ayahs already passed in the memorization test from the Mark button", async () => {
     jest.useFakeTimers();
+    useQuranStatus.setState({ passed: [0, 1, 2] });
     try {
       await render(<MapTab />);
       await fireEvent.press(screen.getByLabelText("Mark a surah"));
@@ -113,6 +115,25 @@ describe("progress surah sheet", () => {
       expect(screen.getByText("Ayah by ayah")).toBeTruthy();
       await fireEvent.press(screen.getByLabelText("Ayah 3"));
       expect(useQuranStatus.getState().events.at(-1)).toMatchObject({ type: "ayah_status_set", memorized: true });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("opens the memorization test for ayahs not yet passed", async () => {
+    jest.useFakeTimers();
+    useQuranStatus.setState({ passed: [], events: [] });
+    mockPush.mockClear();
+    try {
+      await render(<MapTab />);
+      await fireEvent.press(screen.getByLabelText("Mark a surah"));
+      await fireEvent.press(screen.getByLabelText(/^Al-Faatiha,/));
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      await fireEvent.press(screen.getByLabelText("Ayah 3"));
+      expect(useQuranStatus.getState().events).toEqual([]);
+      expect(mockPush).toHaveBeenCalledWith({ pathname: "/memorize-test", params: { surah: "1", from: "1", to: "3" } });
     } finally {
       jest.useRealTimers();
     }

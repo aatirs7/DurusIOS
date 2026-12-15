@@ -42,7 +42,8 @@ export type SettingsPatch = Partial<{
 export type SaveEffects = {
   updateSettings: (patch: SettingsPatch) => void;
   setAdhkarReminder: (on: boolean) => void;
-  markSurahs: (surahs: number[]) => void;
+  /* The surahs picked as known: kept to confirm by test, never marked (owner, 15 Dec). */
+  knownSurahs: (surahs: number[]) => void;
   syncReminders: () => Promise<unknown>;
 };
 
@@ -62,7 +63,7 @@ export async function saveOnboarding(a: OnboardingAnswers, fx: SaveEffects): Pro
   };
   if (Object.keys(patch).length > 0) fx.updateSettings(patch);
   if (a.askedReminders) fx.setAdhkarReminder(a.notify && a.adhkar);
-  if (a.hifz.length > 0) fx.markSurahs(a.hifz);
+  if (a.hifz.length > 0) fx.knownSurahs(a.hifz);
   if (a.askedReminders && a.notify && (a.adhkar || a.review)) await fx.syncReminders();
 }
 

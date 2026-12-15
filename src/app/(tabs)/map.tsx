@@ -27,6 +27,7 @@ import { JUZ_STARTS, SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { quranText } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
+import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
 import { FONTS } from "@/theme/typography";
@@ -88,6 +89,18 @@ const useStyles = makeStyles((t) => ({
     borderRadius: RADIUS.pill,
   },
   segOn: { backgroundColor: t.colors.lapisWash },
+  confirm: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(1.5),
+    marginHorizontal: MARGIN,
+    marginBottom: space(1),
+    paddingVertical: space(1.25),
+    paddingLeft: space(2),
+    paddingRight: space(1),
+    borderRadius: 20,
+    overflow: "hidden",
+  },
   page: { paddingHorizontal: MARGIN },
   legend: {
     flexDirection: "row",
@@ -368,6 +381,15 @@ function SurahSheet({
   const events = useQuranStatus((st) => st.events);
   const setSurah = useQuranStatus((st) => st.setSurah);
   const setAyahs = useQuranStatus((st) => st.setAyahs);
+  const passedList = useQuranStatus((st) => st.passed);
+  const passed = useMemo(() => new Set(passedList), [passedList]);
+  const markMemorized = useMarkMemorized();
+  /* Marking memorized may open the test, so the sheet closes first. */
+  const memorize = (from: number, to: number) => {
+    const all = Array.from({ length: to - from + 1 }, (_, k) => x.start + from - 1 + k).every((i) => passed.has(i));
+    if (!all) onClose();
+    markMemorized(x.n, from, to);
+  };
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
   const maps = useMemo(() => foldStatus(events), [events]);
   if (surah === null) return null;
@@ -407,7 +429,7 @@ function SurahSheet({
               <Pressable
                 key={f}
                 accessibilityRole="button"
-                onPress={() => setSurah(x.n, f, !all)}
+                onPress={() => (f === "memorized" && !all ? memorize(1, x.ayahs) : setSurah(x.n, f, !all))}
                 style={[
                   s.bigToggle,
                   all && { backgroundColor: c, borderColor: c },
@@ -463,6 +485,8 @@ function SurahSheet({
         <View style={s.dots}>
           {Array.from({ length: x.ayahs }, (_, i) => {
             const on = map[x.start + i] === 1;
+            /* Memorized without the test: an outline, not yet confirmed. */
+            const unconfirmed = on && mode === "memorized" && !passed.has(x.start + i);
             return (
               <Pressable
                 key={i}
@@ -476,7 +500,8 @@ function SurahSheet({
                   if (!on) {
                     for (let k = x.start; k <= x.start + i; k++)
                       if (map[k] !== 1) idx.push(k);
-                    setAyahs(idx, mode, true);
+                    if (mode === "memorized") memorize(idx[0] - x.start + 1, i + 1);
+                    else setAyahs(idx, mode, true);
                   } else {
                     for (let k = x.start + i; k < x.start + x.ayahs; k++)
                       if (map[k] === 1) idx.push(k);
@@ -485,10 +510,11 @@ function SurahSheet({
                 }}
                 style={[
                   s.dot,
-                  on && { backgroundColor: color, borderColor: color },
+                  on && !unconfirmed && { backgroundColor: color, borderColor: color },
+                  unconfirmed && { borderColor: color, borderWidth: 2 },
                 ]}
               >
-                <Text variant="label" color={on ? "paper" : "inkSoft"}>
+                <Text variant="label" color={on && !unconfirmed ? "paper" : unconfirmed ? "saffron" : "inkSoft"}>
                   {String(i + 1)}
                 </Text>
               </Pressable>
@@ -636,6 +662,43 @@ function PickSheet({
 
 /* ---------- the screen ---------- */
 
+/*
+  The surahs picked in onboarding as already known (owner, 15 Dec): not
+  marked until each is recited once in the memorization test. One at a time,
+  until they are all on the map or the reader clears the list.
+*/
+function ToConfirm({ memorized }: { memorized: Uint8Array }) {
+  const s = useStyles();
+  const list = useQuranStatus((st) => st.toConfirm);
+  const setToConfirm = useQuranStatus((st) => st.setToConfirm);
+  const markMemorized = useMarkMemorized();
+  const left = list.filter((n) => countRange(memorized, SURAHS[n - 1].start, SURAHS[n - 1].start + SURAHS[n - 1].ayahs) < SURAHS[n - 1].ayahs);
+  if (left.length === 0) return null;
+  const next = SURAHS[left[0] - 1];
+  return (
+    <Glass style={s.confirm}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="label">{left.length === 1 ? `You know ${next.en}` : `You know ${next.en} and ${left.length - 1} more`}</Text>
+        <Text variant="label" color="inkSoft">
+          Recite it once from memory to add it to your map
+        </Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Recite ${next.en}`} onPress={() => markMemorized(next.n, 1, next.ayahs)}>
+        <Glass interactive primary style={s.markBtn}>
+          <Text variant="label" color="paper">
+            Recite
+          </Text>
+        </Glass>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Clear this list" hitSlop={10} onPress={() => setToConfirm([])}>
+        <Text variant="label" color="inkFaint">
+          ✕
+        </Text>
+      </Pressable>
+    </Glass>
+  );
+}
+
 export default function ProgressTab() {
   const s = useStyles();
   const theme = useTheme();
@@ -758,6 +821,8 @@ export default function ProgressTab() {
           </Pressable>
         ))}
       </Glass>
+
+      <ToConfirm memorized={maps.memorized} />
 
       <View
         style={{ flex: 1, paddingBottom: TAB_ROOM }}

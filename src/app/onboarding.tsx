@@ -577,6 +577,11 @@ function YourMap({ chosen }: { chosen: Set<number> }) {
           Your map starts here.
         </Text>
       )}
+      {chosen.size > 0 ? (
+        <Text color="inkSoft" style={s.sub}>
+          Recite each one once from memory on the Progress tab to add it to your map.
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -610,7 +615,7 @@ export default function Onboarding() {
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;
   const [name, setNameDraft] = useState(savedName);
-  const markSurahs = useQuranStatus((st) => st.markSurahs);
+  const setToConfirm = useQuranStatus((st) => st.setToConfirm);
   const { isSignedIn } = useAuth();
 
   const [step, setStep] = useState<Step>(rerun ? "story" : "open");
@@ -666,7 +671,7 @@ export default function Onboarding() {
           {
             updateSettings: (patch) => updateSettings(db, profileId, patch),
             setAdhkarReminder,
-            markSurahs: (surahs) => markSurahs(surahs, true),
+            knownSurahs: setToConfirm,
             syncReminders: () => syncReminders(db, profileId),
           },
         );
@@ -683,7 +688,7 @@ export default function Onboarding() {
       notify,
       signinFrom,
       setAdhkarReminder,
-      markSurahs,
+      setToConfirm,
       completeOnboarding,
       preview,
       router,

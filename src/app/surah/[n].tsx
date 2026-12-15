@@ -27,6 +27,7 @@ import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
+import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
 import { canRecite } from "@/recite/native";
@@ -178,6 +179,7 @@ export default function SurahReader() {
   const events = useQuranStatus((st) => st.events);
   const setAyah = useQuranStatus((st) => st.setAyah);
   const setSurah = useQuranStatus((st) => st.setSurah);
+  const markMemorized = useMarkMemorized();
   const setLastRead = usePrefs((st) => st.setLastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
@@ -474,11 +476,14 @@ export default function SurahReader() {
         title: meta.en,
       },
       (i) => {
-        if (i === 0) setSurah(n, "memorized", !mAll);
+        if (i === 0) {
+          if (mAll) setSurah(n, "memorized", false);
+          else markMemorized(n, 1, meta.ayahs);
+        }
         if (i === 1) setSurah(n, "understood", !uAll);
       },
     );
-  }, [maps, meta, n, setSurah]);
+  }, [maps, meta, n, setSurah, markMemorized]);
 
   /* Chosen in the sheet, acted on once the sheet has fully closed. */
   const pending = useRef<{ surah: number; ayah: number } | null>(null);
@@ -893,7 +898,7 @@ export default function SurahReader() {
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: selM }}
-              onPress={() => setAyah(sel, "memorized", !selM)}
+              onPress={() => (selM ? setAyah(sel, "memorized", false) : markMemorized(n, sel - meta.start + 1, sel - meta.start + 1))}
               style={[s.tool, selM && { backgroundColor: theme.colors.saffron }]}
             >
               <Icon d="M5 12.5l4.5 4.5L19 7.5" color={selM ? theme.colors.paper : theme.colors.saffron} />
@@ -988,7 +993,7 @@ export default function SurahReader() {
           memorized={maps.memorized[meta.start + zoom - 1] === 1}
           understood={maps.understood[meta.start + zoom - 1] === 1}
           bookmarked={bookmarks.includes(meta.start + zoom - 1)}
-          onMemorized={() => setAyah(meta.start + zoom - 1, "memorized", maps.memorized[meta.start + zoom - 1] !== 1)}
+          onMemorized={() => (maps.memorized[meta.start + zoom - 1] === 1 ? setAyah(meta.start + zoom - 1, "memorized", false) : markMemorized(n, zoom, zoom))}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
           onListenFrom={

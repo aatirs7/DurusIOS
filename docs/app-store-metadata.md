@@ -47,8 +47,8 @@ phone, or hide the page and test your memory with Reveal. Pick your Arabic
 typeface and size, and pick up where you left off.
 
 PROGRESS
-Every ayah of the Quran as a single dot. Mark what you have memorized and watch
-the map fill in, surah by surah and juz by juz. A quiet record of everything
+Every ayah of the Quran as a single dot. Recite what you have memorized once
+from memory and watch the map fill in, surah by surah and juz by juz. A quiet record of everything
 you carry with you.
 
 LEARN
@@ -170,8 +170,12 @@ Things worth seeing:
 - Widgets: Home Screen and Lock Screen widget "Prayer times" and "Prayer sky";
   the Live Activity is in Settings, Prayer times.
 
-Microphone: used for recite along (heard on the phone, never uploaded) and for
-voice search (Apple speech recognition).
+- Progress tab: marking ayahs memorized asks for them recited once from
+  memory (a short test, heard on the phone). "Mark without a test" at the
+  bottom of that screen skips it.
+
+Microphone: used for recite along and the memorization test (heard on the
+phone, never uploaded) and for voice search (Apple speech recognition).
 
 Account deletion: Settings, Account, Delete account.
 
@@ -185,8 +189,9 @@ Information, Sign-in required, rather than in the notes.
 
 In Clerk, Durus, **Production**: Users, Create user, `review@durus.space`, set
 a password (Clerk, User and authentication: Password must be on). Then sign in
-as it once on a phone and mark a few surahs memorized, so the reviewer lands
-on real content.
+as it once on a phone and mark a few surahs memorized (pass the test, or use
+"Mark without a test"), so the reviewer lands on real content. Marks are kept
+on the phone, not the account, so this only helps on that phone.
 
 ---
 

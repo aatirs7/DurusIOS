@@ -11,7 +11,7 @@ function fakes() {
       calls.push("adhkar");
       fx.adhkar = on;
     },
-    markSurahs: (s) => {
+    knownSurahs: (s) => {
       calls.push("surahs");
       fx.surahs = s;
     },
@@ -29,7 +29,7 @@ describe("onboarding save", () => {
     expect(fx.patch).toMatchObject({ currentBook: 1, currentLesson: 1, newPerDay: 10, classDayReminder: false });
   });
 
-  it("writes hifz marks only through the save, and only when there are some", async () => {
+  it("keeps the picked surahs to confirm only through the save, and only when there are some", async () => {
     const a = fakes();
     await saveOnboarding({ hifz: [1, 112, 113, 114], adhkar: false, review: false, notify: false, returning: false, askedReminders: true }, a.fx);
     expect(a.fx.surahs).toEqual([1, 112, 113, 114]);
