@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 
 import type { StatusEvent } from "@/quran/status";
 
+import { screenshotFill } from "./screenshotFill";
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
 /*
@@ -70,7 +71,7 @@ export const useQuranStatus = create<QuranStatusState>()(
     }),
     {
       name: "durus:quran-status",
-      version: 3,
+      version: 4,
       /*
         Version 3 (owner, 15 Dec: "I'm the only user, reset my marks"): marks
         made before the memorization test are cleared once, memorized and
@@ -79,6 +80,15 @@ export const useQuranStatus = create<QuranStatusState>()(
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<QuranStatusState>;
         if (from < 3) return { ...p, events: [], passed: [], toConfirm: [] } as QuranStatusState;
+        /* Version 4 (owner, 15 Dec): the screenshot fill (screenshotFill.ts), added to what is there. */
+        if (from < 4) {
+          const fill = screenshotFill(Date.now());
+          return {
+            ...p,
+            events: [...fill.events, ...(p.events ?? [])],
+            passed: [...new Set([...(p.passed ?? []), ...fill.passed])].sort((a, b) => a - b),
+          } as QuranStatusState;
+        }
         return p as QuranStatusState;
       },
       storage: jsonStorage,
