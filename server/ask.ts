@@ -48,8 +48,12 @@ export function normalizeQuery(q: string): string {
   changes the question (ruling, haram, can, my, not, a person) stays, so a
   personal question never lands on a general one (owner, 14 Dec).
 */
-const FRAME_START = /^(?:please |can you |could you )?(?:(?:tell me |show me )?(?:what|where) (?:does|do|did) (?:the )?(?:quran|quraan|koran|allah|god|islam) (?:say|says|talk|speak|mention)(?: anything)? (?:about|on|regarding) |(?:what|where) (?:the )?(?:quran|allah) (?:says|said) (?:about|on) |where (?:in|does) the quran (?:talk about|mention|speak about) |where in the quran (?:is|are) |(?:show me |give me |find )?(?:quran |quranic )?(?:verses|ayahs|ayat|ayaat|ayah|ayat|passages) (?:about|on|for|regarding) |(?:the )?quran on |tell me about )/;
+const FRAME_START = /^(?:please |can you |could you )?(?:(?:tell me |show me )?(?:what|where) (?:does|do|did) (?:the )?(?:quran|quraan|koran|allah|god|islam) (?:say|says|talk|speak|mention)(?: anything)? (?:about|on|regarding) |(?:what|where) (?:the )?(?:quran|allah) (?:says|said) (?:about|on) |where (?:in|does) the quran (?:talk about|mention|speak about) |where in the quran (?:is|are) |(?:show me |give me |find |is there |are there )?(?:a |an |any |some )?(?:quran |quranic )?(?:verses|verse|ayahs|ayat|ayaat|ayah|passages|passage) (?:about|on|for|regarding|that talks? about|that mentions?|mentioning) |(?:the )?quran on |tell me about )/;
 const FRAME_END = / (?:in the quran|in quran|in the quraan|according to the quran)$/;
+/* "stars" and "the stars" are one topic: the other spelling, for looking up ready answers. */
+export function withOrWithoutThe(q: string): string {
+  return q.startsWith("the ") ? q.slice(4) : `the ${q}`;
+}
 export function canonicalQuery(q: string): string {
   const c = q.replace(FRAME_START, "").replace(FRAME_END, "").trim();
   return c.length >= 3 ? c : q;
@@ -328,20 +332,25 @@ async function judge(prompt: string, env: Record<string, string | undefined>): P
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return data.choices?.[0]?.message?.content ?? "";
   };
-  /* Gemini checks first; Groq's small free allowance (100 a day) is only spent when Gemini is slow or failing. */
+  /*
+    Groq checks first: about half a second, where Gemini took one to five and
+    often answered "high demand" (owner, 15 Dec: a search took 6 s). Its free
+    allowance is 100 a day per model; once spent it fails at once and Gemini
+    checks, as before.
+  */
   const tries: (() => Promise<string>)[] = [];
+  if (env.GROQ_API_KEY) tries.push(() => viaGroq(env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
   if (env.GEMINI_API_KEY && geminiAllowed(env))
     tries.push(() => {
       capUsed++;
       /* GEMINI_VET_MODEL: a different model for the check, when it is worth it (server/eval-ask.ts compares). */
       return viaGemini(env.GEMINI_VET_MODEL ?? env.GEMINI_MODEL ?? "gemini-flash-lite-latest");
     });
-  if (env.GROQ_API_KEY) tries.push(() => viaGroq(env.GROQ_MODEL ?? "openai/gpt-oss-120b"));
   if (env.GEMINI_API_KEY && env.GEMINI_BACKUP_MODEL !== "none" && Date.now() >= geminiRestUntil) tries.push(() => viaGemini(env.GEMINI_BACKUP_MODEL ?? GEMINI_BACKUP));
   if (env.GROQ_API_KEY) for (const m of GROQ_BACKUPS) tries.push(() => viaGroq(m));
   if (tries.length === 0) throw new Error("vet_not_configured");
   const parsed = (t: () => Promise<string>) => t().then((text) => JSON.parse(text) as unknown);
-  const r = await race(tries.map((t) => () => parsed(t)), 2500);
+  const r = await race(tries.map((t) => () => parsed(t)), 1200);
   if ("v" in r) return r.v;
   throw r.failed;
 }
@@ -547,7 +556,7 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
    model is tried; empty comes back only when every model says so. */
 async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a): Promise<AskAnswer> {
   const tries = models(prompt, env).map((t) => () => t().then(keep));
-  /* Gemini usually answers in about a second; if not in HEDGE_MS, or as soon as one fails, the next model starts. */
+  /* If Gemini has not answered in HEDGE_MS, or as soon as one fails, the next model starts. */
   const r = await race(tries, HEDGE_MS, (a) => a.results.length > 0);
   if ("v" in r) return r.v;
   /* Every model empty: the question may truly have no places. */
@@ -555,7 +564,8 @@ async function firstAnswer(prompt: string, env: Record<string, string | undefine
   throw r.failed instanceof Error ? r.failed : new Error("ask_failed");
 }
 
-const HEDGE_MS = 2000;
+/* Gemini is often slow or busy (15 Dec: 1 to 5 s); past this the next model starts alongside it. */
+const HEDGE_MS = 1200;
 
 function remember(map: Map<string, AskAnswer>, k: string, a: AskAnswer) {
   if (map.size >= MAX_CACHE) map.delete(map.keys().next().value as string);
@@ -602,7 +612,7 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   }
   /* Common questions are answered ahead of time (ask-book.ts): instant, and free.
      The book is checked offline by server/vet-book.ts. */
-  const book = BOOK[q] ?? BOOK[canon];
+  const book = BOOK[q] ?? BOOK[canon] ?? BOOK[withOrWithoutThe(canon)];
   if (book && book.vetted) {
     remember(cache, q, book);
     return book;

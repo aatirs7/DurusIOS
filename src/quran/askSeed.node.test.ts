@@ -17,6 +17,8 @@ describe("askSeed", () => {
     "my mom died",
     "tell me about musa",
     "where in the quran is the story of yusuf",
+    "a verse about the stars",
+    "is there an ayah about patience",
   ])("canonicalQuery agrees with the server: %s", (q) => {
     expect(canonicalQuery(q)).toBe(serverCanonical(q));
   });
@@ -26,5 +28,7 @@ describe("askSeed", () => {
     expect(seedAnswer(k)).toBeTruthy();
     expect(seedAnswer(`verses about ${k}`)).toBe(seedAnswer(k));
     expect(seedAnswer("zzzz no such question")).toBeNull();
+    expect(seedAnswer("a verse about the stars")).toBeTruthy();
+    expect(seedAnswer("a verse about stars")).toBeTruthy();
   });
 });

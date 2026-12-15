@@ -10,6 +10,10 @@ describe("canonicalQuery: only pure framing goes", () => {
     ["patience in the quran", "patience"],
     ["where does the quran talk about jesus", "jesus"],
     ["quran on zakat", "zakat"],
+    ["a verse about the stars", "the stars"],
+    ["is there an ayah about patience", "patience"],
+    ["any verses that mention rain", "rain"],
+    ["a quran verse about hope", "hope"],
   ])("%s -> %s", (q, c) => expect(canonicalQuery(q)).toBe(c));
 
   it.each([
