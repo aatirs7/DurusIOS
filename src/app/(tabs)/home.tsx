@@ -307,8 +307,11 @@ export default function Home() {
       return;
     }
     const k = askKey(query);
-    /* Asked before on this phone: shown at once, nothing to wait for. */
+    /* Asked before on this phone, or a common search answered in the app
+       (askSeed.ts): shown at once, nothing to wait for. askQuran then keeps
+       the server's current answer for a seeded one, quietly, for next time. */
     if (askedBefore(query)) {
+      void askQuran(k);
       setAsking(false);
       setSettled(k);
       return;

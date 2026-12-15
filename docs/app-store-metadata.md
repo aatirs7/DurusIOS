@@ -134,7 +134,8 @@ Must agree with durus.space/privacy.
 | Device ID (made by the app, to tell your phones apart in sync) | Yes, only with an account | Yes | App functionality | No |
 | Audio (microphone) | **No**: recitation is heard on the phone and never uploaded | | | |
 | Precise or coarse location | **No**: prayer times are worked out on the phone; Durus never receives it (only Apple's own geocoder sees it, to name the city) | | | |
-| Diagnostics, usage data, analytics | **No** | | | |
+| Diagnostics: Crash Data and Other Diagnostic Data (error reports: what broke, app and iOS version) | Yes | **No** | App functionality | No |
+| Usage data, analytics, performance data | **No** | | | |
 
 Tracking across other companies' apps or sites: **No**.
 

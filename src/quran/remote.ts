@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Directory, File, Paths } from "expo-file-system";
 
+import { seedAnswer } from "./askSeed";
 import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
 
 /*
@@ -293,9 +294,34 @@ const ASKED_MAX = 300;
 const asked = new Map<string, AskAnswer>();
 const askedAt = new Map<string, number>();
 let askedLoad: Promise<void> | null = null;
+/*
+  Questions a reader flagged on this phone: the answer bundled in the app
+  (askSeed.ts) is never shown for them again, so a flagged place cannot come
+  back from the seed while the server's checked answer is on its way.
+*/
+const FLAGGED_KEY = "durus:asked-flagged";
+const flagged = new Set<string>();
+/* The bundled answer for a key, unless a reader flagged that question here. */
+function seeded(k: string): AskAnswer | null {
+  return flagged.has(k) ? null : seedAnswer(k);
+}
+/* After a seed answer is shown, the server's current one is kept for next time (a reader's flag may have changed it). Never swapped on screen. */
+const refreshed = new Set<string>();
+function refreshQuietly(k: string): void {
+  if (refreshed.has(k) || !quranApiConfigured()) return;
+  refreshed.add(k);
+  fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2`, { headers: KEY ? { "x-durus-key": KEY } : {} })
+    .then((res) => (res.ok ? (res.json() as Promise<AskAnswer>) : null))
+    .then((a) => {
+      if (a && Array.isArray(a.results) && a.results.length > 0) keepAsked(k, a);
+    })
+    .catch(() => {});
+}
 function loadAsked(): Promise<void> {
   return (askedLoad ??= (async () => {
     try {
+      const flaggedRaw = await AsyncStorage.getItem(FLAGGED_KEY).catch(() => null);
+      for (const k of flaggedRaw ? (JSON.parse(flaggedRaw) as string[]) : []) if (typeof k === "string") flagged.add(k);
       const raw = await AsyncStorage.getItem(ASKED_KEY);
       const rows = raw ? (JSON.parse(raw) as [string, AskAnswer, number][]) : [];
       const now = Date.now();
@@ -329,7 +355,9 @@ function keepAsked(k: string, a: AskAnswer): void {
 
 /* The saved answer for this search, if the phone has one: lets the list skip the loader entirely. */
 export function askedBefore(q: string): AskAnswer | null {
-  return asked.get(askKey(q)) ?? null;
+  const k = askKey(q);
+  if (k.length < 3) return null;
+  return asked.get(k) ?? seeded(k);
 }
 /* Loads the phone's saved answers early (Search tab mount), so the first search can use them. */
 export function warmAsked(): Promise<void> {
@@ -349,10 +377,16 @@ export function askKey(q: string): string {
 
 export async function askQuran(q: string): Promise<AskAnswer | null> {
   const k = askKey(q);
-  if (k.length < 3 || !quranApiConfigured()) return null;
+  if (k.length < 3) return null;
   await loadAsked();
   const hit = asked.get(k);
   if (hit) return hit;
+  const seed = seeded(k);
+  if (seed) {
+    refreshQuietly(k);
+    return seed;
+  }
+  if (!quranApiConfigured()) return null;
   try {
     const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2`, { headers: KEY ? { "x-durus-key": KEY } : {} });
     if (!res.ok) return null;
@@ -375,6 +409,8 @@ export async function flagAsk(q: string, ref: string): Promise<AskAnswer | null>
   const k = askKey(q);
   asked.delete(k);
   saveAsked();
+  flagged.add(k);
+  AsyncStorage.setItem(FLAGGED_KEY, JSON.stringify([...flagged].slice(-500))).catch(() => {});
   if (!quranApiConfigured()) return null;
   try {
     const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask/flag?q=${encodeURIComponent(k)}&ref=${encodeURIComponent(ref)}`, { headers: KEY ? { "x-durus-key": KEY } : {} });

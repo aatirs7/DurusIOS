@@ -49,6 +49,7 @@ import { useThemeChoice } from "@/state/theme";
 import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
 import { tokenCache } from "@/lib/tokenCache";
 import { useLiveUpdates } from "@/lib/updates";
+import { installErrorReporting, reportError } from "@/lib/errorReport";
 import { space } from "@/theme/layout";
 import { THEMES } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -76,6 +77,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /* The light palette, read directly: no theme hook can fail here. */
 const SAFE = THEMES.light.colors;
 
+/* Uncaught errors are reported to the Durus server, with nothing about the person (src/lib/errorReport.ts). */
+installErrorReporting();
+
 export function ErrorBoundary({
   error,
   retry,
@@ -83,6 +87,9 @@ export function ErrorBoundary({
   error: Error;
   retry: () => Promise<void>;
 }) {
+  useEffect(() => {
+    reportError(error, "screen");
+  }, [error]);
   return (
     <View
       style={{
