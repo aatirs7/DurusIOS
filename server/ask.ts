@@ -604,8 +604,11 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   /* Anyone, anywhere, who asked this before: the answer is kept for good. A
      checked one wins over the book, since a reader's flag lands there. The
      words as typed first, then without framing ("verses about hope" is "hope"). */
-  let kept = store ? await store.get(q).catch(() => null) : null;
-  if (store && canon !== q && !(kept && kept.results?.length > 0)) kept = await store.get(canon).catch(() => null);
+  /* Both wordings at once, not one after the other. */
+  const [asTyped, asCanon] = store
+    ? await Promise.all([store.get(q).catch(() => null), canon !== q ? store.get(canon).catch(() => null) : Promise.resolve(null)])
+    : [null, null];
+  const kept = asTyped && asTyped.results?.length > 0 ? asTyped : (asCanon ?? asTyped);
   if (kept && kept.results?.length > 0 && kept.vetted) {
     remember(cache, q, kept);
     return kept;
