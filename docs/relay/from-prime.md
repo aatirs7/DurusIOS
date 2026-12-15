@@ -3,6 +3,7 @@
 Updated: 2026-12-15
 
 ## Now
+- 15 Dec, evening: OTA 1c166460, a one-time screenshot fill of the owner's Progress map (quran-status version 4, src/state/screenshotFill.ts): about 1,575 ayahs memorized and passed (Juz 29 and 30, Al-Fatiha, Al-Kahf, Ya-Sin, Ar-Rahman, Al-Waqi'ah, 2:1-141, 2:255-286, 3:1-20, 24:35-40, 59:18-24), spread over eight weeks; Juz Amma and Al-Fatiha understood. Only phones with marks already stored get it. Undo after screenshots if the owner asks (version 5 clears it). App Store copy page for pasting: https://claude.ai/artifact/8AhgFP27hQ7EJwzpNgk1C1
 - 15 Dec, afternoon: prayer widget, from the owner's screenshot.
   - OTA 5115231f: medium and large no longer repeat the time under the big name (the list on the right has it). The line under the name now reads "in 1:51:42", or "ends in 1:51:42" while the begun prayer is not yet marked. Small keeps its time, since it has no list.
   - Colours in Edit Widget (hold the widget, Edit Widget): Sky of the hour (default, as now), Dawn, Midday, Golden hour, Sunset, Night, Paper, Ink, Lapis, Rose, Sage. Both widgets are now AppIntentConfiguration (patches/expo-widgets: generated index.swift has DurusLook, DurusLookIntent, DurusLookProvider; the extension's iOS target rises to 17.0). The colours live in tokens.ts WIDGET_LOOKS and travel in the props, so changing a colour ships by update; only a new choice needs a build.
