@@ -394,6 +394,7 @@ function SurahSheet({
     else onMemorize(x.n, from, to);
   };
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
+  const [dotsW, setDotsW] = useState(0);
   const maps = useMemo(() => foldStatus(events), [events]);
   if (surah === null) return null;
   const x = SURAHS[surah - 1];
@@ -485,7 +486,20 @@ function SurahSheet({
             ))}
           </View>
         </View>
-        <View style={s.dots}>
+        {/* The circles as one centered block: a short surah sits in the middle, a long one keeps an even grid. */}
+        <View
+          onLayout={(e) => setDotsW(e.nativeEvent.layout.width)}
+          style={{ alignSelf: "stretch" }}
+        >
+        <View
+          style={[
+            s.dots,
+            dotsW > 0 && {
+              alignSelf: "center",
+              width: Math.min(x.ayahs, Math.max(1, Math.floor((dotsW + 6) / 44))) * 44 - 6,
+            },
+          ]}
+        >
           {Array.from({ length: x.ayahs }, (_, i) => {
             const on = map[x.start + i] === 1;
             /* Memorized without the test: an outline, not yet confirmed. */
@@ -523,6 +537,7 @@ function SurahSheet({
               </Pressable>
             );
           })}
+        </View>
         </View>
         <Pressable
           accessibilityRole="button"
