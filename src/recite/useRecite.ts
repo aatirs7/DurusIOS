@@ -36,6 +36,8 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
   const [level, setLevel] = useState(0);
   const [tracker, setTracker] = useState<string>("acquiring");
   const [word, setWord] = useState<WordRef | null>(null);
+  /* Where the engine hears the reciter, anywhere in the Quran, even outside the passage (the memorization test's off track check). */
+  const [place, setPlace] = useState<WordRef | null>(null);
   /* The furthest word heard in each ayah, for revealing hidden text. */
   const [heard, setHeard] = useState<Record<string, number>>({});
   const [marks, setMarks] = useState<Mark[]>([]);
@@ -48,6 +50,9 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
   const onEvent = useCallback((e: EngineEvent) => {
     if (e.type === "position") {
       setTracker(e.state);
+      /* Only a sure lock: an ambiguous place may just be the same words elsewhere (a basmala). */
+      const seen = e.state === "locked" ? (e.observed[0]?.word ?? null) : null;
+      setPlace((p) => (p && seen && p.surah === seen.surah && p.ayah === seen.ayah && p.word === seen.word ? p : seen));
       /* In a passage the engine says where the reciter should be; free recitation, where they are. */
       const w = (passageRef.current && e.state === "locked" ? e.expected : null) ?? (e.state === "locked" || e.state === "ambiguous" ? e.observed[0]?.word : null) ?? null;
       if (!w) return;
@@ -65,6 +70,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
     setPhase("starting");
     setError(null);
     setWord(null);
+    setPlace(null);
     setHeard({});
     setMarks([]);
     setTracker("acquiring");
@@ -121,6 +127,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
     level,
     tracker,
     word,
+    place,
     heard,
     marks,
     /* Confirmed marks only: the ones worth showing. */

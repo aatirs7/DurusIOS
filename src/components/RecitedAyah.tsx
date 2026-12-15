@@ -35,6 +35,8 @@ export function RecitedAyah({
   heard = 0,
   current = null,
   marks = [],
+  blanks = [],
+  holdUnsettled = false,
 }: {
   words: string[];
   style: TextStyle;
@@ -46,6 +48,10 @@ export function RecitedAyah({
   current?: number | null;
   /* Marks in this ayah. */
   marks?: Mark[];
+  /* Words to show as a red blank: still hidden, lit in clay (the memorization test: the word you should be on, when you went off track). */
+  blanks?: number[];
+  /* The memorization test (owner, 15 Dec): a slip not yet settled stays a red blank to try again; only a settled one shows the word, in clay. */
+  holdUnsettled?: boolean;
 }) {
   const theme = useTheme();
   const still = useReducedMotion();
@@ -83,9 +89,12 @@ export function RecitedAyah({
       {words.map((w, i) => {
         const n = i + 1;
         const mark = markAt.get(n);
-        const hidden = hide && n > heard && !mark;
+        const redBlank = hide && n > heard && (blanks.includes(n) || (holdUnsettled && !!mark && mark.kind !== "tajweed" && !mark.final));
+        const hidden = hide && n > heard && (!mark || redBlank);
         /* Strong enough to see at a glance in light and dark (the owner, 13 Dec 2026). */
-        const look: TextStyle | undefined = hidden
+        const look: TextStyle | undefined = redBlank
+          ? { color: "transparent", backgroundColor: withAlpha(theme.colors.clay, theme.dark ? 0.45 : 0.3) }
+          : hidden
           ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
             { color: "transparent" }
           : mark?.kind === "tajweed"

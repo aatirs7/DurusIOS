@@ -120,7 +120,7 @@ describe("progress surah sheet", () => {
     }
   });
 
-  it("opens the memorization test for ayahs not yet passed", async () => {
+  it("turns the sheet into the memorization test for ayahs not yet passed", async () => {
     jest.useFakeTimers();
     useQuranStatus.setState({ passed: [], events: [] });
     mockPush.mockClear();
@@ -132,13 +132,13 @@ describe("progress surah sheet", () => {
         jest.advanceTimersByTime(500);
       });
       await fireEvent.press(screen.getByLabelText("Ayah 3"));
-      /* Both sheets close first, then the test opens. */
+      expect(screen.getByText("Memorization test")).toBeTruthy();
+      expect(screen.getByText("Ayahs 1 to 3")).toBeTruthy();
       expect(mockPush).not.toHaveBeenCalled();
-      await act(async () => {
-        jest.advanceTimersByTime(700);
-      });
       expect(useQuranStatus.getState().events).toEqual([]);
-      expect(mockPush).toHaveBeenCalledWith({ pathname: "/memorize-test", params: { surah: "1", from: "1", to: "3" } });
+      await fireEvent.press(screen.getByText("Mark without a test"));
+      expect(useQuranStatus.getState().events.at(-1)).toMatchObject({ type: "ayah_status_set", memorized: true });
+      expect(useQuranStatus.getState().passed).toEqual([]);
     } finally {
       jest.useRealTimers();
     }

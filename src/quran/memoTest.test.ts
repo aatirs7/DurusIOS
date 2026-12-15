@@ -1,6 +1,6 @@
 import type { Mark } from "@/recite/marks";
 
-import { countStrikes, failed, partWords, strikeLimit, testParts } from "./memoTest";
+import { countStrikes, failed, offTrack, partWords, strikeLimit, testParts } from "./memoTest";
 import { SURAHS } from "./tanzil";
 
 const at = (ayah: number, word: number) => ({ surah: 67, ayah, word });
@@ -70,5 +70,21 @@ describe("countStrikes", () => {
     expect(failed({ strikes: 1, skipped: false }, 1)).toBe(false);
     expect(failed({ strikes: 2, skipped: false }, 1)).toBe(true);
     expect(failed(countStrikes([mark("s", "skipped", at(5, 1))], [], false), 4)).toBe(true);
+  });
+});
+
+describe("offTrack", () => {
+  const part = { surah: 1, from: 1, to: 7 };
+  const base = { begun: true, tracker: "locked", place: null, level: 0.3 };
+  it("is off when locked on another surah, as when switching to Al-Ikhlas", () => {
+    expect(offTrack(part, { ...base, place: { surah: 112, ayah: 1 } })).toBe(true);
+    expect(offTrack(part, { ...base, place: { surah: 1, ayah: 6 } })).toBe(false);
+  });
+  it("is off when lost while still speaking, not when quiet", () => {
+    expect(offTrack(part, { ...base, tracker: "lost" })).toBe(true);
+    expect(offTrack(part, { ...base, tracker: "lost", level: 0 })).toBe(false);
+  });
+  it("never counts before the part has been heard (a basmala first)", () => {
+    expect(offTrack(part, { ...base, begun: false, place: { surah: 27, ayah: 30 } })).toBe(false);
   });
 });

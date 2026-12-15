@@ -27,6 +27,7 @@ import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
+import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
@@ -180,6 +181,8 @@ export default function SurahReader() {
   const setAyah = useQuranStatus((st) => st.setAyah);
   const setSurah = useQuranStatus((st) => st.setSurah);
   const markMemorized = useMarkMemorized();
+  /* The memorization test, on its own sheet over the reader (owner, 15 Dec). */
+  const [test, setTest] = useState<TestRange | null>(null);
   const setLastRead = usePrefs((st) => st.setLastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
@@ -478,7 +481,7 @@ export default function SurahReader() {
       (i) => {
         if (i === 0) {
           if (mAll) setSurah(n, "memorized", false);
-          else markMemorized(n, 1, meta.ayahs);
+          else setTest(markMemorized(n, 1, meta.ayahs));
         }
         if (i === 1) setSurah(n, "understood", !uAll);
       },
@@ -898,7 +901,7 @@ export default function SurahReader() {
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: selM }}
-              onPress={() => (selM ? setAyah(sel, "memorized", false) : markMemorized(n, sel - meta.start + 1, sel - meta.start + 1))}
+              onPress={() => (selM ? setAyah(sel, "memorized", false) : setTest(markMemorized(n, sel - meta.start + 1, sel - meta.start + 1)))}
               style={[s.tool, selM && { backgroundColor: theme.colors.saffron }]}
             >
               <Icon d="M5 12.5l4.5 4.5L19 7.5" color={selM ? theme.colors.paper : theme.colors.saffron} />
@@ -969,6 +972,7 @@ export default function SurahReader() {
         colors={colors}
       />
 
+      <MemorizeTestSheet range={test} onClose={() => setTest(null)} />
       <ShareSheet
         visible={sharing}
         onClose={() => setSharing(false)}
@@ -996,11 +1000,11 @@ export default function SurahReader() {
           onMemorized={() => {
             const g = meta.start + zoom - 1;
             if (maps.memorized[g] === 1) return setAyah(g, "memorized", false);
-            if (useQuranStatus.getState().passed.includes(g)) return markMemorized(n, zoom, zoom);
-            /* The test is a new screen: close the zoom first, or it opens hidden behind it. */
+            if (useQuranStatus.getState().passed.includes(g)) return void markMemorized(n, zoom, zoom);
+            /* The test is its own sheet: close the zoom first, or it cannot open over it. */
             const a = zoom;
             setZoom(null);
-            setTimeout(() => markMemorized(n, a, a), 400);
+            setTimeout(() => setTest(markMemorized(n, a, a)), 400);
           }}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}

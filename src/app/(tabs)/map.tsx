@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Modal,
@@ -27,6 +27,7 @@ import { JUZ_STARTS, SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { quranText } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
+import { MemorizeTest, MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
@@ -368,12 +369,9 @@ function SurahSheet({
   onClose,
   onRead,
   onTest,
-  onMemorize,
 }: {
   surah: number | null;
   onClose: () => void;
-  /* Open the memorization test: the screen closes every sheet first. */
-  onMemorize: (n: number, from: number, to: number) => void;
   /* Test yourself on this surah's memorized and understood ayahs. */
   onTest: (n: number) => void;
   /* Open the surah in Read: the screen closes every sheet first. */
@@ -387,12 +385,10 @@ function SurahSheet({
   const passedList = useQuranStatus((st) => st.passed);
   const passed = useMemo(() => new Set(passedList), [passedList]);
   const markMemorized = useMarkMemorized();
-  /* Passed before: marked right here. Otherwise the test opens, once both sheets are closed (a screen pushed under a sheet stays hidden behind it). */
-  const memorize = (from: number, to: number) => {
-    const all = Array.from({ length: to - from + 1 }, (_, k) => x.start + from - 1 + k).every((i) => passed.has(i));
-    if (all) markMemorized(x.n, from, to);
-    else onMemorize(x.n, from, to);
-  };
+  /* Passed before: marked right here. Otherwise this sheet turns into the test (owner, 15 Dec: not a whole other page). */
+  const [test, setTest] = useState<TestRange | null>(null);
+  useEffect(() => setTest(null), [surah]);
+  const memorize = (from: number, to: number) => setTest(markMemorized(x.n, from, to));
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
   const [dotsW, setDotsW] = useState(0);
   const maps = useMemo(() => foldStatus(events), [events]);
@@ -404,6 +400,13 @@ function SurahSheet({
   const both = quizPool(maps.memorized, maps.understood, x.n).length;
   const color =
     mode === "memorized" ? theme.colors.saffron : theme.colors.verdigris;
+
+  if (test)
+    return (
+      <Sheet visible onClose={onClose}>
+        <MemorizeTest range={test} onDone={() => setTest(null)} padded={false} bottomInset={space(3)} />
+      </Sheet>
+    );
 
   return (
     <Sheet visible onClose={onClose}>
@@ -690,10 +693,14 @@ function ToConfirm({ memorized }: { memorized: Uint8Array }) {
   const list = useQuranStatus((st) => st.toConfirm);
   const setToConfirm = useQuranStatus((st) => st.setToConfirm);
   const markMemorized = useMarkMemorized();
+  const [test, setTest] = useState<TestRange | null>(null);
   const left = list.filter((n) => countRange(memorized, SURAHS[n - 1].start, SURAHS[n - 1].start + SURAHS[n - 1].ayahs) < SURAHS[n - 1].ayahs);
-  if (left.length === 0) return null;
+  const sheet = <MemorizeTestSheet range={test} onClose={() => setTest(null)} />;
+  if (left.length === 0) return sheet;
   const next = SURAHS[left[0] - 1];
   return (
+    <>
+    {sheet}
     <Glass style={s.confirm}>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="label">{left.length === 1 ? `You know ${next.en}` : `You know ${next.en} and ${left.length - 1} more`}</Text>
@@ -701,7 +708,7 @@ function ToConfirm({ memorized }: { memorized: Uint8Array }) {
           Recite it once from memory to add it to your map
         </Text>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Recite ${next.en}`} onPress={() => markMemorized(next.n, 1, next.ayahs)}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Recite ${next.en}`} onPress={() => setTest(markMemorized(next.n, 1, next.ayahs))}>
         <Glass interactive primary style={s.markBtn}>
           <Text variant="label" color="paper">
             Recite
@@ -714,6 +721,7 @@ function ToConfirm({ memorized }: { memorized: Uint8Array }) {
         </Text>
       </Pressable>
     </Glass>
+    </>
   );
 }
 
@@ -774,12 +782,6 @@ export default function ProgressTab() {
     setSheet(null);
     setPick((x) => ({ ...x, open: false }));
     setTimeout(() => router.push(`/surah/${n}`), 600);
-  };
-  const markMemorized = useMarkMemorized();
-  const openMemorize = (n: number, from: number, to: number) => {
-    setSheet(null);
-    setPick((x) => ({ ...x, open: false }));
-    setTimeout(() => markMemorized(n, from, to), 600);
   };
   const openTest = (n?: number) => {
     setSheet(null);
@@ -1248,7 +1250,6 @@ export default function ProgressTab() {
           onClose={() => setSheet(null)}
           onRead={openRead}
           onTest={openTest}
-          onMemorize={openMemorize}
         />
       </PickSheet>
     </TabSafe>

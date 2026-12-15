@@ -97,3 +97,20 @@ export function failed(s: { strikes: number; skipped: boolean }, limit: number):
 }
 
 export { wordKey };
+
+/*
+  Off track: reciting somewhere other than the part being tested (owner, 15
+  Dec: switching to Al-Ikhlas half way was not caught). Either the engine is
+  locked on a place outside the part, or it has lost the reciter while they
+  are still speaking. Only counted once the part itself has been heard, so
+  a basmala or ta'awwudh said first never counts. The screen waits a moment
+  before calling it, and one stretch off track is one strike.
+*/
+export function offTrack(
+  part: TestPart,
+  s: { begun: boolean; tracker: string; place: { surah: number; ayah: number } | null; level: number },
+): boolean {
+  if (!s.begun) return false;
+  if (s.place) return !(s.place.surah === part.surah && s.place.ayah >= part.from && s.place.ayah <= part.to);
+  return s.tracker === "lost" && s.level > 0.05;
+}
