@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { foldStatus, type StatusEvent } from "@/quran/status";
+import type { StatusEvent } from "@/quran/status";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
@@ -16,8 +16,8 @@ import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
   `passed`: ayahs recited once from memory in the memorization test
   (src/quran/memoTest.ts). Only ever added to, so unmarking and marking
   again needs no second test. Memorized but not passed is "not yet
-  confirmed" (marked with "Mark without a test"). Ayahs marked before the
-  test existed count as passed (version 2).
+  confirmed" (marked with "Mark without a test"). Marks from before the
+  test were cleared (version 3).
 
   `toConfirm`: the surahs picked in onboarding as already memorized. They
   are not marked; the Progress tab offers each one's test until it is.
@@ -70,17 +70,15 @@ export const useQuranStatus = create<QuranStatusState>()(
     }),
     {
       name: "durus:quran-status",
-      version: 2,
-      /* Version 2 brought the memorization test: what was marked before counts as passed. */
+      version: 3,
+      /*
+        Version 3 (owner, 15 Dec: "I'm the only user, reset my marks"): marks
+        made before the memorization test are cleared once, memorized and
+        understood alike, so everything on the map has been recited.
+      */
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<QuranStatusState>;
-        const events = p.events ?? [];
-        if (from < 2) {
-          const m = foldStatus(events).memorized;
-          const passed: number[] = [];
-          for (let i = 0; i < m.length; i++) if (m[i] === 1) passed.push(i);
-          return { ...p, events, passed, toConfirm: [] } as QuranStatusState;
-        }
+        if (from < 3) return { ...p, events: [], passed: [], toConfirm: [] } as QuranStatusState;
         return p as QuranStatusState;
       },
       storage: jsonStorage,

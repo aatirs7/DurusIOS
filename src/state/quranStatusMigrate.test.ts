@@ -1,15 +1,12 @@
-import { SURAHS } from "@/quran/tanzil";
-
 import { useQuranStatus } from "./quranStatus";
 
 describe("memorization test data", () => {
-  it("counts marks made before the test as passed (version 2)", async () => {
+  it("clears marks made before the test, once (version 3)", async () => {
     const opts = useQuranStatus.persist.getOptions();
-    const old = { events: [{ type: "surah_status_set", at: 1, surah: 112, memorized: true }] };
-    const out = (await opts.migrate!(old, 1)) as { passed: number[]; toConfirm: number[] };
-    const s = SURAHS[111];
-    expect(out.passed).toEqual([s.start, s.start + 1, s.start + 2, s.start + 3]);
-    expect(out.toConfirm).toEqual([]);
+    const old = { events: [{ type: "surah_status_set", at: 1, surah: 112, memorized: true, understood: true }], passed: [6221] };
+    expect(await opts.migrate!(old, 2)).toMatchObject({ events: [], passed: [], toConfirm: [] });
+    const now = { events: [{ type: "surah_status_set", at: 2, surah: 1, memorized: true }], passed: [0], toConfirm: [] };
+    expect(await opts.migrate!(now, 3)).toEqual(now);
   });
 
   it("only ever adds to passed", () => {
