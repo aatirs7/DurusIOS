@@ -16,7 +16,7 @@
   call this (anyone, signed-in users via Clerk, or an app key) is still the
   owner's decision; until then the key is the switch.
 */
-import { ask, flag, type AskStore } from "./ask";
+import { ask, flag, keptEnglish, setWordSource, type AskAnswer, type AskStore } from "./ask";
 import { QfClient, configFromEnv } from "./qf";
 
 let client: QfClient | null = null;
@@ -73,8 +73,38 @@ function clientIp(req: Request): string {
   return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 }
 
+/*
+  The English the app shows first for each place: its first ayah, "s:a".
+  From the translation kept in memory for one-word search when it is that
+  one, else from Quran Foundation. Missing ones are simply left out; the app
+  fetches them as before.
+*/
+async function englishFor(answer: AskAnswer, translationId: number, env: Record<string, string | undefined>): Promise<Record<string, string>> {
+  const keys = [...new Set(answer.results.flatMap((r) => (/^\d+:\d+/.test(r.ref) ? [r.ref.replace(/-\d+$/, "")] : [])))].slice(0, 20);
+  const out: Record<string, string> = {};
+  const need: string[] = [];
+  for (const k of keys) {
+    const t = translationId === WORD_TRANSLATION ? keptEnglish(k) : undefined;
+    if (t !== undefined) out[k] = t;
+    else need.push(k);
+  }
+  if (need.length > 0) {
+    const verses = await Promise.race([
+      qf(env).verses(need, translationId).catch(() => []),
+      new Promise<[]>((r) => setTimeout(() => r([]), 1500)),
+    ]);
+    for (const v of verses) out[v.key] = (v.translation ?? []).map((p) => ("text" in p ? p.text : "")).join("").trim();
+  }
+  return out;
+}
+
+/* Sahih International: the translation one-word search reads (ask-word.ts), and the app's default. */
+const WORD_TRANSLATION = 20;
+
 export async function handle(req: Request, env: Record<string, string | undefined> = process.env, store?: AskStore): Promise<Response> {
   if (req.method !== "GET") return json({ error: "method" }, 405, "no-store");
+  /* Starts loading the translation for one-word search, once per instance, in the background. */
+  if (env.QF_CLIENT_ID && env.QF_CLIENT_SECRET) setWordSource(() => qf(env).wholeTranslation(WORD_TRANSLATION));
   if (env.DURUS_APP_KEY && req.headers.get("x-durus-key") !== env.DURUS_APP_KEY) return json({ error: "forbidden" }, 403, "no-store");
 
   const url = new URL(req.url);
@@ -98,10 +128,16 @@ export async function handle(req: Request, env: Record<string, string | undefine
       const q = url.searchParams.get("q") ?? "";
       /* `not` lists the places already shown, for Show more. */
       const answer = await ask(q, env, store, url.searchParams.get("not") ?? undefined);
+      /* `en=20`: the English of each place comes in the same reply, so the app
+         need not fetch it after (owner, 15 Dec: search slow). Never kept with the answer. */
+      const en = url.searchParams.get("en");
+      const body = en && /^\d{1,4}$/.test(en) && answer.results.length > 0 ? { ...answer, english: await englishFor(answer, Number(en), env) } : answer;
       /* An answer with places stays at the edge for a day, so everyone who asks
-         the same thing after the first person gets it back in a blink. An empty
-         answer is not kept, so the next try asks again. */
-      return answer.results.length > 0 ? json(answer, 200, ASK_CACHE) : json(answer, 200, "no-store");
+         the same thing after the first person gets it back in a blink. A word
+         no ayah uses is kept an hour; any other empty answer is not kept, so
+         the next try asks again. */
+      if (answer.results.length > 0) return json(body, 200, ASK_CACHE);
+      return json(body, 200, answer.settled ? "public, max-age=600, s-maxage=3600" : "no-store");
     }
     if (route[0] === "verses") {
       /* Up to 20 keys like 13:28, for search results. */

@@ -97,6 +97,22 @@ export class QfClient {
     );
   }
 
+  /*
+    A whole translation in one call (about 1 MB), each ayah's text as plain
+    words the way the app shows it (footnote marks left out). For one-word
+    search on the server (ask-word.ts).
+  */
+  async wholeTranslation(translationId: number): Promise<{ key: string; text: string }[]> {
+    const j = await this.get<{ translations: { verse_key: string; text: string }[] }>(`quran/translations/${translationId}?fields=verse_key`);
+    return j.translations.map((t) => ({
+      key: t.verse_key,
+      text: parseTranslation(t.text)
+        .map((p) => ("text" in p ? p.text : ""))
+        .join("")
+        .trim(),
+    }));
+  }
+
   /* One ayah's recitation by one reciter, for the play button on search results. Relative to the verse audio host. */
   async ayahAudio(key: string, reciterId: number): Promise<string | null> {
     const j = await this.get<{ verse: RawVerse }>(`verses/by_key/${key}?words=false&audio=${reciterId}`);

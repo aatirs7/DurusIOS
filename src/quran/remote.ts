@@ -216,6 +216,25 @@ async function verseCache(translationId: number): Promise<VerseCache> {
   return c;
 }
 
+/* English sent along with a search answer, kept like any other fetched translation. */
+async function keepVerseTranslations(english: Record<string, string>, translationId: number): Promise<void> {
+  const cache = await verseCache(translationId);
+  let added = false;
+  for (const [k, t] of Object.entries(english)) {
+    if (/^\d{1,3}:\d{1,3}$/.test(k) && typeof t === "string" && cache[k] === undefined) {
+      cache[k] = t;
+      added = true;
+    }
+  }
+  if (added) {
+    try {
+      verseFile(translationId).write(JSON.stringify(cache));
+    } catch {
+      /* Kept in memory for now; written next time. */
+    }
+  }
+}
+
 export async function loadVerseTranslations(keys: string[], translationId: number): Promise<VerseCache> {
   const cache = await verseCache(translationId);
   const missing = keys.filter((k) => cache[k] === undefined).slice(0, 20);
@@ -281,7 +300,9 @@ export async function ayahAudioUrl(key: string, reciterId: number): Promise<stri
   }
 }
 
-export type AskAnswer = { line: string; results: { ref: string; reason: string }[]; vetted?: boolean };
+/* `settled`: an empty answer that is final (a word no ayah uses). `english`: each place's first ayah in
+   English, sent with the answer when asked for (en=), so the list needs no second trip. */
+export type AskAnswer = { line: string; results: { ref: string; reason: string }[]; vetted?: boolean; settled?: boolean; english?: Record<string, string> };
 
 /*
   Answers already seen on this phone, kept for a week (owner, 14 Dec: as fast
@@ -353,11 +374,14 @@ function keepAsked(k: string, a: AskAnswer): void {
   saveAsked();
 }
 
+/* Final empty answers ("owl": no ayah uses the word), for this session only, so asking again is instant. */
+const settledEmpty = new Map<string, AskAnswer>();
+
 /* The saved answer for this search, if the phone has one: lets the list skip the loader entirely. */
 export function askedBefore(q: string): AskAnswer | null {
   const k = askKey(q);
   if (k.length < 3) return null;
-  return asked.get(k) ?? seeded(k);
+  return asked.get(k) ?? seeded(k) ?? settledEmpty.get(k) ?? null;
 }
 /* Loads the phone's saved answers early (Search tab mount), so the first search can use them. */
 export function warmAsked(): Promise<void> {
@@ -375,11 +399,16 @@ export function askKey(q: string): string {
     .slice(0, 200);
 }
 
-export async function askQuran(q: string): Promise<AskAnswer | null> {
+/*
+  The AI's places for a search, or null when offline or the server failed.
+  `translationId`: the English of each place comes in the same reply and goes
+  into the phone's verse cache (loadVerseTranslations finds it there).
+*/
+export async function askQuran(q: string, translationId?: number): Promise<AskAnswer | null> {
   const k = askKey(q);
   if (k.length < 3) return null;
   await loadAsked();
-  const hit = asked.get(k);
+  const hit = asked.get(k) ?? settledEmpty.get(k);
   if (hit) return hit;
   const seed = seeded(k);
   if (seed) {
@@ -388,12 +417,15 @@ export async function askQuran(q: string): Promise<AskAnswer | null> {
   }
   if (!quranApiConfigured()) return null;
   try {
-    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    const en = translationId ? `&en=${translationId}` : "";
+    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2${en}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
     if (!res.ok) return null;
-    const a = (await res.json()) as AskAnswer;
+    const { english, ...a } = (await res.json()) as AskAnswer;
     if (!a || !Array.isArray(a.results)) return null;
-    /* Only answers with places are kept; an empty one is asked again next time. */
+    if (english && translationId) await keepVerseTranslations(english, translationId);
+    /* Only answers with places are kept; an empty one is asked again next time, unless it is final. */
     if (a.results.length > 0) keepAsked(k, a);
+    else if (a.settled) settledEmpty.set(k, a);
     return a;
   } catch {
     return null;

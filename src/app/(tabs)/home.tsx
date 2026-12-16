@@ -285,6 +285,8 @@ export default function Home() {
   const [ai, setAi] = useState<{ q: string; a: AskAnswer } | null>(null);
   const [asking, setAsking] = useState(false);
   const [settled, setSettled] = useState<string | null>(null);
+  /* Sends the waiting search now (the keyboard's Search key). */
+  const fireNow = useRef<(() => void) | null>(null);
   /* The first search that would go to the AI waits for a one-time notice
      (Apple 5.1.2(i)). It sits at the top of the results once typing pauses,
      never as an alert (owner, 14 Dec: the first minutes were too jarring).
@@ -329,19 +331,26 @@ export default function Home() {
       setAsking(false);
       setSettled(k);
     };
-    const id = setTimeout(async () => {
-      let a = await askQuran(k);
-      /* A new question takes two AI calls on the server and the AI sometimes
-         comes back empty or fails once ("women's rights", owner, 14 Dec): ask
-         once more before saying nothing was found. */
-      if (alive && !done && (!a || a.results.length === 0)) {
+    const go = async () => {
+      fireNow.current = null;
+      let a = await askQuran(k, translationId);
+      /* A failed call (offline for a moment, the server busy) is tried once
+         more. An empty answer is not: the server already asked every model it
+         should, and asking again cost "owl" eight more seconds (owner, 15 Dec). */
+      if (alive && !done && !a) {
         await new Promise((r) => setTimeout(r, 800));
-        if (alive && !done) a = await askQuran(k);
+        if (alive && !done) a = await askQuran(k, translationId);
       }
       if (!alive || done) return;
       if (a) setAi({ q: k, a });
       settle(a && a.results.length > 0 ? "server" : "none");
-    }, 450);
+    };
+    const id = setTimeout(go, 450);
+    /* The keyboard's Search key asks at once, without the pause for more typing. */
+    fireNow.current = () => {
+      clearTimeout(id);
+      void go();
+    };
     /*
       The list waits for the answer (usually two to five seconds) and never
       shows the local results first only to swap them out (owner, 14 Dec: the
@@ -352,10 +361,11 @@ export default function Home() {
     const giveUp = setTimeout(() => alive && !done && settle("slow"), 20000);
     return () => {
       alive = false;
+      fireNow.current = null;
       clearTimeout(id);
       clearTimeout(giveUp);
     };
-  }, [query, askable]);
+  }, [query, askable, translationId]);
   /* The phone's saved answers load once, early, so a repeat search needs no network. */
   useEffect(() => {
     void warmAsked();
@@ -405,6 +415,8 @@ export default function Home() {
     else if (result.label) cap = result.label;
     else if (result.hits.some((h) => h.kind === "text")) cap = `${result.total} ${result.total === 1 ? "place" : "places"} with "${query.trim()}"`;
     else if (typing && out.length === 0 && asking) cap = null;
+    /* A word no ayah uses says so ("No ayah uses the word "owl" in the English translation"). */
+    else if (typing && out.length === 0 && picks?.settled && picks.line) cap = picks.line;
     else if (typing && out.length === 0) cap = "Nothing found";
     return { items: out, caption: cap };
   }, [result, query, typing, picks, asking, waiting, extra]);
@@ -436,6 +448,7 @@ export default function Home() {
     }
     let alive = true;
     const fallback = setTimeout(() => alive && setView(next), 1500);
+    /* At once: the search's English usually came with its answer and is already cached. */
     const id = setTimeout(() => {
       loadVerseTranslations(keys, translationId).then((c) => {
         if (!alive) return;
@@ -443,7 +456,7 @@ export default function Home() {
         setEnglish({ ...c });
         setView(next);
       });
-    }, 150);
+    }, 0);
     return () => {
       alive = false;
       clearTimeout(id);
@@ -774,6 +787,7 @@ export default function Home() {
               onBlur={() => setFocused(false)}
               style={[s.input, listening && query.length > 0 && { color: "transparent" }]}
               returnKeyType="search"
+              onSubmitEditing={() => fireNow.current?.()}
               autoCorrect={false}
               autoCapitalize="none"
               clearButtonMode="while-editing"

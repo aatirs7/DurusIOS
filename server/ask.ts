@@ -20,6 +20,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { BOOK } from "./ask-book";
 import { ASK_INDEX } from "./ask-index";
 import { ayahText } from "./ask-text";
+import { buildIndex, lookup, MAX_PLACES, missingLine, nearLine, singleWord, wordLine, type WordAyah, type WordIndex } from "./ask-word";
 
 /* Ayahs per surah, 1 to 114 (Tanzil). */
 export const AYAH_COUNTS = [
@@ -30,7 +31,8 @@ export const AYAH_COUNTS = [
 
 export type AskResult = { ref: string; reason: string };
 /* `vetted`: the places were checked against the ayahs' own words (vet, below). */
-export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean };
+/* `settled`: an empty answer that is final (a word no ayah uses), so it may be kept a while. */
+export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean };
 
 /* "I'm bored?" and "im bored" are the same question, so they share one answer. Keep in step with askKey in src/quran/remote.ts. */
 export function normalizeQuery(q: string): string {
@@ -510,6 +512,58 @@ export async function vet(q: string, answer: AskAnswer, env: Record<string, stri
   }
 }
 
+/*
+  One-word searches (ask-word.ts). The host hands over where the English
+  translation comes from (setWordSource, Quran Foundation through the
+  handler); it loads once, in the background, as soon as it is handed over.
+*/
+let wordSource: (() => Promise<WordAyah[]>) | null = null;
+let wordIndex: WordIndex | null = null;
+let wordTexts: Map<string, string> | null = null;
+let wordLoading: Promise<WordIndex | null> | null = null;
+export function setWordSource(f: () => Promise<WordAyah[]>): void {
+  if (wordSource) return;
+  wordSource = f;
+  void loadWords();
+}
+function loadWords(): Promise<WordIndex | null> {
+  if (wordIndex) return Promise.resolve(wordIndex);
+  if (!wordSource) return Promise.resolve(null);
+  return (wordLoading ??= wordSource().then(
+    (ayahs) => {
+      wordTexts = new Map(ayahs.map((a) => [a.key, a.text]));
+      return (wordIndex = buildIndex(ayahs));
+    },
+    () => {
+      /* Tried again on the next word search. */
+      wordLoading = null;
+      return null;
+    },
+  ));
+}
+/* One ayah's English from the kept translation (Sahih International, id 20), if loaded. */
+export function keptEnglish(key: string): string | undefined {
+  return wordTexts?.get(key);
+}
+/* Waits for the translation at most this long; past it the word goes the usual way. */
+const WORD_WAIT_MS = 2500;
+
+type WordResult = { answer: AskAnswer | null; absent: boolean };
+async function wordAnswer(w: string): Promise<WordResult> {
+  const none: WordResult = { answer: null, absent: false };
+  const index = await Promise.race([loadWords(), new Promise<null>((r) => setTimeout(() => r(null), WORD_WAIT_MS))]);
+  if (!index) return none;
+  const hit = lookup(index, w);
+  if (hit.topic) return none;
+  if (hit.keys.length === 0) return { ...none, absent: true };
+  /* "pateince" is "patience", which has a ready answer. */
+  const ready = hit.corrected ? BOOK[hit.word] : undefined;
+  if (ready && ready.vetted) return { ...none, answer: ready };
+  if (hit.keys.length > MAX_PLACES) return none;
+  const reason = `Uses the word "${hit.word}".`;
+  return { ...none, answer: { line: wordLine(hit.word, hit.keys.length), results: hit.keys.map((ref) => ({ ref, reason })), vetted: true } };
+}
+
 const cache = new Map<string, AskAnswer>();
 /* For server/eval-ask.ts: each model is measured from a cold start. */
 export function clearAskCache(): void {
@@ -650,8 +704,10 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
 /* The first answer with places, after `keep` has had its say. An empty answer is
    often the model being shy, not the question being unanswerable, so the next
    model is tried; empty comes back only when every model says so. */
-async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a): Promise<AskAnswer> {
-  const tries = models(prompt, env).map((t) => () => t().then(keep));
+async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a, limit = Infinity): Promise<AskAnswer> {
+  const tries = models(prompt, env)
+    .slice(0, limit)
+    .map((t) => () => t().then(keep));
   /* If Gemini has not answered in HEDGE_MS, or as soon as one fails, the next model starts. */
   const r = await race(tries, HEDGE_MS, (a) => a.results.length > 0);
   if ("v" in r) return r.v;
@@ -721,16 +777,31 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
     remember(cache, q, book);
     return book;
   }
+  /* A single word: the ayahs that use it, straight from the text (ask-word.ts),
+     also when typed slightly wrong ("spidr"). */
+  const word = singleWord(canon);
+  let absent = false;
+  if (word) {
+    const w = await wordAnswer(word);
+    if (w.answer) {
+      tracePath("word");
+      remember(cache, q, w.answer);
+      return w.answer;
+    }
+    absent = w.absent;
+  }
   /* Kept or book answers from before the checker are checked once, then kept checked. */
   let first: AskAnswer;
   let vec: number[] | null = null;
-  if (kept && kept.results?.length > 0) first = kept;
-  else if (book) first = book;
+  /* A word no ayah uses never gets an unchecked answer back: that is how "owl" was given Al-Kahf (15 Dec). */
+  if (kept && kept.results?.length > 0 && !absent) first = kept;
+  else if (book && !absent) first = book;
   else if (store?.near) {
     /* A new wording: the AI starts at once, and alongside it the kept question
        nearest in meaning is looked up. A true match answers in a fraction of a
        second; otherwise nothing is lost, the AI was already on its way. */
-    const fresh = firstAnswer(q, env);
+    /* A word no ayah uses: two models at most, not every one (an empty answer there is usually right, and each try cost seconds). */
+    const fresh = firstAnswer(q, env, undefined, absent ? 2 : Infinity);
     fresh.catch(() => {});
     vec = await embedQuery(q, env);
     const near = vec ? await nearAnswer(q, vec, store, env) : null;
@@ -741,11 +812,15 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
       return near;
     }
     first = await fresh;
-  } else first = await firstAnswer(q, env);
+  } else first = await firstAnswer(q, env, undefined, absent ? 2 : Infinity);
   tracePath("ai");
+  const missing: AskAnswer = { line: word ? missingLine(word) : "", results: [], settled: true };
   /* Never keep an empty answer. */
-  if (first.results.length === 0) return first;
-  const answer = await vet(q, first, env);
+  if (first.results.length === 0) return absent ? missing : first;
+  const checked = await vet(q, first, env);
+  if (absent && !checked.vetted) return missing;
+  /* The AI's own line may still claim the word is there ("verses that mention an owl"); it is not, so the line only says these are close. */
+  const answer = absent && word ? { ...checked, line: nearLine(word) } : checked;
   remember(cache, q, answer);
   if (store && (answer.vetted || !kept)) await store.put(q, answer, vec ? { vec } : undefined).catch(() => {});
   return answer;
