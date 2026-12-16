@@ -786,6 +786,8 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
     if (w.answer) {
       tracePath("word");
       remember(cache, q, w.answer);
+      /* Writes over an unchecked answer kept before (spider was given 9:40). */
+      if (store && kept && !kept.vetted) await store.put(q, w.answer).catch(() => {});
       return w.answer;
     }
     absent = w.absent;
@@ -793,9 +795,10 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   /* Kept or book answers from before the checker are checked once, then kept checked. */
   let first: AskAnswer;
   let vec: number[] | null = null;
-  /* A word no ayah uses never gets an unchecked answer back: that is how "owl" was given Al-Kahf (15 Dec). */
-  if (kept && kept.results?.length > 0 && !absent) first = kept;
-  else if (book && !absent) first = book;
+  /* A single word never gets an unchecked answer back, even when the translation
+     was too slow to load: that is how "owl" was given Al-Kahf (15 Dec). */
+  if (kept && kept.results?.length > 0 && !word) first = kept;
+  else if (book && !word) first = book;
   else if (store?.near) {
     /* A new wording: the AI starts at once, and alongside it the kept question
        nearest in meaning is looked up. A true match answers in a fraction of a
@@ -819,6 +822,8 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   if (first.results.length === 0) return absent ? missing : first;
   const checked = await vet(q, first, env);
   if (absent && !checked.vetted) return missing;
+  /* A single word the translation could not settle (not loaded in time): only a checked answer is shown. */
+  if (word && !checked.vetted) return { line: "", results: [] };
   /* The AI's own line may still claim the word is there ("verses that mention an owl"); it is not, so the line only says these are close. */
   const answer = absent && word ? { ...checked, line: nearLine(word) } : checked;
   remember(cache, q, answer);

@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { ask, setWordSource } from "../../server/ask";
 import { buildIndex, forms, lookup, singleWord } from "../../server/ask-word";
 
 const index = buildIndex([
@@ -47,5 +48,26 @@ describe("one-word search (server/ask-word.ts)", () => {
     expect(singleWord("i feel sad")).toBeNull();
     expect(singleWord("the spider")).toBe("spider");
     expect(singleWord("owl")).toBe("owl");
+  });
+});
+
+describe("ask() with a single word (server/ask.ts)", () => {
+  it("answers from the text and writes over an unchecked kept answer", async () => {
+    setWordSource(async () => [
+      { key: "29:41", text: "The example of those who take allies other than Allāh is like that of the spider who takes a home." },
+      { key: "9:40", text: "If you do not aid him - Allāh has already aided him when those who disbelieved had driven him out." },
+    ]);
+    const puts: [string, unknown][] = [];
+    const store = {
+      get: async (q: string) => (q === "spider" ? { line: "The Quran mentions a spider in the story of the cave.", results: [{ ref: "9:40", reason: "Describes a spider spinning a web." }] } : null),
+      put: async (q: string, a: unknown) => {
+        puts.push([q, a]);
+      },
+    };
+    const a = await ask("spider", {}, store);
+    expect(a.results.map((r) => r.ref)).toEqual(["29:41"]);
+    expect(a.line).toBe('"Spider" appears in one ayah');
+    expect(puts).toHaveLength(1);
+    expect(puts[0][0]).toBe("spider");
   });
 });

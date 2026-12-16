@@ -309,7 +309,9 @@ export type AskAnswer = { line: string; results: { ref: string; reason: string }
   as possible). A search asked before opens at once, even offline. A week, so
   a better answer on the server (a reader's flag) reaches the phone in time.
 */
-const ASKED_KEY = "durus:asked";
+/* "durus:asked2" (15 Dec): the first list held unchecked answers such as "owl"
+   with six made-up places; starting a new one drops them all at once. */
+const ASKED_KEY = "durus:asked2";
 const ASKED_TTL = 7 * 24 * 3600 * 1000;
 const ASKED_MAX = 300;
 const asked = new Map<string, AskAnswer>();
