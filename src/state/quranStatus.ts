@@ -3,7 +3,6 @@ import { persist } from "zustand/middleware";
 
 import type { StatusEvent } from "@/quran/status";
 
-import { screenshotFill } from "./screenshotFill";
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
 /*
@@ -18,7 +17,8 @@ import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
   (src/quran/memoTest.ts). Only ever added to, so unmarking and marking
   again needs no second test. Memorized but not passed is "not yet
   confirmed" (from "Mark without a test", since removed). Marks from before the
-  test were cleared (version 3).
+  test were cleared (version 3), and everything again after the App Store
+  screenshots (version 6).
 
   `toConfirm`: the surahs picked in onboarding as already memorized. They
   are not marked; the Progress tab offers each one's test until it is.
@@ -71,30 +71,16 @@ export const useQuranStatus = create<QuranStatusState>()(
     }),
     {
       name: "durus:quran-status",
-      version: 5,
+      version: 6,
       /*
         Version 3 (owner, 15 Dec: "I'm the only user, reset my marks"): marks
-        made before the memorization test are cleared once, memorized and
-        understood alike, so everything on the map has been recited.
+        made before the memorization test are cleared once.
+        Version 6 (owner, 15 Dec: "reset my progress"): everything cleared once
+        more, taking away the screenshot fill that versions 4 and 5 added.
       */
       migrate: (persisted, from) => {
         const p = (persisted ?? {}) as Partial<QuranStatusState>;
-        if (from < 3) return { ...p, events: [], passed: [], toConfirm: [] } as QuranStatusState;
-        /*
-          Versions 4 and 5 (owner, 15 Dec): the screenshot fill
-          (screenshotFill.ts), round one then round two, added to what is there.
-        */
-        const rounds: (1 | 2)[] = from < 4 ? [1, 2] : from < 5 ? [2] : [];
-        if (rounds.length > 0) {
-          let events = p.events ?? [];
-          let passed = p.passed ?? [];
-          for (const r of rounds) {
-            const fill = screenshotFill(Date.now(), r);
-            events = [...fill.events, ...events];
-            passed = [...passed, ...fill.passed];
-          }
-          return { ...p, events, passed: [...new Set(passed)].sort((a, b) => a - b) } as QuranStatusState;
-        }
+        if (from < 6) return { ...p, events: [], passed: [], toConfirm: [] } as QuranStatusState;
         return p as QuranStatusState;
       },
       storage: jsonStorage,
