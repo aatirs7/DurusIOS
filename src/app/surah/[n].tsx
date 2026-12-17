@@ -24,9 +24,11 @@ import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRe
 import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
 import { translationName, type QfChapter } from "@/quran/qf";
-import { recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
+import { surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
 import { follow as followNote, type Followed } from "@/quran/footnotes";
 import { chapterFromDisk, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
+import { reciterName } from "@/quran/reciters";
+import { ReciterSheet } from "@/settings/ReciterPicker";
 import { askKeepSurah, askRemoveSurah } from "@/settings/surahDownload";
 import { canListen, listen, prepareListen } from "@/quran/listen";
 import { foldStatus } from "@/quran/status";
@@ -266,6 +268,7 @@ export default function SurahReader() {
   /* About this surah, open in the header. It closes behind a short fade. */
   const [aboutOf, setAbout] = useState<number | null>(null);
   const about = aboutOf === n;
+  const [reciters, setReciters] = useState(false);
   const toggleAbout = () => {
     if (!about) return setAbout(n);
     fade.value = withTiming(0, { duration: 120 });
@@ -868,10 +871,23 @@ export default function SurahReader() {
         ) : null}
       </View>
       {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} last={meta.ayahs} open={about} onToggle={toggleAbout} onAyah={goTo} /> : null}
-      {dl.state === "done" || listening ? (
-        <Text variant="label" style={{ color: colors.soft, opacity: 0.6, textAlign: "center", alignSelf: "stretch", paddingTop: space(0.75), paddingHorizontal: space(2) }}>
-          {recitationCredit(reciterId)}
-        </Text>
+      {/* Whoever is chosen, always named; a tap changes it (owner, 17 Dec: only a saved surah used to say). */}
+      {listens ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Recitation by ${reciterName(reciterId)}. Change the reciter`}
+          hitSlop={8}
+          onPress={() => {
+            haptics.select();
+            setReciters(true);
+          }}
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingTop: space(1) }}
+        >
+          <Text variant="label" numberOfLines={1} style={{ color: colors.soft, flexShrink: 1 }}>
+            {`Recitation by ${reciterName(reciterId)}`}
+          </Text>
+          <Icon d="M6 9.5l6 6 6-6" color={colors.soft} size={12} />
+        </Pressable>
       ) : null}
       {basmala ? (
         listenAyah === 0 ? (
@@ -1298,6 +1314,8 @@ export default function SurahReader() {
           <AlongBar along={along} />
         </View>
       ) : null}
+
+      <ReciterSheet visible={reciters} onClose={() => setReciters(false)} />
 
       {/* Which ayahs to repeat: a small card over the player's pill. */}
       {repeat && repeatOpen && !following ? (

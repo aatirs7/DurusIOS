@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Group, LinkRow } from "@/components/Group";
+import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { playRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { RECITERS, reciterName } from "@/quran/reciters";
 import { ayahAudioUrl } from "@/quran/remote";
 import { usePrefs } from "@/state/prefs";
-import { space } from "@/theme/layout";
+import { MARGIN, space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
 
 import { canListen } from "@/quran/listen";
@@ -32,7 +33,18 @@ export function ReciterRow() {
   );
 }
 
-export function ReciterPicker() {
+/* The same list as a small sheet, from the line under a surah's title (owner, 17 Dec). Choosing puts it away. */
+export function ReciterSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Sheet visible={visible} onClose={onClose} maxHeight={0.7} accessibilityLabel="Choose a reciter">
+      <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: space(1), paddingBottom: space(2) }}>
+        <ReciterPicker onPick={onClose} />
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+export function ReciterPicker({ onPick }: { onPick?: () => void }) {
   const theme = useTheme();
   const chosen = usePrefs((st) => st.reciterId) ?? 7;
   const setReciter = usePrefs((st) => st.setReciter);
@@ -57,6 +69,7 @@ export function ReciterPicker() {
                 if (on) return;
                 haptics.select();
                 setReciter(r.id);
+                onPick?.();
               }}
               style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", gap: space(1), paddingVertical: space(1) }}
             >
