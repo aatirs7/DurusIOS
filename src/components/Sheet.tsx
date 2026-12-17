@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Keyboard, Modal, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -62,6 +62,16 @@ export function Sheet({
   const [mounted, setMounted] = useState(visible);
   const y = useSharedValue(height);
   const dim = useSharedValue(0);
+  /* A search box in the sheet: the sheet sits on top of the keyboard rather than behind it. */
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const up = Keyboard.addListener("keyboardWillShow", (e) => setKb(e.endCoordinates.height));
+    const down = Keyboard.addListener("keyboardWillHide", () => setKb(0));
+    return () => {
+      up.remove();
+      down.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -111,11 +121,11 @@ export function Sheet({
       <Animated.View style={[StyleSheet.absoluteFill, s.scrim, dimStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       </Animated.View>
-      <View style={s.wrap} pointerEvents="box-none">
+      <View style={[s.wrap, kb > 0 && { paddingBottom: kb }]} pointerEvents="box-none">
         <Animated.View
           accessibilityViewIsModal
           accessibilityLabel={accessibilityLabel}
-          style={[s.card, { backgroundColor: background ?? theme.colors.surface, maxHeight: height * maxHeight, paddingBottom: insets.bottom + space(1.5) }, cardStyle]}
+          style={[s.card, { backgroundColor: background ?? theme.colors.surface, maxHeight: kb > 0 ? Math.min(height * maxHeight, height - kb - insets.top - space(1)) : height * maxHeight, paddingBottom: kb > 0 ? space(1) : insets.bottom + space(1.5) }, cardStyle]}
         >
           <View {...drag.panHandlers}>
             <View style={s.grab}>

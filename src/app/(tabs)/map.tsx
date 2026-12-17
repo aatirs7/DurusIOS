@@ -5,6 +5,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  TextInput,
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -23,6 +24,7 @@ import { spot } from "@/lib/guide";
 import { rangePath } from "@/onboarding/field";
 import { ago, progress, readingWeek, recentMarks } from "@/quran/progress";
 import { countRange, foldStatus } from "@/quran/status";
+import { findSurahs } from "@/quran/search";
 import { JUZ_STARTS, SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { quranText } from "@/quran/text";
 import { localToday } from "@/state/barakah";
@@ -195,6 +197,9 @@ const useStyles = makeStyles((t) => ({
     gap: space(1.5),
   },
   rule: { height: 1, backgroundColor: t.colors.rule },
+  /* The surah list's search box, as on Read. */
+  find: { flexDirection: "row", alignItems: "center", gap: space(1), height: 44, borderRadius: 22, paddingHorizontal: space(1.5), marginBottom: space(1), overflow: "hidden" },
+  findInput: { flex: 1, fontFamily: FONTS.uiRegular, fontSize: 16, color: t.colors.ink, paddingVertical: 0 },
   track: {
     height: 5,
     borderRadius: 3,
@@ -593,11 +598,23 @@ function PickSheet({
   const theme = useTheme();
   const events = useQuranStatus((st) => st.events);
   const maps = useMemo(() => foldStatus(events), [events]);
+  /* Search the list (owner, 16 Dec): by name or number, as on Read. */
+  const [find, setFind] = useState("");
+  useEffect(() => {
+    if (!visible) setFind("");
+  }, [visible]);
   const list = useMemo(() => {
-    if (juz === null) return SURAHS;
-    const [a, b] = JUZ_RANGES[juz - 1];
-    return SURAHS.filter((x) => x.start < b && x.start + x.ayahs > a);
-  }, [juz]);
+    let all = SURAHS;
+    if (juz !== null) {
+      const [a, b] = JUZ_RANGES[juz - 1];
+      all = SURAHS.filter((x) => x.start < b && x.start + x.ayahs > a);
+    }
+    if (!find.trim()) return all;
+    const inList = new Set(all.map((x) => x.n));
+    return findSurahs(find)
+      .filter((n) => inList.has(n))
+      .map((n) => SURAHS[n - 1]);
+  }, [juz, find]);
   return (
     <Sheet visible={visible} onClose={onClose}>
       <Text
@@ -606,7 +623,32 @@ function PickSheet({
       >
         {juz === null ? "Mark a surah" : `Juz ${juz}`}
       </Text>
+      <Glass interactive style={s.find}>
+        <Svg width={17} height={17} viewBox="0 0 24 24">
+          <Circle cx={11} cy={11} r={6.5} stroke={theme.colors.inkSoft} strokeWidth={2} fill="none" />
+          <Path d="M16 16l4.5 4.5" stroke={theme.colors.inkSoft} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+        <TextInput
+          value={find}
+          onChangeText={setFind}
+          placeholder="Find a surah"
+          placeholderTextColor={theme.colors.inkFaint}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          accessibilityLabel="Find a surah"
+          style={s.findInput}
+        />
+      </Glass>
+      {list.length === 0 ? (
+        <Text color="inkSoft" style={{ textAlign: "center", paddingVertical: space(2) }}>
+          No surah by that name
+        </Text>
+      ) : null}
       <FlatList
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         data={list}
         keyExtractor={(x) => String(x.n)}
         contentOffset={{ x: 0, y: offset.current }}

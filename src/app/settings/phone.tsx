@@ -44,6 +44,18 @@ export default function PhoneSettings() {
           }}
         />
         {/* Developer rows, hidden unless switched on by holding the version in About. */}
+        {devTools ? (
+          <LinkRow
+            label="Replay first visit"
+            hint="Every page tip and the AI search notice"
+            chevron={false}
+            onPress={() => {
+              /* Owner, 16 Dec: replay what a new person sees, to polish the tips. */
+              usePrefs.setState({ tipsSeen: [], aiNoticeSeen: false });
+              Alert.alert("First visit again", "Open each tab and the reader to see what a new person sees.");
+            }}
+          />
+        ) : null}
         {devTools ? <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} /> : null}
         {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
       </Group>

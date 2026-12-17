@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
+import { Glass } from "@/components/Glass";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
 import { useFollowScroll } from "@/components/useFollowScroll";
@@ -51,7 +52,8 @@ const useStyles = makeStyles((t) => ({
   mic: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
   ring: { position: "absolute", width: 68, height: 68, borderRadius: 34, backgroundColor: t.colors.lapis },
   card: { borderRadius: 20, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, padding: space(2.5), gap: space(1.25) },
-  intro: { borderRadius: 24, backgroundColor: t.colors.lapisWash, padding: space(2.5), gap: space(1) },
+  /* Glass (owner, 16 Dec: "make the white box glassy"); the sheet moves by translateY only, never fades. */
+  intro: { borderRadius: 24, padding: space(2.5), gap: space(1) },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.colors.lapis, marginTop: 7 },
   sheet: { flex: 1, backgroundColor: t.colors.paper, paddingTop: space(1.5) },
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 2.5, backgroundColor: t.colors.rule, marginBottom: space(1) },
@@ -301,7 +303,7 @@ export function MemorizeTest({
         ) : r.model.kind !== "ready" ? (
           <ReciteModel />
         ) : result === null && !on ? (
-          <View style={s.intro}>
+          <Glass style={s.intro}>
             <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
               Recite from memory
             </Text>
@@ -320,7 +322,7 @@ export function MemorizeTest({
                 </View>
               ))}
             </View>
-          </View>
+          </Glass>
         ) : null}
 
         {result === "passed" ? (
