@@ -26,7 +26,7 @@ import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } f
 import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
 import { takeMushafReturn } from "@/quran/mushafReturn";
-import { PAGE_START_SET, pageOf } from "@/quran/pages";
+import { pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
@@ -81,6 +81,8 @@ import { count } from "@/lib/usage";
 
 type AyahWords = { known: number; total: number; tokens: { text: string; known: boolean }[] | null };
 
+const FLOW_CHUNK = 8;
+
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
 const useStyles = makeStyles((t) => ({
@@ -121,8 +123,6 @@ const useStyles = makeStyles((t) => ({
   },
   rule: { height: 1, backgroundColor: t.colors.rule, marginHorizontal: space(1) },
   foot: { alignItems: "center", gap: space(1.5), paddingVertical: space(4) },
-  pageMark: { flexDirection: "row", alignItems: "center", gap: space(1.5), paddingTop: space(1.5), paddingBottom: space(0.5) },
-  pageRule: { flex: 1, height: 1, opacity: 0.7 },
   next: {
     borderRadius: RADIUS.pill,
     borderWidth: 1,
@@ -201,7 +201,6 @@ export default function SurahReader() {
   const chosenView = usePrefs((st) => st.readerView);
   const [view, setShownView] = useState(chosenView);
   const setReaderView = usePrefs((st) => st.setReaderView);
-  const setReader = usePrefs((st) => st.setReader);
   const barHidden = usePrefs((st) => st.readerBarHidden) === true;
   const setBarHidden = usePrefs((st) => st.setReaderBarHidden);
   const translationId = usePrefs((st) => st.translationId) ?? 20;
@@ -312,23 +311,14 @@ export default function SurahReader() {
   /* Layers need one ayah per row, so they always use the ayah layout. */
   const flow = look.layout === "flow" && !wantsLayers;
 
-  /* Flowing layout: one paragraph per mushaf page (owner, 16 Dec: page
-     markers), so a long surah stays one scrollable list rather than one
-     enormous text node. */
+  /* Flowing layout groups ayahs into paragraphs so a long surah stays one
+     scrollable list rather than one enormous text node. */
   const rows = useMemo(() => ayahs.map((_, i) => i), [ayahs]);
   const chunks = useMemo(() => {
     const out: number[][] = [];
-    let cur: number[] = [];
-    for (let i = 0; i < ayahs.length; i++) {
-      if (cur.length > 0 && PAGE_START_SET.has(meta.start + i)) {
-        out.push(cur);
-        cur = [];
-      }
-      cur.push(i);
-    }
-    if (cur.length > 0) out.push(cur);
+    for (let i = 0; i < ayahs.length; i += FLOW_CHUNK) out.push(Array.from({ length: Math.min(FLOW_CHUNK, ayahs.length - i) }, (_, k) => i + k));
     return out;
-  }, [ayahs.length, meta.start]);
+  }, [ayahs.length]);
   const chunkOf = useMemo(() => {
     const at: number[] = [];
     chunks.forEach((c, k) => c.forEach((i) => (at[i] = k)));
@@ -701,16 +691,6 @@ export default function SurahReader() {
     },
   };
 
-  /* "Page N" above the ayah or paragraph a mushaf page begins with, and above a surah's first. */
-  const pageMark = (index: number) =>
-    look.pages && (index === 0 || PAGE_START_SET.has(meta.start + index)) ? (
-      <View style={s.pageMark} accessibilityRole="header">
-        <View style={[s.pageRule, { backgroundColor: colors.rule }]} />
-        <Text variant="label" style={{ color: colors.soft }}>{`Page ${pageOf(meta.start + index)}`}</Text>
-        <View style={[s.pageRule, { backgroundColor: colors.rule }]} />
-      </View>
-    ) : null;
-
   const renderAyah = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
@@ -721,8 +701,7 @@ export default function SurahReader() {
     const layer = qf ? qf.ayahs[index] : undefined;
     const shown = reveal[ayah] ?? 0;
     const aw = ayahWords?.[index] ?? null;
-    const mark = pageMark(index);
-    const row = (
+    return (
       <Pressable
         ref={ayah === visibleAyah ? spot("reader.ayah") : undefined}
         onPress={() => act.current.cycle(ayah)}
@@ -822,21 +801,11 @@ export default function SurahReader() {
         ) : null}
       </Pressable>
     );
-    return mark ? (
-      <View>
-        {mark}
-        {row}
-      </View>
-    ) : (
-      row
-    );
   };
 
   /* One paragraph of the flowing layout: each ayah is its own pressable span,
      followed by its number in ornate brackets, tinted by its status. */
   const renderFlow = (indexes: number[]) => (
-    <View>
-    {pageMark(indexes[0])}
     <Text selectable={false} style={[quran, { paddingVertical: space(1) }]}>
       {indexes.map((index) => {
         const ayah = index + 1;
@@ -865,7 +834,6 @@ export default function SurahReader() {
         );
       })}
     </Text>
-    </View>
   );
 
   /*
@@ -877,7 +845,7 @@ export default function SurahReader() {
   const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
   const verDeps = [qf, ayahWords, quick, ayahs];
   if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
-  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, look.pages, listenAyah !== null, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
+  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, listenAyah !== null, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
   const ayahSig = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
@@ -958,8 +926,11 @@ export default function SurahReader() {
             view={chosenView}
             onView={setReaderView}
             showViews={quranApiConfigured()}
-            flow={wantsLayers ? null : flow}
-            onFlow={() => setReader({ layout: flow ? "ayah" : "flow" })}
+            flow={false}
+            onFlow={() => {
+              /* The page button opens the mushaf pages; back comes here again (owner, 16 Dec). */
+              router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
+            }}
             onRecite={
               reciteReady
                 ? () => {
@@ -1205,14 +1176,7 @@ export default function SurahReader() {
       ) : null}
 
       <NavigateSheet visible={navOpen} onClose={() => setNavOpen(false)} current={{ surah: n, juz }} onGo={go} onDismiss={afterSheet} />
-      <ViewSheet
-        visible={viewOpen}
-        onClose={() => setViewOpen(false)}
-        onMushaf={() => {
-          setViewOpen(false);
-          router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
-        }}
-      />
+      <ViewSheet visible={viewOpen} onClose={() => setViewOpen(false)} />
     </View>
   );
 }

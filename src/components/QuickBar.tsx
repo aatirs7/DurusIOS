@@ -177,8 +177,8 @@ export function QuickBar({
           : null}
         {/* Always there, so the bar never changes size; faded while a layer needs one ayah per row. */}
         <Pressable
-          accessibilityRole="switch"
-          accessibilityLabel="Page view"
+          accessibilityRole="button"
+          accessibilityLabel="Mushaf pages"
           accessibilityState={{ checked: flow === true, disabled: flow === null }}
           disabled={flow === null}
           onPress={() => {

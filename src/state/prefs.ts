@@ -100,10 +100,8 @@ export type ReaderLook = {
   align: "right" | "center";
   marks: boolean;
   numbers: boolean;
-  /* "Page N" where each mushaf page begins (owner, 16 Dec). */
-  pages: boolean;
 };
-export const DEFAULT_LOOK: ReaderLook = { font: "amiriQuran", spacing: "normal", tone: "app", layout: "ayah", align: "right", marks: true, numbers: true, pages: true };
+export const DEFAULT_LOOK: ReaderLook = { font: "amiriQuran", spacing: "normal", tone: "app", layout: "ayah", align: "right", marks: true, numbers: true };
 
 export type ReaderView = "arabic" | "translation" | "wordTranslation" | "transliteration" | "wordTransliteration";
 

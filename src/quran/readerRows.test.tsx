@@ -36,11 +36,4 @@ describe("reader rows", () => {
     });
     expect(rowDraws.n).toBe(1);
   });
-
-  it("marks where mushaf pages begin", async () => {
-    params.n = "67";
-    await render(<SurahReader />);
-    expect(screen.getByText("Page 562")).toBeTruthy();
-    params.n = "112";
-  });
 });
