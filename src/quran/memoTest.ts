@@ -163,13 +163,14 @@ export function sinceStart(surah: number, heard: Record<string, number>, marks: 
   slip in them. `blind`: the ayahs that were
   hidden until said; null when the page was hidden throughout. A short surah
   still counts only as a whole (givesPartialCredit), with `known` the ayahs
-  of it already memorized.
+  of it already memorized. `peeked`: the ayahs looked at on the way (Next
+  ayah), which never count.
 */
-export function revealedAyahs(surah: number, heard: Record<string, number>, marks: Mark[], blind: ReadonlySet<number> | null, known: ReadonlySet<number>): number[] {
+export function revealedAyahs(surah: number, heard: Record<string, number>, marks: Mark[], blind: ReadonlySet<number> | null, known: ReadonlySet<number>, peeked?: Readonly<Record<string, true>>): number[] {
   const { start, ayahs } = SURAHS[surah - 1];
   const said = Array.from({ length: ayahs }, (_, i) => i + 1).filter((a) => (heard[`${surah}:${a}`] ?? 0) > 0);
   const bad = new Set(sinceStart(surah, heard, marks).filter((m) => m.kind !== "tajweed" && (m.final || m.confirmed)).map((m) => m.at.ayah));
-  const clean = said.filter((a) => !bad.has(a) && (!blind || blind.has(a)) && (heard[`${surah}:${a}`] ?? 0) >= ayahWordCount(start + a - 1));
+  const clean = said.filter((a) => !bad.has(a) && (!blind || blind.has(a)) && !peeked?.[`${surah}:${a}`] && (heard[`${surah}:${a}`] ?? 0) >= ayahWordCount(start + a - 1));
   if (clean.length === 0 || givesPartialCredit(surah)) return clean;
   const have = new Set([...clean, ...known, ...(surah === FREE_BASMALA ? [1] : [])]);
   return have.size === ayahs ? clean : [];

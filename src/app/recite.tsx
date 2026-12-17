@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { BackBar } from "@/components/BackBar";
-import { EYE, EYE_OFF } from "@/components/AlongBar";
+import { EYE, EYE_OFF, NextAyah, NextAyahLabel } from "@/components/AlongBar";
 import { Glass } from "@/components/Glass";
 import { LevelRing } from "@/components/LevelRing";
 import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
@@ -158,7 +158,7 @@ export default function Recite() {
                     words={a.words}
                     style={s.ayah}
                     hide={hide && !ended}
-                    heard={r.heard[key] ?? 0}
+                    heard={along.seen[key] ?? 0}
                     current={r.word && ayahKey(r.word) === key && on ? r.word.word : null}
                     marks={marks.filter((m) => ayahKey(m.at) === key)}
                   />
@@ -177,6 +177,13 @@ export default function Recite() {
             <Glass style={s.pill}>
               <Text variant="label">{trouble}</Text>
             </Glass>
+          ) : null}
+          {on && hide ? (
+            <NextAyah onPress={along.peek}>
+              <Glass interactive style={s.pill}>
+                <NextAyahLabel />
+              </Glass>
+            </NextAyah>
           ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop" : "Start reciting"} onPress={on ? () => void along.stop() : begin} disabled={along.ending || r.phase === "stopping"}>
             {on ? <LevelRing level={r.level} style={s.ring} base={0.12} gain={0.25} from={1.08} grow={0.4} /> : null}

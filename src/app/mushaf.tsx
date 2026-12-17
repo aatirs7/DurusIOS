@@ -483,13 +483,13 @@ export default function Mushaf() {
     const keys = (vowel: boolean) => new Set(shown.filter((m) => (m.kind === "tajweed") === vowel).map((m) => `${m.at.surah}:${m.at.ayah}:${m.at.word}`));
     setAlongLook({
       hideFrom: along.on && along.hide ? hideFrom : null,
-      heard: { ...past.heard, ...r.heard },
+      heard: { ...past.heard, ...along.seen },
       now: at ? `${at.surah}:${at.ayah}:${at.word}` : null,
       marks: keys(false),
       vowels: keys(true),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [along.on, along.review, along.hide, hideFrom, past, r.heard, r.word, r.marks]);
+  }, [along.on, along.review, along.hide, hideFrom, past, along.seen, r.word, r.marks]);
   useEffect(
     () => () => {
       leaveAlong();
@@ -515,6 +515,13 @@ export default function Mushaf() {
   useEffect(() => {
     if (onPage !== null && onPage !== pageRef.current) list.current?.scrollToIndex({ index: onPage - 1, animated: true });
   }, [onPage]);
+
+  /* An ayah asked for with Next ayah may be over the page. */
+  const { looking } = along;
+  useEffect(() => {
+    const to = looking && pageOf(SURAHS[looking.surah - 1].start + looking.ayah - 1);
+    if (to && to !== pageRef.current) list.current?.scrollToIndex({ index: to - 1, animated: true });
+  }, [looking]);
 
   /*
     Listening (owner, 17 Dec): from the top of this page on, into the next

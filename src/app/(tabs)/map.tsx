@@ -11,11 +11,13 @@ import {
   useWindowDimensions,
   type LayoutChangeEvent,
 } from "react-native";
+import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";
+import { GlideTabs } from "@/components/GlideTabs";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { WeekPage } from "@/components/WeekPage";
 import { Text } from "@/components/Text";
@@ -80,20 +82,6 @@ const useStyles = makeStyles((t) => ({
     overflow: "hidden",
   },
   markSmall: { height: 44, borderRadius: 22, paddingHorizontal: space(4), alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  seg: {
-    flexDirection: "row",
-    alignSelf: "center",
-    borderRadius: RADIUS.pill,
-    padding: 3,
-    marginVertical: space(1.5),
-    overflow: "hidden",
-  },
-  segItem: {
-    paddingVertical: 7,
-    paddingHorizontal: space(1.5),
-    borderRadius: RADIUS.pill,
-  },
-  segOn: { backgroundColor: t.colors.lapisWash },
   confirm: {
     flexDirection: "row",
     alignItems: "center",
@@ -804,6 +792,17 @@ export default function ProgressTab() {
   const [wordsOn, setWordsOn] = useState(false);
   const lightWords = wordsOn && wordsCov !== null;
 
+  /* Where the pager is, for the highlight at the top to travel with the finger. */
+  const at = useSharedValue(0);
+  const pageW = useSharedValue(width);
+  useEffect(() => {
+    pageW.value = area.w;
+  }, [area.w, pageW]);
+  const onSwipe = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      at.value = e.contentOffset.x / Math.max(1, pageW.value);
+    },
+  });
   const go = (i: number) => {
     setPage(i);
     pager.current?.scrollTo({ x: i * area.w, animated: true });
@@ -862,21 +861,9 @@ export default function ProgressTab() {
         guide="progress"
       />
 
-      <Glass ref={spot("progress.views")} style={s.seg}>
-        {PAGES.map((label, i) => (
-          <Pressable
-            key={label}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: page === i }}
-            onPress={() => go(i)}
-            style={[s.segItem, page === i && s.segOn]}
-          >
-            <Text variant="label" color={page === i ? "lapis" : "inkSoft"}>
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </Glass>
+      <View style={{ marginVertical: space(1.5) }}>
+        <GlideTabs labels={PAGES} page={page} at={at} onPress={go} barRef={spot("progress.views")} />
+      </View>
 
       <ToConfirm memorized={maps.memorized} />
 
@@ -888,9 +875,11 @@ export default function ProgressTab() {
         testID="progress-pager"
       >
         {h > 0 ? (
-          <ScrollView
+          <Animated.ScrollView
             ref={pager}
             horizontal
+            onScroll={onSwipe}
+            scrollEventThrottle={16}
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={(e) =>
@@ -1192,7 +1181,7 @@ export default function ProgressTab() {
             <View style={[s.page, { width: area.w, height: h }]}>
               <WeekPage width={inner} height={h} />
             </View>
-          </ScrollView>
+          </Animated.ScrollView>
         ) : null}
       </View>
 

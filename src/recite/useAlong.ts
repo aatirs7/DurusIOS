@@ -17,13 +17,33 @@ import { useRecite } from "./useRecite";
   hidden and no slip are marked memorized when it ends (owner, 17 Dec).
 */
 
+/* Ayahs shown on asking while the page was hidden, by "surah:ayah". */
+export type Peeked = Readonly<Record<string, true>>;
+
+/*
+  The ayah to show someone who is stuck (a friend's ask, 17 Dec): the one they
+  are part way through, else the one after it; asked again, the one after that.
+*/
+export function nextToShow(p: Passage, heard: Record<string, number>, peeked: Peeked): number | null {
+  const first = SURAHS[p.surah - 1].start;
+  const said = (a: number) => heard[`${p.surah}:${a}`] ?? 0;
+  let at = p.fromAyah;
+  for (let a = p.toAyah; a >= p.fromAyah; a--)
+    if (said(a) > 0) {
+      at = said(a) >= ayahWordCount(first + a - 1) ? a + 1 : a;
+      break;
+    }
+  while (at <= p.toAyah && peeked[`${p.surah}:${at}`]) at++;
+  return at <= p.toAyah ? at : null;
+}
+
 /* Marks them; returns the ayahs of the surah that count. */
-export function creditRevealed(surah: number, at: { heard: Record<string, number>; marks: Mark[] }, blind: ReadonlySet<number> | null): { ayahs: number[]; fresh: boolean } {
+export function creditRevealed(surah: number, at: { heard: Record<string, number>; marks: Mark[] }, blind: ReadonlySet<number> | null, peeked: Peeked = {}): { ayahs: number[]; fresh: boolean } {
   const { start, ayahs } = SURAHS[surah - 1];
   const st = useQuranStatus.getState();
   const memorized = foldStatus(st.events).memorized;
   const known = new Set(Array.from({ length: ayahs }, (_, i) => i + 1).filter((a) => memorized[start + a - 1] === 1));
-  const clean = revealedAyahs(surah, at.heard, at.marks, blind, known);
+  const clean = revealedAyahs(surah, at.heard, at.marks, blind, known, peeked);
   if (clean.length === 0) return { ayahs: [], fresh: false };
   /* Al-Faatiha's basmala goes with the ayah after it, as in the test. */
   const all = surah === FREE_BASMALA && clean.includes(2) && !clean.includes(1) ? [1, ...clean] : clean;
@@ -37,13 +57,13 @@ export function creditRevealed(surah: number, at: { heard: Record<string, number
 export type AlongResult = { credited: number[]; fresh: boolean; toCheck: number; vowels: number; whole: boolean; said: boolean; unseen: boolean };
 
 /* What the bar says once it ends; null when there is nothing to say. */
-export function alongLine(credited: number[], toCheck: number, short: boolean, vowels = 0): string | null {
+export function alongLine(credited: number[], toCheck: number, short: boolean, vowels = 0, looked = 0): string | null {
   const check = [toCheck > 0 ? `${toCheck} to check` : "", vowels > 0 ? `${vowels} ${vowels === 1 ? "sound" : "sounds"} to check` : ""].filter(Boolean).join(", ");
   if (credited.length > 0) {
     const list = ayahList(credited);
     return `${list[0].toUpperCase()}${list.slice(1)} memorized${check && `, ${check}`}`;
   }
-  return check ? `${check}, marked in the page` : short ? "Recite the whole surah to mark it" : null;
+  return check ? `${check}, marked in the page` : looked > 0 ? `You looked at ${looked} ${looked === 1 ? "ayah" : "ayahs"}, so ${looked === 1 ? "it is" : "they are"} not marked` : short ? "Recite the whole surah to mark it" : null;
 }
 
 const END_MS = 1500;
@@ -70,6 +90,15 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
   pastRef.current = past;
   const nextRef = useRef(next);
   nextRef.current = next;
+  /* Ayahs looked at with Next ayah; they show, and never count. */
+  const [peeked, setPeeked] = useState<Peeked>({});
+  const peekedRef = useRef(peeked);
+  const keepPeeked = useCallback((x: Peeked) => {
+    peekedRef.current = x;
+    setPeeked(x);
+  }, []);
+  /* The last one looked at, so the page can go to it. */
+  const [looking, setLooking] = useState<{ surah: number; ayah: number } | null>(null);
   /* Ayahs hidden until said: null while the page has been hidden all along. */
   const blind = useRef<Set<number> | null>(null);
 
@@ -85,12 +114,23 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     setLine(null);
     setResult(null);
     setPast({ heard: {}, marks: [], credited: 0 });
+    keepPeeked({});
+    setLooking(null);
     setHide(hidden);
     setEnding(false);
     blind.current = hidden ? null : new Set();
     setSurah(p.surah);
     setPassage(p);
-  }, []);
+  }, [keepPeeked]);
+
+  const peek = useCallback(() => {
+    const p = at.current;
+    if (!p) return;
+    const ayah = nextToShow(p, latest().heard, peekedRef.current);
+    if (ayah === null) return;
+    keepPeeked({ ...peekedRef.current, [`${p.surah}:${ayah}`]: true });
+    setLooking({ surah: p.surah, ayah });
+  }, [latest, keepPeeked]);
 
   /* Shown part way: only the ayahs already said by then were said without looking. */
   const toggleHide = useCallback(() => {
@@ -116,20 +156,21 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     if (at.current !== p) return;
     const end = latest();
     const said = Object.keys(end.heard).length > 0;
-    const { ayahs: credited, fresh } = creditRevealed(p.surah, end, blind.current);
+    const { ayahs: credited, fresh } = creditRevealed(p.surah, end, blind.current, peekedRef.current);
     const shown = sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed);
     /* A vowel or letter to check is a hint of its own: it never counts against memory. */
     const vowels = shown.filter((m) => m.kind === "tajweed").length;
     const toCheck = shown.length - vowels;
     const first = SURAHS[p.surah - 1].start;
+    const looked = Object.keys(peekedRef.current).filter((k) => k.startsWith(`${p.surah}:`)).length;
     let whole = toCheck === 0;
     for (let a = p.fromAyah; whole && a <= p.toAyah; a++) whole = (end.heard[`${p.surah}:${a}`] ?? 0) >= ayahWordCount(first + a - 1);
-    setResult({ credited, fresh, toCheck, vowels, whole, said, unseen: blind.current === null });
+    setResult({ credited, fresh, toCheck, vowels, whole, said, unseen: blind.current === null && looked === 0 });
     const before = pastRef.current;
     const oldVowels = before.marks.filter((m) => m.kind === "tajweed").length;
     const all = toCheck + before.marks.length - oldVowels;
     if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}${vowels + oldVowels > 0 ? `, ${vowels + oldVowels} ${vowels + oldVowels === 1 ? "sound" : "sounds"} to check` : ""}`);
-    else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah), vowels + oldVowels));
+    else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah), vowels + oldVowels, looked));
     setEnding(false);
     setPassage(null);
   }, [halt, latest]);
@@ -144,7 +185,7 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
       stopping.current = false;
       if (at.current !== p) return;
       const end = latest();
-      const { ayahs } = creditRevealed(p.surah, end, blind.current);
+      const { ayahs } = creditRevealed(p.surah, end, blind.current, peekedRef.current);
       setPast((x) => ({ heard: { ...x.heard, ...end.heard }, marks: [...x.marks, ...sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed)], credited: x.credited + ayahs.length }));
       /* Shown part way: nothing in the new surah was unseen. */
       if (blind.current) blind.current = new Set();
@@ -161,7 +202,8 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     /* Judged once the engine has settled what it was unsure of; a new start has its own record. */
     const end = latest();
     const seen = blind.current;
-    void halt().then(() => p && creditRevealed(p.surah, end, seen));
+    const shown = peekedRef.current;
+    void halt().then(() => p && creditRevealed(p.surah, end, seen, shown));
     setPassage(null);
     setEnding(false);
     setLine(null);
@@ -176,8 +218,17 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     return () => clearTimeout(id);
   }, [done, stop, move, passage]);
 
+  /* What shows: the words said, and all of an ayah looked at. */
+  const seen = useMemo(() => {
+    const keys = Object.keys(peeked);
+    return keys.length === 0 ? raw.heard : { ...raw.heard, ...Object.fromEntries(keys.map((k) => [k, 999])) };
+  }, [raw.heard, peeked]);
+
   return {
     r,
+    seen,
+    peek,
+    looking,
     passage,
     on: passage !== null,
     ending,

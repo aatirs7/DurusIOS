@@ -571,7 +571,7 @@ export default function SurahReader() {
     current: followAyah === ayah ? (follow.word?.word ?? null) : null,
     marks: marksIn(ayah),
     hide: following && followHide,
-    heard: follow.heard[`${n}:${ayah}`] ?? 0,
+    heard: along.seen[`${n}:${ayah}`] ?? 0,
   });
   /* "2 words to check" under an ayah: slips of memory. A vowel heard wrong is named, in its own line. */
   const checkLine = (ayah: number) => {
@@ -732,6 +732,12 @@ export default function SurahReader() {
     scrollRow(rowOf(followAyah), { viewPosition: 0.25, animated: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followAyah]);
+  /* An ayah asked for with Next ayah comes into view too. */
+  const { looking } = along;
+  useEffect(() => {
+    if (looking?.surah === n && looking.ayah !== followAyah) scrollRow(rowOf(looking.ayah), { viewPosition: 0.35, animated: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [looking]);
 
   /* Back from the mushaf pages: go to where they were left (src/app/mushaf.tsx). */
   useFocusEffect(
@@ -1213,7 +1219,7 @@ export default function SurahReader() {
           centre();
           setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
         }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review]}
         renderItem={({ item }) => {
           const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
           return centred && item === targetAyah! - 1 ? (

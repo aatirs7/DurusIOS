@@ -1,10 +1,12 @@
-import { Pressable, View } from "react-native";
+import type { ReactNode } from "react";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
 import { LevelRing } from "@/components/LevelRing";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
+import { count } from "@/lib/usage";
 import type { useAlong } from "@/recite/useAlong";
 import { RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -21,6 +23,49 @@ const useStyles = makeStyles(() => ({
   tool: { minWidth: 40, height: 40, alignItems: "center", justifyContent: "center", paddingHorizontal: space(1.25), borderRadius: RADIUS.pill },
   dot: { width: 8, height: 8, borderRadius: 4 },
 }));
+
+/*
+  Stuck (a friend's ask, 17 Dec): shows the next ayah and nothing more. It
+  does not count towards memory. In the bar, held, it shows the whole page.
+*/
+export function NextAyah({ onPress, onLongPress, style, children }: { onPress: () => void; onLongPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Show the next ayah"
+      accessibilityHint={onLongPress ? "It will not count as memorized. Hold to show the whole page." : "It will not count as memorized."}
+      hitSlop={6}
+      onPress={() => {
+        haptics.select();
+        count("recite:peek");
+        onPress();
+      }}
+      onLongPress={
+        onLongPress &&
+        (() => {
+          haptics.hold();
+          onLongPress();
+        })
+      }
+      style={style}
+    >
+      {children}
+    </Pressable>
+  );
+}
+export function NextAyahLabel() {
+  const theme = useTheme();
+  return (
+    <>
+      <Svg width={17} height={17} viewBox="0 0 24 24">
+        <Path d={EYE} stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+      <Text variant="label" color="lapis">
+        Next ayah
+      </Text>
+    </>
+  );
+}
 
 export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
   const s = useStyles();
@@ -47,23 +92,29 @@ export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
     <Glass interactive style={s.bar}>
       <View style={s.label}>
         <LevelRing level={r.level} style={[s.dot, { backgroundColor: theme.colors.lapis }]} base={0.35} gain={0.65} />
-        <Text variant="label">{along.ending ? "Checking" : r.phase === "starting" ? "Starting" : at ? `Following you, ${passage.surah}:${at}` : "Start reciting"}</Text>
+        <Text variant="label">{along.ending ? "Checking" : r.phase === "starting" ? "Starting" : at ? (along.hide ? `${passage.surah}:${at}` : `Following you, ${passage.surah}:${at}`) : "Start reciting"}</Text>
         {slips > 0 ? <Text variant="label" color="clay">{`${slips} to check`}</Text> : null}
       </View>
+      {along.hide ? (
+        <NextAyah onPress={along.peek} onLongPress={along.toggleHide} style={[s.tool, { flexDirection: "row", gap: 6, backgroundColor: theme.colors.lapisWash }]}>
+          <NextAyahLabel />
+        </NextAyah>
+      ) : (
       <Pressable
         accessibilityRole="switch"
         accessibilityLabel="Hide the page"
-        accessibilityState={{ checked: along.hide }}
+        accessibilityState={{ checked: false }}
         onPress={() => {
           haptics.select();
           along.toggleHide();
         }}
-        style={[s.tool, along.hide && { backgroundColor: theme.colors.lapis }]}
+        style={s.tool}
       >
         <Svg width={18} height={18} viewBox="0 0 24 24">
-          <Path d={along.hide ? EYE_OFF : EYE} stroke={along.hide ? theme.colors.paper : theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <Path d={EYE_OFF} stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
       </Pressable>
+      )}
       <Pressable accessibilityRole="button" accessibilityLabel="Stop reciting along" onPress={() => void along.stop()} disabled={along.ending} style={s.tool}>
         <Text variant="label" color="lapis">
           Stop

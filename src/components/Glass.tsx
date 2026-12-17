@@ -115,6 +115,25 @@ export function Glass({
   );
 }
 
+/*
+  The highlight of a row of tabs (src/components/GlideTabs.tsx): a plain tint
+  at rest, and clear glass while it travels. The one piece of glass that sits
+  over another, as in the system's own tab bar (owner, 17 Dec).
+*/
+export function GlassLens({ on, rest, style }: { on: boolean; rest: string; style?: StyleProp<ViewStyle> }) {
+  const theme = useTheme();
+  const reduce = useReduceTransparency();
+  const m = reduce ? null : loadGlass();
+  if (!m) return <View style={[style, { backgroundColor: rest }]} />;
+  const { GlassView } = m;
+  return (
+    <>
+      {on ? null : <View style={[style, { backgroundColor: rest }]} />}
+      <GlassView style={style} glassEffectStyle={{ style: on ? "clear" : "none", animate: true, animationDuration: 0.18 }} colorScheme={theme.dark ? "dark" : "light"} />
+    </>
+  );
+}
+
 /* A full width glass button. `primary` is the screen's one lapis action. */
 export function GlassButton({
   label,
