@@ -26,6 +26,7 @@ import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } f
 import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured, surahAudio } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
 import { takeMushafReturn } from "@/quran/mushafReturn";
+import { warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
@@ -551,6 +552,8 @@ export default function SurahReader() {
      every ayah that passes. */
   useEffect(() => {
     const id = setTimeout(() => {
+      /* The mushaf page for this place, ready in case the page button is tapped. */
+      warmMushaf(pageOf(meta.start + visibleAyah - 1));
       setLastRead({ surah: n, ayah: visibleAyah });
       /* An ayah you stayed on counts as read, once per day. */
       logRead(localToday(), meta.start + visibleAyah - 1);

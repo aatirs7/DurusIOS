@@ -38,6 +38,7 @@ import { syncWordGlosses } from "@/data/wordGlosses";
 /* Registers the check that keeps downloaded recitation files matching the
    weekly re-synced records (replaced or deleted when their URL changes). */
 import { syncOfflineRecitation } from "@/quran/offlineAudio";
+import { syncMushaf } from "@/quran/mushafText";
 import { syncAllChapters } from "@/quran/remote";
 import { syncModel } from "@/recite/model";
 
@@ -213,7 +214,8 @@ export default function RootLayout() {
       const { translationId, reciterId } = usePrefs.getState();
       /* Then, if the learner turned on offline recitation, any surah not yet
          fully on the phone downloads too (src/quran/offlineAudio.ts). */
-      void syncAllChapters(translationId, reciterId).then(() => {
+      /* The printed mushaf's pages first (0.4 MB for all of them), so none is waited for when opened. */
+      void syncMushaf().then(() => syncAllChapters(translationId, reciterId)).then(() => {
         const st = usePrefs.getState();
         if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.reciterId ?? 7);
         /* The recitation model (33 MB, once), so reciting just works (src/recite/model.ts). */

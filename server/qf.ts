@@ -10,6 +10,7 @@
   owner's decision (see docs/relay/from-prime.md).
 */
 import { footnoteIds, normalizeVerse, parseTranslation, type QfChapter, type RawVerse } from "../src/quran/qf";
+import { pageLines, type RawMushafWord } from "./mushaf";
 
 type Env = "prelive" | "production";
 
@@ -142,6 +143,29 @@ export class QfClient {
     const t = j.audio_file.timestamps;
     const ok = t.length > 0 && t.every((x, i) => x.verse_key === `${surah}:${i + 1}` && (i === 0 || x.timestamp_from > t[i - 1].timestamp_from));
     return ok ? { url: j.audio_file.audio_url, starts: t.map((x) => x.timestamp_from), seek: !VARIABLE_RATE.has(surah) } : null;
+  }
+
+  /*
+    Pages of the printed mushaf, each as its 15 lines (server/mushaf.ts). Mushaf
+    2 is the Madani print whose page breaks are the ones the app uses; checked
+    against Tanzil's page starts for all 604 (17 Dec).
+  */
+  async mushafPages(from: number, to: number): Promise<string[][]> {
+    const out: string[][] = [];
+    let next = from;
+    await Promise.all(
+      Array.from({ length: 10 }, async () => {
+        while (next <= to) {
+          const page = next++;
+          const j = await this.get<{ verses: { words: RawMushafWord[] }[]; pagination?: { next_page: number | null } }>(
+            `verses/by_page/${page}?words=true&per_page=50&mushaf=2&word_fields=line_number,text_qpc_hafs,text_uthmani_tajweed`,
+          );
+          if (j.pagination?.next_page) throw new Error(`mushaf page ${page}: more than one part`);
+          out[page - from] = pageLines(j.verses.flatMap((v) => v.words));
+        }
+      }),
+    );
+    return out;
   }
 
   /*

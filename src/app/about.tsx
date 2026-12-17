@@ -146,6 +146,9 @@ export default function About() {
               The Quran text in Durus is the Tanzil Uthmani text, copied
               verbatim, under the Creative Commons Attribution 3.0 licence.
               Surah names, ayah counts and juz are from Tanzil&apos;s metadata.
+              The mushaf pages follow the Madani mushaf line by line, provided
+              by Quran Foundation, in the KFGQPC Hafs Uthmanic Script typeface,
+              copyright King Fahd Glorious Quran Printing Complex.
             </Text>
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TANZIL_CREDIT.url)}>
               <Text color="lapis">tanzil.net</Text>

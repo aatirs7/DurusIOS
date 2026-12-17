@@ -27,6 +27,13 @@ export function quranApiConfigured(): boolean {
   return API.length > 0;
 }
 
+/* One record from the Durus server's Quran routes; throws when it cannot be had. */
+export async function getQuran<T>(path: string): Promise<T> {
+  const res = await fetch(`${API.replace(/\/$/, "")}/quran/${path}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  return (await res.json()) as T;
+}
+
 function dir(): Directory {
   const d = new Directory(Paths.document, "quran-foundation");
   if (!d.exists) d.create({ idempotent: true, intermediates: true });
@@ -314,9 +321,7 @@ export async function surahAudio(surah: number, reciterId: number): Promise<Sura
   if (hit !== undefined) return hit;
   if (!quranApiConfigured()) return null;
   try {
-    const res = await fetch(`${API.replace(/\/$/, "")}/quran/recitation/${surah}?reciter=${reciterId}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
-    if (!res.ok) return null;
-    const { audio } = (await res.json()) as { audio: SurahAudio | null };
+    const { audio } = await getQuran<{ audio: SurahAudio | null }>(`recitation/${surah}?reciter=${reciterId}`);
     surahAudios.set(k, audio);
     return audio;
   } catch {

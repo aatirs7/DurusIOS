@@ -1,34 +1,46 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { memo, useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, ScrollView, View, useWindowDimensions, type ViewToken } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
 import { juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { count } from "@/lib/usage";
-import { setMushafReturn } from "@/quran/mushafReturn";
+import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
+import { BASMALA, mushafRows, plain, runs, type MushafRow, type MushafWord } from "@/quran/mushafPage";
+import { setMushafReturn, takeMushafReturn } from "@/quran/mushafReturn";
+import { useMushafLines } from "@/quran/mushafText";
 import { PAGES, pageContent, pageRange, type PagePiece } from "@/quran/pages";
 import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { refOf } from "@/quran/text";
 import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
-import { FONTS } from "@/theme/typography";
+import { useFontsReady } from "@/theme/lazyFonts";
 import { MARGIN, space } from "@/theme/layout";
+import { TAJWEED } from "@/theme/tokens";
+import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
-  Mushaf pages (owner, 16 Dec, item 4: a friend reads in a page view). One
-  page of the Madani mushaf per screen, swiped like a book: the next page is
-  to the left. Pinch to zoom (the page's own iOS scroll view), and a page
-  that does not fit scrolls. Long press an ayah to open it in the reader.
+  The mushaf (owner, 16 and 17 Dec). The Madani print line for line: the same
+  604 pages, each with its 15 lines, in the King Fahd Complex's own typeface.
+  Pages follow one another down the screen (owner, 17 Dec: "you can't scroll
+  down, you're stuck"), opening at the page the reader was on. Pinch to zoom;
+  it stays zoomed from page to page. The dots at the top turn the tajweed
+  colours on. Long press an ayah to open it in the reader.
 
-  First cut: the page breaks are the mushaf's, but the text is Tanzil's laid
-  out to fit the screen, not the printed 15 lines (that needs line data or
-  page fonts). Only one page and its neighbours are ever drawn.
+  Every page is the same height, so the list knows where each one is without
+  drawing those before it. iOS will not stretch a single line of text, so a
+  line is a row of words with the space shared between them, sized from its
+  measured width (src/quran/mushafFit.ts) so it can never wrap.
+
+  The lines come from the phone (src/quran/mushafText.ts), all fetched soon
+  after install. Until then, or offline before that, a page shows its ayahs in
+  the reader's typeface, with the right page breaks but not the printed lines.
 */
 
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
@@ -39,13 +51,93 @@ const useStyles = makeStyles((t) => ({
   topBar: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: MARGIN },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   pill: { height: 44, borderRadius: 22, paddingHorizontal: space(2.25), alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  band: { alignItems: "center", paddingVertical: space(0.75), marginVertical: space(1), borderTopWidth: 1, borderBottomWidth: 1 },
+  head: { height: HEAD, alignItems: "center", justifyContent: "center" },
+  foot: { height: FOOT, flexDirection: "row", alignItems: "center", gap: space(1.5) },
+  rule: { flex: 1, height: 1 },
+  row: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
+  centred: { justifyContent: "center" },
+  title: { alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderBottomWidth: 1 },
   bottomBtn: { position: "absolute", right: MARGIN + 8 },
   lit: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  surahName: { fontFamily: FONTS.quran, fontSize: 24, lineHeight: 44, color: t.colors.ink, textAlign: "center" },
+  surahName: { fontFamily: FONTS.quran, color: t.colors.ink, textAlign: "center" },
 }));
 
-/* A size that fills the page: about how many letters fit, harakat left out since they take no width. */
+type Look = { ink: string; soft: string; rule: string; tajweed: (typeof TAJWEED)["light"] | null };
+type Hold = (ayah: number) => void;
+
+/*
+  One word. Its box is taller and a little wider than the space it is given,
+  so no mark above, below or beside the letters is cut off at the edge.
+*/
+function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: number; look: Look; endColor?: string; onHold: Hold }) {
+  const tall = Math.round(font * 2.9);
+  return (
+    <Text
+      selectable={false}
+      suppressHighlighting
+      allowFontScaling={false}
+      numberOfLines={1}
+      ellipsizeMode="clip"
+      onLongPress={() => onHold(word.ayah)}
+      style={{
+        fontFamily: FONTS.mushaf,
+        fontSize: font,
+        lineHeight: tall,
+        height: tall,
+        color: endColor ?? look.ink,
+        writingDirection: "rtl",
+        paddingHorizontal: 4,
+        marginHorizontal: -4,
+        flexShrink: 0,
+      }}
+    >
+      {look.tajweed && !word.end
+        ? runs(word.text).map((r, i) =>
+            r.rule ? (
+              <Text key={i} selectable={false} allowFontScaling={false} style={{ fontFamily: FONTS.mushaf, fontSize: font, lineHeight: tall, color: look.tajweed![r.rule] }}>
+                {r.text}
+              </Text>
+            ) : (
+              r.text
+            ),
+          )
+        : plain(word.text)}
+    </Text>
+  );
+}
+
+function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: PageSize; look: Look; markColor: (g: number) => string; onHold: Hold }) {
+  const s = useStyles();
+  if (row.kind === "blank") return <View style={{ height: size.line }} />;
+  if (row.kind === "title")
+    return (
+      <View style={{ height: size.line, justifyContent: "center" }}>
+        <View style={[s.title, { height: size.line - 6, borderColor: look.rule }]}>
+          <Text selectable={false} allowFontScaling={false} style={[s.surahName, { color: look.ink, fontSize: size.font * 0.95, lineHeight: Math.round(size.font * 2.1) }]}>
+            {`سورة ${SURAHS[row.surah - 1].ar}`}
+          </Text>
+        </View>
+      </View>
+    );
+  if (row.kind === "basmala")
+    return (
+      <View style={{ height: size.line, alignItems: "center", justifyContent: "center" }}>
+        <Text selectable={false} allowFontScaling={false} numberOfLines={1} style={{ fontFamily: FONTS.mushaf, fontSize: size.font, lineHeight: Math.round(size.font * 2.9), height: Math.round(size.font * 2.9), flexShrink: 0, color: look.ink, writingDirection: "rtl", paddingHorizontal: 4 }}>
+          {BASMALA}
+        </Text>
+      </View>
+    );
+  const font = lineFont(size, row.ems, row.words.length);
+  return (
+    <View style={[s.row, { height: size.line }, row.centred && [s.centred, { gap: font * 0.36 }]]}>
+      {row.words.map((w, i) => (
+        <Word key={i} word={w} font={font} look={look} endColor={w.end ? markColor(w.ayah) : undefined} onHold={onHold} />
+      ))}
+    </View>
+  );
+}
+
+/* A size that fills the page for the plain version: about how many letters fit, harakat left out since they take no width. */
 function fitSize(pieces: PagePiece[], width: number, height: number): number {
   let letters = 0;
   let heads = 0;
@@ -53,57 +145,33 @@ function fitSize(pieces: PagePiece[], width: number, height: number): number {
     if (p.kind === "ayah") letters += p.text.replace(HARAKAT, "").length + 4;
     else heads += p.basmala ? 2 : 1;
   }
-  const room = Math.max(1, height - heads * 96);
-  const size = Math.sqrt((width * room) / Math.max(1, letters * 0.5 * 2.0));
-  return Math.max(15, Math.min(30, Math.floor(size)));
+  const room = Math.max(1, height - heads * 80);
+  return Math.max(14, Math.min(28, Math.floor(Math.sqrt((width * room) / Math.max(1, letters)) * 0.96)));
 }
 
-const Page = memo(function Page({ page, width, height, top, bottom }: { page: number; width: number; height: number; top: number; bottom: number }) {
+/* Without the printed lines: the page's ayahs run on in the reader's typeface. Scrolls inside its box if it is too long for it. */
+function PlainPage({ page, size, look, markColor, onHold }: { page: number; size: PageSize; look: Look; markColor: (g: number) => string; onHold: Hold }) {
   const s = useStyles();
-  const theme = useTheme();
-  const router = useRouter();
-  const colors = useReaderColors();
   const type = useQuranType();
-  const events = useQuranStatus((st) => st.events);
-  const maps = useMemo(() => foldStatus(events), [events]);
   const pieces = useMemo(() => pageContent(page), [page]);
-  const pad = MARGIN;
-  const size = fitSize(pieces, width - pad * 2, height - top - bottom - space(6));
-  const quran = { fontFamily: type.fontFamily, fontSize: size, lineHeight: Math.round(size * 1.95), color: colors.ink, textAlign: "justify" as const, writingDirection: "rtl" as const };
-  const first = pieces.find((x) => x.kind === "ayah");
-  const juz = first && first.kind === "ayah" ? juzOf(first.index) : 1;
-  const surahs = [...new Set(pieces.filter((x) => x.kind === "ayah").map((x) => (x.kind === "ayah" ? x.surah : 0)))];
-  const markColor = (g: number) => (maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : colors.soft);
-
+  const box = size.line * LINES;
+  const px = fitSize(pieces, size.text, box);
+  const quran = { fontFamily: type.fontFamily, fontSize: px, lineHeight: Math.round(px * 1.95), color: look.ink, textAlign: "justify" as const, writingDirection: "rtl" as const };
   /* Ayahs between surah titles run on as one paragraph. */
   const blocks: ({ kind: "head"; piece: PagePiece & { kind: "surah" } } | { kind: "text"; ayahs: (PagePiece & { kind: "ayah" })[] })[] = [];
   for (const p of pieces) {
+    const last = blocks[blocks.length - 1];
     if (p.kind === "surah") blocks.push({ kind: "head", piece: p });
-    else {
-      const last = blocks[blocks.length - 1];
-      if (last?.kind === "text") last.ayahs.push(p);
-      else blocks.push({ kind: "text", ayahs: [p] });
-    }
+    else if (last?.kind === "text") last.ayahs.push(p);
+    else blocks.push({ kind: "text", ayahs: [p] });
   }
-
   return (
-    <ScrollView
-      style={{ width, height }}
-      contentContainerStyle={{ minHeight: height, paddingTop: top, paddingBottom: bottom, paddingHorizontal: pad, justifyContent: "center" }}
-      maximumZoomScale={3}
-      minimumZoomScale={1}
-      bouncesZoom
-      showsVerticalScrollIndicator={false}
-      accessibilityLabel={`Page ${page}`}
-    >
-      <Text variant="label" style={{ color: colors.soft, textAlign: "center", marginBottom: space(1) }}>
-        {`${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juz}`}
-      </Text>
+    <ScrollView style={{ height: box }} contentContainerStyle={{ minHeight: box, justifyContent: "center" }} alwaysBounceVertical={false} nestedScrollEnabled showsVerticalScrollIndicator={false}>
       {blocks.map((b, k) =>
         b.kind === "head" ? (
           <View key={`h${k}`}>
-            <View style={[s.band, { borderColor: colors.rule }]}>
-              <Text selectable={false} style={[s.surahName, { color: colors.ink }]}>
+            <View style={[s.title, { borderColor: look.rule, marginVertical: space(0.5) }]}>
+              <Text selectable={false} style={[s.surahName, { color: look.ink, fontSize: 20, lineHeight: 40 }]}>
                 {`سورة ${SURAHS[b.piece.surah - 1].ar}`}
               </Text>
             </View>
@@ -116,19 +184,7 @@ const Page = memo(function Page({ page, width, height, top, bottom }: { page: nu
         ) : (
           <Text key={`t${k}`} selectable={false} style={quran}>
             {b.ayahs.map((a) => (
-              <Text
-                key={a.index}
-                selectable={false}
-                /* No grey box while a finger is down (iOS draws one on pressable text). */
-                suppressHighlighting
-                onLongPress={() => {
-                  haptics.hold();
-                  /* Back to the reader, which goes to this ayah (src/quran/mushafReturn.ts). */
-                  setMushafReturn({ surah: a.surah, ayah: a.ayah });
-                  if (router.canGoBack()) router.back();
-                  else router.replace(`/surah/${a.surah}?ayah=${a.ayah}`);
-                }}
-              >
+              <Text key={a.index} selectable={false} suppressHighlighting onLongPress={() => onHold(a.index)}>
                 {a.text}
                 <Text selectable={false} style={{ color: markColor(a.index) }}>{` ﴿${toArabicDigits(a.ayah)}﴾ `}</Text>
               </Text>
@@ -136,10 +192,48 @@ const Page = memo(function Page({ page, width, height, top, bottom }: { page: nu
           </Text>
         ),
       )}
-      <Text variant="label" style={{ color: colors.soft, textAlign: "center", marginTop: space(1.5) }}>
-        {toArabicDigits(page)}
-      </Text>
     </ScrollView>
+  );
+}
+
+const Page = memo(function Page({ page, size, look, onHold }: { page: number; size: PageSize; look: Look; onHold: Hold }) {
+  const s = useStyles();
+  const theme = useTheme();
+  const events = useQuranStatus((st) => st.events);
+  const maps = useMemo(() => foldStatus(events), [events]);
+  const markColor = useCallback((g: number) => (maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : look.soft), [maps, theme, look.soft]);
+  const lines = useMushafLines(page);
+  const fontReady = useFontsReady([FONTS.mushaf]);
+  const rows = useMemo(() => (lines ? mushafRows(page, lines) : []), [lines, page]);
+  const [from, to] = pageRange(page);
+  const surahs = [...new Set(Array.from({ length: to - from }, (_, i) => refOf(from + i).surah))];
+  const waiting = lines === undefined || (rows.length > 0 && !fontReady);
+
+  return (
+    <View accessibilityLabel={`Page ${page}`} style={{ width: size.width, height: size.height, alignItems: "center" }}>
+      <View style={{ width: size.text }}>
+        <View style={s.head}>
+          <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: look.soft, fontSize: 12 }}>
+            {`${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juzOf(from)}`}
+          </Text>
+        </View>
+        <View style={{ height: size.line * LINES, justifyContent: "center" }}>
+          {waiting ? null : rows.length > 0 ? (
+            rows.map((r, i) => <Row key={i} row={r} size={size} look={look} markColor={markColor} onHold={onHold} />)
+          ) : (
+            <PlainPage page={page} size={size} look={look} markColor={markColor} onHold={onHold} />
+          )}
+        </View>
+        {/* Where one page ends and the next begins. */}
+        <View style={s.foot}>
+          <View style={[s.rule, { backgroundColor: look.rule }]} />
+          <Text variant="label" maxFontSizeMultiplier={1} style={{ color: look.soft }}>
+            {toArabicDigits(page)}
+          </Text>
+          <View style={[s.rule, { backgroundColor: look.rule }]} />
+        </View>
+      </View>
+    </View>
   );
 });
 
@@ -157,6 +251,11 @@ export default function Mushaf() {
   pageRef.current = page;
   const setLastRead = usePrefs((st) => st.setLastRead);
   const setReader = usePrefs((st) => st.setReader);
+  const tajweed = usePrefs((st) => st.mushafTajweed) === true;
+  const setTajweed = usePrefs((st) => st.setMushafTajweed);
+  const palette = TAJWEED[colors.dark ? "dark" : "light"];
+  const look = useMemo<Look>(() => ({ ink: colors.ink, soft: colors.soft, rule: colors.rule, tajweed: tajweed ? palette : null }), [colors.ink, colors.soft, colors.rule, tajweed, palette]);
+
   /* The same page button as the reader's bar, in the same place: the next tap is the flowing page (owner, 17 Dec). */
   const toFlow = () => {
     haptics.select();
@@ -164,7 +263,7 @@ export default function Mushaf() {
     if (usePrefs.getState().readerView === "arabic") setReader({ layout: "flow" });
     const { surah, ayah } = refOf(pageRange(pageRef.current)[0]);
     if (router.canGoBack()) {
-      /* Not turned a page: the reader keeps the ayah it was on. */
+      /* Still on the page it opened at: the reader keeps the ayah it was on. */
       if (pageRef.current !== start) setMushafReturn({ surah, ayah });
       router.back();
     } else router.replace(`/surah/${surah}?ayah=${ayah}`);
@@ -175,40 +274,67 @@ export default function Mushaf() {
     count("mushaf:open");
   }
 
-  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {
-    const v = viewableItems[0]?.item;
-    if (typeof v === "number") {
-      setPage(v);
-      /* A page turned to: the reader goes to its first ayah on coming back. */
-      if (v === start) return;
-      const { surah, ayah } = refOf(pageRange(v)[0]);
-      setMushafReturn({ surah, ayah });
-      setLastRead({ surah, ayah });
-    }
-  }).current;
+  /* Back to the reader, which goes to this ayah (src/quran/mushafReturn.ts). */
+  const onHold = useCallback(
+    (g: number) => {
+      haptics.hold();
+      const at = refOf(g);
+      setMushafReturn(at);
+      if (router.canGoBack()) router.back();
+      else router.replace(`/surah/${at.surah}?ayah=${at.ayah}`);
+    },
+    [router],
+  );
 
-  const top = insets.top + 44 + space(2);
+  const top = insets.top + 44 + space(1.5);
   /* Room for the page button, so it never covers the text. */
   const bottom = insets.bottom + space(1.5) + 44 + space(1);
-  const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} width={width} height={height} top={top} bottom={bottom} />, [width, height, top, bottom]);
+  const size = useMemo(() => pageSize(width, height - top - bottom), [width, height, top, bottom]);
+  const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} size={size} look={look} onHold={onHold} />, [size, look, onHold]);
+
+  const moved = useRef(false);
+  /* The page in the middle of the screen, zoomed or not. */
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, layoutMeasurement, zoomScale } = e.nativeEvent;
+    /* The list reports the very top once before it has moved to its page: not a place anyone scrolled to. */
+    if (contentOffset.y <= 0 && !moved.current) return;
+    moved.current = true;
+    const zoom = zoomScale > 0 ? zoomScale : 1;
+    const middle = (contentOffset.y + layoutMeasurement.height / 2) / zoom - top;
+    const at = Math.min(PAGES, Math.max(1, Math.floor(middle / size.height) + 1));
+    if (at !== pageRef.current) setPage(at);
+  };
+  /* Scrolled to another page and stayed: that is where reading is, and where the reader goes on coming back. */
+  useEffect(() => {
+    /* Back on the page it opened at: the reader keeps the ayah it was on. */
+    if (page === start) return void takeMushafReturn();
+    const at = refOf(pageRange(page)[0]);
+    setMushafReturn(at);
+    const id = setTimeout(() => setLastRead(at), 500);
+    return () => clearTimeout(id);
+  }, [page, start, setLastRead]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
+      {/* A new page height (a turned or resized iPad) starts the list again at the page being read; kept, its place would point at another page. */}
       <FlatList
+        key={size.height}
+        testID="mushaf-list"
         data={PAGE_LIST}
         keyExtractor={String}
-        horizontal
-        inverted
-        pagingEnabled
         renderItem={renderItem}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        initialScrollIndex={start - 1}
-        initialNumToRender={1}
-        windowSize={3}
-        maxToRenderPerBatch={1}
-        showsHorizontalScrollIndicator={false}
-        onViewableItemsChanged={onViewable}
-        viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
+        getItemLayout={(_, i) => ({ length: size.height, offset: size.height * i, index: i })}
+        initialScrollIndex={pageRef.current - 1}
+        initialNumToRender={2}
+        windowSize={5}
+        maxToRenderPerBatch={2}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}
+        showsVerticalScrollIndicator={false}
+        maximumZoomScale={3}
+        minimumZoomScale={1}
+        bouncesZoom
+        onScroll={onScroll}
+        scrollEventThrottle={64}
       />
       <View style={[s.topBar, { top: insets.top + space(1) }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/read"))}>
@@ -221,7 +347,24 @@ export default function Mushaf() {
         <Glass style={s.pill}>
           <Text variant="label">{`Page ${page} of ${PAGES}`}</Text>
         </Glass>
-        <View style={{ width: 44 }} />
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="Tajweed colours"
+          accessibilityState={{ checked: tajweed }}
+          onPress={() => {
+            haptics.select();
+            if (!tajweed) count("mushaf:tajweed");
+            setTajweed(!tajweed);
+          }}
+        >
+          <Glass interactive style={s.round}>
+            <Svg width={22} height={22} viewBox="0 0 24 24">
+              <Circle cx={12} cy={7} r={3.4} fill={tajweed ? palette.o : "none"} stroke={tajweed ? palette.o : theme.colors.inkSoft} strokeWidth={1.5} />
+              <Circle cx={6.5} cy={16} r={3.4} fill={tajweed ? palette.g : "none"} stroke={tajweed ? palette.g : theme.colors.inkSoft} strokeWidth={1.5} />
+              <Circle cx={17.5} cy={16} r={3.4} fill={tajweed ? palette.q : "none"} stroke={tajweed ? palette.q : theme.colors.inkSoft} strokeWidth={1.5} />
+            </Svg>
+          </Glass>
+        </Pressable>
       </View>
       <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Mushaf pages. Tap for the flowing page" onPress={toFlow}>

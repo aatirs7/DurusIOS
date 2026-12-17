@@ -35,6 +35,8 @@ export const FONTS = {
   /* Amiri Quran: the Amiri cut made for Quranic text, with the Uthmani marks
      placed for it. Only Quran text uses it. */
   quran: "AmiriQuran_400Regular",
+  /* The printed mushaf's own face, loaded when the mushaf is first opened (src/theme/lazyFonts.ts). */
+  mushaf: "UthmanicHafs",
 } as const;
 
 /* Faces the reader can choose for Quran text. Each was checked to carry every

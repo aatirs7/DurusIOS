@@ -1,0 +1,78 @@
+import { lineEms, isCentred } from "./mushafFit";
+import { pageRange, PAGES } from "./pages";
+import { refOf } from "./text";
+
+/*
+  A page of the printed mushaf as the 15 rows it is drawn in. The server sends
+  each line's words (server/mushaf.ts); which ayah a word is in, and where the
+  surah titles and basmalas go, are worked out here from the page breaks.
+*/
+export type MushafWord = {
+  /* The word, with any tajweed marks still in it ({g...}); read with runs(). */
+  text: string;
+  /* Global index of its ayah. */
+  ayah: number;
+  end: boolean;
+};
+export type MushafRow =
+  | { kind: "title"; surah: number }
+  | { kind: "basmala" }
+  | { kind: "blank" }
+  | { kind: "line"; words: MushafWord[]; centred: boolean; ems: number };
+
+const DIGITS = /^[\u0660-\u0669]+$/;
+
+/* The basmala in the Hafs font's spelling, copied from 1:1 of the mushaf text (bismi-llahi-r-rahmani-r-rahim); a test checks it. */
+export const BASMALA = "\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u06E1\u0645\u064E\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650";
+
+/* What comes before a surah's first ayah: its title, then the basmala, which Al-Faatiha has as an ayah and At-Tawbah not at all. */
+const opening = (surah: number): MushafRow[] => (surah === 1 || surah === 9 ? [{ kind: "title", surah }] : [{ kind: "title", surah }, { kind: "basmala" }]);
+
+export function mushafRows(page: number, lines: string[]): MushafRow[] {
+  const [from, to] = pageRange(page);
+  let ayah = from;
+  const rows: MushafRow[] = [];
+  let empty = 0;
+  for (let i = 0; i < 15; i++) {
+    const line = lines[i] ?? "";
+    if (!line) {
+      empty++;
+      continue;
+    }
+    if (empty > 0) {
+      const { surah, ayah: n } = refOf(ayah);
+      /* One line short (page 77): the title is at the foot of the page before. */
+      const open = n === 1 ? opening(surah).slice(-empty) : [];
+      for (let k = open.length; k < empty; k++) rows.push({ kind: "blank" });
+      rows.push(...open);
+      empty = 0;
+    }
+    const words = line.split("|").map((text): MushafWord => {
+      const end = DIGITS.test(text);
+      return { text, ayah: end ? ayah++ : ayah, end };
+    });
+    rows.push({ kind: "line", words, centred: isCentred(page, i + 1), ems: lineEms(page, i + 1) });
+  }
+  /* The ayahs do not add up: not this page's text, so it is not shown. */
+  if (ayah !== to) return [];
+  /* Pages 1 and 2 are short by design; on any other an empty foot holds the next surah's title. */
+  if (empty > 0 && page > 2 && page < PAGES) {
+    const { surah, ayah: n } = refOf(to);
+    const open = n === 1 ? opening(surah).slice(0, empty) : [];
+    rows.push(...open);
+    for (let k = open.length; k < empty; k++) rows.push({ kind: "blank" });
+  }
+  return rows;
+}
+
+/* Tajweed colours, by the letter the server marks them with (server/mushaf.ts). */
+export type TajweedRule = "s" | "n" | "p" | "o" | "l" | "g" | "w" | "q";
+export type Run = { text: string; rule: TajweedRule | null };
+
+/* A word cut where its colour changes. */
+export function runs(text: string): Run[] {
+  const out: Run[] = [];
+  for (const m of text.matchAll(/\{([a-z])([^}]*)\}|([^{}]+)/g)) out.push(m[1] ? { text: m[2], rule: m[1] as TajweedRule } : { text: m[3], rule: null });
+  return out;
+}
+export const plain = (text: string) => text.replace(/\{[a-z]|\}/g, "");

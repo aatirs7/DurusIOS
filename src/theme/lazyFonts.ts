@@ -13,6 +13,9 @@ const LAZY: Record<string, number> = {
   ScheherazadeNew_400Regular,
   NotoNaskhArabic_400Regular,
   Lateef_400Regular,
+  /* The King Fahd Complex's mushaf face, for the mushaf pages only. Its licence: free to use and
+     distribute, never modified. In the app, so a page needs no font download (owner, 17 Dec). */
+  UthmanicHafs: require("../../assets/fonts/UthmanicHafs1Ver18.ttf"),
 };
 
 export function isLazyFont(family: string): boolean {

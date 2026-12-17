@@ -146,6 +146,16 @@ export const READER_TONES: Readonly<Record<Exclude<ReaderTone, "app">, ToneColor
 };
 
 /*
+  Tajweed colours in the mushaf, following the usual printed colour mushafs:
+  grey for what is not pronounced, gold to red as the lengthening grows,
+  green for ghunnah, blue for qalqalah. Keys: server/mushaf.ts.
+*/
+export const TAJWEED: Readonly<Record<"light" | "dark", Readonly<Record<"s" | "n" | "p" | "o" | "l" | "g" | "w" | "q", Hex>>>> = {
+  light: { s: "#9a9ca8", n: "#a8761a", p: "#cf6a14", o: "#c93a34", l: "#8c1230", g: "#23864c", w: "#1f8593", q: "#3560d0" },
+  dark: { s: "#777d8c", n: "#dcb35f", p: "#f0964e", o: "#f07a72", l: "#f0567f", g: "#6fca8e", w: "#62c3cf", q: "#86a8f8" },
+};
+
+/*
   A palette colour at reduced strength, for marks that should read as a faint
   tint of a token (the known-word underline in Read). Takes a token's hex, so
   no new colour enters the app.

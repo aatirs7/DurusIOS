@@ -1,7 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import Mushaf from "@/app/mushaf";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
+import { getQuran } from "@/quran/remote";
+
+import fixture from "./__fixtures__/mushaf-pages.json";
+
+jest.mock("@/quran/remote", () => ({ ...jest.requireActual("@/quran/remote"), getQuran: jest.fn(() => Promise.reject(new Error("offline"))) }));
+jest.mock("@/theme/lazyFonts", () => ({ ...jest.requireActual("@/theme/lazyFonts"), useFontsReady: () => true }));
 
 const params: { page?: string } = {};
 jest.mock("expo-router", () => ({
@@ -33,6 +39,47 @@ describe("mushaf pages", () => {
     await render(<Mushaf />);
     expect(screen.getByText(`Page ${page} of 604`)).toBeTruthy();
     expect(screen.getByLabelText(`Page ${page}`)).toBeTruthy();
-    expect(screen.getByText(line)).toBeTruthy();
+    /* The page after it can be the same surah and juz. */
+    expect(screen.getAllByText(line).length).toBeGreaterThan(0);
+  });
+
+  it("without the printed lines, shows the ayahs rather than nothing", async () => {
+    params.page = "604";
+    await render(<Mushaf />);
+    await act(async () => {});
+    expect(screen.getAllByText(/﴿١﴾/).length).toBeGreaterThan(0);
+  });
+
+  it("draws the printed lines when their part lands, and colours them when asked", async () => {
+    const real = (fixture as Record<string, string[]>)["300"];
+    const blank = Array.from({ length: 15 }, () => "");
+    let land: (v: unknown) => void = () => {};
+    (getQuran as jest.Mock).mockImplementation((path: string) =>
+      path === "mushaf/6" ? new Promise((r) => (land = r)) : Promise.reject(new Error("offline")),
+    );
+    params.page = "300";
+    usePrefs.setState({ mushafTajweed: false });
+    await render(<Mushaf />);
+    await act(async () => land({ from: 251, pages: Array.from({ length: 50 }, (_, i) => (i === 49 ? real : blank)) }));
+    /* The first line's words, each on its own, with no marks left in them. */
+    expect(screen.getAllByText("وَلَقَدۡ").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/[{}]/)).toBeNull();
+    const button = screen.getByLabelText("Tajweed colours");
+    await fireEvent.press(button);
+    expect(usePrefs.getState().mushafTajweed).toBe(true);
+    expect(screen.getAllByText("دۡ").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/[{}]/)).toBeNull();
+    usePrefs.setState({ mushafTajweed: false });
+  });
+
+  it("does not take the list's first report of the top as a place someone scrolled to", async () => {
+    params.page = "50";
+    await render(<Mushaf />);
+    const list = screen.getByTestId("mushaf-list");
+    const at = (y: number) => ({ nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 390, height: 800 }, contentSize: { width: 390, height: 400000 }, zoomScale: 1 } });
+    await fireEvent.scroll(list, at(0));
+    expect(screen.getByText("Page 50 of 604")).toBeTruthy();
+    await fireEvent.scroll(list, at(40000));
+    expect(screen.queryByText("Page 50 of 604")).toBeNull();
   });
 });

@@ -30,6 +30,9 @@ type PrefsState = Hydratable & {
   noteReaderOpen: () => void;
   /* Recitation practice also checks tajweed (Tilawa's Pronunciation Mode). */
   reciteTajweed: boolean;
+  /* Tajweed colours on the mushaf pages (a friend's ask, 17 Dec). */
+  mushafTajweed: boolean;
+  setMushafTajweed: (on: boolean) => void;
   /* The reader's quick options bar, folded down to one round button. */
   readerBarHidden: boolean;
   /* Which Garden look the onboarding preview shows (owner testing, 13 Dec; picked with the chips on top of it). */
@@ -135,6 +138,8 @@ export const usePrefs = create<PrefsState>()(
       noteReaderOpen: () => set((st) => ({ readerOpens: (st.readerOpens ?? 0) + 1 })),
       reciteTajweed: false,
       readerBarHidden: false,
+      mushafTajweed: false,
+      setMushafTajweed: (mushafTajweed) => set({ mushafTajweed }),
       gardenLook: "bloomGarden",
       setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),

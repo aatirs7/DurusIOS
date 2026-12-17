@@ -1,0 +1,69 @@
+import { lineFont, pageSize } from "./mushafFit";
+import { BASMALA, mushafRows, plain, runs } from "./mushafPage";
+import { pageLines, withRules, type RawMushafWord } from "../../server/mushaf";
+
+import fixture from "./__fixtures__/mushaf-pages.json";
+
+/* Real pages from the server: 1, 2, 50, 76, 77, 187, 300, 604. */
+const pages = fixture as Record<string, string[]>;
+const kinds = (p: number) => mushafRows(p, pages[p]).map((r) => (r.kind === "title" ? `title ${r.surah}` : r.kind));
+
+describe("the printed mushaf's rows", () => {
+  it("puts titles and basmalas on the lines the print leaves for them", () => {
+    expect(kinds(50).slice(0, 3)).toEqual(["title 3", "basmala", "line"]);
+    /* An-Nahl ends on 76's line 14 and the next surah's title is at its foot, its basmala tops 77. */
+    expect(kinds(76).at(-1)).toBe("title 4");
+    expect(kinds(77)[0]).toBe("basmala");
+    /* At-Tawbah has no basmala; Al-Faatiha's is its first ayah. */
+    expect(kinds(187).slice(0, 2)).toEqual(["title 9", "line"]);
+    expect(kinds(1)).toEqual(["title 1", ...Array(7).fill("line")]);
+    expect(kinds(2)).toEqual(["title 2", "basmala", ...Array(6).fill("line")]);
+    expect(kinds(300)).toEqual(Array(15).fill("line"));
+    expect(kinds(604).filter((k) => k.startsWith("title"))).toEqual(["title 112", "title 113", "title 114"]);
+  });
+
+  it("knows each word's ayah, and shows nothing if the ayahs do not add up", () => {
+    const rows = mushafRows(1, pages[1]);
+    const ends = rows.flatMap((r) => (r.kind === "line" ? r.words.filter((w) => w.end).map((w) => w.ayah) : []));
+    expect(ends).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(mushafRows(2, pages[1])).toEqual([]);
+  });
+
+  it("uses the mushaf's own basmala, letter for letter", () => {
+    const first = mushafRows(1, pages[1])[1];
+    expect(first.kind === "line" && first.words.filter((w) => !w.end).map((w) => plain(w.text)).join(" ")).toBe(BASMALA);
+  });
+
+  it("every line fits: its words and the least space between them are never wider than the page", () => {
+    const size = pageSize(393, 650);
+    for (const p of Object.keys(pages))
+      for (const r of mushafRows(Number(p), pages[p]))
+        if (r.kind === "line") {
+          expect(r.ems).toBeGreaterThan(0);
+          const font = lineFont(size, r.ems, r.words.length);
+          expect(font * (r.ems + 0.18 * (r.words.length - 1))).toBeLessThanOrEqual(size.text);
+        }
+  });
+});
+
+describe("tajweed marks", () => {
+  it("wrap letters and never change them", () => {
+    const word = "وَلَقَدۡ";
+    const out = withRules(word, "وَلَقَ<rule class=qalaqah>دۡ</rule>");
+    expect(out).toBe("وَلَقَ{qدۡ}");
+    expect(plain(out)).toBe(word);
+    expect(runs(out)).toEqual([
+      { text: "وَلَقَ", rule: null },
+      { text: "دۡ", rule: "q" },
+    ]);
+  });
+  it("leave a word plain when its letters do not match, rather than guess", () => {
+    expect(withRules("يُسَاقُونَ", "كَأَ<rule class=ghunnah>نّ</rule>َمَا")).toBe("يُسَاقُونَ");
+  });
+  it("a page's words go to their lines, ayah ends bare", () => {
+    const w = (line_number: number, text_qpc_hafs: string, char_type_name = "word"): RawMushafWord => ({ line_number, text_qpc_hafs, char_type_name, text_uthmani_tajweed: null });
+    const lines = pageLines([w(3, "الٓمٓ"), w(3, "١", "end"), w(4, "ٱللَّهُ")]);
+    expect(lines).toHaveLength(15);
+    expect(lines.slice(0, 4)).toEqual(["", "", "الٓمٓ|١", "ٱللَّهُ"]);
+  });
+});
