@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/clerk-expo";
 import { useRouter, type Href } from "expo-router";
 import { Alert, Switch } from "react-native";
 
@@ -7,7 +8,9 @@ import { setHapticsEnabled } from "@/lib/haptics";
 import { canRecite } from "@/recite/native";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { OfflineRecitation } from "@/settings/OfflineRecitation";
+import { ago } from "@/quran/progress";
 import { usePrefs } from "@/state/prefs";
+import { backupProgress, deleteBackup, useLastBackup } from "@/sync/progressBackup";
 
 /* Settings, This phone: haptics, motion, tips, and recitation kept offline. */
 export default function PhoneSettings() {
@@ -16,10 +19,51 @@ export default function PhoneSettings() {
   const sw = useSwitchColors();
   const resetTips = usePrefs((st) => st.resetTips);
   const devTools = usePrefs((st) => st.devTools);
+  const backupOff = usePrefs((st) => st.backupOff);
+  const setBackupOff = usePrefs((st) => st.setBackupOff);
+  const lastBackup = useLastBackup();
+  const { isSignedIn, getToken } = useAuth();
+  const token = isSignedIn ? getToken : undefined;
   if (!config) return null;
 
   return (
     <SettingsPage title="This phone" fallback="/settings">
+      {/* Progress backup (src/sync/progressBackup.ts). */}
+      <Group>
+        <Field
+          label="Back up my progress"
+          hint={
+            backupOff
+              ? "Off. Your marks are only on this phone."
+              : `Marks, passed tests and bookmarks, kept safe if you delete the app.${isSignedIn ? " Signed in, so they follow you to a new phone." : " Sign in to bring them to a new phone."}${lastBackup ? ` Backed up ${ago(lastBackup, Date.now())}.` : ""}`
+          }
+        >
+          <Switch
+            value={!backupOff}
+            onValueChange={(on) => {
+              if (on) {
+                setBackupOff(false);
+                void backupProgress(token);
+                return;
+              }
+              Alert.alert("Turn off backup?", "The copy on the Durus server is deleted. Your marks stay on this phone.", [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Turn off",
+                  style: "destructive",
+                  onPress: () => {
+                    setBackupOff(true);
+                    void deleteBackup(token).then((ok) => {
+                      if (!ok) Alert.alert("Not deleted yet", "Durus could not reach its server. Turn backup on and off again when you are online.");
+                    });
+                  },
+                },
+              ]);
+            }}
+            trackColor={sw}
+          />
+        </Field>
+      </Group>
       <Group>
         <Field label="Haptics" hint="A tap when you choose an answer">
           <Switch

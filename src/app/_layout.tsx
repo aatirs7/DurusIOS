@@ -23,6 +23,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
+import { ProgressBackupGate } from "@/components/ProgressBackupGate";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ThemeFade } from "@/components/ThemeFade";
@@ -330,6 +331,7 @@ export default function RootLayout() {
               which flashed on every tab opened for the first time. */}
           <NavThemeProvider value={navTheme}>
             <ClerkGate />
+            <ProgressBackupGate />
             <StatusBar style={theme.dark ? "light" : "dark"} />
             <Stack
               screenOptions={{

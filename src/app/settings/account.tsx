@@ -123,7 +123,7 @@ export default function AccountSettings() {
 
   return (
     <SettingsPage title="Account and data" fallback="/settings">
-      <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account your progress lives only on this phone."}>
+      <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account, your progress can come back only on this phone. Sign in to take it to a new one."}>
         {isSignedIn ? (
           <>
             <Field label="Signed in">

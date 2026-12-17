@@ -65,6 +65,9 @@ type PrefsState = Hydratable & {
   tipsSeen: string[];
   /** Developer rows in Settings (Preview onboarding, Recitation test). Hold the version in About. */
   devTools: boolean;
+  /** Progress backup turned off in Settings (src/sync/progressBackup.ts). On unless turned off. */
+  backupOff: boolean;
+  setBackupOff: (off: boolean) => void;
   /** Seen the one-time notice that search uses AI (Apple 5.1.2(i)). Nothing goes to the AI before it. */
   aiNoticeSeen: boolean;
   setAiNoticeSeen: () => void;
@@ -133,6 +136,8 @@ export const usePrefs = create<PrefsState>()(
       recentSearches: [],
       tipsSeen: [],
       devTools: false,
+      backupOff: false,
+      setBackupOff: (backupOff) => set({ backupOff }),
       aiNoticeSeen: false,
       setAiNoticeSeen: () => set({ aiNoticeSeen: true }),
       setDevTools: (devTools) => set({ devTools }),

@@ -223,7 +223,7 @@ export default function SettingsHub() {
             </>
           ) : (
             <Text variant="label" color="inkSoft" numberOfLines={2}>
-              Your progress lives only on this phone.
+              Sign in to bring your progress to a new phone.
             </Text>
           )}
         </View>

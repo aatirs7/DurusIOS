@@ -1,0 +1,112 @@
+/*
+  Progress backup: merging two copies of what someone has marked (owner, 16
+  Dec: marks lived only on the phone, so deleting the app lost them).
+
+  Self-contained on purpose: durus-web keeps a verbatim copy
+  (lib/quran/progress-merge.ts), so the phone and the server merge the same
+  way. No imports.
+
+  The rules:
+  - Marks: the event logs are joined and, per ayah and field, the latest
+    event wins. Nothing is ever cleared by merging: an empty copy adds
+    nothing, so an empty phone can never wipe a backup, and a pull can never
+    clear local marks (only a later "not memorized" made on purpose can).
+  - Passed tests: joined. Only ever added to.
+  - Bookmarks: joined, newest first. A bookmark removed on one phone can come
+    back from another; kept that way rather than risk losing one.
+*/
+
+export type ProgressEvent =
+  | { type: "surah_status_set"; at: number; surah: number; memorized?: boolean; understood?: boolean }
+  | { type: "ayah_status_set"; at: number; index: number; memorized?: boolean; understood?: boolean };
+
+export type Progress = { events: ProgressEvent[]; passed: number[]; bookmarks: number[] };
+
+/* Ayahs per surah, in order (Tanzil). */
+const COUNTS = [
+  7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45,
+  83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20,
+  56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
+];
+const STARTS: number[] = [];
+let total = 0;
+for (const c of COUNTS) {
+  STARTS.push(total);
+  total += c;
+}
+export const AYAHS = total;
+
+function rangeOf(e: ProgressEvent): [number, number] {
+  return e.type === "surah_status_set" ? [STARTS[e.surah - 1], STARTS[e.surah - 1] + COUNTS[e.surah - 1]] : [e.index, e.index + 1];
+}
+
+/*
+  The log without events a later one fully covers. An event stays if any
+  ayah it sets, for either field, is not set again later; folding the result
+  gives exactly the same marks. Kept events keep their order and shape.
+*/
+export function compactEvents<E extends ProgressEvent>(events: E[]): E[] {
+  const order = events.map((e, i) => [e, i] as const).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]);
+  const coveredM = new Uint8Array(AYAHS);
+  const coveredU = new Uint8Array(AYAHS);
+  const keep = new Uint8Array(events.length);
+  for (let k = order.length - 1; k >= 0; k--) {
+    const [e, i] = order[k];
+    const [from, to] = rangeOf(e);
+    let used = false;
+    for (let a = from; a < to && !used; a++) {
+      if ((e.memorized !== undefined && !coveredM[a]) || (e.understood !== undefined && !coveredU[a])) used = true;
+    }
+    if (!used) continue;
+    keep[i] = 1;
+    if (e.memorized !== undefined) coveredM.fill(1, from, to);
+    if (e.understood !== undefined) coveredU.fill(1, from, to);
+  }
+  const out = events.filter((_, i) => keep[i] === 1);
+  return out.length === events.length ? events : out;
+}
+
+const eventKey = (e: ProgressEvent) =>
+  `${e.type === "surah_status_set" ? `s${e.surah}` : `a${e.index}`}|${e.at}|${e.memorized === undefined ? "" : e.memorized ? 1 : 0}|${e.understood === undefined ? "" : e.understood ? 1 : 0}`;
+
+export function mergeProgress(a: Progress, b: Progress): Progress {
+  const seen = new Set<string>();
+  const events: ProgressEvent[] = [];
+  for (const e of [...a.events, ...b.events]) {
+    const k = eventKey(e);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    events.push(e);
+  }
+  const passed = [...new Set([...a.passed, ...b.passed])].sort((x, y) => x - y);
+  const bookmarks = [...new Set([...a.bookmarks, ...b.bookmarks])];
+  return { events: compactEvents(events), passed, bookmarks };
+}
+
+const isIndex = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < AYAHS;
+const isTime = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > Date.UTC(2024, 0, 1) && n < Date.now() + 86_400_000;
+
+/* Whatever arrived, as a valid Progress: anything malformed is dropped, never trusted. */
+export function cleanProgress(body: unknown): Progress {
+  const b = (body ?? {}) as { events?: unknown; passed?: unknown; bookmarks?: unknown };
+  const events: ProgressEvent[] = [];
+  for (const raw of Array.isArray(b.events) ? b.events.slice(0, 40_000) : []) {
+    const e = raw as Record<string, unknown>;
+    if (!isTime(e.at)) continue;
+    const m = typeof e.memorized === "boolean" ? e.memorized : undefined;
+    const u = typeof e.understood === "boolean" ? e.understood : undefined;
+    if (m === undefined && u === undefined) continue;
+    const fields = { ...(m === undefined ? {} : { memorized: m }), ...(u === undefined ? {} : { understood: u }) };
+    if (e.type === "surah_status_set" && Number.isInteger(e.surah) && (e.surah as number) >= 1 && (e.surah as number) <= 114) {
+      events.push({ type: "surah_status_set", at: e.at, surah: e.surah as number, ...fields });
+    } else if (e.type === "ayah_status_set" && isIndex(e.index)) {
+      events.push({ type: "ayah_status_set", at: e.at, index: e.index, ...fields });
+    }
+  }
+  const list = (x: unknown) => (Array.isArray(x) ? x.slice(0, AYAHS).filter(isIndex) : []);
+  return { events, passed: list(b.passed), bookmarks: list(b.bookmarks) };
+}
+
+export function isEmptyProgress(p: Progress): boolean {
+  return p.events.length === 0 && p.passed.length === 0 && p.bookmarks.length === 0;
+}

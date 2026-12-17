@@ -1,3 +1,4 @@
+import { compactEvents } from "./progressMerge";
 import { SURAHS, TOTAL_AYAHS } from "./tanzil";
 
 /*
@@ -29,32 +30,9 @@ function rangeOf(e: StatusEvent): [number, number] {
   return e.type === "surah_status_set" ? [SURAHS[e.surah - 1].start, SURAHS[e.surah - 1].start + SURAHS[e.surah - 1].ayahs] : [e.index, e.index + 1];
 }
 
-/*
-  The log without events a later one fully covers (performance review, 16
-  Dec: the log only grew, and was saved whole on every mark). An event stays
-  if any ayah it sets, for either field, is not set again later. Folding the
-  result gives exactly the same maps; the kept events keep their order and
-  shape, so older builds read it as before.
-*/
+/* The log without events a later one fully covers (src/quran/progressMerge.ts): folds to the same maps. */
 export function compactStatus(events: StatusEvent[]): StatusEvent[] {
-  const order = events.map((e, i) => [e, i] as const).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]);
-  const coveredM = new Uint8Array(TOTAL_AYAHS);
-  const coveredU = new Uint8Array(TOTAL_AYAHS);
-  const keep = new Uint8Array(events.length);
-  for (let k = order.length - 1; k >= 0; k--) {
-    const [e, i] = order[k];
-    const [from, to] = rangeOf(e);
-    let used = false;
-    for (let a = from; a < to && !used; a++) {
-      if ((e.memorized !== undefined && !coveredM[a]) || (e.understood !== undefined && !coveredU[a])) used = true;
-    }
-    if (!used) continue;
-    keep[i] = 1;
-    if (e.memorized !== undefined) coveredM.fill(1, from, to);
-    if (e.understood !== undefined) coveredU.fill(1, from, to);
-  }
-  const out = events.filter((_, i) => keep[i] === 1);
-  return out.length === events.length ? events : out;
+  return compactEvents(events);
 }
 
 function foldEvents(events: StatusEvent[]): StatusMaps {
