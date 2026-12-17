@@ -119,6 +119,8 @@ const Page = memo(function Page({ page, width, height, top, bottom }: { page: nu
               <Text
                 key={a.index}
                 selectable={false}
+                /* No grey box while a finger is down (iOS draws one on pressable text). */
+                suppressHighlighting
                 onLongPress={() => {
                   haptics.hold();
                   /* Back to the reader, which goes to this ayah (src/quran/mushafReturn.ts). */

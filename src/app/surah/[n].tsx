@@ -854,6 +854,7 @@ export default function SurahReader() {
           <Text key={index} selectable={false}>
             <Text
               selectable={false}
+              suppressHighlighting
               onPress={() => act.current.select(ayah)}
               onLongPress={() => act.current.zoom(ayah)}
               style={[quran, lit && { color: theme.colors.lapis }, listenAyah === ayah && heard]}

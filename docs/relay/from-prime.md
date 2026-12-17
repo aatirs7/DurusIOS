@@ -3,6 +3,8 @@
 Updated: 2026-12-17
 
 ## Now
+- NEXT, the owner's report (17 Dec, screenshot of mushaf page 50): the page button opens "just the standalone page", it cannot be scrolled down, "you're stuck". Today pages only turn by swiping sideways. To do: make the mushaf scroll down continuously from page to page, opening at the page you were on (src/app/mushaf.tsx), short pages not floating in the middle; keep zoom, the return place and the page button working. Not started.
+  - Their other complaint there, the grey box over the words, was iOS's press highlight on tappable text; turned off in the mushaf and the flowing page (likely the grey boxes they reported on 16 Dec too).
 - Where things stand (17 Dec): no work is half done. Latest OTA 86267248 (stacked layers, flowing page breaks), on top of 7de6c67e (data guard). 686 tests pass. Nothing here has been checked on a phone by Prime.
   - Waiting on the owner: build the printed mushaf (yes or no); keep or drop the page line in the flowing page; pinch a mushaf page to see if zoom works; play Al-Baqarah from the top to see if Listen goes on to ayah 1; ask Samir whether setup came back or only the marks were gone, and whether they returned later.
   - If yes to the mushaf: a server route for one page from Quran Foundation verses/by_page (mushaf=1, word_fields code_v2, text_qpc_hafs, line_number), grouped by line; fonts from verses.quran.foundation/fonts/quran/hafs/v2/ttf/pN.ttf (up to about 600 KB a page as ttf, so check v1, about 27 KB, with code_v1 and mushaf=2); ayah end marks in UthmanicHafs1Ver18; tajweed from the v4 ot-svg light and dark fonts (mushaf=19), to be tried on iOS; today's Tanzil page stays as the offline fallback; credit Quran Foundation. No persist version bumps (build 20 has no migrate).
