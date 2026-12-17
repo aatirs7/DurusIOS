@@ -3,10 +3,18 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec): everything asked for is live (OTA 1f86da62, DurusIOS 8c3805c, durus-web main), nothing half done. What comes next, all waiting on the owner:
+- NEXT TO BUILD, the owner's eleventh list (17 Dec, came in as the session was being compacted; nothing started), in this order:
+  1. Bug: closing About this surah (a second tap on it) makes the whole screen flash. The owner: "instead of just a clean drop down closing, it's like a big screen thing". It should fold shut, and open, like a plain drop down. Earlier fix for the page moving: 7e9dc57; code in src/components/AboutSurah.tsx and toggleAbout in src/app/surah/[n].tsx. Glass is never faded, so fold by height or clipping.
+  2. Tajweed dots button, on the flowing page (and the mushaf, "anything to do with that button"): the rule names must grow out to the left from the dots, and fold back in on the cross or the dots. No flash, no sudden swap. On the flowing page the names now replace the QuickBar at once (namesOpen in src/app/surah/[n].tsx). The colours coming on should be smooth too.
+  3. The chosen reciter must stay chosen everywhere, for every surah, after closing and restarting the app, until changed. It is one setting (reciterId in src/state/prefs.ts) and is meant to do this already: find out whether it is lost on a restart, and test it.
+  4. YES to memorization credit that expires after a month. The owner's design: credit is good for 1 month, then it asks to revise, with 1 week to redo the test, or the credit is lost. Prime's offer, not clearly accepted or refused: fade to "needs revising" and keep the history, rather than delete; spread out the first due dates for marks people already have. Existing spacing: src/state/revision.ts. Never bump a persist store version.
+  5. YES to tapping a coloured word on the mushaf for its tajweed rule. Use the REAL rule names (Ghunnah, Qalqalah, Madd and so on). The owner refused the simple names (Hum, Silent, Stretch, Bounce, Merge): drop that idea.
+  6. Seen by Prime in the owner's screenshot (flowing page, Flower theme, Al-Baqarah): the dots under the last word of the basmala are cut off at the bottom. Check and fix.
+  - Madinah Book 2: the owner has the content and will give it later. Then: let people start from the book they want.
+  - The owner asked what "the first recitation step" means. Answered in the session: turning on two checks the listening model already has, long vowels said short and close letters such as seen and saad. Waiting for a yes.
+- Where Prime stopped (17 Dec): everything asked for before that list is live (OTA 1f86da62, DurusIOS 8c3805c, durus-web main), nothing half done. Also waiting on the owner:
   - An email to mp3quran.net asking for their written OK to use Badr al-Turki's recording: offered, not drafted. The owner approves the text before it is sent.
   - On the owner's phone: the glass cards in About this surah, and whether the text on them is easy to read; Badr al-Turki's highlight keeping with his voice; the same for Maher al-Muaiqly and Yasser al-Dosari; the glass on the Progress switcher; closing About not moving the page.
-  - The yes or no questions listed below under "Waiting for the owner's yes".
   - Tilawa pull request 81: look for a reply.
 - 17 Dec, the owner's tenth list (OTA 1f86da62, DurusIOS 8c3805c, durus-web main). 835 tests pass; cards checked in a browser at iPhone size. The glass, and the new voice, not seen or heard on a phone by Prime.
   - About this surah opens on Its name, then The story, then What's inside. The cards are glass over a soft blue and gold glow, the picture in the same place on each.
@@ -27,11 +35,7 @@ Updated: 2026-12-17
 - 17 Dec, recitation: the weak spots of Tilawa v5 with numbers, and a plan of six steps, are in docs/tilawa-v5.md (last section). Nothing from the plan is built.
 - 17 Dec, the pull request to Tilawa is open in the owner's name: https://github.com/yazinsai/tilawa/pull/81. Waiting on them.
 - How the owner positions Durus in anything written about it: search is the main focus; the one Quran app with the cleanest, easiest interface, to replace the others; no ads, no paywalls.
-- Waiting for the owner's yes:
-  - Memorization credit that lasts a month, then asks for a revision with a week to do it. Prime's advice: yes, but let it fade to "needs revising" rather than delete it, and spread out the first dates.
-  - Starting from Madinah Book 2: the app has only Book 1 (lessons 1 to 23), so Book 2's content is needed first.
-  - Step 1 of the recitation plan.
-  - Tap a word on the mushaf for its tajweed rule; the rule pill with one name per colour.
+- Waiting for the owner's yes: step 1 of the recitation plan (docs/tilawa-v5.md).
 - 17 Dec, the owner's eighth list (OTA 288c21da, DurusIOS f6ab746, durus-web main). 820 tests pass; looks checked in a browser at iPhone size. Not seen on a phone by Prime.
   - "About this surah" is laid out anew: one sentence first, where it falls in the order of revelation on a line of 114, then three tabs: The story, What's inside, Its name. A step in What's inside opens the page at its ayahs. Still Quran Foundation's own words, only split and sorted; all 114 surahs checked for lost text.
   - Closing it made the page jump (the owner found this). The likely cause, from reading the iOS code, is fixed. A browser cannot show this bug, so it needs the owner's phone to confirm.
