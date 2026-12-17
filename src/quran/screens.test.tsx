@@ -61,7 +61,9 @@ describe("reader", () => {
     params.n = n;
     params.ayah = n === "2" ? "255" : undefined;
     await render(<SurahReader />);
-    expect(screen.getByLabelText("Ayah 1")).toBeTruthy();
+    /* Opened at 2:255, the list starts just above it instead of drawing 2:1 to 2:254 first. */
+    expect(screen.getByLabelText(n === "2" ? "Ayah 255" : "Ayah 1")).toBeTruthy();
+    if (n === "2") expect(screen.queryByLabelText("Ayah 1")).toBeNull();
     expect(screen.getByLabelText("Go to a surah or juz")).toBeTruthy();
   });
 });

@@ -319,10 +319,54 @@ export default function SurahReader() {
     return at;
   }, [chunks]);
   const rowOf = (ayah: number) => (flow ? (chunkOf[ayah - 1] ?? 0) : ayah - 1);
+
+  /*
+    Opening a long surah where you left off (performance review, 16 Dec): the
+    list starts a few ayahs above that place instead of drawing every ayah
+    before it first, and earlier ones are added as you scroll up
+    (onStartReached; maintainVisibleContentPosition keeps the page still).
+    fromAyah is the first ayah the list holds; list indexes are rows from
+    there. scrollRow takes a row of the whole surah and widens the list first
+    if that row is above it.
+  */
+  const [fromAyah, setFromAyah] = useState(() => Math.max(1, (startAyah ?? 1) - 3));
+  const fromRow = rowOf(fromAyah);
+  const allRows = flow ? chunks : rows;
+  const data = useMemo(() => (fromRow > 0 ? allRows.slice(fromRow) : allRows), [allRows, fromRow]);
+  const fromRef = useRef(fromRow);
+  fromRef.current = fromRow;
   const rowOfRef = useRef(rowOf);
   rowOfRef.current = rowOf;
   const chunksRef = useRef(chunks);
   chunksRef.current = chunks;
+  const waiting = useRef<{ row: number; viewPosition: number; animated: boolean; viewOffset?: number } | null>(null);
+  const scrollRow = (row: number, o: { viewPosition: number; animated: boolean; viewOffset?: number }) => {
+    if (row < fromRef.current) {
+      waiting.current = { row, ...o };
+      setFromAyah(1);
+      return;
+    }
+    list.current?.scrollToIndex({ index: row - fromRef.current, ...o });
+  };
+  useEffect(() => {
+    const w = waiting.current;
+    if (!w || fromRow !== 0) return;
+    waiting.current = null;
+    const id = requestAnimationFrame(() => list.current?.scrollToIndex({ index: w.row, viewPosition: w.viewPosition, viewOffset: w.viewOffset, animated: w.animated }));
+    return () => cancelAnimationFrame(id);
+  }, [fromRow]);
+  const firstN = useRef(n);
+  useEffect(() => {
+    if (firstN.current === n) return;
+    firstN.current = n;
+    setFromAyah(Math.max(1, (startAyah ?? 1) - 3));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+  const earlier = () => {
+    if (fromRef.current <= 0) return;
+    const row = Math.max(0, fromRef.current - (flow ? 3 : 15));
+    setFromAyah(flow ? (chunksRef.current[row]?.[0] ?? 0) + 1 : row + 1);
+  };
 
   const list = useRef<FlatList<number | number[]>>(null);
   const [highlight, setHighlight] = useState<number | null>(targetAyah);
@@ -405,7 +449,7 @@ export default function SurahReader() {
       const top0 = setTimeout(() => list.current?.scrollToOffset({ offset: 0, animated: false }), 60);
       return () => clearTimeout(top0);
     }
-    const id = setTimeout(() => list.current?.scrollToIndex({ index: rowOf(startAyah), viewPosition: 0.2, animated: false }), 60);
+    const id = setTimeout(() => scrollRow(rowOf(startAyah), { viewPosition: 0.2, animated: false }), 60);
     const fade = setTimeout(() => setHighlight(null), 4000);
     return () => {
       clearTimeout(id);
@@ -418,7 +462,9 @@ export default function SurahReader() {
   flowRef.current = flow;
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<number | number[]>[] }) => {
     const first = viewableItems.find((v) => v.index !== null);
-    if (first?.index != null) setVisibleAyah(flowRef.current ? (chunksRef.current[first.index]?.[0] ?? 0) + 1 : first.index + 1);
+    if (first?.index == null) return;
+    const row = first.index + fromRef.current;
+    setVisibleAyah(flowRef.current ? (chunksRef.current[row]?.[0] ?? 0) + 1 : row + 1);
   }).current;
 
   /*
@@ -447,6 +493,8 @@ export default function SurahReader() {
      that change scrolls back to the ayah you were on. */
   const visibleRef = useRef(visibleAyah);
   visibleRef.current = visibleAyah;
+  const scrollRowRef = useRef(scrollRow);
+  scrollRowRef.current = scrollRow;
   const lastFlow = useRef(flow);
   useEffect(() => {
     if (lastFlow.current === flow) return;
@@ -454,8 +502,7 @@ export default function SurahReader() {
     const a = visibleRef.current;
     const id = requestAnimationFrame(() =>
       requestAnimationFrame(() =>
-        list.current?.scrollToIndex({
-          index: rowOfRef.current(a),
+        scrollRowRef.current(rowOfRef.current(a), {
           viewPosition: 0,
           viewOffset: insets.top + space(2) + TOP_BAR,
           animated: false,
@@ -479,13 +526,13 @@ export default function SurahReader() {
   const listenRow = listenAyah === null ? null : rowOf(listenAyah);
   useEffect(() => {
     if (listenRow === null) return;
-    list.current?.scrollToIndex({ index: listenRow, viewPosition: 0.25, animated: true });
+    scrollRowRef.current(listenRow, { viewPosition: 0.25, animated: true });
   }, [listenRow]);
 
   /* Following: keep the ayah being recited in view. */
   useEffect(() => {
     if (followAyah === null) return;
-    list.current?.scrollToIndex({ index: rowOf(followAyah), viewPosition: 0.25, animated: true });
+    scrollRow(rowOf(followAyah), { viewPosition: 0.25, animated: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followAyah]);
 
@@ -526,7 +573,7 @@ export default function SurahReader() {
     pending.current = null;
     if (!to) return;
     if (to.surah === n) {
-      list.current?.scrollToIndex({ index: rowOf(to.ayah), viewPosition: 0.2, animated: true });
+      scrollRow(rowOf(to.ayah), { viewPosition: 0.2, animated: true });
       return;
     }
     router.replace(`/surah/${to.surah}?ayah=${to.ayah}`);
@@ -815,10 +862,12 @@ export default function SurahReader() {
       <FlatList<number | number[]>
         key={look.layout}
         ref={list}
-        data={flow ? chunks : rows}
-        keyExtractor={(_, i) => String(i)}
+        data={data}
+        keyExtractor={(item) => (Array.isArray(item) ? `p${item[0]}` : String(item))}
         maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-        ListHeaderComponent={header}
+        ListHeaderComponent={fromRow === 0 ? header : null}
+        onStartReached={earlier}
+        onStartReachedThreshold={1.5}
         ListFooterComponent={footer}
         ItemSeparatorComponent={flow ? null : () => <View style={[s.rule, { backgroundColor: colors.rule }]} />}
         onViewableItemsChanged={onViewable}
@@ -827,7 +876,7 @@ export default function SurahReader() {
           list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
           setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.2, animated: false }), 120);
         }}
-        initialNumToRender={Math.max(12, (startAyah ? rowOf(startAyah) : 0) + 4)}
+        initialNumToRender={Math.max(12, (startAyah ? rowOf(startAyah) - fromRow : 0) + 4)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) + (listening ? BAR_H + space(1) : 0) }}
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}
@@ -940,7 +989,7 @@ export default function SurahReader() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Go to ayah ${listening.ayah}`}
-              onPress={() => list.current?.scrollToIndex({ index: rowOf(listening.ayah), viewPosition: 0.25, animated: true })}
+              onPress={() => scrollRow(rowOf(listening.ayah), { viewPosition: 0.25, animated: true })}
               style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }]}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: listening.playing ? 1 : 0.35 }} />
