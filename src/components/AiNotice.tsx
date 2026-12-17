@@ -41,7 +41,8 @@ export function AiNotice({ onContinue, onLater }: { onContinue: () => void; onLa
         Search uses AI
       </Text>
       <Text color="inkSoft">
-        To find places in the Quran, Durus sends what you type to an AI service (Google Gemini, or Groq as a backup), never your name or account. The AI only points to ayahs and never gives rulings. The Quran text and translation are never AI.
+        {/* Minimal (owner, 16 Dec). Apple 5.1.2(i) needs the outside AI named as such and a yes first; the providers are named in the privacy policy. */}
+        What you type goes to an outside AI to find ayahs. Never your name or account.
       </Text>
       {/* Side by side, so the whole card stays above the keyboard. */}
       <View style={s.actions}>

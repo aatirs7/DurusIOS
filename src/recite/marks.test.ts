@@ -51,4 +51,11 @@ describe("heardTo", () => {
     const h = heardTo({ "1:2": 1 }, { surah: 1, ayah: 4, word: 1 }, { surah: 1, fromAyah: 2 });
     expect(h).toEqual({ "1:2": 999, "1:3": 999, "1:4": 1 });
   });
+
+  it("ignores a place outside the passage (a repeated line heard elsewhere)", () => {
+    const part = { surah: 55, fromAyah: 21, toAyah: 30 };
+    expect(heardTo({}, { surah: 55, ayah: 34, word: 1 }, part)).toEqual({});
+    expect(heardTo({}, { surah: 55, ayah: 13, word: 1 }, part)).toEqual({});
+    expect(heardTo({}, { surah: 1, ayah: 2, word: 1 }, part)).toEqual({});
+  });
 });

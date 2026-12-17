@@ -50,3 +50,22 @@ describe("prayer times", () => {
     expect(momentAt(NYC, "NorthAmerica", "standard", now).names[0]).toBe("Fajr");
   });
 });
+
+describe("Fajr ends at sunrise", () => {
+  const day = new Date(2026, 11, 16, 12);
+  const t = dayAt(NYC, "NorthAmerica", "standard", day);
+  it("is due until sunrise, counting down to sunrise", () => {
+    const p = momentAt(NYC, "NorthAmerica", "standard", t.times[0] + 60_000);
+    expect(p.current).toBe(0);
+    expect(p.endsAt).toBe(t.sunrise);
+  });
+  it("is no longer due after sunrise: Dhuhr is next", () => {
+    const p = momentAt(NYC, "NorthAmerica", "standard", t.sunrise + 60_000);
+    expect(p.current).toBe(-1);
+    expect(p.next).toBe(1);
+  });
+  it("the widget updates at sunrise", () => {
+    const entries = timeline(NYC, "NorthAmerica", "standard", t.times[0] - 60_000);
+    expect(entries.some((e) => e.date.getTime() === t.sunrise + 1000)).toBe(true);
+  });
+});

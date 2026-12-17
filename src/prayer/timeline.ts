@@ -29,14 +29,17 @@ export function momentAt(place: Place, method: Method, asr: AsrRule, now: number
   const times = st.current === 4 ? tomorrow.times : today.times;
   /* The hour's sky: night before Fajr, then one per prayer. */
   const sky = WIDGET_SKIES[st.current + 1];
+  /* Fajr's time ends at sunrise, not at Dhuhr (16 Dec): after sunrise nothing is due until Dhuhr. */
+  const fajrOver = st.current === 0 && now >= today.sunrise;
   return {
     place: place.name,
     names: [...PRAYER_NAMES],
     arabic: ARABIC,
     times: [...times],
-    current: st.current === 4 ? -1 : st.current,
+    current: st.current === 4 || fajrOver ? -1 : st.current,
     next: st.next,
     nextAt: st.nextAt,
+    endsAt: st.current === 0 ? today.sunrise : st.nextAt,
     prevAt: st.prevAt,
     sky: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow },
     looks: looks(),
@@ -51,7 +54,7 @@ export function timeline(place: Place, method: Method, asr: AsrRule, now: number
   for (let k = 0; k < 10; k++) {
     const day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + k, 12);
     const t = dayAt(place, method, asr, day);
-    const marks = [new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 0, 0, 5).getTime(), ...t.times.map((x) => x + 1000)];
+    const marks = [new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 0, 0, 5).getTime(), ...t.times.map((x) => x + 1000), t.sunrise + 1000];
     for (const at of marks) if (at > now) out.push({ date: new Date(at), props: momentAt(place, method, asr, at) });
   }
   return out.sort((a, b) => a.date.getTime() - b.date.getTime());

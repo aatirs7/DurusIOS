@@ -4,6 +4,7 @@ import {
   FlatList,
   Modal,
   Pressable,
+  Keyboard,
   ScrollView,
   TextInput,
   View,
@@ -600,9 +601,14 @@ function PickSheet({
   const maps = useMemo(() => foldStatus(events), [events]);
   /* Search the list (owner, 16 Dec): by name or number, as on Read. */
   const [find, setFind] = useState("");
+  const listRef = useRef<FlatList<(typeof SURAHS)[number]>>(null);
   useEffect(() => {
     if (!visible) setFind("");
   }, [visible]);
+  /* Searching starts the list at the top; the place kept for coming back is the full list's. */
+  useEffect(() => {
+    if (find.trim()) listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [find]);
   const list = useMemo(() => {
     let all = SURAHS;
     if (juz !== null) {
@@ -647,13 +653,14 @@ function PickSheet({
         </Text>
       ) : null}
       <FlatList
+        ref={listRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         data={list}
         keyExtractor={(x) => String(x.n)}
         contentOffset={{ x: 0, y: offset.current }}
         onScroll={(e) => {
-          offset.current = e.nativeEvent.contentOffset.y;
+          if (!find.trim()) offset.current = e.nativeEvent.contentOffset.y;
         }}
         scrollEventThrottle={64}
         ItemSeparatorComponent={() => <View style={s.rule} />}
@@ -673,7 +680,10 @@ function PickSheet({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${item.en}, ${m} of ${item.ayahs} memorized`}
-              onPress={() => onPick(item.n)}
+              onPress={() => {
+                Keyboard.dismiss();
+                onPick(item.n);
+              }}
               style={s.row}
             >
               <Text

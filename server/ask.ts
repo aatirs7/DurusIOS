@@ -32,7 +32,8 @@ export const AYAH_COUNTS = [
 export type AskResult = { ref: string; reason: string };
 /* `vetted`: the places were checked against the ayahs' own words (vet, below). */
 /* `settled`: an empty answer that is final (a word no ayah uses), so it may be kept a while. */
-export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean };
+/* `unchecked`: the checker failed (timed out, out of quota), as opposed to rejecting the places; never kept or cached as final. */
+export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean; unchecked?: boolean };
 
 /* "I'm bored?" and "im bored" are the same question, so they share one answer. Keep in step with askKey in src/quran/remote.ts. */
 export function normalizeQuery(q: string): string {
@@ -508,7 +509,7 @@ export async function vet(q: string, answer: AskAnswer, env: Record<string, stri
     /* A checker that throws everything out is more likely wrong than the whole first pass: keep the original, unmarked. */
     return checked.results.length > 0 ? checked : answer;
   } catch {
-    return answer;
+    return { ...answer, unchecked: true };
   }
 }
 
@@ -821,6 +822,8 @@ export async function ask(raw: string, env: Record<string, string | undefined>, 
   /* Never keep an empty answer. */
   if (first.results.length === 0) return absent ? missing : first;
   const checked = await vet(q, first, env);
+  /* The check failed rather than said no: an empty answer this time, not "No ayah uses", which would be kept for an hour (16 Dec). */
+  if (absent && checked.unchecked) return { line: "", results: [] };
   if (absent && !checked.vetted) return missing;
   /* A single word the translation could not settle (not loaded in time): only a checked answer is shown. */
   if (word && !checked.vetted) return { line: "", results: [] };

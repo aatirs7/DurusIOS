@@ -34,8 +34,11 @@ export function applyChecker(marks: Mark[], e: Pick<CheckerEvent, "id" | "state"
 /*
   How far into each ayah the reciter has got: the furthest word heard, and
   999 for an ayah said through (a passage moving into a later ayah).
+  In a passage, a place outside it is ignored, so a repeated line heard
+  elsewhere (Ar-Rahman's refrain) never fills ayahs nobody said (16 Dec).
 */
-export function heardTo(heard: Record<string, number>, w: WordRef, passage: { surah: number; fromAyah: number } | null): Record<string, number> {
+export function heardTo(heard: Record<string, number>, w: WordRef, passage: { surah: number; fromAyah: number; toAyah?: number } | null): Record<string, number> {
+  if (passage && (w.surah !== passage.surah || w.ayah < passage.fromAyah || (passage.toAyah !== undefined && w.ayah > passage.toAyah))) return heard;
   const k = ayahKey(w);
   if ((heard[k] ?? 0) >= w.word) return heard;
   const next = { ...heard, [k]: w.word };

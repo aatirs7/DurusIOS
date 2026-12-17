@@ -69,7 +69,12 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
       const seen = e.state === "locked" ? (e.observed[0]?.word ?? null) : null;
       setPlace((p) => (p && seen && p.surah === seen.surah && p.ayah === seen.ayah && p.word === seen.word ? p : seen));
       /* In a passage the engine says where the reciter should be; free recitation, where they are. */
-      const w = (passageRef.current && e.state === "locked" ? e.expected : null) ?? (e.state === "locked" || e.state === "ambiguous" ? e.observed[0]?.word : null) ?? null;
+      /* In a passage, only a sure place moves it on: the engine's guess can be a repeated line anywhere in the surah, and would fill ayahs never said (16 Dec). */
+      const w = passageRef.current
+        ? e.state === "locked"
+          ? (e.expected ?? null)
+          : null
+        : ((e.state === "locked" || e.state === "ambiguous" ? e.observed[0]?.word : null) ?? null);
       if (!w) return;
       setWord(w);
       /* Moving into a later ayah means the earlier ones were said through. */

@@ -57,6 +57,8 @@ export type PrayerProps = {
   current: number;
   next: number;
   nextAt: number;
+  /* When the prayer in focus stops being due: sunrise for Fajr, else the next prayer. */
+  endsAt?: number;
   prevAt: number;
   sky: Sky;
   /* The Hijri date of this entry, e.g. "5 Rajab 1448" (lib/time.ts). */
@@ -246,7 +248,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
         <HStack spacing={5}>
           <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
           <Text
-            timerInterval={{ lower: new Date(p.prevAt), upper: due ? new Date(p.nextAt) : at }}
+            timerInterval={{ lower: new Date(p.prevAt), upper: due ? new Date(p.endsAt ?? p.nextAt) : at }}
             countsDown
             modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), fixedSize()]}
           />
