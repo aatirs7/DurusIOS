@@ -115,7 +115,7 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
       /* Stopped while asking: stop() has already put the phase back. */
       if (my !== attempt.current) return;
       if (!allowed) return setPhase("denied");
-      const l = await listen(passageRef.current, onEvent, setLevel);
+      const l = await listen(passageRef.current, onEvent, setLevel, { vowels: saidRef.current });
       /* Stopped (or left) while it was opening: close it again at once. */
       if (my !== attempt.current || live.current) {
         await l.stop();

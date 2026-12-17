@@ -1,4 +1,4 @@
-import { applyChecker, heardTo, type Mark } from "./marks";
+import { vowelNote, applyChecker, heardTo, type Mark } from "./marks";
 
 /* The checker's events become the marks the reader shows, and positions become how far each ayah was heard. */
 
@@ -37,6 +37,21 @@ describe("applyChecker", () => {
     const m = applyChecker([], ev("e", "confirmed", "ghunna"));
     expect(m[0]).toMatchObject({ kind: "tajweed", note: "hold the ghunna" });
     expect(applyChecker([], ev("f", "confirmed", "something_new"))).toEqual([]);
+  });
+});
+
+describe("a vowel heard wrong (Tilawa v5)", () => {
+  it("says which is written and which was heard", () => {
+    expect(vowelNote("لaيلu", "لaيلa")).toBe("damma, heard as fatha");
+    const [m] = applyChecker([], { ...ev("v", "confirmed", "short_vowel"), expected: "لAهa", observed: "لAهi" });
+    expect(m).toMatchObject({ kind: "tajweed", confirmed: true, note: "fatha, heard as kasra" });
+  });
+
+  it("only when the vowel is all that differs", () => {
+    expect(vowelNote("لaيلu", "لaيل")).toBeNull();
+    expect(vowelNote("لaيلu", "لiيلa")).toBeNull();
+    expect(vowelNote("سaلa", "صaلa")).toBeNull();
+    expect(vowelNote(undefined, "a")).toBeNull();
   });
 });
 

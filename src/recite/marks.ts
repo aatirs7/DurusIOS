@@ -22,8 +22,8 @@ const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: 
   past it ("due", a word still owed). Taken down if it then ends resolved
   or uncertain. A plain suspicion is the checker thinking aloud, never shown.
 */
-export function applyChecker(marks: Mark[], e: Pick<CheckerEvent, "id" | "state" | "errorClass" | "location" | "due">): Mark[] {
-  const note = TAJWEED[e.errorClass];
+export function applyChecker(marks: Mark[], e: Pick<CheckerEvent, "id" | "state" | "errorClass" | "location" | "due"> & Partial<Pick<CheckerEvent, "expected" | "observed">>): Mark[] {
+  const note = (e.errorClass === "short_vowel" && vowelNote(e.expected, e.observed)) || TAJWEED[e.errorClass];
   const kind = KIND[e.errorClass] ?? (note ? "tajweed" : undefined);
   if (!kind) return marks;
   const rest = marks.filter((x) => x.id !== e.id);
@@ -80,6 +80,15 @@ export function takeBack(heard: Record<string, number>, words: WordRef[]): Recor
   const next = { ...heard };
   for (const w of words) delete next[ayahKey(w)];
   return next;
+}
+
+/* Which vowel is written and which was heard, when that is all that differs: "damma, heard as fatha". Tilawa writes a word's sounds one letter each, its short vowels as a, i and u. */
+const VOWEL: Record<string, string> = { a: "fatha", i: "kasra", u: "damma" };
+export function vowelNote(expected?: string, observed?: string): string | null {
+  if (!expected || !observed || expected.length !== observed.length) return null;
+  const at = [...expected].flatMap((c, i) => (c === observed[i] ? [] : [i]));
+  const [want, got] = [VOWEL[expected[at[0]]], VOWEL[observed[at[0]]]];
+  return at.length === 1 && want && got ? `${want}, heard as ${got}` : null;
 }
 
 /* Tilawa's pronunciation classes, as a learner would hear them from a teacher. */

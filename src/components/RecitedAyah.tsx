@@ -6,13 +6,14 @@ import { Text } from "@/components/Text";
 import type { Mark } from "@/recite/useRecite";
 import { heardLook } from "@/theme/heardLook";
 import { withAlpha } from "@/theme/tokens";
+import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
 /*
   One ayah drawn word by word as it is recited: the word being said lit
   (src/theme/heardLook.ts), words marked to check in clay, softly lit and underlined (a tajweed
-  note: dotted, in saffron, so a memorization slip and a pronunciation note
-  read apart). A marked word always shows, even hidden. For practice from
+  note, such as a vowel to check: in saffron and nothing more, so it reads
+  apart from a slip of memory). A marked word always shows, even hidden. For practice from
   memory, words not yet said kept fully hidden (the word itself, in clear
   ink, so it holds its place and appears right there when said; the owner,
   14 Dec 2026: a faint ghost could still be read).
@@ -98,7 +99,7 @@ export function RecitedAyah({
           ? /* Not there at all until you say it; the space it takes stays, so nothing moves when it appears. */
             { color: "transparent" }
           : mark?.kind === "tajweed"
-            ? { color: theme.colors.saffron, textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: theme.colors.saffron }
+            ? { color: theme.colors.saffron }
             : mark
               ? /* A slip of memory: the word itself in clay, softly lit and underlined, never a box (the owner, 14 Dec 2026). */
                 {
@@ -129,6 +130,25 @@ export function RecitedAyah({
         );
       })}
     </Text>
+  );
+}
+
+/* Under an ayah: each word whose vowel sounded wrong, with the one written and the one heard. A hint, so it says "heard as". */
+export function VowelNotes({ marks, words }: { marks: Mark[]; words: string[] }) {
+  const theme = useTheme();
+  const seen = new Set<number>();
+  const notes = marks.filter((m) => m.kind === "tajweed" && m.note && words[m.at.word - 1] && !seen.has(m.at.word) && seen.add(m.at.word));
+  if (notes.length === 0) return null;
+  return (
+    <>
+      {notes.map((m) => (
+        <Text key={m.id} variant="label" color="saffron" style={{ textAlign: "center" }}>
+          {/* English first, so the line reads left to right. */}
+          {`${m.note![0].toUpperCase()}${m.note!.slice(1)}: `}
+          <Text style={{ fontFamily: FONTS.quran, fontSize: 19, lineHeight: 34, color: theme.colors.saffron }}>{words[m.at.word - 1]}</Text>
+        </Text>
+      ))}
+    </>
   );
 }
 

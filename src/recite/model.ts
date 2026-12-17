@@ -19,6 +19,7 @@ import { canRecite } from "./native";
 
 type Tier = { id: string; version: string; base: string; bytes: number; sha256: string; manifest: { file: string } };
 type Ref = { path: string; bytes: number; sha256: string };
+type Verifier = { id: string; version: string; base: string; file: string; bytes: number; sha256: string };
 
 /* Loaded lazily: the package pulls in its engine, which older builds never need. */
 function registry(): { tier: Tier; ref: Ref; assetBase: string } {
@@ -151,6 +152,42 @@ async function fetchFile(url: string, to: File, bytes: number, hash: string, onB
   }
 }
 
+/*
+  Tilawa v5's word verifier (SDK 2.5, 17 Dec 2026): 2.2 MB more, which is what
+  hears a wrong vowel. Beside the model and not part of "ready": without it
+  everything works as before. The SDK uses it only if it is already on the
+  phone, and says nothing when it is not, so it is fetched here.
+*/
+function verifier(): { spec: Verifier; key: string; assetBase: string } | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const core = require("@tilawa/core") as typeof import("@tilawa/core");
+  const spec = core.MODEL_REGISTRY.verifier as Verifier | undefined;
+  return spec ? { spec, key: `${spec.id}@${spec.version}/${spec.file}`, assetBase: core.DEFAULTS.assetBase } : null;
+}
+let fetching = false;
+async function syncVerifier(): Promise<void> {
+  const v = verifier();
+  if (!v || fetching) return;
+  const to = fileFor(v.key);
+  if (to.exists && to.size === v.spec.bytes) return;
+  fetching = true;
+  try {
+    await fetchFile(v.assetBase + v.spec.base + v.spec.file, to, v.spec.bytes, v.spec.sha256, () => undefined);
+  } finally {
+    fetching = false;
+  }
+}
+
+/* A model file's size on the phone, by the SDK's key, once it is all there. */
+export function storedBytes(key: string): number | null {
+  const v = verifier();
+  const m = modelPaths();
+  const want = key === m.key ? m.bytes : v && key === v.key ? v.spec.bytes : null;
+  const f = fileFor(key);
+  return want !== null && f.exists && f.size === want ? want : null;
+}
+export const pathFor = (key: string) => fileFor(key).uri.replace(/^file:\/\//, "");
+
 let running: Promise<void> | null = null;
 
 /* Download the model and reference. Safe to call twice: the second joins the first. */
@@ -188,7 +225,9 @@ export function syncModel() {
     }
   }
   const s = modelState();
-  if (s.kind === "none" || s.kind === "error") void downloadModel().catch(() => undefined);
+  /* The verifier after the model, which is the part that matters. */
+  const model = s.kind === "none" || s.kind === "error" ? downloadModel() : (running ?? Promise.resolve());
+  void model.then(syncVerifier).catch(() => undefined);
 }
 
 export function removeModel() {
@@ -210,5 +249,5 @@ export async function readReference(): Promise<unknown> {
 export function modelPaths(): { key: string; path: string; bytes: number } {
   const { tier } = registry();
   const key = tierKey(tier);
-  return { key, path: fileFor(key).uri.replace(/^file:\/\//, ""), bytes: tier.bytes };
+  return { key, path: pathFor(key), bytes: tier.bytes };
 }

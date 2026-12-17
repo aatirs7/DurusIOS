@@ -14,8 +14,10 @@ export type AlongLook = {
   now: string | null;
   /* "surah:ayah:word" to check. */
   marks: ReadonlySet<string>;
+  /* The same, for a vowel heard wrong: a hint, so it looks different. */
+  vowels?: ReadonlySet<string>;
 };
-export type WordState = "hidden" | "now" | "check" | null;
+export type WordState = "hidden" | "now" | "check" | "vowel" | null;
 
 const NONE: AlongLook = { hideFrom: null, heard: {}, now: null, marks: new Set() };
 let look = NONE;
@@ -30,6 +32,7 @@ export function setAlongLook(next: AlongLook | null): void {
 export function wordState(l: AlongLook, g: number, ayah: string, n: number): WordState {
   if (n === 0) return null;
   if (l.marks.has(`${ayah}:${n}`)) return "check";
+  if (l.vowels?.has(`${ayah}:${n}`)) return "vowel";
   if (l.hideFrom !== null && g >= l.hideFrom && n > (l.heard[ayah] ?? 0)) return "hidden";
   return l.now === `${ayah}:${n}` ? "now" : null;
 }

@@ -34,11 +34,11 @@ export function creditRevealed(surah: number, at: { heard: Record<string, number
 }
 
 /* How it went. `whole`: every ayah of the passage said through with nothing to check. `fresh`: ayahs newly marked memorized. `unseen`: the words were hidden throughout. */
-export type AlongResult = { credited: number[]; fresh: boolean; toCheck: number; whole: boolean; said: boolean; unseen: boolean };
+export type AlongResult = { credited: number[]; fresh: boolean; toCheck: number; vowels: number; whole: boolean; said: boolean; unseen: boolean };
 
 /* What the bar says once it ends; null when there is nothing to say. */
-export function alongLine(credited: number[], toCheck: number, short: boolean): string | null {
-  const check = toCheck > 0 ? `${toCheck} to check` : "";
+export function alongLine(credited: number[], toCheck: number, short: boolean, vowels = 0): string | null {
+  const check = [toCheck > 0 ? `${toCheck} to check` : "", vowels > 0 ? `${vowels} ${vowels === 1 ? "vowel" : "vowels"} to check` : ""].filter(Boolean).join(", ");
   if (credited.length > 0) {
     const list = ayahList(credited);
     return `${list[0].toUpperCase()}${list.slice(1)} memorized${check && `, ${check}`}`;
@@ -117,15 +117,19 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const end = latest();
     const said = Object.keys(end.heard).length > 0;
     const { ayahs: credited, fresh } = creditRevealed(p.surah, end, blind.current);
-    const toCheck = sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed).length;
+    const shown = sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed);
+    /* A vowel to check is a hint of its own: it never counts against memory. */
+    const vowels = shown.filter((m) => m.kind === "tajweed").length;
+    const toCheck = shown.length - vowels;
     const first = SURAHS[p.surah - 1].start;
     let whole = toCheck === 0;
     for (let a = p.fromAyah; whole && a <= p.toAyah; a++) whole = (end.heard[`${p.surah}:${a}`] ?? 0) >= ayahWordCount(first + a - 1);
-    setResult({ credited, fresh, toCheck, whole, said, unseen: blind.current === null });
+    setResult({ credited, fresh, toCheck, vowels, whole, said, unseen: blind.current === null });
     const before = pastRef.current;
-    const all = toCheck + before.marks.length;
-    if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}`);
-    else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah)));
+    const oldVowels = before.marks.filter((m) => m.kind === "tajweed").length;
+    const all = toCheck + before.marks.length - oldVowels;
+    if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}${vowels + oldVowels > 0 ? `, ${vowels + oldVowels} ${vowels + oldVowels === 1 ? "vowel" : "vowels"} to check` : ""}`);
+    else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah), vowels + oldVowels));
     setEnding(false);
     setPassage(null);
   }, [halt, latest]);

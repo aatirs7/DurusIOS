@@ -1,7 +1,7 @@
 import type { EngineEvent, ReferenceAssetV3, Tilawa, TilawaSession } from "@tilawa/core";
 
 import { openMic, type Mic } from "./mic";
-import { modelPaths, readReference } from "./model";
+import { modelPaths, pathFor, readReference, storedBytes } from "./model";
 
 /*
   The recitation engine: Tilawa (tilawa.dev), on the phone. One model is
@@ -19,20 +19,20 @@ export function loadEngine(): Promise<Tilawa> {
     const t0 = Date.now();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const rn = require("@tilawa/core/react-native") as typeof import("@tilawa/core/react-native");
-    const { key, path, bytes } = modelPaths();
+    const { key } = modelPaths();
     const reference = (await readReference()) as ReferenceAssetV3;
     const tilawa = await rn.createTilawa({
       tier: "lite",
       reference,
       /* The model is already on disk (src/recite/model.ts): load it from its file. */
       storage: {
-        size: async (k) => (k === key ? bytes : null),
+        size: async (k) => storedBytes(k),
         get: async () => null,
         put: async () => undefined,
         delete: async () => undefined,
         keys: async () => [key],
       },
-      pathOf: () => path,
+      pathOf: pathFor,
       /* Tilawa 2.3 sends anonymous usage counts by default; Durus keeps everything on the phone. */
       telemetry: false,
     });
@@ -59,11 +59,12 @@ export type Listening = {
   Listen from the microphone. Free recitation finds where the reciter is
   anywhere in the Quran; a passage checks it word by word.
 */
-export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void, opts: { tajweed?: boolean } = {}): Promise<Listening> {
+export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void, opts: { vowels?: boolean } = {}): Promise<Listening> {
   const tilawa = await loadEngine();
-  /* Tajweed: Tilawa's Pronunciation Mode (makharij, harakat, shadda, obligatory madd, tafkheem, ghunna, qalqalah), only in a passage. */
+  /* Vowels: Tilawa's Pronunciation Mode with the v5 verifier, only in a passage. Its other checks (ghunna, heavy letters,
+     qalqalah) marked well known reciters wrong when tested, so they stay off (docs/tilawa-v5.md). */
   const session = passage
-    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.tajweed ? { pronunciation: true } : {}) })
+    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.vowels ? { pronunciation: { classes: ["short_vowel"] } } : {}) })
     : tilawa.startFreeRecitation();
   const unsubscribe = session.subscribe(onEvent);
   let busyMs = 0;

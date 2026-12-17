@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { AyahZoom, BULB } from "@/components/AyahZoom";
-import { RecitedAyah } from "@/components/RecitedAyah";
+import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
 import { ShareSheet } from "@/components/ShareSheet";
 import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
@@ -487,7 +487,7 @@ export default function SurahReader() {
     hide: following && followHide,
     heard: follow.heard[`${n}:${ayah}`] ?? 0,
   });
-  /* "2 words to check" under an ayah: slips of memory, not tajweed notes (those are counted in the bar). */
+  /* "2 words to check" under an ayah: slips of memory. A vowel heard wrong is named, in its own line. */
   const checkLine = (ayah: number) => {
     if (!recited(ayah)) return null;
     const k = new Set(marksIn(ayah).filter((m) => m.kind !== "tajweed").map((m) => m.at.word)).size;
@@ -842,6 +842,7 @@ export default function SurahReader() {
                 {checkLine(ayah)}
               </Text>
             ) : null}
+            <VowelNotes marks={marksIn(ayah)} words={ayahs[index].split(" ")} />
           </>
         ) : layer && layer.words.length > 0 && under ? (
           <WordGrid

@@ -8,7 +8,7 @@ import { BackBar } from "@/components/BackBar";
 import { EYE, EYE_OFF } from "@/components/AlongBar";
 import { Glass } from "@/components/Glass";
 import { LevelRing } from "@/components/LevelRing";
-import { RecitedAyah } from "@/components/RecitedAyah";
+import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
 import { useFollowScroll } from "@/components/useFollowScroll";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
@@ -94,7 +94,7 @@ export default function Recite() {
       : result.toCheck > 0
         ? { title: `${result.toCheck} ${result.toCheck === 1 ? "word" : "words"} to check`, note: result.unseen ? `Underlined below. ${back}.` : "Underlined below." }
         : result.whole
-          ? { title: "No mistakes found", note: result.unseen ? `${result.fresh ? "Marked memorized. " : ""}${back}.` : "Recite it with the words hidden to mark it memorized." }
+          ? { title: result.vowels > 0 ? `${result.vowels} ${result.vowels === 1 ? "vowel" : "vowels"} to check` : "No mistakes found", note: result.unseen ? `${result.fresh ? "Marked memorized. " : ""}${back}.` : "Recite it with the words hidden to mark it memorized." }
           : { title: "No mistakes so far", note: result.credited.length > 0 && result.fresh ? "What you recited is marked memorized." : "Recite it all to finish." };
   const trouble = r.phase === "denied" ? "Allow the microphone for Durus in Settings to recite." : r.phase === "error" ? (r.error ?? "Listening did not start.") : null;
 
@@ -162,6 +162,7 @@ export default function Recite() {
                     current={r.word && ayahKey(r.word) === key && on ? r.word.word : null}
                     marks={marks.filter((m) => ayahKey(m.at) === key)}
                   />
+                  <VowelNotes marks={marks.filter((m) => ayahKey(m.at) === key)} words={a.words} />
                   <Text variant="label" color="inkFaint" style={s.num}>{`${surah}:${a.n}`}</Text>
                 </View>
               );

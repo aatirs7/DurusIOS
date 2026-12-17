@@ -26,12 +26,13 @@ export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
   const s = useStyles();
   const theme = useTheme();
   const { r, passage } = along;
+  const slips = r.shownMarks.filter((m) => m.kind !== "tajweed").length;
   if (!passage && !along.review) return null;
   if (!passage)
     return (
       <Glass interactive style={s.bar}>
         <View style={[s.label, { flexShrink: 1 }]}>
-          <View style={[s.dot, { backgroundColor: r.shownMarks.length > 0 ? theme.colors.clay : theme.colors.saffron }]} />
+          <View style={[s.dot, { backgroundColor: slips > 0 ? theme.colors.clay : theme.colors.saffron }]} />
           <Text variant="label" style={{ flexShrink: 1 }}>{along.line}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Done checking" onPress={along.clear} style={s.tool}>
@@ -47,7 +48,7 @@ export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
       <View style={s.label}>
         <LevelRing level={r.level} style={[s.dot, { backgroundColor: theme.colors.lapis }]} base={0.35} gain={0.65} />
         <Text variant="label">{along.ending ? "Checking" : r.phase === "starting" ? "Starting" : at ? `Following you, ${passage.surah}:${at}` : "Start reciting"}</Text>
-        {r.shownMarks.length > 0 ? <Text variant="label" color="clay">{`${r.shownMarks.length} to check`}</Text> : null}
+        {slips > 0 ? <Text variant="label" color="clay">{`${slips} to check`}</Text> : null}
       </View>
       <Pressable
         accessibilityRole="switch"

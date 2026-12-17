@@ -97,6 +97,7 @@ function lookOf(state: WordState, theme: ReturnType<typeof useTheme>, dark: bool
   if (state === "hidden") return { color: "transparent" };
   if (state === "now") return heardLook(dark);
   if (state === "check") return { color: theme.colors.clay, textDecorationLine: "underline", textDecorationColor: theme.colors.clay };
+  if (state === "vowel") return { color: theme.colors.saffron };
   return null;
 }
 
@@ -467,11 +468,14 @@ export default function Mushaf() {
     if (!along.on && !along.review)
       return watchRecitedWord((rec, word) => setAlongLook(rec && word !== undefined ? { hideFrom: null, heard: {}, marks: NO_MARKS, now: `${rec.surah}:${rec.ayah}:${word}` } : null));
     const at = along.on ? r.word : null;
+    const shown = [...past.marks, ...r.shownMarks];
+    const keys = (vowel: boolean) => new Set(shown.filter((m) => (m.kind === "tajweed") === vowel).map((m) => `${m.at.surah}:${m.at.ayah}:${m.at.word}`));
     setAlongLook({
       hideFrom: along.on && along.hide ? hideFrom : null,
       heard: { ...past.heard, ...r.heard },
       now: at ? `${at.surah}:${at.ayah}:${at.word}` : null,
-      marks: new Set([...past.marks, ...r.shownMarks].map((m) => `${m.at.surah}:${m.at.ayah}:${m.at.word}`)),
+      marks: keys(false),
+      vowels: keys(true),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [along.on, along.review, along.hide, hideFrom, past, r.heard, r.word, r.marks]);
