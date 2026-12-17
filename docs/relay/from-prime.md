@@ -3,7 +3,17 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec): Samir's two points below are live, nothing is half done. Next: the owner tries the adhkar reminder and the surah download on the phone, with the fifth list; and says yes or no to trying Tilawa v5.
+- Where Prime stopped (17 Dec): Tilawa v5 and the English lighting are live, nothing is half done. Next: the owner tries both on the phone, with the adhkar reminder, the surah download and the fifth list.
+- 17 Dec, Tilawa v5 (OTA ed592b83, DurusIOS db986b9). 792 tests pass. Not heard on a phone by Prime.
+  - While reciting in the reader, the mushaf or Recite, a wrong vowel turns its word gold. The reader and Recite also say which, such as "Damma, heard as fatha". It is a hint: it never costs an ayah its mark, and is not in the memorization test.
+  - Tested on a computer with six well known reciters and wrong endings put in on purpose: the old version caught 4 of 84. With v5, vowels only, two rounds caught 25 of 84 and 18 of 84, so about one in four. False vowel notes: 8 in 5,477 correct words. A learner's voice and a phone's microphone are not tested.
+  - Its ghunna, heavy letter, qalqalah, shadda and letter checks are off: they marked master reciters wrong. Details in docs/tilawa-v5.md.
+  - The new engine also marks some wrong endings as a wrong word, in red (8 of 84). Those do count as slips, in the memorization test too.
+  - The phone fetches 2.2 MB more by itself if it has the recitation model. Settings, Recitation test, Check a passage: the log says whether v5 is on.
+- 17 Dec, the owner's reader points (OTA 62e51098, DurusIOS 0414eae).
+  - The English translation lights phrase by phrase with the recitation, in all six translations and on the long press card. The matching was worked out by computer (docs/follow-along.md); about 40 ayahs were read over. About 5% of Arabic words have no English of their own and keep the last phrase lit.
+  - English under the basmala when translation is on. Footnote words have no dotted line.
+  - The six follow files in the app hold only numbers, no text, but they were worked out from Quran Foundation's translations and word meanings.
 - 17 Dec, Samir's messages (OTA 943831b0, DurusIOS 692d6b5). 780 tests pass; looks checked in a browser at iPhone size. Not seen on a phone by Prime.
   - Tapping the morning adhkar reminder opens the morning adhkar (it only opened the app), from closed or open, for reminders already scheduled too. Settings, This phone, Preview prompts (developer rows) has a button that sends one in five seconds.
   - The "Listen offline?" card now offers this surah (with its size), the whole Quran, or Don't download, and says it will not ask again. It never did ask again, but "Not now" read as if it would.
@@ -189,6 +199,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 17 Dec: Tilawa v5, wrong vowels named while reciting (OTA ed592b83); the English lights with the recitation, English basmala, plain footnotes (OTA 62e51098).
 - 17 Dec: mushaf tajweed names and cards, Recite, Reveal and ayah card; Reveal counts as memorized and starts where the reciter starts; footnotes; simpler Recite page; search hears Allah (OTA ec618144).
 - 17 Dec: the page button cycles ayah by ayah, mushaf pages, flowing page, and back (owner); the mushaf screen has the same button. Listen: a loaded sound that never started is asked to play again. The stop after the basmala was never reproduced here; both likely causes are covered, waiting on the owner's phone to confirm.
 - 16 Dec: Listen stopped after the basmala on Al-Baqarah with the button still on pause (owner). The player now also watches the position, so a sound that ends without iOS's finish event still moves on. Recited ayah: lapis words with a soft glow, no box, no fading (owner disliked the box and the fade).
@@ -490,7 +501,6 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
-- Try Tilawa v5 on a hidden test page first, with wrong vowels said on purpose, before it goes near the reader?
 
 - Did the owner also mean the crossed eye on Reveal, or only the eye that was Understood?- Quran Foundation's terms (20 Nov 2026) say offline copies must come from their Content Sync, not regular API calls. Durus downloads surahs for offline use through regular calls today. The mushaf pages' text (17 Dec) is now another offline copy fetched by regular calls. Move both over?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
