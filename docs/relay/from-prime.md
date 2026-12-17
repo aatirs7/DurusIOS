@@ -1,6 +1,6 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-12-16
+Updated: 2026-12-17
 
 ## Now
 - 16 Dec, late night: the owner's list "do 1, 2, 3, 4, 5, 6, 9, 10, 11, and on a pass go back to the top with confetti". One piece and one OTA at a time. Done:
@@ -132,6 +132,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 17 Dec: the page button cycles ayah by ayah, mushaf pages, flowing page, and back (owner); the mushaf screen has the same button. Listen: a loaded sound that never started is asked to play again. The stop after the basmala was never reproduced here; both likely causes are covered, waiting on the owner's phone to confirm.
 - 16 Dec: Listen stopped after the basmala on Al-Baqarah with the button still on pause (owner). The player now also watches the position, so a sound that ends without iOS's finish event still moves on. Recited ayah: lapis words with a soft glow, no box, no fading (owner disliked the box and the fade).
 - 16 Dec: reader put back as before (owner): Page N lines and page-sized paragraphs removed, Aa has no Mushaf or Page numbers rows. The page button in the bottom bar now opens the mushaf pages (instead of switching to the flowing layout, which stays in Aa, Layout).
 - 16 Dec: Listen: the ayah being recited gets a lapis edge and stronger tint, the rest fade to 40% (owner: hard to see in Flower). Auto-scroll unchanged (per ayah; per page in the flowing layout).

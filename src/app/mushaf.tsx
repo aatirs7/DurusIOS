@@ -40,6 +40,8 @@ const useStyles = makeStyles((t) => ({
   round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   pill: { height: 44, borderRadius: 22, paddingHorizontal: space(2.25), alignItems: "center", justifyContent: "center", overflow: "hidden" },
   band: { alignItems: "center", paddingVertical: space(0.75), marginVertical: space(1), borderTopWidth: 1, borderBottomWidth: 1 },
+  bottomBtn: { position: "absolute", right: MARGIN + 8 },
+  lit: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   surahName: { fontFamily: FONTS.quran, fontSize: 24, lineHeight: 44, color: t.colors.ink, textAlign: "center" },
 }));
 
@@ -152,6 +154,18 @@ export default function Mushaf() {
   const pageRef = useRef(page);
   pageRef.current = page;
   const setLastRead = usePrefs((st) => st.setLastRead);
+  const setReader = usePrefs((st) => st.setReader);
+  /* The same page button as the reader's bar, in the same place: the next tap is the flowing page (owner, 17 Dec). */
+  const toFlow = () => {
+    haptics.select();
+    setReader({ layout: "flow" });
+    const { surah, ayah } = refOf(pageRange(pageRef.current)[0]);
+    if (router.canGoBack()) {
+      /* Not turned a page: the reader keeps the ayah it was on. */
+      if (pageRef.current !== start) setMushafReturn({ surah, ayah });
+      router.back();
+    } else router.replace(`/surah/${surah}?ayah=${ayah}`);
+  };
   const counted = useRef(false);
   if (!counted.current) {
     counted.current = true;
@@ -171,7 +185,8 @@ export default function Mushaf() {
   }).current;
 
   const top = insets.top + 44 + space(2);
-  const bottom = insets.bottom + space(2);
+  /* Room for the page button, so it never covers the text. */
+  const bottom = insets.bottom + space(1.5) + 44 + space(1);
   const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} width={width} height={height} top={top} bottom={bottom} />, [width, height, top, bottom]);
 
   return (
@@ -204,6 +219,17 @@ export default function Mushaf() {
           <Text variant="label">{`Page ${page} of ${PAGES}`}</Text>
         </Glass>
         <View style={{ width: 44 }} />
+      </View>
+      <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
+        <Pressable accessibilityRole="button" accessibilityLabel="Mushaf pages. Tap for the flowing page" onPress={toFlow}>
+          <Glass interactive style={s.round}>
+            <View style={[s.lit, { backgroundColor: theme.colors.lapisWash }]}>
+              <Svg width={18} height={18} viewBox="0 0 24 24">
+                <Path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </Svg>
+            </View>
+          </Glass>
+        </Pressable>
       </View>
     </View>
   );

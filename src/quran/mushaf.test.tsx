@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 
 import Mushaf from "@/app/mushaf";
+import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 
 const params: { page?: string } = {};
 jest.mock("expo-router", () => ({
@@ -14,6 +15,15 @@ jest.mock("react-native-safe-area-context", () => {
 });
 
 describe("mushaf pages", () => {
+  it("the page button goes on to the flowing page", async () => {
+    usePrefs.setState({ reader: DEFAULT_LOOK });
+    params.page = "3";
+    await render(<Mushaf />);
+    await fireEvent.press(screen.getByLabelText("Mushaf pages. Tap for the flowing page"));
+    expect(usePrefs.getState().reader?.layout).toBe("flow");
+    usePrefs.setState({ reader: DEFAULT_LOOK });
+  });
+
   it.each([
     ["1", "Al-Faatiha · Juz 1"],
     ["2", "Al-Baqara · Juz 1"],

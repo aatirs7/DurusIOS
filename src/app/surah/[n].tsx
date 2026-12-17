@@ -201,6 +201,7 @@ export default function SurahReader() {
   const chosenView = usePrefs((st) => st.readerView);
   const [view, setShownView] = useState(chosenView);
   const setReaderView = usePrefs((st) => st.setReaderView);
+  const setReader = usePrefs((st) => st.setReader);
   const barHidden = usePrefs((st) => st.readerBarHidden) === true;
   const setBarHidden = usePrefs((st) => st.setReaderBarHidden);
   const translationId = usePrefs((st) => st.translationId) ?? 20;
@@ -929,10 +930,12 @@ export default function SurahReader() {
             view={chosenView}
             onView={setReaderView}
             showViews={quranApiConfigured()}
-            flow={false}
+            flow={wantsLayers ? null : flow}
             onFlow={() => {
-              /* The page button opens the mushaf pages; back comes here again (owner, 16 Dec). */
-              router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
+              /* The page button cycles (owner, 17 Dec): ayah by ayah, then the mushaf pages
+                 (whose own button comes back here as the flowing page), then ayah by ayah again. */
+              if (flow) setReader({ layout: "ayah" });
+              else router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
             }}
             onRecite={
               reciteReady

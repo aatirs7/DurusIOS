@@ -137,6 +137,24 @@ describe("recitation", () => {
     jest.useRealTimers();
   });
 
+  it("asks again when a loaded sound never started, but not while paused", async () => {
+    jest.useFakeTimers();
+    const fp = fakePlayer as typeof fakePlayer & { duration?: number; currentTime?: number; playing?: boolean };
+    playRecitation("surah", 2, 1, 7, source);
+    await settle();
+    Object.assign(fp, { duration: 4, currentTime: 0, playing: false });
+    calls.length = 0;
+    jest.advanceTimersByTime(1500);
+    expect(calls).toEqual(["play"]);
+    pauseRecitation();
+    calls.length = 0;
+    jest.advanceTimersByTime(5000);
+    expect(calls).toEqual([]);
+    Object.assign(fp, { duration: undefined, currentTime: undefined, playing: undefined });
+    stopRecitation();
+    jest.useRealTimers();
+  });
+
   it("pauses and resumes in place", async () => {
     playRecitation("ayah", 2, 255, 255, source);
     await settle();

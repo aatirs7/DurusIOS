@@ -188,12 +188,28 @@ export function startSound(url: string, o: Start = {}): boolean {
         }
         /* Stopped at (or within a quarter second of) its end for two checks in a row: it has finished. */
         let atEnd = 0;
+        /* Loaded but still at its start and silent, though nobody paused it: play was lost, so ask again, a few
+           times at most. Only at the start, so a sound iOS interrupted midway is never pushed back on. */
+        let notStarted = 0;
+        let nudges = 0;
         endWatch = setInterval(() => {
           if (my !== gen) return;
           const d = p.duration;
           const t = p.currentTime;
           if (held || typeof d !== "number" || typeof t !== "number" || d <= 0 || p.playing) {
             atEnd = 0;
+            notStarted = 0;
+            return;
+          }
+          notStarted = t < 0.05 && d > 0.3 ? notStarted + 1 : 0;
+          if (notStarted >= 2 && nudges < 5) {
+            nudges++;
+            notStarted = 0;
+            try {
+              p.play();
+            } catch {
+              /* Gone. */
+            }
             return;
           }
           atEnd = t >= d - 0.25 ? atEnd + 1 : 0;
