@@ -48,7 +48,7 @@ import { Breath } from "@/components/Breath";
 import { FlowerBackdrop } from "@/onboarding/FlowerBackdrop";
 import { ThemePick, type Look } from "@/onboarding/ThemePick";
 import { useThemeChoice } from "@/state/theme";
-import { GardenHifz, GardenMap } from "@/onboarding/GardenHifz";
+import { GardenHifz } from "@/onboarding/GardenHifz";
 import { Garden, LookPicker, PICKER_H, THE_LOOK } from "@/onboarding/Tour";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
@@ -521,71 +521,6 @@ function Hifz({
   );
 }
 
-/* ---------- Your map ---------- */
-
-function YourMap({ chosen }: { chosen: Set<number> }) {
-  const s = useStyles();
-  const still = useReducedMotion();
-  const { width, height } = useWindowDimensions();
-  const mask = useMask(chosen);
-  const ayahs = useMemo(() => mask.reduce((n, v) => n + v, 0), [mask]);
-
-  /* A slow sweep through the mushaf that lights what they marked as it passes. */
-  const [reach, setReach] = useState(still ? TOTAL_AYAHS : 0);
-  useEffect(() => {
-    if (still) return;
-    const startAt = Date.now();
-    const id = setInterval(() => {
-      const f = Math.min(1, (Date.now() - startAt) / 1600);
-      setReach(Math.round(TOTAL_AYAHS * f));
-      if (f >= 1) clearInterval(id);
-    }, 40);
-    return () => clearInterval(id);
-  }, [still]);
-
-  return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        gap: space(2),
-      }}
-    >
-      <AyahField
-        width={width - MARGIN * 2}
-        height={height * 0.5}
-        memorized={(i) => mask[i] === 1 && i < reach}
-      />
-      {chosen.size > 0 ? (
-        <View style={s.counters}>
-          <View style={s.counter}>
-            <Text variant="numeral" style={s.numeral}>{`${chosen.size}`}</Text>
-            <Text variant="label" color="inkSoft">
-              {chosen.size === 1 ? "Surah memorized" : "Surahs memorized"}
-            </Text>
-          </View>
-          <View style={s.counter}>
-            <Text variant="numeral" style={s.numeral}>{`${ayahs}`}</Text>
-            <Text variant="label" color="inkSoft">
-              Ayahs memorized
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <Text color="inkSoft" style={s.sub}>
-          Your map starts here.
-        </Text>
-      )}
-      {chosen.size > 0 ? (
-        <Text color="inkSoft" style={s.sub}>
-          Recite each one once from memory on the Progress tab to add it to your map.
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 /* ---------- the flow ---------- */
 
 export default function Onboarding() {
@@ -648,10 +583,9 @@ export default function Onboarding() {
       notifyNow?: boolean;
       from?: Step;
     }) => {
-      /* Nothing marked means an empty map, so go straight in (owner, 14 Dec). */
+      /* No result screen at the end (owner, 16 Dec): straight into the app. */
       if (preview) {
-        if (chosen.size > 0) setStep("map");
-        else router.back();
+        router.back();
         return;
       }
       if (profileId !== null) {
@@ -677,8 +611,7 @@ export default function Onboarding() {
         );
       }
       completeOnboarding();
-      if (chosen.size > 0) setStep("map");
-      else router.replace("/home");
+      router.replace(chosen.size > 0 ? "/map" : "/home");
     },
     [
       profileId,
@@ -941,7 +874,6 @@ export default function Onboarding() {
             </KeyboardAvoidingView>
           ) : null}
 
-          {step === "map" ? flowery ? <GardenMap surahs={chosen.size} ayahs={chosenAyahs} /> : <YourMap chosen={chosen} /> : null}
         </View>
 
         {/* The sign in step has nothing here: its only ways forward are in the
@@ -987,17 +919,6 @@ export default function Onboarding() {
               label="Continue"
               primary
               onPress={() => void leaveReminders()}
-            />
-          ) : null}
-          {step === "map" ? (
-            <GlassButton
-              label="Open Durus"
-              primary
-              onPress={() =>
-                preview
-                  ? router.back()
-                  : router.replace(chosen.size > 0 ? "/map" : "/home")
-              }
             />
           ) : null}
         </View>
