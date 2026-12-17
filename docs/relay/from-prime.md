@@ -3,6 +3,12 @@
 Updated: 2026-12-16
 
 ## Now
+- 16 Dec, night: OTA dd058cc3, DurusIOS c41f077, durus-web f53a04d.
+  - Memorization test: the intro card ("Recite from memory") is now glass (owner: "make the white box glassy"). The sheet only slides, never fades, so glass is safe there.
+  - Mark a surah (Progress): a "Find a surah" search box at the top, by name or number like Read, also inside a juz. Sheets now sit on top of the keyboard instead of behind it.
+  - Settings, This phone: "Replay first visit" (developer rows: hold the version number in About to show them) brings back every page tip and the AI search notice, so the owner can go through them and polish the wording. "Show tips again" stays for everyone.
+  - Site: Durus is out. The App Store button and badge link to the listing (apps.apple.com, id6805107973), and the hero label reads "Out now on the App Store. Free, no ads."
+  - Tests: 643 pass.
 - 16 Dec, evening: OTA 296d724d, DurusIOS 095eb13, durus-web f5c51ab, after the owner shared the app with about 10 friends.
   - Bug found and fixed: new installs lost their first marks. The App Store build (20) saves progress as version 1; on a fresh install the first launch runs that build's code, the update arrives, and the next launch's version 6 migration (the owner's reset) cleared everything. The owner's TestFlight install lost a session of marking this way; it cannot be brought back (progress is only on the phone). quran-status is now version 7 and never clears marks on an update, from any version. Every other store is still version 1, as in build 20.
   - Memorization test, partial credit (owner: "if I get 6/10 it should say 6/10"): when a test ends early or is stopped, each ayah said through with no slip, no word shown and none left out is kept as passed and memorized, and the card says "6 of 10 ayahs said cleanly: ayahs 1 to 6 marked memorized." Nothing at or after a skipped passage counts. Progress already shows 6/10 per surah once ayahs are marked.
@@ -102,6 +108,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: glass test card, search in Mark a surah, Replay first visit, site says Durus is out (OTA dd058cc3).
 - 16 Dec: marks kept on every update (quran-status 7), partial credit in the memorization test, recitation scrolls with you, Report a problem and help email (OTA 296d724d).
 - Test yourself, per the owner (4 Dec): a quiz on ayahs marked both memorized and understood, laid out like the Learn drills. Four kinds of question: what this ayah means, which ayah says this meaning, which ayah comes next, which word is missing. Wrong options come from the same surah, so it takes knowing the ayah. Ten at a time; a missed ayah comes back at the end and comes first next time (src/quiz/ayahQuiz.ts, src/state/ayahQuiz.ts, src/app/quiz.tsx). Without translations on the phone it asks only next-ayah and missing-word. Opened from Progress ("Test yourself") and from a surah's sheet ("Test yourself on N ayahs"). Works on every build. Published 4 Dec (update group 6d8dc9ff).
   - Owner asked for screenshots first, then said to skip them (the web target could not be made to run reliably). Web support fixes kept: src/data/client.web.ts and migrate.web.ts, zustand and wasm in metro.config.js.
