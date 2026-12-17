@@ -3,6 +3,7 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, the Progress switcher (owner: the glass was seen only when tapping the last tab). Rebuilt and live (OTA 34bb472e). The glass drop now rises on every tap, swipe and drag, over the names. The highlight can be dragged along the bar and the pages follow. Movement checked in a browser with an outline in place of the glass; the glass itself needs the owner's phone.
 - 17 Dec, a friend's report on reciting (Al-Mulk): hints for mistakes that are not there, and the hint line cut off.
   - Cut off line: fixed and live (OTA 4dbe61a2). Only that fix is in this update. Not seen on a phone by Prime.
   - Wrong hints: reproduced on the same word (67:16, fi) by raising the pitch of a correct recitation. The stricter limits are committed but NOT in an update yet: they are being checked on surahs 6, 20, 24, 33 and 48. If they hold up, publish. The cost: more real slips go unmentioned too.
