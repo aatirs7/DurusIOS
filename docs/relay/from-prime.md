@@ -3,6 +3,10 @@
 Updated: 2026-12-17
 
 ## Now
+- NEXT, two new asks from the owner (17 Dec), not started. Everything before them is committed, pushed and published.
+  1. "Yes download full recordings": offline downloads become the whole-surah recording instead of one file per ayah, so there are no cuts offline. Where: src/quran/offlineAudio.ts (downloads, index, weekly re-check), surahAudio() in src/quran/remote.ts (link and ayah starts, kept in memory only today, so they must be stored on the phone too), and the `whole` source in src/app/surah/[n].tsx (use the local file first). Keep ayah files for surah 82 (timings do not match), and look at what still needs them: one ayah on repeat, the long press speaker and its words, ranges in 1, 37, 59 and 78 (variable bit rate, only played from the top). Surahs already downloaded have to download again; remove the old files only once the new one is in.
+  2. "Make the picker more minimal, smaller, don't need a whole half sheet": the repeat picker, src/components/RepeatSheet.tsx. Make it a small thing by the "Repeating" pill, not a bottom sheet.
+  - After those: the owner explains the special experience for one person without an account.
 - 17 Dec, later (OTA 4e5f523c): the owner's second list, after trying the older version.
   - Mushaf pages turn sideways again and stay still (this replaces the up and down scrolling of OTA 8dae9314; the flowing page is the one that scrolls). A page fits the screen exactly. Zoomed in it moves freely, pages do not turn, nothing rebounds, no scroll bars.
   - Page button: ayah by ayah, then the flowing page, then the mushaf, then ayah by ayah. It works with the translation on.
