@@ -170,10 +170,9 @@ export function hourLabel(h: number): string {
 */
 export function syncLine(profileId: number, _tick: number): string {
   const pending = pendingCount(profileId);
-  if (pending === 0) return "Everything here has been sent.";
-  return pending === 1
-    ? "1 answer has not been sent yet."
-    : `${pending} answers have not been sent yet.`;
+  /* Plain words (owner, 16 Dec: "Everything here has been sent" was unclear). */
+  if (pending === 0) return "Progress saved to your account.";
+  return pending === 1 ? "1 lesson answer still to save to your account." : `${pending} lesson answers still to save to your account.`;
 }
 
 /* A number that goes up each time the page comes back into view, for lines
