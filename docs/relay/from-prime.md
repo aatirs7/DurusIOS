@@ -132,6 +132,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: Listen: the ayah being recited gets a lapis edge and stronger tint, the rest fade to 40% (owner: hard to see in Flower). Auto-scroll unchanged (per ayah; per page in the flowing layout).
 - 16 Dec: onboarding has no result screen ("What you carry"); it ends straight in the Map or Search. The "What have you memorized?" step stays.
 - 16 Dec: flowing page highlight is the ayah's text in lapis, not grey boxes (owner: blocky, glitchy).
 - 16 Dec: Translate menu removed; the button steps through the layers again (owner: the menu broke the minimal look). Item 5 now rests on the page tip only.
