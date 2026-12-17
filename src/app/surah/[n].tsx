@@ -684,6 +684,7 @@ export default function SurahReader() {
     fade.value = withTiming(0, { duration: 150 });
     setTimeout(() => {
       moved.current = false;
+      setAbout(null);
       setFromAyah(ayah);
       setVisibleAyah(ayah);
       setJump((j) => j + 1);

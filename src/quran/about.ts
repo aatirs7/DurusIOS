@@ -73,7 +73,7 @@ function step(text: string, last: number): AboutStep {
   return {
     head: head ? head[1] : null,
     text: head ? said.slice(head[0].length) : said,
-    ayahs: parts.length === 0 ? null : parts.join(", ").length <= 8 ? parts.join(", ") : `${parts[0]} …`,
+    ayahs: parts.length ? parts.join(", ") : null,
     from: from >= 1 && from <= last ? from : null,
   };
 }
@@ -93,7 +93,10 @@ export function viewAbout(about: SurahAbout, last: number): AboutView {
   const of = (t: RegExp) => sections.filter((s) => t.test(s.title)).flatMap((s) => s.items);
   const theme = of(/theme/i).map((i) => i.text).join(" ");
   const at = firstSentence(theme);
-  const context = of(/context/i);
+  /* Four surahs have their name and virtue listed under the context. */
+  const naming = /^(name|ayah count|virtue)/i;
+  const told = of(/context/i);
+  const context = told.filter((i) => !naming.test(i.label ?? ""));
   const when = context.filter((i) => /chron|order|time/i.test(i.label ?? ""));
   const nth = /counted as (?:the )?(?:(\d+)|([a-z]+))(?:st|nd|rd|th)? surah/i.exec(when.map((i) => i.text).join(" "));
   const order = nth ? (nth[1] ? Number(nth[1]) : WORDS.indexOf(nth[2].toLowerCase()) + 1) : 0;
@@ -105,6 +108,6 @@ export function viewAbout(about: SurahAbout, last: number): AboutView {
     rest: theme.slice(at).trim(),
     story: context.map((i) => ({ label: asked(i.label), text: i.text })),
     inside: of(/overview/i).map((i) => step(i.text, last)),
-    name: [...of(/name/i).map((i) => ({ label: i.label === "Name" ? null : i.label, text: i.text })), ...sections.filter((s) => !known.test(s.title)).flatMap((s) => s.items)],
+    name: [...[...of(/name/i), ...told.filter((i) => naming.test(i.label ?? ""))].map((i) => ({ label: i.label === "Name" ? null : i.label, text: i.text })), ...sections.filter((s) => !known.test(s.title)).flatMap((s) => s.items)],
   };
 }

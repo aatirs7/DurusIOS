@@ -124,11 +124,11 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
 function Order({ at, colors }: { at: number; colors: Colors }) {
   const end = at % 100 >= 11 && at % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][at % 10] ?? "th");
   return (
-    <View accessible accessibilityLabel={`${at}${end} of 114 in the order of revelation`} style={{ gap: space(1) }}>
+    <View accessible accessibilityLabel={`${at}${end} of 114, counted by order of revelation`} style={{ gap: space(1) }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
         <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 24, lineHeight: 30 }}>{`${at}${end}`}</Text>
         <Text variant="label" style={{ color: colors.soft }}>
-          of 114 in the order of revelation
+          of 114, counted by order of revelation
         </Text>
       </View>
       <View style={{ height: 12, justifyContent: "center" }}>
@@ -173,7 +173,10 @@ function Inside({ steps, colors, onAyah }: { steps: AboutStep[]; colors: Colors;
   const shown = all ? steps : steps.slice(0, SOME);
   return (
     <View>
-      {shown.map((x, k) => (
+      {shown.map((x, k) => {
+        /* A few places sit beside the step; a long list of them goes under it. */
+        const short = x.ayahs !== null && x.ayahs.length <= 8;
+        return (
         <Pressable
           key={k}
           accessibilityRole={x.from ? "button" : undefined}
@@ -190,20 +193,26 @@ function Inside({ steps, colors, onAyah }: { steps: AboutStep[]; colors: Colors;
             <View style={{ marginTop: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent }} />
           </View>
           <View style={{ flex: 1, paddingBottom: space(2) }}>
-            {x.head || x.ayahs ? (
+            {x.head || short ? (
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space(1) }}>
                 <Text style={{ flex: 1, color: colors.ink, ...(x.head ? { fontFamily: FONTS.uiMedium } : null), fontSize: 15, lineHeight: 23 }}>{x.head ?? x.text}</Text>
-                {x.ayahs ? (
+                {short ? (
                   <Text variant="label" style={{ color: colors.accent, lineHeight: 23 }}>
                     {x.ayahs}
                   </Text>
                 ) : null}
               </View>
             ) : null}
-            {x.head || !x.ayahs ? <Text style={{ color: x.head ? colors.soft : colors.ink, fontSize: 15, lineHeight: 23 }}>{x.text}</Text> : null}
+            {x.head || !short ? <Text style={{ color: x.head ? colors.soft : colors.ink, fontSize: 15, lineHeight: 23 }}>{x.text}</Text> : null}
+            {x.ayahs && !short ? (
+              <Text variant="label" style={{ color: colors.accent, paddingTop: 2 }}>
+                {x.ayahs}
+              </Text>
+            ) : null}
           </View>
         </Pressable>
-      ))}
+        );
+      })}
       {all ? null : (
         <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setAll(true)} style={{ paddingLeft: 9 + space(1.5) }}>
           <Text variant="label" style={{ color: colors.accent }}>{`Show all ${steps.length}`}</Text>
