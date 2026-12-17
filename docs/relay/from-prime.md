@@ -13,7 +13,7 @@ Updated: 2026-12-16
   - Preview prompts (developer rows): every prompt shown on demand. Developer rows: hold anywhere on Version in About for 0.8 s. The Listen offline card slides in instead of fading (glass under a fade).
   - AI notice is now one line (owner: minimal): "What you type goes to an outside AI to find ayahs. Never your name or account." The providers stay named in the privacy policy.
   - Not done yet, from the performance review: the reader redraws every mounted row on most changes and, opening a long surah where you left off, draws every ayah up to there first (needs a memoised row; bigger change). The status store's events only grow and are rewritten in full on each mark; each dhikr tap rewrites the Barakah log; Progress first open is heavy; four reader-only fonts load at launch; an integrity check runs each launch. Low: build 20's code, if ever rolled back to, would start marks empty (needs a migrate in the next native build).
-  - Question for the owner: the launch logo holds 1.8 s after the app is ready (a design choice); shorten it?
+  - Launch logo hold (1.8 s): owner keeps it as is (16 Dec).
   - Tests: 650 pass.
 - 16 Dec, night: OTA dd058cc3, DurusIOS c41f077, durus-web f53a04d.
   - Memorization test: the intro card ("Recite from memory") is now glass (owner: "make the white box glassy"). The sheet only slides, never fades, so glass is safe there.
@@ -402,7 +402,6 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
-- The launch logo holds 1.8 s after the app is ready. Shorten to about 0.4 s, or show it only on the first launch?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
 - Turn on billing for the Gemini API key (Google AI Studio, the Durus project)? Free tiers cap search at a few hundred new questions a day and Gemini free often hangs. Flash-Lite costs about a tenth of a cent per new question; a budget alert can be set.
 
