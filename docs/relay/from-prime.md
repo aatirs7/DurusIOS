@@ -3,7 +3,14 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec): Tilawa v5 and the English lighting are live, nothing is half done. Next: the owner tries both on the phone, with the adhkar reminder, the surah download and the fifth list.
+- Where Prime stopped (17 Dec): the list below is live, nothing is half done. Next: the owner tries it on the phone, and says yes or no to the Tilawa contribution text (docs/upstream-tilawa.md).
+- 17 Dec, the owner's sixth list (OTA f7cba302, DurusIOS 87d10f3, durus-web d02c57a). 810 tests pass; looks checked in a browser at iPhone size. Not seen or heard on a phone by Prime.
+  - Recitation hears a wrong letter, such as fa for waw. A gold hint, such as "Waw, heard as fa"; it never costs an ayah its mark and is not in the memorization test. On a computer, with studio reciters and words swapped on purpose: waw and fa 98 of 144 caught (3 of 144 before), another letter that makes a different Quran word 55 of 144 (3 of 48 before). On whole ayahs recited correctly: no false letter notes in 4,287 words. Other wrong letters that make no Quran word are still missed. A learner's voice and a phone's microphone are not tested. Details in docs/tilawa-v5.md.
+  - "About this surah" under a surah's title opens in place: when and why it was revealed, Makkah or Madinah, what it is about, its name. Quran Foundation's text, adapted from Tafsir Ibn Ashur, with the source named. It needs the internet the first time.
+  - Week: time reading, listening and reciting, a bar for each day (tap one for that day), where in the Quran you read, days in a row, new to memory, revised. Time is counted from this update on, kept on the phone only.
+  - Today's ayah, search results and bookmarks open with the ayah in the middle. Continue reading still opens at the top.
+  - A footnote that says "See footnotes to 2:255" now shows that note under it.
+  - The shared mushaf picture has a title: the surah and its ayahs in English.
 - 17 Dec, Tilawa v5 (OTA ed592b83, DurusIOS db986b9). 792 tests pass. Not heard on a phone by Prime.
   - While reciting in the reader, the mushaf or Recite, a wrong vowel turns its word gold. The reader and Recite also say which, such as "Damma, heard as fatha". It is a hint: it never costs an ayah its mark, and is not in the memorization test.
   - Tested on a computer with six well known reciters and wrong endings put in on purpose: the old version caught 4 of 84. With v5, vowels only, two rounds caught 25 of 84 and 18 of 84, so about one in four. False vowel notes: 8 in 5,477 correct words. A learner's voice and a phone's microphone are not tested.
@@ -501,6 +508,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
+- 17 Dec: may Prime open a pull request to Tilawa with the owner's name, using the text in docs/upstream-tilawa.md?
+- 17 Dec: should each ayah have a tafsir to open (Ibn Kathir abridged is available from Quran Foundation)? Alyaan asked for it.
 
 - Did the owner also mean the crossed eye on Reveal, or only the eye that was Understood?- Quran Foundation's terms (20 Nov 2026) say offline copies must come from their Content Sync, not regular API calls. Durus downloads surahs for offline use through regular calls today. The mushaf pages' text (17 Dec) is now another offline copy fetched by regular calls. Move both over?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
