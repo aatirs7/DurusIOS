@@ -612,6 +612,13 @@ export default function SurahReader() {
     }),
     [theme.colors.verdigris],
   );
+  /* The ayah being recited (owner, 16 Dec): its words in lapis with a soft glow, no box, nothing else faded. */
+  const heard = {
+    color: theme.colors.lapis,
+    textShadowColor: withAlpha(theme.colors.lapis, colors.dark ? 0.7 : 0.45),
+    textShadowRadius: 12,
+    textShadowOffset: { width: 0, height: 0 },
+  };
   const markColor = (g: number) =>
     !look.marks ? colors.soft : maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : colors.soft;
 
@@ -712,9 +719,6 @@ export default function SurahReader() {
         style={[
           s.ayah,
           (highlight === ayah || isSel) && { backgroundColor: selColor },
-          /* Listening (owner, 16 Dec: hard to see): the ayah being recited stands out with a lapis edge and a clearer tint; the rest step back. */
-          listenAyah === ayah && { backgroundColor: withAlpha(theme.colors.lapis, colors.dark ? 0.28 : 0.13), borderLeftWidth: 3, borderLeftColor: theme.colors.lapis },
-          listenAyah !== null && listenAyah !== ayah && { opacity: 0.4 },
         ]}
       >
         {recited(ayah) ? (
@@ -729,7 +733,7 @@ export default function SurahReader() {
         ) : qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
           <WordGrid ayah={qa} under={view === "wordTranslation" ? "meaning" : "translit"} colors={colors} quran={quran} />
         ) : (
-          <Text selectable={false} style={quran}>
+          <Text selectable={false} style={listenAyah === ayah ? [quran, heard] : quran}>
             {aw?.tokens
               ? aw.tokens.map((t, j) => (
                   <Fragment key={j}>
@@ -811,14 +815,13 @@ export default function SurahReader() {
         const ayah = index + 1;
         const g = meta.start + index;
         const lit = selected === ayah || highlight === ayah || listenAyah === ayah;
-        const dim = listenAyah !== null && !lit;
         return (
           <Text key={index} selectable={false}>
             <Text
               selectable={false}
               onPress={() => act.current.select(ayah)}
               onLongPress={() => act.current.zoom(ayah)}
-              style={[quran, lit && { color: theme.colors.lapis }, dim && { color: withAlpha(colors.ink as `#${string}`, 0.35) }]}
+              style={[quran, lit && { color: theme.colors.lapis }, listenAyah === ayah && heard]}
             >
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? <RecitedAyah style={quran} {...recitedProps(ayah)} /> : ayahs[index]}
@@ -845,7 +848,7 @@ export default function SurahReader() {
   const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
   const verDeps = [qf, ayahWords, quick, ayahs];
   if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
-  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, listenAyah !== null, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
+  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
   const ayahSig = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;

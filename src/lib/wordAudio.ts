@@ -72,6 +72,10 @@ type Player = {
   play(): void;
   pause(): void;
   addListener(e: "playbackStatusUpdate", f: (s: { didJustFinish?: boolean }) => void): Sub;
+  /* Read by the end watch below; seconds. */
+  currentTime?: number;
+  duration?: number;
+  playing?: boolean;
 };
 type Audio = typeof import("expo-audio");
 
@@ -92,6 +96,9 @@ let player: Player | null = null;
 let gen = 0;
 let clipTimer: ReturnType<typeof setTimeout> | null = null;
 let endSub: Sub | null = null;
+/* A second way to notice a sound has ended (owner, 16 Dec: Listen stopped after the basmala with the
+   button still on pause): the finish event does not always arrive, so the position is checked too. */
+let endWatch: ReturnType<typeof setInterval> | null = null;
 /* Who started what is playing, and what to tell them when something else takes over. */
 let owner: { id: string; onLost?: () => void } | null = null;
 let micOpen = false;
@@ -114,6 +121,8 @@ function halt(next: string | null, replacing: boolean) {
   clipTimer = null;
   endSub?.remove();
   endSub = null;
+  if (endWatch) clearInterval(endWatch);
+  endWatch = null;
   if (!replacing) {
     try {
       player?.pause();
@@ -158,17 +167,38 @@ export function startSound(url: string, o: Start = {}): boolean {
       const p = player;
       const onEnd = o.onEnd;
       if (onEnd) {
+        let done = false;
+        let sub: Sub | null = null;
+        const finish = () => {
+          if (done || my !== gen) return;
+          done = true;
+          sub?.remove();
+          if (endSub === sub) endSub = null;
+          if (endWatch) clearInterval(endWatch);
+          endWatch = null;
+          onEnd();
+        };
         try {
-          const sub = p.addListener("playbackStatusUpdate", (st) => {
-            if (!st.didJustFinish || my !== gen) return;
-            sub.remove();
-            if (endSub === sub) endSub = null;
-            onEnd();
+          sub = p.addListener("playbackStatusUpdate", (st) => {
+            if (st.didJustFinish) finish();
           });
           endSub = sub;
         } catch {
-          /* No status events: the next tap resets things. */
+          /* No status events: the watch below still notices the end. */
         }
+        /* Stopped at (or within a quarter second of) its end for two checks in a row: it has finished. */
+        let atEnd = 0;
+        endWatch = setInterval(() => {
+          if (my !== gen) return;
+          const d = p.duration;
+          const t = p.currentTime;
+          if (held || typeof d !== "number" || typeof t !== "number" || d <= 0 || p.playing) {
+            atEnd = 0;
+            return;
+          }
+          atEnd = t >= d - 0.25 ? atEnd + 1 : 0;
+          if (atEnd >= 2) finish();
+        }, 700);
       }
       const begin = () => {
         if (my !== gen || held) return;

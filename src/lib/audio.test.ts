@@ -36,6 +36,12 @@ const settle = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
 };
 
+/* Nothing left playing, so the end watch's timer never outlives a test. */
+afterEach(() => {
+  stopRecitation();
+  stopAudio();
+});
+
 beforeEach(() => {
   stopRecitation();
   calls.length = 0;
@@ -114,6 +120,21 @@ describe("recitation", () => {
     expect(calls).toContain("replace ayah1.mp3");
     expect(getRecitation()).toMatchObject({ surah: 112, ayah: 1, playing: true });
     stopRecitation();
+  });
+
+  it("moves on when a sound reaches its end but no finish event comes", async () => {
+    jest.useFakeTimers();
+    const fp = fakePlayer as typeof fakePlayer & { duration?: number; currentTime?: number; playing?: boolean };
+    playRecitation("surah", 2, 1, 7, source, async () => "basmala.mp3");
+    await settle();
+    expect(calls).toContain("replace basmala.mp3");
+    Object.assign(fp, { duration: 4, currentTime: 4, playing: false });
+    jest.advanceTimersByTime(1500);
+    await settle();
+    expect(calls).toContain("replace ayah1.mp3");
+    Object.assign(fp, { duration: undefined, currentTime: undefined, playing: undefined });
+    stopRecitation();
+    jest.useRealTimers();
   });
 
   it("pauses and resumes in place", async () => {
