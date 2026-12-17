@@ -142,23 +142,43 @@ export class QfClient {
 
   /* Every ayah of a surah with words, one translation, recitation audio and footnotes. */
   async chapter(surah: number, opts: { translationId: number | null; reciterId: number | null; translationName?: string | null }): Promise<QfChapter> {
-    const raw: RawVerse[] = [];
-    for (let page = 1; ; page++) {
+    /* Page 1 first (it also settles the token), then the other pages and every footnote at once:
+       one after another, Al-Baqarah took 7 s on a cold edge (16 Dec). */
+    type Page = { verses: RawVerse[]; pagination: { next_page: number | null; total_pages?: number | null } };
+    const pageOf = (page: number) => {
       const q = new URLSearchParams({ language: "en", words: "true", per_page: "50", page: String(page) });
       q.set("word_fields", "text_uthmani");
       if (opts.translationId !== null) q.set("translations", String(opts.translationId));
       if (opts.reciterId !== null) q.set("audio", String(opts.reciterId));
-      const j = await this.get<{ verses: RawVerse[]; pagination: { next_page: number | null } }>(`verses/by_chapter/${surah}?${q}`);
-      raw.push(...j.verses);
-      if (!j.pagination.next_page) break;
+      return this.get<Page>(`verses/by_chapter/${surah}?${q}`);
+    };
+    const first = await pageOf(1);
+    const raw: RawVerse[] = [...first.verses];
+    const total = first.pagination.total_pages;
+    if (first.pagination.next_page && total) {
+      const rest = await Promise.all(Array.from({ length: total - 1 }, (_, i) => pageOf(i + 2)));
+      for (const j of rest) raw.push(...j.verses);
+    } else {
+      for (let next = first.pagination.next_page; next; ) {
+        const j = await pageOf(next);
+        raw.push(...j.verses);
+        next = j.pagination.next_page;
+      }
     }
     const ayahs = raw.map((v) => normalizeVerse(v, opts.translationId));
     const ids = [...new Set(ayahs.flatMap((a) => footnoteIds(a.translation)))];
     const footnotes: Record<number, string> = {};
-    for (const id of ids) {
-      const j = await this.get<{ foot_note: { text: string } }>(`foot_notes/${id}`);
-      footnotes[id] = j.foot_note.text.replace(/<[^>]+>/g, "");
-    }
+    /* Eight at a time, so a surah with a hundred footnotes does not hit the rate limit all at once. */
+    let at = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(8, ids.length) }, async () => {
+        while (at < ids.length) {
+          const id = ids[at++];
+          const j = await this.get<{ foot_note: { text: string } }>(`foot_notes/${id}`);
+          footnotes[id] = j.foot_note.text.replace(/<[^>]+>/g, "");
+        }
+      }),
+    );
     return {
       surah,
       translationId: opts.translationId,
