@@ -28,3 +28,25 @@ Not tested: a learner's voice, a phone's microphone, speed on a phone, vowels in
 2.5 itself now marks some wrong endings as a wrong word (8 of 84 in round 1, none with 2.4). Those are red, and count as a slip like any other.
 
 To see whether it is running on a phone: Settings, Recitation test, Check a passage. The log says "vowels (Tilawa v5): on".
+
+## Wrong letters (17 Dec, later)
+
+Tilawa asks v5 only about a fixed list of pairs, and و for ف is not on it, though the model hears the difference. `src/recite/letters.ts` asks one more question of the same scores: how much likelier is the word with one other consonant, over every way of timing it, than the word as written. No retraining and no new download.
+
+- و and ف opening a word: always tried. Limit 5.
+- Every other consonant: only if the result is itself a word of the Quran. Limit 9. Without that rule it heard 199 mistakes in 11,628 letters of good recitation. So a slip that makes no Quran word is not caught by this check.
+- The limits were set on surahs 2, 18, 36, 37, 56, 59, 67, 78 and then left alone.
+
+Checked on sixteen other surahs, six reciters, with `scripts/recite-bench/bench.mts` running the app's own code (seeds 902 and 903):
+
+| | before | now |
+|---|---|---|
+| و and ف swapped | 3 of 144 | 98 of 144 |
+| another letter swapped, making a real word | 3 of 48 | 55 of 144 |
+| same word from another ayah put in (should be silent) | | 2 of 288 |
+| letter notes on whole ayahs as recorded | | 0 in 4,287 words |
+| letter notes on the untouched words of the edited ayahs | | 5 in 8,798 words |
+
+"Before" is the live app on the earlier sets of the same kind, not on the same clips. All of it is studio recitation with words cut and pasted: a learner's voice and a phone's microphone are still not tested. The extra work is about 2 ms a word with the fast engine off.
+
+A letter is a gold hint like a vowel. It never costs an ayah its mark and is not in the memorization test. Settings, Recitation test says "letters: on".
