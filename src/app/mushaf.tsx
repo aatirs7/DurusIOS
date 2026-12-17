@@ -115,7 +115,7 @@ function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: Pag
     return (
       <View style={{ height: size.line, justifyContent: "center" }}>
         <View style={[s.title, { height: size.line - 6, borderColor: look.rule }]}>
-          <Text selectable={false} allowFontScaling={false} style={[s.surahName, { color: look.ink, fontSize: size.font * 0.95, lineHeight: Math.round(size.font * 2.1) }]}>
+          <Text selectable={false} allowFontScaling={false} style={[s.surahName, { color: look.ink, fontSize: size.font * 0.85, lineHeight: Math.round(size.font * 2.1), height: Math.round(size.font * 2.1), flexShrink: 0 }]}>
             {`سورة ${SURAHS[row.surah - 1].ar}`}
           </Text>
         </View>

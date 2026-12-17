@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { ActionSheetIOS, FlatList, Pressable, View, type ViewToken } from "react-native";
+import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -99,6 +99,9 @@ const useStyles = makeStyles((t) => ({
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
   head: { alignItems: "center", gap: space(0.5), paddingTop: space(1), paddingBottom: space(3) },
   surahAr: { fontFamily: FONTS.quran, fontSize: 40, lineHeight: 76, color: t.colors.ink, textAlign: "center" },
+  headTight: { paddingBottom: space(1) },
+  surahTight: { lineHeight: 60 },
+  footTight: { paddingTop: space(1.5), paddingBottom: space(1) },
   basmala: { paddingTop: space(2) },
   ayah: {
     paddingVertical: space(2),
@@ -149,6 +152,10 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
 const LOOP = "M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13";
 
 const TOP_BAR = 44;
+/* What a short surah's page gives up in empty space to fit the screen (headTight, surahTight, footTight). */
+const TIGHT = space(2) + 16 + space(2.5) + space(3);
+/* So few ayahs that the list always holds them all. */
+const FEW = 10;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
 const BAR_H = 48;
 
@@ -395,7 +402,7 @@ export default function SurahReader() {
     there. scrollRow takes a row of the whole surah and widens the list first
     if that row is above it.
   */
-  const [fromAyah, setFromAyah] = useState(() => Math.max(1, (startAyah ?? 1) - 3));
+  const [fromAyah, setFromAyah] = useState(() => (meta.ayahs <= FEW ? 1 : Math.max(1, (startAyah ?? 1) - 3)));
   const fromRow = rowOf(fromAyah);
   const allRows = flow ? chunks : rows;
   const data = useMemo(() => (fromRow > 0 ? allRows.slice(fromRow) : allRows), [allRows, fromRow]);
@@ -406,7 +413,32 @@ export default function SurahReader() {
   const chunksRef = useRef(chunks);
   chunksRef.current = chunks;
   const waiting = useRef<{ row: number; viewPosition: number; animated: boolean; viewOffset?: number } | null>(null);
+  /*
+    A surah that fits the screen stays still (owner, 17 Dec: Al-Faatiha is
+    one page, nothing to scroll). Its empty space is tightened a little if
+    that is what it takes. Measured without the room left under the list, so
+    neither change feeds back into it. The player may cover the footer, never
+    an ayah: then it scrolls.
+  */
+  const { height: screenH } = useWindowDimensions();
+  const [measured, setMeasured] = useState({ n: 0, core: Infinity });
+  const core = measured.n === n ? measured.core : Infinity;
+  const [footH, setFootH] = useState(0);
+  const clear = insets.bottom + space(1.5) + BAR_H + space(1);
+  const room = screenH - clear;
+  const tight = core > room && core - TIGHT <= room;
+  const shownCore = tight ? core - TIGHT : core;
+  const still = fromRow === 0 && shownCore <= room && (!listening || shownCore - footH <= room - BAR_H - space(1));
+  const bottomPad = still ? clear : insets.bottom + space(14) + (listening ? BAR_H + space(1) : 0);
+  const laid = useRef({ pad: bottomPad, tight });
+  laid.current = { pad: bottomPad, tight };
+  const stillRef = useRef(still);
+  stillRef.current = still;
+  useEffect(() => {
+    if (still) list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [still]);
   const scrollRow = (row: number, o: { viewPosition: number; animated: boolean; viewOffset?: number }) => {
+    if (stillRef.current) return;
     if (row < fromRef.current) {
       waiting.current = { row, ...o };
       setFromAyah(1);
@@ -425,7 +457,7 @@ export default function SurahReader() {
   useEffect(() => {
     if (firstN.current === n) return;
     firstN.current = n;
-    setFromAyah(Math.max(1, (startAyah ?? 1) - 3));
+    setFromAyah(meta.ayahs <= FEW ? 1 : Math.max(1, (startAyah ?? 1) - 3));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
   /* When a new list was last laid out at an ayah: what goes above it waits until it has settled there. */
@@ -573,6 +605,7 @@ export default function SurahReader() {
           /* While listening, the ayah being recited; else the one in front of you. */
           jumped.current = Date.now();
           setFromAyah(landing.current ?? (getRecitation()?.mode !== "ayah" && getRecitation()?.surah === n && getRecitation()?.ayah ? getRecitation()!.ayah : visibleRef.current));
+          if (meta.ayahs <= FEW) setFromAyah(1);
           setJump((j) => j + 1);
           landing.current = null;
         }
@@ -637,7 +670,7 @@ export default function SurahReader() {
         if (switching.current || landing.current === null) return;
         landing.current = null;
         jumped.current = Date.now();
-        setFromAyah(to.ayah);
+        setFromAyah(SURAHS[to.surah - 1].ayahs <= FEW ? 1 : to.ayah);
         setJump((j) => j + 1);
       }, 60);
       setTimeout(() => {
@@ -713,8 +746,8 @@ export default function SurahReader() {
     !look.marks ? colors.soft : maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : colors.soft;
 
   const header = (
-    <View style={s.head}>
-      <Text selectable={false} style={[s.surahAr, { color: colors.ink }]}>
+    <View style={[s.head, tight && s.headTight]}>
+      <Text selectable={false} style={[s.surahAr, tight && s.surahTight, { color: colors.ink }]}>
         {meta.ar}
       </Text>
       <Text variant="pageTitle" style={{ color: colors.ink }}>
@@ -768,7 +801,7 @@ export default function SurahReader() {
   );
 
   const footer = (
-    <View style={s.foot}>
+    <View style={[s.foot, tight && s.footTight]} onLayout={(e) => setFootH(Math.round(e.nativeEvent.layout.height))}>
       <Text variant="label" style={{ textAlign: "center", color: colors.soft }}>
         {`Arabic text from Tanzil. Translation and transliteration from Quran.com, provided by Quran Foundation.${ayahWords && !flow ? ` ${WORDS_MAP_ATTRIBUTION}.` : ""}`}
       </Text>
@@ -1029,7 +1062,9 @@ export default function SurahReader() {
         }}
         initialNumToRender={jump > 0 ? 12 : Math.max(12, (startAyah ? rowOf(startAyah) - fromRow : 0) + 4)}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) + (listening ? BAR_H + space(1) : 0) }}
+        contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: bottomPad }}
+        scrollEnabled={!still}
+        onContentSizeChange={(_, h) => setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) })}
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}
         renderItem={({ item }) => <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />}
         windowSize={9}
