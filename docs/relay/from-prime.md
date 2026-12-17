@@ -3,6 +3,11 @@
 Updated: 2026-12-16
 
 ## Now
+- 16 Dec, late night: the owner's list "do 1, 2, 3, 4, 5, 6, 9, 10, 11, and on a pass go back to the top with confetti". Working through it one piece and one OTA at a time. Done so far:
+  - Pass screen (OTA d73d74e7, 06316c1): any result scrolls back to the top; a pass shows a big "Passed" and confetti (off under Reduce Motion).
+  - 11, smaller performance (OTA c479c2d0, 40c6c77): the marks log drops events a later one covers, so it stops growing without limit (same marks, same stored shape); every screen shares one fold; a mark that changes nothing is skipped; dhikr progress is saved at most every 0.6 s and on leaving, not on every tap; Scheherazade, Naskh and Lateef load when chosen, not at launch. The integrity check stays (cheap, and it guards migrations).
+  - 1 and 2, progress backup (OTA c62d9e8f, 1376574; durus-web 9e7611c, c32d23f): marks, passed tests and bookmarks are kept on the Durus server under a random key in the phone's keychain (comes back after deleting the app, on the same phone, no account needed) and under the account when signed in (follows to a new phone). Merges never clear anything, so an empty phone cannot wipe a backup. Settings, This phone, "Back up my progress": on by default; off deletes the server copy. Deleting an account deletes its backup. Checked live with a throwaway key: push, empty-phone pull, delete. Privacy page updated.
+  - Next: 10 (reader draws only what changed), 3 (page markers), 5 (word by word closer to hand), 9 (usage counts), 6 (rating prompt, needs the next native build), 4 (mushaf page view, first cut).
 - 16 Dec, late: testing pass (owner: "test anything that could be broken or bad, I want good performance"). Two reviews (performance, bugs in the last 3 days) plus live server timing. OTAs 50a27fb9, c5f3c9ee, 041cfa47; DurusIOS through 83d649f; durus-web db4d4b2, 6ad2610.
   - Server: a surah's pages and footnotes are fetched at once instead of one by one. Al-Baqarah 7.9 s to 1.4 s, Aal-i-Imraan 3.3 s to 0.65 s on a cold edge, identical output. Other routes 0.1 to 0.7 s. Vercel logs, 48 h: no real errors.
   - Memorization test: only a sure (locked) place inside the part counts as heard. Before, the engine's guess on a repeated line (Ar-Rahman's refrain) could fill and pass ayahs never said, and partial credit would keep them. Follow-scroll uses the same sure place.
@@ -120,6 +125,9 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: progress backup, so marks survive deleting the app (OTA c62d9e8f).
+- 16 Dec: lighter marks log and dhikr saving, reader fonts load when picked (OTA c479c2d0).
+- 16 Dec: pass goes back to the top with confetti (OTA d73d74e7).
 - 16 Dec: faster surah loading, test counts only sure places, Fajr ends at sunrise, lighter while listening, Preview prompts, shorter AI notice (OTA 041cfa47).
 - 16 Dec: glass test card, search in Mark a surah, Replay first visit, site says Durus is out (OTA dd058cc3).
 - 16 Dec: marks kept on every update (quran-status 7), partial credit in the memorization test, recitation scrolls with you, Report a problem and help email (OTA 296d724d).
@@ -389,7 +397,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Chat bridge on. The connector can read this relay and the task queue.
 
 ## Blocked on the owner
-- Later, not now (owner, 16 Dec): an Android version (same code; the widget, the glass look and voice search need Android work, plus a $25 Google Play account), a mushaf page view and page markers in the reader (a friend asked).
+- Later, not now (owner, 16 Dec): an Android version (same code; the widget, the glass look and voice search need Android work, plus a $25 Google Play account). Mushaf view and page markers are now being built (owner, 16 Dec).
+- App Privacy in App Store Connect, after progress backup (16 Dec): add "Other user content" (memorization marks, bookmarks), used for App Functionality, linked to the user only when signed in, not used for tracking.
 - Widget colours build (15 Dec): run `npx eas-cli build -p ios --profile production --auto-submit` and sign in to Apple when asked; the non-interactive run hit Apple 401.
 
 - **Clerk production, five steps (owner, 14 Dec).** (1) Done. (2) Apple: Services ID com.elysiumventures.durus.signin with Sign in with Apple, domain clerk.durus.space, return URL https://clerk.durus.space/v1/oauth_callback; a Sign in with Apple key (.p8); paste the key and its Key ID into Clerk, Production, SSO connections, Apple. (3) Google: OAuth web client with redirect https://clerk.durus.space/v1/oauth_callback; client ID and secret into Clerk, Production, SSO connections, Google. (4) Clerk Production, Users, create review@durus.space with a password. (5) Tell Prime done.
