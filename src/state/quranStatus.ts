@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import type { StatusEvent } from "@/quran/status";
+import { compactStatus, foldStatus, type StatusEvent } from "@/quran/status";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
@@ -56,17 +56,20 @@ export const useQuranStatus = create<QuranStatusState>()(
       markSurahs: (surahs, memorized) => {
         const at = Date.now();
         set({
-          events: [...get().events, ...surahs.map((surah) => ({ type: "surah_status_set" as const, at, surah, memorized }))],
+          events: compactStatus([...get().events, ...surahs.map((surah) => ({ type: "surah_status_set" as const, at, surah, memorized }))]),
         });
       },
       setSurah: (surah, field, on) =>
-        set({ events: [...get().events, { type: "surah_status_set", at: Date.now(), surah, [field]: on }] }),
+        set({ events: compactStatus([...get().events, { type: "surah_status_set", at: Date.now(), surah, [field]: on }]) }),
       setAyah: (index, field, on) =>
-        set({ events: [...get().events, { type: "ayah_status_set", at: Date.now(), index, [field]: on }] }),
+        set({ events: compactStatus([...get().events, { type: "ayah_status_set", at: Date.now(), index, [field]: on }]) }),
       setAyahs: (indexes, field, on) => {
         if (indexes.length === 0) return;
+        /* Already so (a test reopened over passed ayahs): nothing to add. */
+        const now = foldStatus(get().events)[field];
+        if (indexes.every((i) => (now[i] === 1) === on)) return;
         const at = Date.now();
-        set({ events: [...get().events, ...indexes.map((index) => ({ type: "ayah_status_set" as const, at, index, [field]: on }))] });
+        set({ events: compactStatus([...get().events, ...indexes.map((index) => ({ type: "ayah_status_set" as const, at, index, [field]: on }))]) });
       },
     }),
     {

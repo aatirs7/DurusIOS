@@ -392,9 +392,14 @@ export default function AdhkarWalk() {
   const finished = i >= list.length;
   const pager = useRef<FlatList<Dhikr>>(null);
 
+  /* Kept for resuming, at most every 600 ms and on leaving: the run is saved with the whole Barakah log, so not on every tap (performance review, 16 Dec). */
+  const latest = useRef({ key, i, counts });
+  latest.current = { key, i, counts };
   useEffect(() => {
-    setRun({ key, i, counts });
+    const id = setTimeout(() => setRun(latest.current), 600);
+    return () => clearTimeout(id);
   }, [key, i, counts, setRun]);
+  useEffect(() => () => setRun(latest.current), [setRun]);
 
   /* Reaching the end marks the practice for today. */
   useEffect(() => {

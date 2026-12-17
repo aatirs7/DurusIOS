@@ -13,6 +13,7 @@ import { DEFAULT_LOOK, usePrefs, type ReaderView } from "@/state/prefs";
 import { READER_TONES } from "@/theme/tokens";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
+import { LAZY_FAMILIES, useFontsReady } from "@/theme/lazyFonts";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
@@ -200,7 +201,9 @@ export function useQuranType(base?: number) {
   const stored = usePrefs((st) => st.reader);
   const look = { ...DEFAULT_LOOK, ...stored };
   const size = usePrefs((st) => st.arabicSize);
-  const f = QURAN_FONTS[look.font] ?? QURAN_FONTS.amiriQuran;
+  const chosen = QURAN_FONTS[look.font] ?? QURAN_FONTS.amiriQuran;
+  /* A reader-only face loads the first time it is chosen (src/theme/lazyFonts.ts); Amiri Quran until then. */
+  const f = useFontsReady([chosen.family]) ? chosen : QURAN_FONTS.amiriQuran;
   const px = Math.round((base ?? size) * f.scale);
   return { fontFamily: f.family, fontSize: px, lineHeight: Math.round(px * SPACING[look.spacing]), look };
 }
@@ -266,6 +269,8 @@ function Pick({ label, line, on, disabled, onPress }: { label: string; line?: st
 
 export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const s = useStyles();
+  /* The font choices show each face: load the reader-only ones while this is open. */
+  useFontsReady(visible ? LAZY_FAMILIES : []);
   const theme = useTheme();
   const view = usePrefs((st) => st.readerView);
   const setView = usePrefs((st) => st.setReaderView);
