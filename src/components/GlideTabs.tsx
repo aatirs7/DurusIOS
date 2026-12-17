@@ -76,6 +76,8 @@ export function GlideTabs({
   const pressed = useSharedValue(false);
   /* Apart from a press: a drag that begins ends the press under it. */
   const dragged = useSharedValue(false);
+  /* When a drag last moved or ended: letting go is not a tap on the name it began on. */
+  const draggedAt = useSharedValue(0);
   const lift = useSharedValue(0);
   useAnimatedReaction(
     () => pressed.value || dragged.value || Math.abs(at.value - Math.round(at.value)) > 0.01,
@@ -103,6 +105,7 @@ export function GlideTabs({
     })
     .onFinalize((e, done) => {
       "worklet";
+      if (dragged.value) draggedAt.value = Date.now();
       dragged.value = false;
       if (!done) return;
       const to = Math.max(0, Math.min(last, Math.round(at.value + Math.max(-0.4, Math.min(0.4, e.velocityX / 1500)))));
@@ -140,7 +143,9 @@ export function GlideTabs({
               onPressOut={() => {
                 pressed.value = false;
               }}
-              onPress={() => onPress(i)}
+              onPress={() => {
+                if (!dragged.value && Date.now() - draggedAt.value > 300) onPress(i);
+              }}
               onLayout={measure(i)}
               style={s.item}
             >
