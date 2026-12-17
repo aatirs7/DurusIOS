@@ -436,7 +436,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
-- Mushaf pages with the printed 15 lines: needs line-by-line page data (Quran Foundation's v2 pages or QUL's layout files, licence per resource) or the KFGQPC page fonts. Want me to look into which is allowed?
+- Build the real printed mushaf (15 lines, its own font, tajweed colours) from Quran Foundation's page fonts? Their terms allow it with credit; fonts load page by page.
+- Quran Foundation's terms (20 Nov 2026) say offline copies must come from their Content Sync, not regular API calls. Durus downloads surahs for offline use through regular calls today. Move it over?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
 - Turn on billing for the Gemini API key (Google AI Studio, the Durus project)? Free tiers cap search at a few hundred new questions a day and Gemini free often hangs. Flash-Lite costs about a tenth of a cent per new question; a budget alert can be set.
 
