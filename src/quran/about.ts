@@ -42,3 +42,69 @@ export function parseAbout(html: string): AboutSection[] {
   }
   return out.filter((s) => s.items.length > 0);
 }
+
+/*
+  The same words laid out to be taken in at a glance (owner, 17 Dec: "more
+  digestible, it doesn't just have to be paragraphs"): one sentence first, its
+  place in the order of revelation, then the story, what is inside ayah by
+  ayah, and the name. Only split and sorted; nothing is reworded.
+*/
+export type AboutPart = { label: string | null; text: string };
+export type AboutStep = { head: string | null; text: string; ayahs: string | null; from: number | null };
+export type AboutView = { order: number | null; lead: string; rest: string; story: AboutPart[]; inside: AboutStep[]; name: AboutPart[] };
+
+const WORDS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"];
+const HEADS = /\s*(Context of Revelation|Name and Ayah Count|Surah Overview):$/;
+
+/* Up to where the next sentence begins. */
+function firstSentence(text: string): number {
+  for (const m of text.matchAll(/[.!?]["”’)\]]*\s+(?=["“‘(]?\p{Lu})/gu)) {
+    if (!/\b(no|vv|i\.e|e\.g|ca)\.$/i.test(text.slice(0, m.index + 1))) return m.index + m[0].length;
+  }
+  return text.length;
+}
+
+function step(text: string, last: number): AboutStep {
+  const m = /\s*\[(\d[\d\s,–-]*)\][.,]?$/.exec(text);
+  const said = m ? text.slice(0, m.index) : text;
+  const parts = m ? m[1].replace(/–/g, "-").split(",").map((x) => x.trim()) : [];
+  const from = parts.length ? parseInt(parts[0], 10) : 0;
+  const head = /^([^:.]{3,48}):\s+(?=\S)/.exec(said);
+  return {
+    head: head ? head[1] : null,
+    text: head ? said.slice(head[0].length) : said,
+    ayahs: parts.length === 0 ? null : parts.join(", ").length <= 8 ? parts.join(", ") : `${parts[0]} …`,
+    from: from >= 1 && from <= last ? from : null,
+  };
+}
+
+export function viewAbout(about: SurahAbout, last: number): AboutView {
+  /* A few surahs have their headings at the end of the paragraph before. */
+  const sections: AboutSection[] = [];
+  for (const s of about.sections) {
+    sections.push({ title: s.title, items: [] });
+    for (const i of s.items) {
+      const h = HEADS.exec(i.text);
+      const text = h ? i.text.slice(0, h.index) : i.text;
+      if (text) sections[sections.length - 1].items.push({ label: i.label, text });
+      if (h) sections.push({ title: h[1], items: [] });
+    }
+  }
+  const of = (t: RegExp) => sections.filter((s) => t.test(s.title)).flatMap((s) => s.items);
+  const theme = of(/theme/i).map((i) => i.text).join(" ");
+  const at = firstSentence(theme);
+  const context = of(/context/i);
+  const when = context.filter((i) => /chron|order|time/i.test(i.label ?? ""));
+  const nth = /counted as (?:the )?(?:(\d+)|([a-z]+))(?:st|nd|rd|th)? surah/i.exec(when.map((i) => i.text).join(" "));
+  const order = nth ? (nth[1] ? Number(nth[1]) : WORDS.indexOf(nth[2].toLowerCase()) + 1) : 0;
+  const asked = (l: string | null) => (l === null ? null : /^era$/i.test(l) ? "Where" : /^context/i.test(l) ? "Why" : /^(chronology|time|order.*)$/i.test(l) ? "When" : l);
+  const known = /theme|context|name|overview/i;
+  return {
+    order: order >= 1 && order <= 114 ? order : null,
+    lead: theme.slice(0, at).trim(),
+    rest: theme.slice(at).trim(),
+    story: context.map((i) => ({ label: asked(i.label), text: i.text })),
+    inside: of(/overview/i).map((i) => step(i.text, last)),
+    name: [...of(/name/i).map((i) => ({ label: i.label === "Name" ? null : i.label, text: i.text })), ...sections.filter((s) => !known.test(s.title)).flatMap((s) => s.items)],
+  };
+}

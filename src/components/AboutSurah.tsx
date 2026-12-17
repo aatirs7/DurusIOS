@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
@@ -6,23 +6,27 @@ import Svg, { Path } from "react-native-svg";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { count } from "@/lib/usage";
-import type { SurahAbout } from "@/quran/about";
+import { viewAbout, type AboutStep, type SurahAbout } from "@/quran/about";
 import { loadAbout } from "@/quran/remote";
 import { space } from "@/theme/layout";
+import { FONTS } from "@/theme/typography";
 
 /*
-  "About this surah" under its title (owner, 17 Dec): opens in place with
-  when and why it was revealed and what it is about; its names and an outline
-  are one tap further. Quran Foundation's words, with the tafsir they are
-  adapted from named.
+  "About this surah" under its title (owner, 17 Dec): opens in place. One
+  sentence large, where it falls in the order of revelation, then one thing
+  at a time: the story, what is inside (tap a step to go to its ayahs), its
+  name. Quran Foundation's words, with the tafsir they are adapted from named.
 */
+const STORY = "The story";
+const INSIDE = "What's inside";
+const NAME = "Its name";
 type Colors = { ink: string; soft: string; rule: string; accent: string };
 
-export function AboutSurah({ surah, colors, wash, open, onToggle }: { surah: number; colors: Colors; wash: string; open: boolean; onToggle: () => void }) {
+export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }: { surah: number; colors: Colors; wash: string; last: number; open: boolean; onToggle: () => void; onAyah: (ayah: number) => void }) {
   const still = useReducedMotion();
   const [about, setAbout] = useState<SurahAbout | null>(null);
   const [failed, setFailed] = useState(false);
-  const [more, setMore] = useState(false);
+  const [picked, setPicked] = useState(STORY);
   useEffect(() => {
     if (!open) return;
     let on = true;
@@ -35,10 +39,9 @@ export function AboutSurah({ surah, colors, wash, open, onToggle }: { surah: num
       on = false;
     };
   }, [open, surah]);
-  const is = (t: string) => (x: { title: string }) => new RegExp(t, "i").test(x.title);
-  const shown = about?.surah === surah ? about : null;
-  const first = shown ? [...shown.sections.filter(is("context")), ...shown.sections.filter(is("theme"))] : [];
-  const rest = shown ? shown.sections.filter((x) => !first.includes(x)) : [];
+  const view = useMemo(() => (about?.surah === surah ? viewAbout(about, last) : null), [about, surah, last]);
+  const tabs = view ? [...(view.story.length ? [STORY] : []), ...(view.inside.length ? [INSIDE] : []), ...(view.name.length ? [NAME] : [])] : [];
+  const tab = tabs.includes(picked) ? picked : tabs[0];
   return (
     <View style={{ alignSelf: "stretch", alignItems: "center", paddingTop: space(1.25) }}>
       <Pressable
@@ -60,29 +63,56 @@ export function AboutSurah({ surah, colors, wash, open, onToggle }: { surah: num
           <Path d="M5 9l7 7 7-7" stroke={colors.accent} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
       </Pressable>
-      {open && failed && !shown ? (
+      {open && failed && !view ? (
         <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5) }}>
           This needs a connection the first time.
         </Text>
       ) : null}
-      {open && shown ? (
-        <Animated.View entering={still ? undefined : FadeIn.duration(220)} style={{ alignSelf: "stretch", paddingTop: space(2), gap: space(2.25) }}>
-          {first.map((x) => (
-            <Part key={x.title} title={is("context")(x) ? "When and why it was revealed" : "What it is about"} items={x.items} colors={colors} />
-          ))}
-          {more ? rest.map((x) => <Part key={x.title} title={is("name")(x) ? "Its name" : "Outline"} items={x.items} colors={colors} list={!is("name")(x)} />) : null}
-          <View style={{ gap: space(1), alignItems: "flex-start" }}>
-            {rest.length > 0 ? (
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setMore((v) => !v)}>
-                <Text variant="label" style={{ color: colors.accent }}>
-                  {more ? "Show less" : "Its name and an outline"}
+      {open && view ? (
+        <Animated.View entering={still ? undefined : FadeIn.duration(220)} style={{ alignSelf: "stretch", paddingTop: space(2.5), gap: space(2.5) }}>
+          {view.order ? <Order at={view.order} colors={colors} /> : null}
+          {view.lead ? (
+            <View style={{ gap: space(1) }}>
+              <Text selectable style={{ color: colors.ink, fontSize: 20, lineHeight: 29 }}>
+                {view.lead}
+              </Text>
+              {view.rest ? <Long text={view.rest} colors={colors} /> : null}
+            </View>
+          ) : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space(0.5), marginHorizontal: -space(0.5) }}>
+            {tabs.map((t) => (
+              <Pressable
+                key={t}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: t === tab }}
+                hitSlop={{ top: 6, bottom: 6 }}
+                onPress={() => {
+                  haptics.select();
+                  setPicked(t);
+                }}
+                style={{ borderRadius: 999, paddingVertical: 7, paddingHorizontal: space(1.5), backgroundColor: t === tab ? wash : undefined }}
+              >
+                <Text variant="label" style={{ color: t === tab ? colors.accent : colors.soft }}>
+                  {t}
                 </Text>
               </Pressable>
-            ) : null}
-            <Text variant="label" style={{ color: colors.soft }}>
-              {`${shown.source ? `${shown.source}. ` : ""}Provided by Quran Foundation.`}
-            </Text>
+            ))}
           </View>
+          <Animated.View key={tab} entering={still ? undefined : FadeIn.duration(180)} style={{ gap: space(2) }}>
+            {tab === INSIDE ? <Inside steps={view.inside} colors={colors} onAyah={onAyah} /> : (tab === STORY ? view.story : view.name).map((x, k) => (
+              <View key={`${tab}${k}`} style={{ gap: 3 }}>
+                {x.label ? (
+                  <Text variant="label" style={{ color: colors.accent }}>
+                    {x.label}
+                  </Text>
+                ) : null}
+                <Long text={x.text} colors={colors} />
+              </View>
+            ))}
+          </Animated.View>
+          <Text variant="label" style={{ color: colors.soft, opacity: 0.7 }}>
+            {`${about?.source ? `${about.source}. ` : ""}Provided by Quran Foundation.`}
+          </Text>
           <View style={{ height: 1, backgroundColor: colors.rule }} />
         </Animated.View>
       ) : null}
@@ -90,16 +120,93 @@ export function AboutSurah({ surah, colors, wash, open, onToggle }: { surah: num
   );
 }
 
-function Part({ title, items, colors, list }: { title: string; items: SurahAbout["sections"][number]["items"]; colors: Colors; list?: boolean }) {
+/* Where it falls among the 114 as they were revealed, in the chronology the source names. */
+function Order({ at, colors }: { at: number; colors: Colors }) {
+  const end = at % 100 >= 11 && at % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][at % 10] ?? "th");
   return (
-    <View style={{ gap: space(1) }}>
-      <Text style={{ color: colors.ink, fontSize: 17, lineHeight: 24 }}>{title}</Text>
-      {items.map((i, k) => (
-        <Text key={k} selectable style={{ color: colors.ink, fontSize: 15, lineHeight: 24, paddingLeft: list ? space(1.5) : 0 }}>
-          {i.label && i.label !== "Context" ? <Text style={{ color: colors.soft, fontSize: 15, lineHeight: 24 }}>{`${i.label}  `}</Text> : null}
-          {i.text}
+    <View accessible accessibilityLabel={`${at}${end} of 114 in the order of revelation`} style={{ gap: space(1) }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+        <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 24, lineHeight: 30 }}>{`${at}${end}`}</Text>
+        <Text variant="label" style={{ color: colors.soft }}>
+          of 114 in the order of revelation
         </Text>
+      </View>
+      <View style={{ height: 12, justifyContent: "center" }}>
+        <View style={{ height: 3, borderRadius: 2, backgroundColor: colors.rule }} />
+        <View style={{ position: "absolute", height: 3, borderRadius: 2, backgroundColor: colors.accent, left: 0, width: `${(at / 114) * 100}%` }} />
+        <View style={{ position: "absolute", left: `${((at - 1) / 113) * 100}%`, marginLeft: -(12 * (at - 1)) / 113, width: 12, height: 12, borderRadius: 6, backgroundColor: colors.accent }} />
+      </View>
+    </View>
+  );
+}
+
+/* A long passage shows its first lines; a tap opens the rest. */
+const FEW_LETTERS = 230;
+function Long({ text, colors }: { text: string; colors: Colors }) {
+  const [all, setAll] = useState(text.length <= FEW_LETTERS);
+  const body = { color: colors.ink, fontSize: 15, lineHeight: 24 };
+  if (all) {
+    return (
+      <Text selectable style={body}>
+        {text}
+      </Text>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={text} onPress={() => setAll(true)} style={{ gap: 4 }}>
+      <Text numberOfLines={3} style={body}>
+        {text}
+      </Text>
+      <Text variant="label" style={{ color: colors.accent }}>
+        Read more
+      </Text>
+    </Pressable>
+  );
+}
+
+/* The surah from beginning to end, as a path; a step opens the page at its ayahs. */
+const SOME = 5;
+function Inside({ steps, colors, onAyah }: { steps: AboutStep[]; colors: Colors; onAyah: (ayah: number) => void }) {
+  const [all, setAll] = useState(steps.length <= SOME + 1);
+  const shown = all ? steps : steps.slice(0, SOME);
+  return (
+    <View>
+      {shown.map((x, k) => (
+        <Pressable
+          key={k}
+          accessibilityRole={x.from ? "button" : undefined}
+          accessibilityHint={x.from ? `Opens ayah ${x.from}` : undefined}
+          disabled={!x.from}
+          onPress={() => {
+            haptics.select();
+            if (x.from) onAyah(x.from);
+          }}
+          style={({ pressed }) => ({ flexDirection: "row", gap: space(1.5), opacity: pressed ? 0.5 : 1 })}
+        >
+          <View style={{ width: 9, alignItems: "center" }}>
+            <View style={{ position: "absolute", top: k === 0 ? 10 : 0, bottom: all && k === shown.length - 1 ? undefined : 0, height: all && k === shown.length - 1 ? 10 : undefined, width: 1.5, backgroundColor: colors.rule }} />
+            <View style={{ marginTop: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent }} />
+          </View>
+          <View style={{ flex: 1, paddingBottom: space(2) }}>
+            {x.head || x.ayahs ? (
+              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space(1) }}>
+                <Text style={{ flex: 1, color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 15, lineHeight: 23 }}>{x.head ?? x.text}</Text>
+                {x.ayahs ? (
+                  <Text variant="label" style={{ color: colors.accent, lineHeight: 23 }}>
+                    {x.ayahs}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {x.head || !x.ayahs ? <Text style={{ color: x.head ? colors.soft : colors.ink, fontSize: 15, lineHeight: 23 }}>{x.text}</Text> : null}
+          </View>
+        </Pressable>
       ))}
+      {all ? null : (
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setAll(true)} style={{ paddingLeft: 9 + space(1.5) }}>
+          <Text variant="label" style={{ color: colors.accent }}>{`Show all ${steps.length}`}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

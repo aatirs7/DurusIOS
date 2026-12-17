@@ -9,6 +9,7 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TANZIL_CREDIT } from "@/quran/tanzil";
+import { RECITERS } from "@/quran/reciters";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
 import { FONTS_ARE_PLACEHOLDERS } from "@/theme/typography";
@@ -168,8 +169,8 @@ export default function About() {
               recitation are provided by Quran Foundation through the Quran.com
               API. Each translation is the work of its translator, named where
               you choose it: Saheeh International, Abdel Haleem, Pickthall,
-              Yusuf Ali, Hilali and Khan, and Taqi Usmani. Recitation by Mishari
-              Rashid al-Afasy.
+              Yusuf Ali, Hilali and Khan, and Taqi Usmani. Recitation by{" "}
+              {RECITERS.map((x) => x.name).join(", ")}.
             </Text>
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://quran.com")}>
               <Text color="lapis">quran.com</Text>

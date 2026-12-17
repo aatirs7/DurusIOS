@@ -675,6 +675,19 @@ export default function SurahReader() {
     return () => clearTimeout(id);
   }, [loaded, startAyah, meta.ayahs]);
 
+  /* From "What's inside" to its ayahs: the page fades and begins there, with nothing scrolled past. */
+  const goTo = (ayah: number) => {
+    focus.current = null;
+    if (meta.ayahs <= FEW) return scrollRow(rowOf(ayah), { viewPosition: 0, viewOffset: insets.top + TOP_BAR + space(1), animated: true });
+    fade.value = withTiming(0, { duration: 150 });
+    setTimeout(() => {
+      moved.current = false;
+      setFromAyah(ayah);
+      setVisibleAyah(ayah);
+      setJump((j) => j + 1);
+      fade.value = withDelay(120, withTiming(1, { duration: 280 }));
+    }, 160);
+  };
   const scrollRowRef = useRef(scrollRow);
   scrollRowRef.current = scrollRow;
   /* The reading position is saved a moment after scrolling settles, not on
@@ -851,7 +864,7 @@ export default function SurahReader() {
           </Pressable>
         ) : null}
       </View>
-      {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} open={about} onToggle={toggleAbout} /> : null}
+      {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} last={meta.ayahs} open={about} onToggle={toggleAbout} onAyah={goTo} /> : null}
       {dl.state === "done" || listening ? (
         <Text variant="label" style={{ color: colors.soft, opacity: 0.6, textAlign: "center", alignSelf: "stretch", paddingTop: space(0.75), paddingHorizontal: space(2) }}>
           {recitationCredit(reciterId)}
