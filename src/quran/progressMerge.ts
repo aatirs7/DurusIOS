@@ -11,7 +11,8 @@
     event wins. Nothing is ever cleared by merging: an empty copy adds
     nothing, so an empty phone can never wipe a backup, and a pull can never
     clear local marks (only a later "not memorized" made on purpose can).
-  - Passed tests: joined. Only ever added to.
+  - Passed tests: joined. Only ever added to. When each was last recited
+    from memory (passedAt): the later time wins.
   - Bookmarks: per ayah, the later add or remove wins (bookmarkAt holds when
     each was last changed). One with no time on either side is kept, so an
     empty phone still cannot remove anything.
@@ -21,7 +22,7 @@ export type ProgressEvent =
   | { type: "surah_status_set"; at: number; surah: number; memorized?: boolean; understood?: boolean }
   | { type: "ayah_status_set"; at: number; index: number; memorized?: boolean; understood?: boolean };
 
-export type Progress = { events: ProgressEvent[]; passed: number[]; bookmarks: number[]; bookmarkAt?: Record<number, number> };
+export type Progress = { events: ProgressEvent[]; passed: number[]; passedAt?: Record<number, number>; bookmarks: number[]; bookmarkAt?: Record<number, number> };
 
 /* Ayahs per surah, in order (Tanzil). */
 const COUNTS = [
@@ -80,6 +81,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     events.push(e);
   }
   const passed = [...new Set([...a.passed, ...b.passed])].sort((x, y) => x - y);
+  const passedAt: Record<number, number> = { ...a.passedAt };
+  for (const [k, t] of Object.entries(b.passedAt ?? {})) if (t > (passedAt[Number(k)] ?? 0)) passedAt[Number(k)] = t;
   const atA = a.bookmarkAt ?? {};
   const atB = b.bookmarkAt ?? {};
   const inA = new Set(a.bookmarks);
@@ -93,11 +96,11 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     if (Math.max(ta, tb) > 0) bookmarkAt[i] = Math.max(ta, tb);
     if (on) bookmarks.push(i);
   }
-  return { events: compactEvents(events), passed, bookmarks, bookmarkAt };
+  return { events: compactEvents(events), passed, ...(Object.keys(passedAt).length > 0 ? { passedAt } : {}), bookmarks, bookmarkAt };
 }
 
 const isIndex = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < AYAHS;
-const isTime = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > Date.UTC(2024, 0, 1) && n < Date.now() + 86_400_000;
+const isTime = (n: unknown, ahead = 1): n is number => typeof n === "number" && Number.isFinite(n) && n > Date.UTC(2024, 0, 1) && n < Date.now() + ahead * 86_400_000;
 
 /* Whatever arrived, as a valid Progress: anything malformed is dropped, never trusted. */
 export function cleanProgress(body: unknown): Progress {
@@ -117,15 +120,20 @@ export function cleanProgress(body: unknown): Progress {
     }
   }
   const list = (x: unknown) => (Array.isArray(x) ? x.slice(0, AYAHS).filter(isIndex) : []);
-  const bookmarkAt: Record<number, number> = {};
-  const rawAt = (b as { bookmarkAt?: unknown }).bookmarkAt;
-  if (rawAt && typeof rawAt === "object" && !Array.isArray(rawAt)) {
-    for (const [k, t] of Object.entries(rawAt).slice(0, AYAHS)) {
-      const i = Number(k);
-      if (isIndex(i) && isTime(t)) bookmarkAt[i] = t;
+  const times = (raw: unknown, ahead?: number) => {
+    const out: Record<number, number> = {};
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [k, t] of Object.entries(raw).slice(0, AYAHS)) {
+        const i = Number(k);
+        if (isIndex(i) && isTime(t, ahead)) out[i] = t;
+      }
     }
-  }
-  return { events, passed: list(b.passed), bookmarks: list(b.bookmarks), bookmarkAt };
+    return out;
+  };
+  const bookmarkAt = times((b as { bookmarkAt?: unknown }).bookmarkAt);
+  /* Marks older than the month rule have their first month spread over four weeks ahead (src/quran/credit.ts). */
+  const passedAt = times((b as { passedAt?: unknown }).passedAt, 30);
+  return { events, passed: list(b.passed), ...(Object.keys(passedAt).length > 0 ? { passedAt } : {}), bookmarks: list(b.bookmarks), bookmarkAt };
 }
 
 export function isEmptyProgress(p: Progress): boolean {

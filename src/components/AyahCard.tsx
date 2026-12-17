@@ -7,13 +7,12 @@ import { useQuranType } from "@/components/QuranSheets";
 import { useIndopak, withScript } from "@/quran/indopak";
 import { translationName, type QfChapter } from "@/quran/qf";
 import { loadChapter, quranApiConfigured } from "@/quran/remote";
-import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf } from "@/quran/text";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { canRecite } from "@/recite/native";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { passageFrom } from "@/state/revision";
 
 /*
@@ -26,9 +25,8 @@ export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
-  const events = useQuranStatus((st) => st.events);
   const setAyah = useQuranStatus((st) => st.setAyah);
-  const maps = useMemo(() => foldStatus(events), [events]);
+  const maps = useStatusMaps();
   const markMemorized = useMarkMemorized();
   const [test, setTest] = useState<TestRange | null>(null);
   const at = g === null ? null : refOf(g);

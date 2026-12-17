@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { cleanProgress, compactEvents, isEmptyProgress, mergeProgress, type Progress } from "@/quran/progressMerge";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
+import { startMonths, useQuranStatus } from "@/state/quranStatus";
 
 /*
   Progress backup (owner, 16 Dec): memorized and understood marks, passed
@@ -49,7 +49,7 @@ async function backupKey(): Promise<string | null> {
 function local(): Progress {
   const q = useQuranStatus.getState();
   const p = usePrefs.getState();
-  return { events: q.events, passed: q.passed, bookmarks: p.bookmarks, bookmarkAt: p.bookmarkAt ?? {} };
+  return { events: q.events, passed: q.passed, passedAt: q.passedAt ?? {}, bookmarks: p.bookmarks, bookmarkAt: p.bookmarkAt ?? {} };
 }
 
 /* Merge what came back into the phone, changing only what differs. */
@@ -57,8 +57,9 @@ export function applyRemote(remote: Progress): void {
   const now = local();
   const merged = mergeProgress(now, remote);
   const events = compactEvents(merged.events);
-  if (JSON.stringify(events) !== JSON.stringify(now.events) || merged.passed.length !== now.passed.length) {
-    useQuranStatus.setState({ events, passed: merged.passed });
+  if (JSON.stringify(events) !== JSON.stringify(now.events) || merged.passed.length !== now.passed.length || JSON.stringify(merged.passedAt ?? {}) !== JSON.stringify(now.passedAt ?? {})) {
+    useQuranStatus.setState({ events, passed: merged.passed, passedAt: merged.passedAt ?? {} });
+    startMonths();
   }
   if (JSON.stringify(merged.bookmarks) !== JSON.stringify(now.bookmarks) || JSON.stringify(merged.bookmarkAt) !== JSON.stringify(now.bookmarkAt ?? {})) {
     usePrefs.setState({ bookmarks: merged.bookmarks, bookmarkAt: merged.bookmarkAt ?? {} });

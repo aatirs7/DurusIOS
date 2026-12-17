@@ -1,8 +1,18 @@
-import { applyReminders, planReminders } from "@/lib/notifications";
+import { applyReminders, planReminders, planRevisions } from "@/lib/notifications";
+import { comingDue } from "@/quran/credit";
+import { SURAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
+import { statusNow, useQuranStatus } from "@/state/quranStatus";
 
 import type { Db } from "./client";
 import { getSettingsFor } from "./settings";
+
+/* Memorized surahs to be asked for again. These are dated, so they are laid down afresh on every open and on leaving. */
+function revisions(hour: number) {
+  const now = Date.now();
+  const days = comingDue(statusNow(), useQuranStatus.getState().passedAt ?? {}, now).slice(0, 4);
+  return planRevisions(days.map((d) => ({ day: d.day, lost: d.lost, names: d.surahs.map((n) => SURAHS[n - 1].en) })), hour, now);
+}
 
 /*
   Lays down the repeating reminders described by the current settings.
@@ -26,5 +36,6 @@ export async function syncReminders(db: Db, profileId: number) {
       currentLesson: config.currentLesson,
       adhkarReminder: usePrefs.getState().adhkarReminder,
     }),
+    config.remindersOn ? revisions(config.reminderHour) : [],
   );
 }

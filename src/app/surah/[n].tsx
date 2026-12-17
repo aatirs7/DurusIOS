@@ -36,7 +36,6 @@ import { reciterName } from "@/quran/reciters";
 import { ReciterSheet } from "@/settings/ReciterPicker";
 import { askKeepSurah, askRemoveSurah } from "@/settings/surahDownload";
 import { canListen, listen, prepareListen } from "@/quran/listen";
-import { foldStatus } from "@/quran/status";
 import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
 import { useSurahWords, warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
@@ -47,7 +46,7 @@ import { localToday } from "@/state/barakah";
 import { nextStep, readerStep, usePrefs, type ReaderStep } from "@/state/prefs";
 import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
-import { useQuranStatus } from "@/state/quranStatus";
+import { passedAndGood, useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
 import { canRecite } from "@/recite/native";
 import { ayahKey } from "@/recite/marks";
@@ -248,7 +247,6 @@ export default function SurahReader() {
       };
     });
   }, [coverage, ayahs, meta.start]);
-  const events = useQuranStatus((st) => st.events);
   const setAyah = useQuranStatus((st) => st.setAyah);
   const setSurah = useQuranStatus((st) => st.setSurah);
   const markMemorized = useMarkMemorized();
@@ -258,7 +256,7 @@ export default function SurahReader() {
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
   const logRead = usePrefs((st) => st.logRead);
-  const maps = useMemo(() => foldStatus(events), [events]);
+  const maps = useStatusMaps();
   const colors = useReaderColors();
   const type = useQuranType(undefined, !!script);
   const look = type.look;
@@ -1556,7 +1554,7 @@ export default function SurahReader() {
           onMemorized={() => {
             const g = meta.start + zoom - 1;
             if (maps.memorized[g] === 1) return setAyah(g, "memorized", false);
-            if (useQuranStatus.getState().passed.includes(g)) return void markMemorized(n, zoom, zoom);
+            if (passedAndGood().has(g)) return void markMemorized(n, zoom, zoom);
             /* The test is its own sheet: close the zoom first, or it cannot open over it. */
             const a = zoom;
             setZoom(null);

@@ -109,6 +109,29 @@ export type SlotPlan = {
   kind?: "adhkar";
 };
 
+/* Once, on one day: memorized surahs due to be revised (planRevisions). */
+export type DatedPlan = { at: number; body: string };
+
+/*
+  The next surahs whose month of credit runs out (src/quran/credit.ts; owner,
+  17 Dec: it should ask for them again). On the day, and once more two days
+  before they are lost. `days`: from comingDue, with the surahs' names.
+*/
+export function planRevisions(days: { day: number; lost: number; names: string[] }[], hour: number, now: number): DatedPlan[] {
+  const on = (t: number, back: number) => {
+    const d = new Date(t);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, hour).getTime();
+  };
+  const out: DatedPlan[] = [];
+  for (const d of days) {
+    const what = d.names.length === 1 ? d.names[0] : d.names.length === 2 ? d.names.join(" and ") : `${d.names[0]}, ${d.names[1]} and others`;
+    const it = d.names.length === 1 ? "it" : "them";
+    out.push({ at: on(d.day, 0), body: `Time to revise ${what}. Recite ${it} from memory to keep ${it}.` });
+    out.push({ at: on(d.lost, 2), body: `Two days left to revise ${what}.` });
+  }
+  return out.filter((p) => p.at > now).sort((a, b) => a.at - b.at).slice(0, 8);
+}
+
 /*
   Only the fields the plan actually reads. Deliberately NOT engine
   ReminderConfig: that type still carries lastNotifiedOn and lastNotifiedHour,
@@ -177,7 +200,7 @@ const PREFIX = "durus-slot-";
 
 /* The page a reminder is about, from its identifier (so reminders scheduled by older versions work too). Null: the app just opens. */
 export function reminderPage(identifier: string): string | null {
-  return identifier.startsWith(`${PREFIX}adhkar`) ? "/adhkar/morning" : null;
+  return identifier.startsWith(`${PREFIX}adhkar`) ? "/adhkar/morning" : identifier.startsWith(`${PREFIX}again`) ? "/map" : null;
 }
 
 /* Calls back with the page of a tapped reminder: the tap that launched the app, then any while it runs. Each tap once. */
@@ -217,13 +240,13 @@ export function onReminderTap(open: (page: string) => void): () => void {
   These are REPEATING triggers, so this does not need to be called again on a
   schedule - only when the settings themselves change.
 */
-export async function applyReminders(plans: SlotPlan[]): Promise<boolean> {
+export async function applyReminders(plans: SlotPlan[], dated: DatedPlan[] = []): Promise<boolean> {
   const N = load();
   if (!N) return false;
 
   try {
     await N.cancelAllScheduledNotificationsAsync();
-    if (plans.length === 0) return true;
+    if (plans.length === 0 && dated.length === 0) return true;
 
     await ensureChannel(N);
 
@@ -253,6 +276,13 @@ export async function applyReminders(plans: SlotPlan[]): Promise<boolean> {
                 minute: 0,
                 channelId: Platform.OS === "android" ? CHANNEL : undefined,
               },
+      });
+    }
+    for (const plan of dated) {
+      await N.scheduleNotificationAsync({
+        identifier: `${PREFIX}again-${plan.at}`,
+        content: { title: "Durus", body: plan.body, sound: false },
+        trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: plan.at, channelId: Platform.OS === "android" ? CHANNEL : undefined },
       });
     }
     return true;

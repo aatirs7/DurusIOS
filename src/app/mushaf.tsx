@@ -24,7 +24,6 @@ import { BASMALA, mushafRows, plain, runs, type MushafRow, type MushafWord } fro
 import { leavingMushaf, setMushafReturn, takeMushafReturn } from "@/quran/mushafReturn";
 import { useMushafLines } from "@/quran/mushafText";
 import { PAGES, pageContent, pageOf, pageRange, pageTitle, type PagePiece } from "@/quran/pages";
-import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import type { RuleCard } from "@/quran/tajweedRules";
 import { refOf } from "@/quran/text";
@@ -32,7 +31,7 @@ import type { Passage } from "@/recite/engine";
 import { canRecite } from "@/recite/native";
 import { useAlong } from "@/recite/useAlong";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useStatusMaps } from "@/state/quranStatus";
 import { useFontsReady } from "@/theme/lazyFonts";
 import { MARGIN, space } from "@/theme/layout";
 import { heardLook } from "@/theme/heardLook";
@@ -322,8 +321,7 @@ function PageBody({ page, size, look, markColor, onHold }: { page: number; size:
 
 const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { page: number; size: PageSize; frame: Frame; look: Look; onHold: Hold; onZoom: (page: number, zoomed: boolean) => void }) {
   const theme = useTheme();
-  const events = useQuranStatus((st) => st.events);
-  const maps = useMemo(() => foldStatus(events), [events]);
+  const maps = useStatusMaps();
   const markColor = useCallback((g: number) => (maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : look.soft), [maps, theme, look.soft]);
   const zoom = (e: NativeSyntheticEvent<NativeScrollEvent>) => onZoom(page, e.nativeEvent.zoomScale > ZOOMED);
 

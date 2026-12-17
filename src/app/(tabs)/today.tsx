@@ -26,9 +26,9 @@ import {
 import { WORDS_MAP_ATTRIBUTION, wordsMapTotal } from "@/data/wordsMap";
 import { TOTAL_LESSONS } from "@/engine/constants";
 import { dateLine } from "@/lib/time";
-import { countRange, foldStatus } from "@/quran/status";
+import { countRange } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useStatusMaps } from "@/state/quranStatus";
 import { useSession } from "@/state/session";
 import { TICK, space } from "@/theme/layout";
 import { textStyles } from "@/theme/typography";
@@ -147,7 +147,7 @@ export default function Today() {
   const theme = useTheme();
   const router = useRouter();
   const profileId = useSession((st) => st.activeProfileId);
-  const events = useQuranStatus((st) => st.events);
+  const maps = useStatusMaps();
   const [howOpen, setHowOpen] = useState(false);
   const [mode, setMode] = useState<"home" | "words" | "course">("home");
 
@@ -188,11 +188,10 @@ export default function Today() {
 
   /* Whole surahs marked memorized on the Map. */
   const memorized = useMemo(() => {
-    const maps = foldStatus(events);
     return SURAHS.filter(
       (m) => countRange(maps.memorized, m.start, m.start + m.ayahs) === m.ayahs,
     ).map((m) => m.n);
-  }, [events]);
+  }, [maps]);
 
   if (!view) return null;
   const { config, due, newToday, lesson, words } = view;

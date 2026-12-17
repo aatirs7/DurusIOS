@@ -10,12 +10,11 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { PROMPTS, buildSession, locate, quizPool, type QuizQuestion } from "@/quiz/ayahQuiz";
 import { chapterFromDisk } from "@/quran/remote";
-import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { useAyahQuiz } from "@/state/ayahQuiz";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useStatusMaps } from "@/state/quranStatus";
 import { RADIUS, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -47,15 +46,12 @@ export default function Quiz() {
   const router = useRouter();
   const q = useLocalSearchParams<{ surah?: string }>();
   const only = q.surah ? Math.min(114, Math.max(1, Number(q.surah) || 1)) : undefined;
-  const events = useQuranStatus((st) => st.events);
+  const { memorized, understood } = useStatusMaps();
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const history = useAyahQuiz((st) => st.history);
   const record = useAyahQuiz((st) => st.answer);
 
-  const pool = useMemo(() => {
-    const m = foldStatus(events);
-    return quizPool(m.memorized, m.understood, only);
-  }, [events, only]);
+  const pool = useMemo(() => quizPool(memorized, understood, only), [memorized, understood, only]);
 
   /* Translations for the surahs in the pool, from the phone where stored. */
   const [english, setEnglish] = useState<Map<number, string> | null>(null);

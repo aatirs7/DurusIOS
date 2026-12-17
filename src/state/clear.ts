@@ -16,7 +16,7 @@ import { flushCopies } from "./safeStorage";
 */
 export function clearDeviceStores() {
   useBarakah.setState({ events: [], tracked: DEFAULT_TRACKED, since: null });
-  useQuranStatus.setState({ events: [], passed: [], toConfirm: [] });
+  useQuranStatus.setState({ events: [], passed: [], passedAt: {}, toConfirm: [] });
   useRevision.setState({ log: {} });
   useAyahQuiz.setState({ history: {} });
   useTimeSpent.setState({ days: {}, since: null });

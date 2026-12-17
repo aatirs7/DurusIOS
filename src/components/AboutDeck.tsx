@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { GlassCard } from "@/components/Glass";
@@ -53,13 +52,18 @@ export function aboutCards(view: AboutView, meta: { ar: string; ayahs: number })
 const fade = (c: string, alpha: number) => withAlpha(c as Hex, alpha);
 const GAP = 10;
 const PAD = 22;
-/* How much of the next card shows at the side, so it is plain there is one. */
-const PEEK = 26;
+/*
+  Every card rests in the middle of the screen, the first and the last too, so
+  its words line up with the page above (owner, 17 Dec). This is the room on
+  each side of it, where the next one shows. The cards hold still: nothing
+  moves but a swipe.
+*/
+const SIDE = MARGIN + 10;
 
 export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[]; last: number; colors: Colors; onAyah: (ayah: number) => void }) {
   const { width } = useWindowDimensions();
-  const room = width - MARGIN * 2;
-  const one = cards.length > 1 ? room - PEEK - GAP : room;
+  const side = cards.length > 1 ? SIDE : MARGIN;
+  const one = width - side * 2;
   const step = one + GAP;
   const list = useRef<ScrollView>(null);
   const [at, setAt] = useState(0);
@@ -68,13 +72,6 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
     setAt(i);
     list.current?.scrollTo({ x: i * step, animated: true });
   };
-  /* A set of cards springs in from the side: moved, never faded, as glass has to be. */
-  const still = useReducedMotion();
-  const from = useSharedValue(still ? 0 : 36);
-  useEffect(() => {
-    from.value = withSpring(0, { damping: 18, stiffness: 170 });
-  }, [from]);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: from.value }] }));
   const steps = cards.flatMap((c) => (c.look.kind === "step" ? [c.look.step] : []));
   return (
     <View style={{ gap: space(1.5) }}>
@@ -82,7 +79,6 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
       <View>
         <Bloom colors={colors} width={width} />
         {/* As tall as its tallest card, so nothing under it moves while swiping. */}
-        <Animated.View style={slide}>
           <ScrollView
             ref={list}
             horizontal
@@ -98,7 +94,7 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
               if (i !== at) setAt(i);
             }}
             style={{ marginHorizontal: -MARGIN, flexGrow: 0, overflow: "visible" }}
-            contentContainerStyle={{ paddingHorizontal: MARGIN, gap: GAP }}
+            contentContainerStyle={{ paddingHorizontal: side, gap: GAP }}
           >
             {cards.map((c, i) => (
               <GlassCard key={i} dark={colors.dark} fill={fade(colors.dark ? colors.ink : colors.page, colors.dark ? 0.07 : 0.62)} edge={fade(colors.dark ? colors.ink : colors.accent, 0.14)} style={{ width: one, borderRadius: 30, padding: PAD, gap: space(2) }}>
@@ -129,7 +125,6 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
               </GlassCard>
             ))}
           </ScrollView>
-        </Animated.View>
       </View>
       {cards.length > 1 ? (
         <View accessible accessibilityLabel={`Card ${at + 1} of ${cards.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: 5 }}>

@@ -6,10 +6,9 @@ import { BackBar } from "@/components/BackBar";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { canRecite } from "@/recite/native";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useStatusMaps } from "@/state/quranStatus";
 import { revisePassages, useRevision, type RevisePassage } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -39,9 +38,9 @@ export default function Revise() {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
-  const events = useQuranStatus((st) => st.events);
+  const { memorized } = useStatusMaps();
   const log = useRevision((st) => st.log);
-  const passages = useMemo(() => revisePassages(foldStatus(events).memorized, log), [events, log]);
+  const passages = useMemo(() => revisePassages(memorized, log), [memorized, log]);
   const now = Date.now();
   const due = passages.filter((p) => p.due <= now).length;
 

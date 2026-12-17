@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { creditMaps, firstTimes, stillGood, type CreditMaps } from "@/quran/credit";
 import { compactStatus, foldStatus, type StatusEvent } from "@/quran/status";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
@@ -20,6 +21,10 @@ import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
   test were cleared (version 3), and everything again after the App Store
   screenshots (version 6).
 
+  `passedAt`: when each was last recited from memory. Its month of credit runs
+  from then (src/quran/credit.ts), so screens read the marks through
+  useStatusMaps, which leaves out what has run out.
+
   `toConfirm`: the surahs picked in onboarding as already memorized. They
   are not marked; the Progress tab offers each one's test until it is.
 */
@@ -29,6 +34,7 @@ type Field = "memorized" | "understood";
 type QuranStatusState = Hydratable & {
   events: StatusEvent[];
   passed: number[];
+  passedAt: Record<number, number>;
   toConfirm: number[];
   markPassed: (indexes: number[]) => void;
   setToConfirm: (surahs: number[]) => void;
@@ -46,11 +52,17 @@ export const useQuranStatus = create<QuranStatusState>()(
       markHydrated: () => set({ _hydrated: true }),
       events: [],
       passed: [],
+      passedAt: {},
       toConfirm: [],
       markPassed: (indexes) => {
         const have = new Set(get().passed);
         const add = [...new Set(indexes)].filter((i) => !have.has(i));
-        if (add.length > 0) set({ passed: [...get().passed, ...add].sort((a, b) => a - b) });
+        if (indexes.length === 0) return;
+        /* Said from memory again: its month starts over, passed before or not. */
+        const at = Date.now();
+        const passedAt = { ...get().passedAt };
+        for (const i of indexes) passedAt[i] = at;
+        set({ passedAt, ...(add.length > 0 ? { passed: [...get().passed, ...add].sort((a, b) => a - b) } : {}) });
       },
       setToConfirm: (surahs) => set({ toConfirm: [...new Set(surahs)].sort((a, b) => a - b) }),
       markSurahs: (surahs, memorized) => {
@@ -90,3 +102,28 @@ export const useQuranStatus = create<QuranStatusState>()(
     },
   ),
 );
+
+/* The marks as they stand today (src/quran/credit.ts). */
+export function useStatusMaps(): CreditMaps {
+  const events = useQuranStatus((st) => st.events);
+  const passedAt = useQuranStatus((st) => st.passedAt) ?? NONE;
+  return creditMaps(events, passedAt);
+}
+const NONE: Record<number, number> = {};
+export function statusNow(): CreditMaps {
+  const st = useQuranStatus.getState();
+  return creditMaps(st.events, st.passedAt ?? NONE);
+}
+/* Ayahs that can be marked without reciting them now. */
+export function passedAndGood(): Set<number> {
+  const st = useQuranStatus.getState();
+  return stillGood(st.passed, st.passedAt ?? NONE);
+}
+
+/* Marks without a time (made before the month rule, or restored from an older backup) start their month. */
+export function startMonths(): void {
+  const st = useQuranStatus.getState();
+  const add = firstTimes(foldStatus(st.events).memorized, st.passedAt ?? NONE);
+  if (Object.keys(add).length > 0) useQuranStatus.setState({ passedAt: { ...st.passedAt, ...add } });
+}
+useQuranStatus.persist.onFinishHydration(startMonths);

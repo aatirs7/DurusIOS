@@ -27,7 +27,8 @@ import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
 import { rangePath } from "@/onboarding/field";
 import { progress, readingWeek} from "@/quran/progress";
-import { countRange, foldStatus } from "@/quran/status";
+import { toRevise, type CreditMaps, type ToRevise } from "@/quran/credit";
+import { countRange } from "@/quran/status";
 import { findSurahs } from "@/quran/search";
 import { JUZ_STARTS, SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { quranText } from "@/quran/text";
@@ -35,7 +36,7 @@ import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { MemorizeTest, MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -83,14 +84,12 @@ const useStyles = makeStyles((t) => ({
   },
   markSmall: { height: 44, borderRadius: 22, paddingHorizontal: space(4), alignItems: "center", justifyContent: "center", overflow: "hidden" },
   confirm: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: space(1.5),
+    gap: space(1.25),
     marginHorizontal: MARGIN,
     marginBottom: space(1),
-    paddingVertical: space(1.25),
-    paddingLeft: space(2),
-    paddingRight: space(1),
+    paddingVertical: space(1.5),
+    paddingHorizontal: space(1.5),
     borderRadius: 20,
     overflow: "hidden",
   },
@@ -367,7 +366,6 @@ function SurahSheet({
 }) {
   const s = useStyles();
   const theme = useTheme();
-  const events = useQuranStatus((st) => st.events);
   const setSurah = useQuranStatus((st) => st.setSurah);
   const setAyahs = useQuranStatus((st) => st.setAyahs);
   const passedList = useQuranStatus((st) => st.passed);
@@ -379,7 +377,7 @@ function SurahSheet({
   const memorize = (from: number, to: number) => setTest(markMemorized(x.n, from, to));
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
   const [dotsW, setDotsW] = useState(0);
-  const maps = useMemo(() => foldStatus(events), [events]);
+  const maps = useStatusMaps();
   if (surah === null) return null;
   const x = SURAHS[surah - 1];
   const map = maps[mode];
@@ -579,8 +577,7 @@ function PickSheet({
 }) {
   const s = useStyles();
   const theme = useTheme();
-  const events = useQuranStatus((st) => st.events);
-  const maps = useMemo(() => foldStatus(events), [events]);
+  const maps = useStatusMaps();
   /* Search the list (owner, 16 Dec): by name or number, as on Read. */
   const [find, setFind] = useState("");
   const listRef = useRef<FlatList<(typeof SURAHS)[number]>>(null);
@@ -718,13 +715,69 @@ function PickSheet({
 
 /* ---------- the screen ---------- */
 
+/* Something to recite, in words set in the middle (owner, 17 Dec: text on a card is always centred). */
+function AskCard({ title, note, label, onPress, clear, onClear }: { title: string; note: string; label: string; onPress: () => void; clear?: string; onClear?: () => void }) {
+  const s = useStyles();
+  return (
+    <Glass style={s.confirm}>
+      <View style={{ alignItems: "center", gap: 2, paddingHorizontal: space(3) }}>
+        <Text variant="label" style={{ textAlign: "center" }}>{title}</Text>
+        <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>{note}</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+        <Glass interactive primary style={s.markBtn}>
+          <Text variant="label" color="paper">
+            Recite
+          </Text>
+        </Glass>
+      </Pressable>
+      {clear ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={clear} hitSlop={10} onPress={onClear} style={{ position: "absolute", top: space(1.25), right: space(1.75) }}>
+          <Text variant="label" color="inkFaint">
+            ✕
+          </Text>
+        </Pressable>
+      ) : null}
+    </Glass>
+  );
+}
+
+/*
+  Memorized a month ago (owner, 17 Dec; src/quran/credit.ts): recite it again
+  within the week to keep it. Once lost it is offered until it is recited, or
+  let go with the cross. One at a time, the soonest to be lost first.
+*/
+function ReviseAgain({ maps, list }: { maps: CreditMaps; list: ToRevise[] }) {
+  const setAyahs = useQuranStatus((st) => st.setAyahs);
+  const markMemorized = useMarkMemorized();
+  const [test, setTest] = useState<TestRange | null>(null);
+  const sheet = <MemorizeTestSheet range={test} onClose={() => setTest(null)} />;
+  const next = list[0];
+  if (!next) return sheet;
+  const x = SURAHS[next.surah - 1];
+  const name = next.from === 1 && next.to === x.ayahs ? x.en : `${x.en} ${next.from === next.to ? next.from : `${next.from} to ${next.to}`}`;
+  const more = list.length > 1 ? `. ${list.length - 1} more after it` : "";
+  return (
+    <>
+      {sheet}
+      <AskCard
+        title={next.days > 0 ? `Time to revise ${name}` : `${name} is no longer marked memorized`}
+        note={next.days > 0 ? `Recite it from memory. ${next.days} ${next.days === 1 ? "day" : "days"} left to keep it${more}` : `Its month ran out. Recite it to bring it back${more}`}
+        label={`Recite ${name}`}
+        onPress={() => setTest(markMemorized(next.surah, next.from, next.to))}
+        clear={next.days > 0 ? undefined : `Let ${name} go`}
+        onClear={() => setAyahs(Array.from({ length: next.to - next.from + 1 }, (_, i) => x.start + next.from - 1 + i).filter((i) => maps.lapsed[i] === 1), "memorized", false)}
+      />
+    </>
+  );
+}
+
 /*
   The surahs picked in onboarding as already known (owner, 15 Dec): not
   marked until each is recited once in the memorization test. One at a time,
   until they are all on the map or the reader clears the list.
 */
 function ToConfirm({ memorized }: { memorized: Uint8Array }) {
-  const s = useStyles();
   const list = useQuranStatus((st) => st.toConfirm);
   const setToConfirm = useQuranStatus((st) => st.setToConfirm);
   const markMemorized = useMarkMemorized();
@@ -736,26 +789,14 @@ function ToConfirm({ memorized }: { memorized: Uint8Array }) {
   return (
     <>
     {sheet}
-    <Glass style={s.confirm}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label">{left.length === 1 ? `You know ${next.en}` : `You know ${next.en} and ${left.length - 1} more`}</Text>
-        <Text variant="label" color="inkSoft">
-          Recite it once from memory to add it to your map
-        </Text>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Recite ${next.en}`} onPress={() => setTest(markMemorized(next.n, 1, next.ayahs))}>
-        <Glass interactive primary style={s.markBtn}>
-          <Text variant="label" color="paper">
-            Recite
-          </Text>
-        </Glass>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Clear this list" hitSlop={10} onPress={() => setToConfirm([])}>
-        <Text variant="label" color="inkFaint">
-          ✕
-        </Text>
-      </Pressable>
-    </Glass>
+    <AskCard
+      title={left.length === 1 ? `You know ${next.en}` : `You know ${next.en} and ${left.length - 1} more`}
+      note="Recite it once from memory to add it to your map"
+      label={`Recite ${next.en}`}
+      onPress={() => setTest(markMemorized(next.n, 1, next.ayahs))}
+      clear="Clear this list"
+      onClear={() => setToConfirm([])}
+    />
     </>
   );
 }
@@ -765,7 +806,6 @@ export default function ProgressTab() {
   const theme = useTheme();
   const { width, height: winH } = useWindowDimensions();
   const tabTop = useTabTop();
-  const events = useQuranStatus((st) => st.events);
   const readLog = usePrefs((st) => st.readLog) ?? NO_LOG;
 
   const [page, setPage] = useState(0);
@@ -782,7 +822,10 @@ export default function ProgressTab() {
   });
   const [sheet, setSheet] = useState<number | null>(null);
 
-  const maps = useMemo(() => foldStatus(events), [events]);
+  const maps = useStatusMaps();
+  const passedAt = useQuranStatus((st) => st.passedAt);
+  /* Credit that has run its month, to recite again. */
+  const again = useMemo(() => toRevise(maps, passedAt ?? {}), [maps, passedAt]);
   const p = useMemo(() => progress(maps, quranText), [maps]);
   const week = useMemo(() => readingWeek(readLog, localToday()), [readLog]);
   const weekTotal = week.reduce((n, d) => n + d.count, 0);
@@ -865,7 +908,8 @@ export default function ProgressTab() {
         <GlideTabs labels={PAGES} page={page} at={at} onPress={go} barRef={spot("progress.views")} />
       </View>
 
-      <ToConfirm memorized={maps.memorized} />
+      <ReviseAgain maps={maps} list={again} />
+      {again.length === 0 ? <ToConfirm memorized={maps.memorized} /> : null}
 
       <View
         style={{ flex: 1, paddingBottom: TAB_ROOM }}

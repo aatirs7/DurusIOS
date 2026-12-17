@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { FREE_BASMALA, ayahList, ayahWordCount, givesPartialCredit, revealedAyahs, sinceStart } from "@/quran/memoTest";
-import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
-import { useQuranStatus } from "@/state/quranStatus";
+import { statusNow, useQuranStatus } from "@/state/quranStatus";
 
 import type { Passage } from "./engine";
 import type { Mark } from "./marks";
@@ -41,7 +40,7 @@ export function nextToShow(p: Passage, heard: Record<string, number>, peeked: Pe
 export function creditRevealed(surah: number, at: { heard: Record<string, number>; marks: Mark[] }, blind: ReadonlySet<number> | null, peeked: Peeked = {}): { ayahs: number[]; fresh: boolean } {
   const { start, ayahs } = SURAHS[surah - 1];
   const st = useQuranStatus.getState();
-  const memorized = foldStatus(st.events).memorized;
+  const { memorized } = statusNow();
   const known = new Set(Array.from({ length: ayahs }, (_, i) => i + 1).filter((a) => memorized[start + a - 1] === 1));
   const clean = revealedAyahs(surah, at.heard, at.marks, blind, known, peeked);
   if (clean.length === 0) return { ayahs: [], fresh: false };

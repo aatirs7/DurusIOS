@@ -4,12 +4,11 @@ import Svg, { Rect } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { foldStatus } from "@/quran/status";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
 import { runsOf, secondsOf, spell, weekOf, type WeekDay } from "@/quran/week";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useRevision } from "@/state/revision";
 import { useTimeSpent, type SpentOn } from "@/state/timeSpent";
 import { space } from "@/theme/layout";
@@ -45,14 +44,15 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
   const spent = useTimeSpent((st) => st.days);
   const since = useTimeSpent((st) => st.since);
   const events = useQuranStatus((st) => st.events);
+  const maps = useStatusMaps();
   const revisions = useRevision((st) => st.log);
   const today = localToday();
   const week = useMemo(() => {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     start.setDate(start.getDate() - 6);
-    return weekOf({ log, spent, events, maps: foldStatus(events), revisions, today, since: start.getTime() });
-  }, [log, spent, events, revisions, today]);
+    return weekOf({ log, spent, events, maps, revisions, today, since: start.getTime() });
+  }, [log, spent, events, maps, revisions, today]);
   const [picked, setPicked] = useState<string | null>(null);
   const day = week.days.find((d) => d.day === picked) ?? null;
 

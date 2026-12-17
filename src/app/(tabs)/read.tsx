@@ -10,11 +10,11 @@ import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
 import { findAyah, findSurahs } from "@/quran/search";
-import { countRange, foldStatus } from "@/quran/status";
+import { countRange } from "@/quran/status";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
 import { refOf } from "@/quran/text";
 import { usePrefs } from "@/state/prefs";
-import { useQuranStatus } from "@/state/quranStatus";
+import { useStatusMaps } from "@/state/quranStatus";
 import { FONTS } from "@/theme/typography";
 import { space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -132,7 +132,7 @@ export default function Read() {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
-  const events = useQuranStatus((st) => st.events);
+  const maps = useStatusMaps();
   const lastRead = usePrefs((st) => st.lastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const [by, setBy] = useState<"surah" | "juz">("surah");
@@ -156,12 +156,11 @@ export default function Read() {
   );
 
   const fractions = useMemo(() => {
-    const maps = foldStatus(events);
     return SURAHS.map((x) => ({
       m: countRange(maps.memorized, x.start, x.start + x.ayahs) / x.ayahs,
       u: countRange(maps.understood, x.start, x.start + x.ayahs) / x.ayahs,
     }));
-  }, [events]);
+  }, [maps]);
 
   const findBar = (
     <Glass ref={spot("read.find")} interactive style={s.find}>

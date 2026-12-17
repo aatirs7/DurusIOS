@@ -16,7 +16,7 @@ import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, givesPartialC
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
-import { useQuranStatus } from "@/state/quranStatus";
+import { passedAndGood, useQuranStatus } from "@/state/quranStatus";
 import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
@@ -35,7 +35,7 @@ import { count } from "@/lib/usage";
   a word shown with "Show next word", and so is going off track (reciting
   another surah or ayah for a moment): the word you should be on turns red.
   One past the limit for the part's length (src/quran/memoTest.ts) ends the
-  test there. Each part passed is kept for good and its ayahs marked.
+  test there. Each part passed is marked for a month (src/quran/credit.ts).
 
   Al-Faatiha's basmala is shown and never tested. There is no way around
   the test (owner, 15 Dec: "Mark without a test" removed).
@@ -87,7 +87,7 @@ export function MemorizeTest({
   const record = useRevision((st) => st.record);
 
   /* What needs testing, worked out once on opening. */
-  const parts = useMemo<TestPart[]>(() => testParts(surah, from, to, new Set(useQuranStatus.getState().passed)), [surah, from, to]);
+  const parts = useMemo<TestPart[]>(() => testParts(surah, from, to, passedAndGood()), [surah, from, to]);
   const [partIndex, setPartIndex] = useState(0);
   const part = parts[partIndex] ?? null;
   const indexes = (p: { from: number; to: number }) => Array.from({ length: p.to - p.from + 1 }, (_, k) => meta.start + p.from - 1 + k);
@@ -97,7 +97,7 @@ export function MemorizeTest({
 
   /* Ayahs in the range that passed before are marked at once; nothing left to test, done. */
   useEffect(() => {
-    const passed = new Set(useQuranStatus.getState().passed);
+    const passed = passedAndGood();
     const done = indexes({ from, to }).filter((i) => passed.has(i));
     /* Only Al-Faatiha's basmala asked for: nothing to recite, it is marked. */
     if (parts.length === 0 && basmalaShown) {
@@ -327,7 +327,7 @@ export function MemorizeTest({
             <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
               Recite from memory
             </Text>
-            <Text style={{ textAlign: "center", fontSize: 18, lineHeight: 25 }}>Say it once, start to end, and it is marked memorized for good.</Text>
+            <Text style={{ textAlign: "center", fontSize: 18, lineHeight: 25 }}>Say it once, start to end, and it is marked memorized for a month. Then you revise it to keep it.</Text>
             <View style={{ gap: space(0.75), paddingTop: space(0.5) }}>
               {[
                 "The words appear as you say them.",

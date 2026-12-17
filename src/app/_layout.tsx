@@ -241,6 +241,8 @@ export default function RootLayout() {
       if (now.reciterId !== was.reciterId) void syncAllChapters(now.translationId, now.reciterId);
     });
     const sub = AppState.addEventListener("change", (state) => {
+      /* Leaving: a surah just revised is not asked for again. */
+      if (state === "background") void syncReminders(db, useSession.getState().activeProfileId ?? profileId);
       if (state !== "active") return;
       /* The profile live now: deleting the account makes a fresh one without a restart. */
       void syncReminders(db, useSession.getState().activeProfileId ?? profileId);
