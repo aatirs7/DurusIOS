@@ -132,6 +132,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: reader put back as before (owner): Page N lines and page-sized paragraphs removed, Aa has no Mushaf or Page numbers rows. The page button in the bottom bar now opens the mushaf pages (instead of switching to the flowing layout, which stays in Aa, Layout).
 - 16 Dec: Listen: the ayah being recited gets a lapis edge and stronger tint, the rest fade to 40% (owner: hard to see in Flower). Auto-scroll unchanged (per ayah; per page in the flowing layout).
 - 16 Dec: onboarding has no result screen ("What you carry"); it ends straight in the Map or Search. The "What have you memorized?" step stays.
 - 16 Dec: flowing page highlight is the ayah's text in lapis, not grey boxes (owner: blocky, glitchy).
