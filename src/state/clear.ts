@@ -7,6 +7,7 @@ import { usePrayer } from "./prayer";
 import { usePrefs } from "./prefs";
 import { useQuranStatus } from "./quranStatus";
 import { useRevision } from "./revision";
+import { useTimeSpent } from "./timeSpent";
 import { flushCopies } from "./safeStorage";
 
 /*
@@ -18,6 +19,7 @@ export function clearDeviceStores() {
   useQuranStatus.setState({ events: [], passed: [], toConfirm: [] });
   useRevision.setState({ log: {} });
   useAyahQuiz.setState({ history: {} });
+  useTimeSpent.setState({ days: {}, since: null });
   /* Downloaded recitation goes with the account, and the choice to keep it. */
   removeAllRecitations();
   /* The saved place goes too; the widgets then ask for one again. */

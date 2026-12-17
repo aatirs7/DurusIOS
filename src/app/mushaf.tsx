@@ -15,6 +15,7 @@ import { TajweedCard, TajweedPill } from "@/components/TajweedRules";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { getRecitation, stopRecitation, useRecitation, watchRecitedWord } from "@/lib/recitation";
+import { useReadingTime } from "@/lib/timeSpent";
 import { count } from "@/lib/usage";
 import { canListen, listen, prepareListen } from "@/quran/listen";
 import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
@@ -22,7 +23,7 @@ import { setAlongLook, useWordState, type WordState } from "@/quran/mushafAlong"
 import { BASMALA, mushafRows, plain, runs, type MushafRow, type MushafWord } from "@/quran/mushafPage";
 import { leavingMushaf, setMushafReturn, takeMushafReturn } from "@/quran/mushafReturn";
 import { useMushafLines } from "@/quran/mushafText";
-import { PAGES, pageContent, pageOf, pageRange, type PagePiece } from "@/quran/pages";
+import { PAGES, pageContent, pageOf, pageRange, pageTitle, type PagePiece } from "@/quran/pages";
 import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import type { RuleCard } from "@/quran/tajweedRules";
@@ -353,16 +354,25 @@ const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { p
   );
 });
 
-/* Room around a shared page, and its one line at the foot. */
-const PICTURE = { side: 26, top: 18, foot: 34 };
+/* Room around a shared page, its title (what is on it, in English) and its one line at the foot. */
+const PICTURE = { side: 26, top: 22, title: 56, foot: 34 };
 const nothing = () => {};
 
 /* The page as a picture: as it is on screen, colours and all, without the learner's own marks. */
 function PagePicture({ page, size, look, ground, onDone }: { page: number; size: PageSize; look: Look; ground: string; onDone: (ok: boolean) => void }) {
   const still = useMemo<Look>(() => ({ ...look, still: true }), [look]);
+  const title = pageTitle(page);
   return (
-    <Picture width={size.text + PICTURE.side * 2} height={size.height + PICTURE.top + PICTURE.foot} ground={ground} name={`Quran page ${page}`} onDone={onDone}>
+    <Picture width={size.text + PICTURE.side * 2} height={size.height + PICTURE.top + PICTURE.title + PICTURE.foot} ground={ground} name={`Quran page ${page}`} onDone={onDone}>
       <View style={{ alignItems: "center", paddingTop: PICTURE.top }}>
+        <View style={{ height: PICTURE.title, width: size.text, alignItems: "center" }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ color: look.ink, fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 23 }}>
+            {title.name}
+          </Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={{ color: look.soft, fontSize: 12, lineHeight: 18 }}>
+            {title.ayahs}
+          </Text>
+        </View>
         <PageBody page={page} size={size} look={still} markColor={() => look.soft} onHold={nothing} />
         <Text variant="label" allowFontScaling={false} style={{ color: look.soft, fontSize: 11, lineHeight: 16 }}>
           Durus
@@ -417,7 +427,7 @@ export default function Mushaf() {
         /* Still on the page it opened at: the reader keeps the ayah it was on. */
         if (pageRef.current !== start) setMushafReturn({ surah, ayah });
         router.back();
-      } else router.replace(`/surah/${surah}?ayah=${ayah}`);
+      } else router.replace(`/surah/${surah}?ayah=${ayah}&top=1`);
     });
   };
   const counted = useRef(false);
@@ -545,6 +555,7 @@ export default function Mushaf() {
     };
   }, [under]);
 
+  useReadingTime(page);
   /* The page as a picture, to share. */
   const [picture, setPicture] = useState<number | null>(null);
   const share = () => {

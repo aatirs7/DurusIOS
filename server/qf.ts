@@ -10,6 +10,7 @@
   owner's decision (see docs/relay/from-prime.md).
 */
 import { footnoteIds, normalizeVerse, parseTranslation, type QfChapter, type RawVerse } from "../src/quran/qf";
+import { parseAbout, type SurahAbout } from "../src/quran/about";
 import { pageLines, type RawMushafWord } from "./mushaf";
 
 type Env = "prelive" | "production";
@@ -101,6 +102,12 @@ export class QfClient {
   async recitations(): Promise<{ id: number; name: string }[]> {
     const j = await this.get<{ recitations: { id: number; reciter_name: string; style: string | null }[] }>("resources/recitations?language=en");
     return j.recitations.map((r) => ({ id: r.id, name: r.style ? `${r.reciter_name} (${r.style})` : r.reciter_name }));
+  }
+
+  /* When and why a surah was revealed, its themes and names, in English. */
+  async about(surah: number): Promise<SurahAbout> {
+    const { chapter_info: c } = await this.get<{ chapter_info: { source?: string; text?: string } }>(`chapters/${surah}/info?language=en`);
+    return { surah, source: c.source ?? "", sections: parseAbout(c.text ?? "") };
   }
 
   /* One translation for a few specific ayahs, for search results. */

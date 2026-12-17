@@ -165,6 +165,11 @@ export async function handle(req: Request, env: Record<string, string | undefine
       if (n < 1 || n > 114 || !/^\d{1,4}$/.test(r)) return json({ error: "surah" }, 400, "no-store");
       return json({ audio: await qf(env).surahAudio(n, Number(r)) }, 200, "public, max-age=86400, s-maxage=604800");
     }
+    if (route[0] === "about" && /^\d{1,3}$/.test(route[1] ?? "")) {
+      const n = Number(route[1]);
+      if (n < 1 || n > 114) return json({ error: "surah" }, 400, "no-store");
+      return json(await qf(env).about(n), 200, "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000");
+    }
     if (route[0] === "mushaf" && /^\d{1,2}$/.test(route[1] ?? "")) {
       const part = Number(route[1]);
       const from = (part - 1) * 50 + 1;

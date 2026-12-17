@@ -224,7 +224,7 @@ export default function Read() {
           ref={spot("read.resume")}
           accessibilityRole="button"
           onPress={() =>
-            router.push(`/surah/${lastRead.surah}?ayah=${lastRead.ayah}`)
+            router.push(`/surah/${lastRead.surah}?ayah=${lastRead.ayah}&top=1`)
           }
           style={{ marginBottom: space(2.5) }}
         >

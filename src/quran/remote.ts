@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Directory, File, Paths } from "expo-file-system";
 
+import type { SurahAbout } from "./about";
 import { seedAnswer } from "./askSeed";
 import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
 
@@ -109,6 +110,26 @@ export async function loadChapter(surah: number, translationId: number | null, r
   }
 }
 
+/* A surah's background, kept on the phone once read and fetched again after a week, like the rest. */
+export async function loadAbout(surah: number): Promise<SurahAbout> {
+  const f = new File(dir(), `about-${surah}.json`);
+  let stored: SurahAbout | null = null;
+  try {
+    if (f.exists) stored = JSON.parse(await f.text()) as SurahAbout;
+  } catch {
+    stored = null;
+  }
+  const fetchIt = async () => {
+    const a = await getQuran<SurahAbout>(`about/${surah}`);
+    if (!a.sections?.length) throw new Error("about: empty");
+    f.write(JSON.stringify(a));
+    return a;
+  };
+  if (!stored?.sections?.length) return fetchIt();
+  if (Date.now() - (f.modificationTime ?? 0) > RESYNC_MS) fetchIt().catch(() => undefined);
+  return stored;
+}
+
 /* Fetch surahs ahead of need, one at a time, quietly. */
 export async function prefetchChapters(surahs: number[], translationId: number | null, reciterId: number | null) {
   if (!quranApiConfigured()) return;
@@ -214,7 +235,7 @@ export function storedChapters(): string[] {
   try {
     return dir()
       .list()
-      .filter((x) => x instanceof File && !x.name.startsWith("mushaf-"))
+      .filter((x) => x instanceof File && !/^(mushaf|about)-/.test(x.name))
       .map((x) => x.name);
   } catch {
     return [];

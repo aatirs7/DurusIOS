@@ -491,7 +491,7 @@ export default function Barakah() {
       onPress = () =>
         router.push(
           lastRead
-            ? `/surah/${lastRead.surah}?ayah=${lastRead.ayah}`
+            ? `/surah/${lastRead.surah}?ayah=${lastRead.ayah}&top=1`
             : "/surah/1",
         );
       label = `${p.title}, open the reader`;

@@ -1,6 +1,7 @@
 import type { EngineEvent, ReferenceAssetV3, Tilawa, TilawaSession } from "@tilawa/core";
 
 import { reportError } from "@/lib/errorReport";
+import { setReciting } from "@/lib/timeSpent";
 
 import { openMic, type Mic } from "./mic";
 import { modelPaths, pathFor, readReference, storedBytes, verifierReady } from "./model";
@@ -84,7 +85,10 @@ export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) 
   /* Counted from here, so the engine is never swapped under a session about to start. */
   inUse++;
   try {
-    return await begin(await engine, passage, onEvent, onLevel, opts);
+    const live = await begin(await engine, passage, onEvent, onLevel, opts);
+    /* Finding an ayah by voice is a search, not reciting. */
+    setReciting(passage !== null);
+    return live;
   } catch (e) {
     inUse--;
     throw e;
@@ -129,6 +133,7 @@ async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: Engin
           await session.end().catch(() => undefined);
           unsubscribe();
         } finally {
+          setReciting(false);
           inUse--;
         }
       })();

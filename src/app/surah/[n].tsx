@@ -14,6 +14,7 @@ import { AlongBar } from "@/components/AlongBar";
 import { QuickBar } from "@/components/QuickBar";
 import { HeardAyah } from "@/components/HeardAyah";
 import { RepeatPicker } from "@/components/RepeatPicker";
+import { AboutSurah } from "@/components/AboutSurah";
 import { FootnoteSheet, TranslationLine, WordGrid, type FootnoteRef } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { spot } from "@/lib/guide";
@@ -24,7 +25,8 @@ import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
 import { translationName, type QfChapter } from "@/quran/qf";
 import { recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
-import { loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
+import { follow as followNote, type Followed } from "@/quran/footnotes";
+import { chapterFromDisk, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
 import { askKeepSurah, askRemoveSurah } from "@/settings/surahDownload";
 import { canListen, listen, prepareListen } from "@/quran/listen";
 import { foldStatus } from "@/quran/status";
@@ -48,6 +50,7 @@ import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { useReadingTime } from "@/lib/timeSpent";
 import { count } from "@/lib/usage";
 
 /*
@@ -162,6 +165,8 @@ const TOP_BAR = 44;
 const TIGHT = space(4) + 16 + space(7.5);
 /* So few ayahs that the list always holds them all. */
 const FEW = 10;
+/* How many ayahs are above one that opens in the middle. */
+const ABOVE = 3;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
 const BAR_H = 48;
 
@@ -170,7 +175,7 @@ export default function SurahReader() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ n: string; ayah?: string }>();
+  const params = useLocalSearchParams<{ n: string; ayah?: string; top?: string }>();
   const n = Math.min(114, Math.max(1, Number(params.n) || 1));
   const targetAyah = params.ayah ? Number(params.ayah) : null;
   /* Where to open: the ayah asked for, else where this surah was left, else
@@ -181,6 +186,8 @@ export default function SurahReader() {
     return left && left > 1 ? left : null;
   });
   const meta = SURAHS[n - 1];
+  /* Opened at an ayah asked for by itself, not where you left off (`top`). Read once, on opening. */
+  const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && usePrefs.getState().reader?.layout !== "flow");
 
   const { basmala, ayahs } = useMemo(() => surahForDisplay(n), [n]);
   const coverage = useWordsCoverage();
@@ -239,6 +246,30 @@ export default function SurahReader() {
   const [qf, setQf] = useState<QfChapter | null>(null);
   const [qfState, setQfState] = useState<"idle" | "loading" | "error">("idle");
   const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
+  /* About this surah, open in the header. The list lets go of the first ayah while it is, or it would scroll to keep it still. */
+  const [aboutOf, setAbout] = useState<number | null>(null);
+  const about = aboutOf === n;
+  const [loose, setLoose] = useState(false);
+  const toggleAbout = () => {
+    setLoose(true);
+    setTimeout(() => setAbout(about ? null : n), 40);
+    if (about) setTimeout(() => setLoose(false), 200);
+  };
+  /* Where a note that only points elsewhere points to. */
+  const [followed, setFollowed] = useState<Followed[] | undefined>();
+  useEffect(() => {
+    setFollowed(undefined);
+    const text = footnote && qf?.footnotes[footnote.id];
+    if (!footnote || !text) return;
+    let on = true;
+    followNote(footnote, text, (s) => chapterFromDisk(s, translationId, reciterId)).then(
+      (f) => on && setFollowed(f),
+      () => undefined,
+    );
+    return () => {
+      on = false;
+    };
+  }, [footnote, qf, translationId, reciterId]);
   /* The long-press zoom, and whether its layers are loading. */
   const [zoom, setZoom] = useState<number | null>(null);
   /* The share sheet: which ayah, kept while it slides away, and whether it is up. */
@@ -382,7 +413,28 @@ export default function SurahReader() {
     there. scrollRow takes a row of the whole surah and widens the list first
     if that row is above it.
   */
-  const [fromAyah, setFromAyah] = useState(() => (meta.ayahs <= FEW ? 1 : (startAyah ?? 1)));
+  const [fromAyah, setFromAyah] = useState(() => (meta.ayahs <= FEW ? 1 : Math.max(1, (startAyah ?? 1) - (centred ? ABOVE : 0))));
+  /*
+    An ayah asked for by itself (today's ayah, a search result) sits in the
+    middle of the page with the ones around it (owner, 17 Dec); where you left
+    off still opens at the top. It is put back in the middle each time a row
+    changes height (its translation arriving), until a finger moves the page.
+  */
+  const focus = useRef<number | null>(centred ? targetAyah : null);
+  const focusH = useRef(0);
+  const centre = () => {
+    const a = focus.current;
+    if (a === null || moved.current || focusH.current === 0 || a < fromRef.current + 1) return;
+    if (!stillRef.current) {
+      const from = insets.top + TOP_BAR + space(1);
+      const room = screenH - (insets.bottom + space(1.5) + BAR_H) - from;
+      list.current?.scrollToIndex({ index: a - 1 - fromRef.current, viewPosition: 0, viewOffset: from + Math.max(0, (room - focusH.current) / 2), animated: false });
+    }
+    if (hidden.current) {
+      hidden.current = false;
+      fade.value = withDelay(60, withTiming(1, { duration: 280 }));
+    }
+  };
   const fromRow = rowOf(fromAyah);
   const allRows = flow ? chunks : rows;
   const data = useMemo(() => (fromRow > 0 ? allRows.slice(fromRow) : allRows), [allRows, fromRow]);
@@ -503,7 +555,7 @@ export default function SurahReader() {
       return () => clearTimeout(top0);
     }
     /* A longer surah already begins at it. */
-    const id = meta.ayahs > FEW ? undefined : setTimeout(() => scrollRow(rowOf(startAyah), { viewPosition: 0.2, animated: false }), 60);
+    const id = meta.ayahs > FEW || centred ? undefined : setTimeout(() => scrollRow(rowOf(startAyah), { viewPosition: 0.2, animated: false }), 60);
     const fade = setTimeout(() => setHighlight(null), 4000);
     return () => {
       clearTimeout(id);
@@ -517,6 +569,8 @@ export default function SurahReader() {
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<number | number[]>[] }) => {
     const first = viewableItems.find((v) => v.index !== null);
     if (first?.index == null) return;
+    /* An ayah opened in the middle is the one you are on, not the first on the page. */
+    if (focus.current !== null && !moved.current) return;
     const row = first.index + fromRef.current;
     setVisibleAyah(flowRef.current ? (chunksRef.current[row]?.[0] ?? 0) + 1 : row + 1);
   }).current;
@@ -542,10 +596,13 @@ export default function SurahReader() {
   const landing = useRef<number | null>(null);
   const switching = useRef(false);
   switching.current = chosenView !== view;
-  const fade = useSharedValue(1);
+  /* Out of sight until the ayah asked for is in the middle. */
+  const hidden = useRef(centred);
+  const fade = useSharedValue(centred ? 0 : 1);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   useEffect(() => {
     if (chosenView === view) return;
+    focus.current = null;
     const needs = chosenView !== "arabic" && chosenView !== "flow" && quranApiConfigured();
     if (needs && !qf && qfState === "loading") return;
     fade.value = withTiming(0, { duration: 150 });
@@ -564,13 +621,22 @@ export default function SurahReader() {
     return () => clearTimeout(id);
   }, [chosenView, view, qf, qfState, fade, n, meta.ayahs]);
   useEffect(() => {
-    fade.value = withTiming(1, { duration: 280 });
+    if (!hidden.current) return void (fade.value = withTiming(1, { duration: 280 }));
+    const id = setTimeout(() => {
+      hidden.current = false;
+      fade.value = withTiming(1, { duration: 280 });
+    }, 900);
+    return () => clearTimeout(id);
   }, [view, fade]);
+  /* Listening or reciting moves the page by itself from here on. */
+  useEffect(() => {
+    if (listening || following) focus.current = null;
+  }, [listening, following]);
   /* A short surah scrolls to the ayah asked for; its translations arriving make the rows above it taller, so once more then. */
   const placed = useRef(Date.now());
   const loaded = !!qf;
   useEffect(() => {
-    if (!loaded || !startAyah || startAyah < 2 || meta.ayahs > FEW || Date.now() - placed.current > 4000) return;
+    if (!loaded || centred || !startAyah || startAyah < 2 || meta.ayahs > FEW || Date.now() - placed.current > 4000) return;
     const id = setTimeout(() => scrollRowRef.current(rowOfRef.current(startAyah), { viewPosition: 0.2, animated: false }), 80);
     return () => clearTimeout(id);
   }, [loaded, startAyah, meta.ayahs]);
@@ -589,6 +655,8 @@ export default function SurahReader() {
     }, 800);
     return () => clearTimeout(id);
   }, [n, visibleAyah, setLastRead, logRead, meta.start]);
+
+  useReadingTime(visibleAyah);
 
   /* Listening: keep the ayah being recited in view, moving only when its row changes. */
   const listenRow = listenAyah === null ? null : listenAyah === 0 ? -1 : rowOf(listenAyah);
@@ -621,10 +689,11 @@ export default function SurahReader() {
       const to = takeMushafReturn();
       if (!to) return;
       if (to.surah !== n) {
-        router.replace(`/surah/${to.surah}?ayah=${to.ayah}`);
+        router.replace(`/surah/${to.surah}?ayah=${to.ayah}&top=1`);
         return;
       }
       setHighlight(to.ayah);
+      focus.current = null;
       /* The flowing page may still be changing back to rows, which then open at this ayah. */
       landing.current = to.ayah;
       setTimeout(() => {
@@ -748,6 +817,7 @@ export default function SurahReader() {
           </Pressable>
         ) : null}
       </View>
+      {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} open={about} onToggle={toggleAbout} /> : null}
       {dl.state === "done" || listening ? (
         <Text variant="label" style={{ color: colors.soft, opacity: 0.6, textAlign: "center", alignSelf: "stretch", paddingTop: space(0.75), paddingHorizontal: space(2) }}>
           {recitationCredit(reciterId)}
@@ -1034,7 +1104,7 @@ export default function SurahReader() {
         ref={list}
         data={data}
         keyExtractor={(item) => (Array.isArray(item) ? `p${item[0]}` : String(item))}
-        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        maintainVisibleContentPosition={loose && fromRow === 0 ? undefined : { minIndexForVisible: 0 }}
         ListHeaderComponent={fromRow === 0 ? header : null}
         onStartReached={earlier}
         onScrollBeginDrag={() => {
@@ -1056,9 +1126,27 @@ export default function SurahReader() {
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: bottomPad }}
         testID="reader-list"
         scrollEnabled={!still}
-        onContentSizeChange={(_, h) => setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) })}
+        onContentSizeChange={(_, h) => {
+          centre();
+          setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
+        }}
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}
-        renderItem={({ item }) => <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />}
+        renderItem={({ item }) => {
+          const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
+          return centred && item === targetAyah! - 1 ? (
+            <View
+              testID="asked-ayah"
+              onLayout={(e) => {
+                focusH.current = e.nativeEvent.layout.height;
+                centre();
+              }}
+            >
+              {row}
+            </View>
+          ) : (
+            row
+          );
+        }}
         windowSize={9}
         maxToRenderPerBatch={6}
       />
@@ -1271,6 +1359,7 @@ export default function SurahReader() {
         note={footnote}
         text={footnote ? (qf?.footnotes[footnote.id] ?? null) : null}
         where={footnote ? `${meta.en} ${footnote.key}` : ""}
+        followed={followed}
         onClose={() => setFootnote(null)}
         colors={colors}
       />

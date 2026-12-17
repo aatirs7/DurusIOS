@@ -28,6 +28,7 @@ import { UsageGate } from "@/components/UsageGate";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ReminderTaps } from "@/components/ReminderTaps";
+import { TimeGate } from "@/components/TimeGate";
 import { ThemeFade } from "@/components/ThemeFade";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -407,6 +408,7 @@ export default function RootLayout() {
             <ThemeFade />
             <OfflinePrompt />
             <ReminderTaps />
+            <TimeGate />
             {/* Page guides dim the real page over everything, tab bar included. */}
             <GuideHost />
             {introDone ? null : <AnimatedSplash onDone={endIntro} />}

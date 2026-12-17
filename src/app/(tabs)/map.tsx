@@ -17,13 +17,14 @@ import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
 import { Glass, GlassButton } from "@/components/Glass";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
+import { WeekPage } from "@/components/WeekPage";
 import { Text } from "@/components/Text";
 import { quizPool } from "@/quiz/ayahQuiz";
 import { canRecite } from "@/recite/native";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
 import { rangePath } from "@/onboarding/field";
-import { ago, progress, readingWeek, recentMarks } from "@/quran/progress";
+import { progress, readingWeek} from "@/quran/progress";
 import { countRange, foldStatus } from "@/quran/status";
 import { findSurahs } from "@/quran/search";
 import { JUZ_STARTS, SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
@@ -45,7 +46,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
     Wall    every ayah as a dot, the whole Quran at once
     Juz     thirty small fields, one per juz; tap one to mark its surahs
     Stats   the two rings and the counts that matter
-    Week    reading over the last seven days and the latest marks
+    Week    time reading, listening and reciting, where, and what came of it
 
   Each view is sized to the space it has, so nothing is cut off and nothing
   scrolls. Marking any surah is one tap away with Mark, on Overview.
@@ -55,7 +56,6 @@ const PAGES = ["Overview", "Wall", "Juz", "Stats", "Week"] as const;
 /* Space kept clear above the floating tab bar. */
 const TAB_ROOM = space(11);
 const NO_LOG: Record<string, number[]> = {};
-const NO_BOOKMARKS: number[] = [];
 
 const JUZ_RANGES: [number, number][] = JUZ_STARTS.map((s, i) => [
   s,
@@ -163,13 +163,6 @@ const useStyles = makeStyles((t) => ({
     padding: space(2),
     gap: space(1.25),
   },
-  bars: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: space(1),
-  },
-  barCol: { flex: 1, alignItems: "center", gap: 4 },
   /* Sheets */
   sheet: {
     flex: 1,
@@ -786,7 +779,6 @@ export default function ProgressTab() {
   const tabTop = useTabTop();
   const events = useQuranStatus((st) => st.events);
   const readLog = usePrefs((st) => st.readLog) ?? NO_LOG;
-  const bookmarks = usePrefs((st) => st.bookmarks) ?? NO_BOOKMARKS;
 
   const [page, setPage] = useState(0);
   /* An estimate from the window first, so the pages draw on the first frame
@@ -806,8 +798,6 @@ export default function ProgressTab() {
   const p = useMemo(() => progress(maps, quranText), [maps]);
   const week = useMemo(() => readingWeek(readLog, localToday()), [readLog]);
   const weekTotal = week.reduce((n, d) => n + d.count, 0);
-  const maxDay = Math.max(1, ...week.map((d) => d.count));
-  const recent = useMemo(() => recentMarks(events, 4), [events]);
   /* Wall: "Words I know" lights the ayahs where 9 in 10 words are known
      (Quranic Words), instead of memorized and understood. */
   const wordsCov = useWordsCoverage();
@@ -1199,95 +1189,8 @@ export default function ProgressTab() {
             </View>
 
             {/* Week */}
-            <View
-              style={[s.page, { width: area.w, height: h, gap: space(1.5) }]}
-            >
-              <Text style={[s.headline, { paddingBottom: 0 }]}>
-                {weekTotal > 0
-                  ? `${fmt(weekTotal)} ayahs read this week`
-                  : "No reading logged this week yet"}
-              </Text>
-              <View style={[s.panel, { flex: 1 }]}>
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <Text variant="eyebrow" color="inkSoft">
-                    Reading this week
-                  </Text>
-                  <Text
-                    variant="label"
-                    color="inkSoft"
-                  >{`${fmt(weekTotal)} ayahs`}</Text>
-                </View>
-                <View style={[s.bars, { flex: 1 }]}>
-                  {week.map((d, i) => (
-                    <View
-                      key={d.day}
-                      style={[
-                        s.barCol,
-                        { height: "100%", justifyContent: "flex-end" },
-                      ]}
-                    >
-                      <View
-                        style={{
-                          width: "100%",
-                          borderRadius: 6,
-                          height: `${Math.max(3, (d.count / maxDay) * 85)}%`,
-                          backgroundColor:
-                            d.count > 0
-                              ? theme.colors.lapis
-                              : theme.colors.surfaceSunk,
-                        }}
-                      />
-                      <Text
-                        variant="label"
-                        color={i === 6 ? "ink" : "inkFaint"}
-                      >
-                        {"SMTWTFS"[new Date(`${d.day}T12:00:00Z`).getUTCDay()]}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                <Text
-                  variant="label"
-                  color="inkFaint"
-                >{`${bookmarks.length} bookmarked ayahs`}</Text>
-              </View>
-              <View style={s.panel}>
-                <Text variant="eyebrow" color="inkSoft">
-                  Recent
-                </Text>
-                {recent.length === 0 ? (
-                  <Text variant="label" color="inkSoft">
-                    Nothing marked yet. Mark a surah on Overview to start.
-                  </Text>
-                ) : (
-                  recent.map((r, i) => (
-                    <View
-                      key={i}
-                      style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        gap: space(1),
-                      }}
-                    >
-                      <Text
-                        variant="label"
-                        numberOfLines={1}
-                        style={{ flex: 1 }}
-                      >
-                        {r.text}
-                      </Text>
-                      <Text variant="label" color="inkFaint">
-                        {ago(r.at, Date.now())}
-                      </Text>
-                    </View>
-                  ))
-                )}
-              </View>
+            <View style={[s.page, { width: area.w, height: h }]}>
+              <WeekPage width={inner} height={h} />
             </View>
           </ScrollView>
         ) : null}

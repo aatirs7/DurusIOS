@@ -1,4 +1,4 @@
-import { footnoted, superscript } from "@/components/QuranLayers";
+import { footnoted, superscript } from "@/quran/footnotes";
 
 import { runs } from "./mushafPage";
 import { wordState } from "./mushafAlong";

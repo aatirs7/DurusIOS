@@ -1,3 +1,4 @@
+import { FlatList } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import Home from "@/app/(tabs)/home";
@@ -75,7 +76,7 @@ describe("map", () => {
     for (const tab of ["Wall", "Juz", "Stats", "Week"]) expect(screen.getByText(tab)).toBeTruthy();
     expect(screen.getByText(/^Memorized \d/)).toBeTruthy();
     expect(screen.getByText(/Each square is one ayah/)).toBeTruthy();
-    expect(screen.getByText("Reading this week")).toBeTruthy();
+    expect(screen.getByText("With the Quran this week")).toBeTruthy();
   });
 });
 
@@ -156,15 +157,46 @@ describe("progress surah sheet", () => {
   });
 });
 
-it("opens a longer surah at the ayah asked for, with nothing above it until the page is moved", async () => {
-  params.n = "59";
-  (params as { ayah?: string }).ayah = "10";
-  await render(<SurahReader />);
-  const held = () => screen.getByTestId("reader-list").props.data as number[];
-  expect(held()[0]).toBe(9);
-  await fireEvent(screen.getByTestId("reader-list"), "startReached", { distanceFromStart: 0 });
-  expect(held()[0]).toBe(9);
-  await fireEvent(screen.getByTestId("reader-list"), "scrollBeginDrag");
-  expect(held()[0]).toBe(0);
-  delete (params as { ayah?: string }).ayah;
+describe("a longer surah opened at an ayah", () => {
+  const go = (p: object) => Object.assign(params, { n: "59", ayah: "10", top: undefined }, p);
+  afterEach(() => Object.assign(params, { ayah: undefined, top: undefined }));
+  const list = () => screen.getByTestId("reader-list");
+  const first = () => (list().props.data as number[])[0];
+  const settle = (ms = 30) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+  it("where you left off, it is at the top, with nothing above it until the page is moved", async () => {
+    go({ top: "1" });
+    await render(<SurahReader />);
+    expect(first()).toBe(9);
+    await fireEvent(list(), "startReached", { distanceFromStart: 0 });
+    expect(first()).toBe(9);
+    await fireEvent(list(), "scrollBeginDrag");
+    expect(first()).toBe(0);
+  });
+
+  it("asked for by itself, it is in the middle, and stays there as its English arrives, until the page is moved", async () => {
+    go({});
+    const to = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    await render(<SurahReader />);
+    expect(first()).toBe(6);
+    const tall = (height: number) => fireEvent(screen.getByTestId("asked-ayah"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 350, height } } });
+    await tall(200);
+    const at = () => to.mock.calls[to.mock.calls.length - 1][0] as { index: number; viewOffset: number };
+    expect(at().index).toBe(3);
+    const small = at().viewOffset;
+    await tall(400);
+    expect(at().viewOffset).toBe(small - 100);
+    /* Taller than the page: its beginning shows. */
+    await tall(5000);
+    expect(at().viewOffset).toBeGreaterThan(0);
+    /* The ones shown above it are not the ones you are on. */
+    expect(screen.getByLabelText("Ayah 10")).toBeTruthy();
+    await settle(900);
+    expect(usePrefs.getState().lastRead).toEqual({ surah: 59, ayah: 10 });
+    await fireEvent(list(), "scrollBeginDrag");
+    const n = to.mock.calls.length;
+    await tall(300);
+    expect(to).toHaveBeenCalledTimes(n);
+    to.mockRestore();
+  });
 });

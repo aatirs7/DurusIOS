@@ -6,7 +6,8 @@ import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useRecitedWord } from "@/lib/recitation";
 import { englishWords, followOf, litFor } from "@/quran/follow";
-import type { QfAyah, TranslationPart } from "@/quran/qf";
+import { footnoted, superscript, type Followed } from "@/quran/footnotes";
+import type { QfAyah } from "@/quran/qf";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, space } from "@/theme/layout";
 
@@ -93,38 +94,6 @@ function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { 
 }
 
 /*
-  A footnote's number sits raised against the word it belongs to, and the word
-  itself is the button (owner, 17 Dec: a loose number broke up the sentence
-  and was too small to tap), in the accent colour and nothing more (owner,
-  17 Dec: no dotted line). The word is at least five letters of text, so
-  "We" takes the word before it along. The words are never changed.
-*/
-type Noted = { text: string } | { text: string; note: number; mark: string };
-export function footnoted(parts: TranslationPart[]): Noted[] {
-  const out: Noted[] = [];
-  for (const p of parts) {
-    if ("text" in p) {
-      out.push({ text: p.text });
-      continue;
-    }
-    const before = out[out.length - 1];
-    let word = "";
-    if (before && !("note" in before)) {
-      word = before.text.match(/\S+\s*$/)?.[0] ?? "";
-      if (word.replace(/[^\p{L}]/gu, "").length < 5) word = before.text.match(/\S+\s+\S+\s*$/)?.[0] ?? word;
-      before.text = before.text.slice(0, before.text.length - word.length);
-      if (!before.text) out.pop();
-    }
-    out.push({ text: word.trimEnd(), note: p.footnote, mark: p.mark });
-    const gap = word.slice(word.trimEnd().length);
-    if (gap) out.push({ text: gap });
-  }
-  return out;
-}
-const RAISED = "\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079";
-export const superscript = (mark: string) => mark.replace(/\d/g, (d) => RAISED[Number(d)]);
-
-/*
   The ayah as a row of words, each with its reading or its meaning under it
   (owner, 17 Dec: transliteration is always word by word). The Arabic is the
   page's own, word for word; in the four ayahs where Quran Foundation counts
@@ -197,6 +166,7 @@ export function FootnoteSheet({
   note,
   text,
   where,
+  followed,
   onClose,
   colors,
 }: {
@@ -204,12 +174,14 @@ export function FootnoteSheet({
   text: string | null;
   /* The ayah the mark is in, for the header: "Al-Faatiha 1:7". */
   where: string;
+  /* What the note points to, when it only says "See footnotes to 2:255" (src/quran/footnotes.ts). */
+  followed?: Followed[];
   onClose: () => void;
   colors: Colors & { page: string };
 }) {
   /* Kept while the sheet slides away, so it leaves with its words on. */
-  const last = useRef<{ note: FootnoteRef; text: string; where: string } | null>(null);
-  if (note && text) last.current = { note, text, where };
+  const last = useRef<{ note: FootnoteRef; text: string; where: string; followed?: Followed[] } | null>(null);
+  if (note && text) last.current = { note, text, where, followed };
   const shown = last.current;
   const head = (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space(2), paddingHorizontal: MARGIN, paddingBottom: space(1.5) }}>
@@ -239,6 +211,25 @@ export function FootnoteSheet({
               </Text>
             ))
           : null}
+        {shown?.followed?.map((f) => (
+          <View key={f.where} style={{ gap: space(1), paddingTop: space(0.5) }}>
+            <Text variant="label" style={{ color: colors.accent }}>
+              {f.where}
+            </Text>
+            {f.verse ? (
+              <Text selectable style={{ color: colors.ink, fontSize: 17, lineHeight: 28, maxWidth: 620 }}>
+                {f.verse}
+              </Text>
+            ) : null}
+            {f.notes.map((n, i) => (
+              <Text key={i} selectable style={{ color: colors.ink, fontSize: 17, lineHeight: 28, maxWidth: 620 }}>
+                {/* Whose note it is, when the ayah has several. */}
+                {f.notes.length > 1 && n.word ? <Text style={{ color: colors.soft, fontSize: 17, lineHeight: 28 }}>{`${n.word.replace(/[.,;:]+$/, "")}${superscript(n.mark)}  `}</Text> : null}
+                {n.text}
+              </Text>
+            ))}
+          </View>
+        ))}
       </ScrollView>
     </Sheet>
   );
