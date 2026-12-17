@@ -15,6 +15,8 @@ const LAZY: Record<string, number> = {
   Lateef_400Regular,
   /* The King Fahd Complex's mushaf face, for the mushaf pages only. Its licence: free to use and
      distribute, never modified. In the app, so a page needs no font download (owner, 17 Dec). */
+  /* AlQuran IndoPak by QuranWBW, from Quran Foundation, whose terms let an app include it with credit (About). */
+  AlQuranIndoPak: require("../../assets/fonts/AlQuranIndoPak.ttf"),
   UthmanicHafs: require("../../assets/fonts/UthmanicHafs1Ver18.ttf"),
 };
 

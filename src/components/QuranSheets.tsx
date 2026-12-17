@@ -11,6 +11,8 @@ import { quranApiConfigured } from "@/quran/remote";
 import { quranText, refOf } from "@/quran/text";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 import { READER_TONES } from "@/theme/tokens";
+import { useIndopak } from "@/quran/indopak";
+import { ReciterRow } from "@/settings/ReciterPicker";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { LAZY_FAMILIES, useFontsReady } from "@/theme/lazyFonts";
@@ -181,14 +183,14 @@ export function useReaderColors(): { page: string; ink: string; soft: string; ru
 
 const SPACING = { compact: 1.75, normal: 2.15, airy: 2.6 } as const;
 
-/* Font family, size and line height for Quran text, from the reader settings. */
-export function useQuranType(base?: number) {
+/* Font family, size and line height for Quran text, from the reader settings. `indopak`: the text to be drawn is the IndoPak one, which that typeface is for; any other text gets Amiri Quran instead of it. */
+export function useQuranType(base?: number, indopak = false) {
   /* Select the stored object and merge outside the selector: a selector that
      builds a new object every call makes zustand re-render forever. */
   const stored = usePrefs((st) => st.reader);
   const look = { ...DEFAULT_LOOK, ...stored };
   const size = usePrefs((st) => st.arabicSize);
-  const chosen = QURAN_FONTS[look.font] ?? QURAN_FONTS.amiriQuran;
+  const chosen = (look.font === "indopak" && !indopak ? null : QURAN_FONTS[look.font]) ?? QURAN_FONTS.amiriQuran;
   /* A reader-only face loads the first time it is chosen (src/theme/lazyFonts.ts); Amiri Quran until then. */
   const f = useFontsReady([chosen.family]) ? chosen : QURAN_FONTS.amiriQuran;
   const px = Math.round((base ?? size) * f.scale);
@@ -264,7 +266,9 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
   const setReader = usePrefs((st) => st.setReader);
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const setTranslationId = usePrefs((st) => st.setTranslationId);
-  const type = useQuranType();
+  const indopak = usePrefs((st) => st.reader)?.font === "indopak";
+  const { script, failed } = useIndopak(1, visible && indopak);
+  const type = useQuranType(undefined, !!script);
   const look = type.look;
   const colors = useReaderColors();
   const sw = { true: theme.colors.lapis, false: theme.colors.rule };
@@ -289,9 +293,15 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
               writingDirection: "rtl",
             }}
           >
-            {`${quranText()[1]}${look.numbers ? " ﴿٢﴾" : ""}`}
+            {`${script ? script.ayahs[1] : quranText()[1]}${look.numbers ? " ﴿٢﴾" : ""}`}
           </Text>
         </View>
+
+        {failed ? (
+          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+            IndoPak needs a connection the first time.
+          </Text>
+        ) : null}
 
         <Group title="Text">
           <BlockRow label="Script">
@@ -338,6 +348,8 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
             />
           </BlockRow>
         </Group>
+
+        <ReciterRow />
 
         <Group title="Page">
           <BlockRow>

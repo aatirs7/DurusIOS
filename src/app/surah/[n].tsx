@@ -34,6 +34,7 @@ import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
 import { warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
+import { useIndopak, withScript, wordsIn } from "@/quran/indopak";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { nextStep, readerStep, usePrefs, type ReaderStep } from "@/state/prefs";
@@ -189,7 +190,9 @@ export default function SurahReader() {
   /* Opened at an ayah asked for by itself, not where you left off (`top`). Read once, on opening. */
   const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && usePrefs.getState().reader?.layout !== "flow");
 
-  const { basmala, ayahs } = useMemo(() => surahForDisplay(n), [n]);
+  /* The chosen script: the IndoPak text once it is on the phone, else the Uthmani. */
+  const { script } = useIndopak(n, usePrefs((st) => st.reader)?.font === "indopak");
+  const { basmala, ayahs } = useMemo(() => script ?? surahForDisplay(n), [script, n]);
   const coverage = useWordsCoverage();
   const ayahWords = useMemo<(AyahWords | null)[] | null>(() => {
     const p = coverage ? wordsMap() : null;
@@ -200,7 +203,7 @@ export default function SurahReader() {
       const total = p.ayahStart[g + 1] - a;
       /* Only where the table's words are the reader's words, one to one. */
       if (!p.aligned[g]) return null;
-      const parts = text.split(" ");
+      const parts = wordsIn(text);
       if (parts.length !== total) return null;
       const known = coverage.ayahKnown[g];
       return {
@@ -222,7 +225,7 @@ export default function SurahReader() {
   const logRead = usePrefs((st) => st.logRead);
   const maps = useMemo(() => foldStatus(events), [events]);
   const colors = useReaderColors();
-  const type = useQuranType();
+  const type = useQuranType(undefined, !!script);
   const look = type.look;
   /* The bar shows the choice at once; the page follows after a short fade (see below). */
   const readerView = usePrefs(readerStep);
@@ -365,6 +368,14 @@ export default function SurahReader() {
     setSelected(null);
     listen("surah", n, ayah, meta.ayahs, { translationId, reciterId });
   };
+  /* Another reciter chosen while listening: the new voice goes on from the same ayah. */
+  const voice = useRef(reciterId);
+  useEffect(() => {
+    if (voice.current === reciterId) return;
+    voice.current = reciterId;
+    if (repeat) listen("loop", n, repeat.from, repeat.to, { translationId, reciterId });
+    else if (listening) listen("surah", n, Math.max(1, listening.ayah), meta.ayahs, { translationId, reciterId });
+  }, [reciterId]); // eslint-disable-line react-hooks/exhaustive-deps
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
     () => () => {
@@ -537,7 +548,7 @@ export default function SurahReader() {
   const marksIn = (ayah: number) => follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`);
   const recited = (ayah: number) => (following ? followFrom !== null && ayah >= followFrom : review && marksIn(ayah).length > 0);
   const recitedProps = (ayah: number) => ({
-    words: ayahs[ayah - 1].split(" "),
+    words: wordsIn(ayahs[ayah - 1]),
     current: followAyah === ayah ? (follow.word?.word ?? null) : null,
     marks: marksIn(ayah),
     hide: following && followHide,
@@ -865,7 +876,7 @@ export default function SurahReader() {
   const footer = (
     <View style={[s.foot, tight && s.footTight]} onLayout={(e) => setFootH(Math.round(e.nativeEvent.layout.height))}>
       <Text variant="label" style={{ textAlign: "center", color: colors.soft }}>
-        {`Arabic text from Tanzil. Translation and transliteration from Quran.com, provided by Quran Foundation.${ayahWords && !flow ? ` ${WORDS_MAP_ATTRIBUTION}.` : ""}`}
+        {`${script ? "IndoPak text and typeface, translation" : "Arabic text from Tanzil. Translation"} and transliteration from Quran.com, provided by Quran Foundation.${ayahWords && !flow ? ` ${WORDS_MAP_ATTRIBUTION}.` : ""}`}
       </Text>
       {n < 114 ? (
         <Pressable accessibilityRole="button" onPress={() => router.replace(`/surah/${n + 1}`)} style={[s.next, { borderColor: colors.rule }]}>
@@ -921,11 +932,11 @@ export default function SurahReader() {
                 {checkLine(ayah)}
               </Text>
             ) : null}
-            <VowelNotes marks={marksIn(ayah)} words={ayahs[index].split(" ")} />
+            <VowelNotes marks={marksIn(ayah)} words={surahForDisplay(n).ayahs[index].split(" ")} />
           </>
         ) : layer && layer.words.length > 0 && under ? (
           <WordGrid
-            ayah={layer}
+            ayah={script ? withScript(layer, ayahs[index]) : layer}
             arabic={ayahs[index]}
             under={under}
             quran={quran}
@@ -936,7 +947,7 @@ export default function SurahReader() {
             known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)}
           />
         ) : listenAyah === ayah ? (
-          <HeardAyah surah={n} ayah={ayah} words={ayahs[index].split(" ")} style={quran} lit={heard} known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)} />
+          <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)} />
         ) : (
           <Text selectable={false} style={quran}>
             {aw?.tokens
@@ -1060,7 +1071,7 @@ export default function SurahReader() {
               {recited(ayah) ? (
                 <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
               ) : listenAyah === ayah ? (
-                <HeardAyah surah={n} ayah={ayah} words={ayahs[index].split(" ")} style={quran} lit={heard} />
+                <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} />
               ) : (
                 ayahs[index]
               )}
@@ -1099,6 +1110,10 @@ export default function SurahReader() {
     return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, repeats(ayah), bookmarks.includes(g), reveal[ayah] ?? "", ayah === visibleAyah, rec].join("|");
   };
   const draw = (item: RowItem) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item));
+
+  /* The long press card's words, in the script of the page. */
+  const zoomLayer = zoom !== null ? (qf?.ayahs[zoom - 1] ?? null) : null;
+  const zoomed = useMemo(() => (script && zoom !== null ? withScript(zoomLayer, ayahs[zoom - 1]) : zoomLayer), [script, zoomLayer, zoom, ayahs]);
 
   const sel = selected ? meta.start + selected - 1 : null;
   const selM = sel !== null && maps.memorized[sel] === 1;
@@ -1397,7 +1412,7 @@ export default function SurahReader() {
           at={{ surah: n, ayah: zoom }}
           arabic={ayahs[zoom - 1]}
           quran={{ fontFamily: type.fontFamily }}
-          layer={qf ? qf.ayahs[zoom - 1] ?? null : null}
+          layer={zoomed}
           layerState={!quranApiConfigured() ? "unavailable" : qf ? "ready" : qfState === "error" ? "error" : "loading"}
           translationName={translationName(translationId)}
           memorized={maps.memorized[meta.start + zoom - 1] === 1}

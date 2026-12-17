@@ -103,7 +103,8 @@ type PrefsState = Hydratable & {
 
 /* What the long-press card can show around the ayah. */
 export type CardLayer = "transliteration" | "meanings" | "translation";
-export type ReaderFont = "amiriQuran" | "scheherazade" | "naskh" | "amiri" | "lateef";
+/* "indopak" is its own text as well as a typeface (src/quran/indopak.ts). */
+export type ReaderFont = "amiriQuran" | "indopak" | "scheherazade" | "naskh" | "amiri" | "lateef";
 export type ReaderLook = {
   font: ReaderFont;
   /* Line height as a multiple of the font size. */

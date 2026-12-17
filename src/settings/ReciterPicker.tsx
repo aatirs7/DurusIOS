@@ -1,24 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { Group } from "@/components/Group";
+import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { playRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
-import { RECITERS } from "@/quran/reciters";
+import { RECITERS, reciterName } from "@/quran/reciters";
 import { ayahAudioUrl } from "@/quran/remote";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
 
-import { offlineRecitationAvailable } from "./OfflineRecitation";
+import { canListen } from "@/quran/listen";
 
 /*
   Whose recitation plays (owner, 17 Dec). Choosing one streams it from then on;
   nothing is downloaded unless "Keep it on this phone" below is turned on for
   that voice. The small button plays Al-Faatiha 1:2 in it.
 */
+/* The same choice in the reader's own sheet (owner, 17 Dec: "I don't see where I can switch the reciter"): one row with the name, the list under it when tapped. */
+export function ReciterRow() {
+  const [open, setOpen] = useState(false);
+  const id = usePrefs((st) => st.reciterId) ?? 7;
+  if (!canListen()) return null;
+  if (open) return <ReciterPicker />;
+  return (
+    <Group title="Reciter">
+      <LinkRow label={reciterName(id)} tone="ink" onPress={() => setOpen(true)} />
+    </Group>
+  );
+}
+
 export function ReciterPicker() {
   const theme = useTheme();
   const chosen = usePrefs((st) => st.reciterId) ?? 7;
@@ -26,8 +39,11 @@ export function ReciterPicker() {
   const rec = useRecitation();
   const [sample, setSample] = useState<number | null>(null);
   const playing = rec?.mode === "ayah" ? sample : null;
-  useEffect(() => () => stopRecitation(), []);
-  if (!offlineRecitationAvailable()) return null;
+  /* Closing the list ends its own sample, never the surah being listened to. */
+  const sampling = useRef(false);
+  sampling.current = playing !== null;
+  useEffect(() => () => void (sampling.current && stopRecitation()), []);
+  if (!canListen()) return null;
   return (
     <Group title="Reciter" footer="Recitations provided by Quran Foundation">
       {RECITERS.map((r) => {

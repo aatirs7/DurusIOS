@@ -5,7 +5,8 @@ import Svg, { Path } from "react-native-svg";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useRecitedWord } from "@/lib/recitation";
-import { englishWords, followOf, litFor } from "@/quran/follow";
+import { wordsIn } from "@/quran/indopak";
+import { englishWords, followOf, litFor, litWords } from "@/quran/follow";
 import { footnoted, superscript, type Followed } from "@/quran/footnotes";
 import type { QfAyah } from "@/quran/qf";
 import { FONTS } from "@/theme/typography";
@@ -38,7 +39,8 @@ function HeardTranslation({ heard, ...p }: LineProps & { heard: Heard }) {
     [heard.translationId, surah, n, p.ayah.translation],
   );
   const on = follow && said ? litFor(follow, said) : 0;
-  return <Line {...p} lit={on ? { style: heard.lit, is: (i) => follow![i] === on } : undefined} />;
+  const words = useMemo(() => (follow && on ? litWords(follow, on) : null), [follow, on]);
+  return <Line {...p} lit={words ? { style: heard.lit, is: (i) => words.has(i) } : undefined} />;
 }
 
 function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { style: TextStyle; is: (word: number) => boolean } }) {
@@ -123,7 +125,7 @@ export function WordGrid({
 }) {
   const [surah, n] = ayah.key.split(":").map(Number);
   const said = useRecitedWord(surah, n);
-  const own = arabic.split(" ");
+  const own = wordsIn(arabic);
   const same = own.length === ayah.words.length;
   return (
     <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: centred ? "center" : "flex-start", columnGap: space(1.75), rowGap: space(1) }}>

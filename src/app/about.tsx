@@ -213,6 +213,10 @@ export default function About() {
               Arabic, Amiri or Lateef, your choice, and numerals in IBM Plex
               Mono, all under the SIL Open Font License.
             </Text>
+            <Text variant="label" color="inkFaint" style={s.centred}>
+              The IndoPak script is set in AlQuran IndoPak by QuranWBW. Its
+              text and typeface are provided by Quran Foundation.
+            </Text>
           </View>
         </View>
 

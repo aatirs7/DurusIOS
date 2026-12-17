@@ -4,6 +4,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import type { SurahAbout } from "./about";
 import { seedAnswer } from "./askSeed";
 import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
+import { SURAHS } from "./tanzil";
 
 /*
   Quran Foundation content on the phone: fetched from the Durus server one
@@ -130,6 +131,54 @@ export async function loadAbout(surah: number): Promise<SurahAbout> {
   return stored;
 }
 
+/* Surahs in the IndoPak script (src/quran/indopak.ts), kept on the phone and fetched again after a week. */
+const indopak = new Map<number, string[]>();
+const indopakFile = (surah: number) => new File(dir(), `indopak-${surah}.json`);
+export function indopakStored(surah: number): string[] | null {
+  const hit = indopak.get(surah);
+  if (hit) return hit;
+  try {
+    const f = indopakFile(surah);
+    if (!f.exists) return null;
+    const a = JSON.parse(f.textSync()) as string[];
+    if (a.length !== SURAHS[surah - 1].ayahs) return null;
+    indopak.set(surah, a);
+    return a;
+  } catch {
+    return null;
+  }
+}
+async function fetchIndopak(surah: number): Promise<string[]> {
+  const { ayahs } = await getQuran<{ ayahs: string[] }>(`indopak/${surah}`);
+  if (ayahs?.length !== SURAHS[surah - 1].ayahs) throw new Error("indopak: incomplete");
+  indopakFile(surah).write(JSON.stringify(ayahs));
+  indopak.set(surah, ayahs);
+  return ayahs;
+}
+const indopakDue = (surah: number) => {
+  const f = indopakFile(surah);
+  return !f.exists || Date.now() - (f.modificationTime ?? 0) > RESYNC_MS;
+};
+export async function loadIndopak(surah: number): Promise<string[]> {
+  const a = indopakStored(surah);
+  if (!a) return fetchIndopak(surah);
+  if (indopakDue(surah)) fetchIndopak(surah).catch(() => undefined);
+  return a;
+}
+/* All of it (about 1.5 MB), once the script is chosen, so it reads offline. Stops when offline; carries on at the next open. */
+let indopakSync = false;
+export async function syncIndopak(): Promise<void> {
+  if (!quranApiConfigured() || indopakSync) return;
+  indopakSync = true;
+  try {
+    for (let n = 1; n <= 114; n += 1) if (indopakDue(n)) await fetchIndopak(n);
+  } catch {
+    /* Next time. */
+  } finally {
+    indopakSync = false;
+  }
+}
+
 /* Fetch surahs ahead of need, one at a time, quietly. */
 export async function prefetchChapters(surahs: number[], translationId: number | null, reciterId: number | null) {
   if (!quranApiConfigured()) return;
@@ -235,7 +284,7 @@ export function storedChapters(): string[] {
   try {
     return dir()
       .list()
-      .filter((x) => x instanceof File && !/^(mushaf|about)-/.test(x.name))
+      .filter((x) => x instanceof File && !/^(mushaf|about|indopak)-/.test(x.name))
       .map((x) => x.name);
   } catch {
     return [];
@@ -244,6 +293,7 @@ export function storedChapters(): string[] {
 
 export function clearStoredChapters() {
   memory.clear();
+  indopak.clear();
   try {
     const d = new Directory(Paths.document, "quran-foundation");
     if (d.exists) d.delete();

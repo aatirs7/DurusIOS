@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { TranslationLine } from "@/components/QuranLayers";
 
-import { followOf, litFor } from "./follow";
+import { followOf, litFor, litWords } from "./follow";
 import { TRANSLATIONS } from "./qf";
 import { SURAHS } from "./tanzil";
 import { surahForDisplay } from "./text";
@@ -69,4 +69,11 @@ it("the basmala above a surah follows that surah's recitation", async () => {
   mockAt.mockClear();
   await render(<TranslationLine ayah={ayah} colors={colors} onFootnote={jest.fn()} heard={{ translationId: 20, lit: {}, at: [3, 0] }} />);
   expect(mockAt).toHaveBeenCalledWith(3, 0);
+});
+
+it("lights the words in between too, when they are few", () => {
+  /* "and [spend] out of what": a hole of one. */
+  expect([...litWords([6, 8, 6, 6, 6, 7], 6)]).toEqual([0, 1, 2, 3, 4]);
+  /* Four or more apart: two places. */
+  expect([...litWords([2, 3, 3, 4, 4, 2], 2)]).toEqual([0, 5]);
 });

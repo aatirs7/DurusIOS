@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AyahZoom } from "@/components/AyahZoom";
 import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
 import { useQuranType } from "@/components/QuranSheets";
+import { useIndopak, withScript } from "@/quran/indopak";
 import { translationName, type QfChapter } from "@/quran/qf";
 import { loadChapter, quranApiConfigured } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
@@ -21,7 +22,6 @@ import { passageFrom } from "@/state/revision";
 */
 export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void }) {
   const router = useRouter();
-  const type = useQuranType();
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const bookmarks = usePrefs((st) => st.bookmarks);
@@ -33,6 +33,8 @@ export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void
   const [test, setTest] = useState<TestRange | null>(null);
   const at = g === null ? null : refOf(g);
   const surah = at?.surah ?? null;
+  const { script } = useIndopak(surah, usePrefs((st) => st.reader)?.font === "indopak");
+  const type = useQuranType(undefined, !!script);
   const [loaded, setLoaded] = useState<{ surah: number; qf: QfChapter | null } | null>(null);
   useEffect(() => {
     if (surah === null || !quranApiConfigured()) return;
@@ -45,6 +47,8 @@ export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void
     };
   }, [surah, translationId, reciterId]);
   const here = loaded && loaded.surah === surah ? loaded : null;
+  const layer = here?.qf && at ? here.qf.ayahs[at.ayah - 1] : null;
+  const shown = useMemo(() => (script && at ? withScript(layer, script.ayahs[at.ayah - 1]) : layer), [script, layer, at?.ayah]); // eslint-disable-line react-hooks/exhaustive-deps
   const memorized = g !== null && maps.memorized[g] === 1;
   return (
     <>
@@ -55,9 +59,9 @@ export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void
           onClose={onClose}
           title={`${SURAHS[at.surah - 1].en} ${at.surah}:${at.ayah}`}
           at={at}
-          arabic={ayahForDisplay(g)}
+          arabic={script ? script.ayahs[at.ayah - 1] : ayahForDisplay(g)}
           quran={{ fontFamily: type.fontFamily }}
-          layer={here?.qf?.ayahs[at.ayah - 1] ?? null}
+          layer={shown ?? null}
           layerState={!quranApiConfigured() ? "unavailable" : here?.qf ? "ready" : here ? "error" : "loading"}
           translationName={translationName(translationId)}
           memorized={memorized}

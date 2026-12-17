@@ -110,6 +110,19 @@ export class QfClient {
     return { surah, source: c.source ?? "", sections: parseAbout(c.text ?? "") };
   }
 
+  /* A surah in the IndoPak script, each ayah with its pause signs and the sign that ends it. */
+  async indopak(surah: number): Promise<{ surah: number; ayahs: string[] }> {
+    const page = (p: number) =>
+      this.get<{ verses: { verse_key: string; text_indopak_nastaleeq: string }[]; pagination: { total_pages?: number } }>(
+        `verses/by_chapter/${surah}?words=false&per_page=50&page=${p}&fields=text_indopak_nastaleeq`,
+      );
+    const first = await page(1);
+    const rest = await Promise.all(Array.from({ length: (first.pagination.total_pages ?? 1) - 1 }, (_, i) => page(i + 2)));
+    const verses = [first, ...rest].flatMap((x) => x.verses);
+    if (!verses.length || !verses.every((v, i) => v.verse_key === `${surah}:${i + 1}` && v.text_indopak_nastaleeq)) throw new Error(`indopak ${surah}: incomplete`);
+    return { surah, ayahs: verses.map((v) => v.text_indopak_nastaleeq.trim()) };
+  }
+
   /* One translation for a few specific ayahs, for search results. */
   async verses(keys: string[], translationId: number): Promise<{ key: string; translation: ReturnType<typeof parseTranslation> | null }[]> {
     return Promise.all(

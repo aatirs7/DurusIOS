@@ -34,6 +34,25 @@ export function followOf(translationId: number, surah: number, ayah: number, cou
   return Array.from(steps, (c) => (at += c.charCodeAt(0) - 78) + 1);
 }
 
+/*
+  Which English words are lit for an Arabic word: its own, and up to three
+  between them (owner, 17 Dec: "and [spend] out of what" lit with a hole in
+  it). Further apart than that they are two places, and what is between
+  belongs to other words.
+*/
+const HOLE = 3;
+export function litWords(follow: number[], on: number): Set<number> {
+  const out = new Set<number>();
+  let last = -1;
+  follow.forEach((w, i) => {
+    if (w !== on) return;
+    if (last >= 0 && i - last - 1 <= HOLE) for (let k = last + 1; k < i; k++) out.add(k);
+    out.add(i);
+    last = i;
+  });
+  return out;
+}
+
 /* The Arabic word whose English is lit while `word` is said: itself, or the one before it when it has no English of its own (a particle the translation folds in). */
 export function litFor(follow: number[], word: number): number {
   let best = 0;

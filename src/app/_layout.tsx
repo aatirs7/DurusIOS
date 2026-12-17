@@ -42,7 +42,7 @@ import { syncWordGlosses } from "@/data/wordGlosses";
 import { keptReciters, syncChosenSurahs, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { refreshPlace } from "@/prayer/location";
 import { syncMushaf } from "@/quran/mushafText";
-import { dropOtherReciters, syncAllChapters } from "@/quran/remote";
+import { dropOtherReciters, syncAllChapters, syncIndopak } from "@/quran/remote";
 import { syncModel } from "@/recite/model";
 
 import { usePrefs } from "@/state/prefs";
@@ -224,6 +224,7 @@ export default function RootLayout() {
         const kept = st.offlineAudio ? (st.offlineReciter ?? 7) : st.reciterId;
         const both = all && (kept === st.reciterId || (await syncAllChapters(st.translationId, kept)));
         if (both && st.reciterId === usePrefs.getState().reciterId) dropOtherReciters([st.reciterId, kept, ...keptReciters()]);
+        if (st.reader?.font === "indopak") void syncIndopak();
         if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.offlineReciter ?? 7);
         else syncChosenSurahs(st.translationId, st.reciterId ?? 7);
         /* The recitation model (33 MB, once), so reciting just works (src/recite/model.ts). */
@@ -235,6 +236,7 @@ export default function RootLayout() {
     void refreshPlace();
     /* Another reciter chosen: their word times for every surah follow now, not on the next open. The recordings do not. */
     const unsub = usePrefs.subscribe((now, was) => {
+      if (now.reader?.font === "indopak" && was.reader?.font !== "indopak") void syncIndopak();
       if (now.reciterId !== was.reciterId) void syncAllChapters(now.translationId, now.reciterId);
     });
     const sub = AppState.addEventListener("change", (state) => {

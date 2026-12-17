@@ -43,6 +43,8 @@ export const FONTS = {
    character in the Tanzil Uthmani text. */
 export const QURAN_FONTS = {
   amiriQuran: { family: "AmiriQuran_400Regular", label: "Amiri Quran", scale: 1 },
+  /* Draws only the IndoPak text, never the Tanzil one (src/quran/indopak.ts). */
+  indopak: { family: "AlQuranIndoPak", label: "IndoPak", scale: 1 },
   scheherazade: { family: "ScheherazadeNew_400Regular", label: "Scheherazade", scale: 1.08 },
   naskh: { family: "NotoNaskhArabic_400Regular", label: "Naskh", scale: 0.92 },
   amiri: { family: "Amiri_400Regular", label: "Amiri", scale: 1 },
