@@ -3,6 +3,8 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, Week page (owner's screenshot, Flower theme): it no longer scrolls, the bars take the height that is left, and the lower numbers sit on a pane of glass so the flowers behind them are blurred (OTA f9480dd6). Layout checked in a browser at two iPhone sizes; the glass needs the owner's phone.
+- Users, asked by the owner on 17 Dec: the app's own count shows 2 phones on 16 Dec, the only full day so far. Downloads are in App Store Connect.
 - 17 Dec, the Progress switcher (owner: the glass was seen only when tapping the last tab). Rebuilt and live (OTA 34bb472e). The glass drop now rises on every tap, swipe and drag, over the names. The highlight can be dragged along the bar and the pages follow. Movement checked in a browser with an outline in place of the glass; the glass itself needs the owner's phone.
 - 17 Dec, a friend's report on reciting (Al-Mulk): hints for mistakes that are not there, and the hint line cut off.
   - Cut off line: fixed and live (OTA 4dbe61a2). Only that fix is in this update. Not seen on a phone by Prime.
