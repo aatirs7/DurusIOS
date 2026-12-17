@@ -43,9 +43,23 @@ export function PrayerLine() {
   }, [setup, day, find]);
   if (day) {
     return (
-      <Text variant="label" color="inkSoft" numberOfLines={1} style={LINE}>
-        {`${PRAYER_NAMES[day.next]} at ${clock(day.nextAt)}, ${until(day.nextAt, day.now)}. ${day.place}`}
-      </Text>
+      /* Wrong town? A tap looks again (owner, 17 Dec). */
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Tap to look up where you are again"
+        disabled={state === "busy" || !canLocate()}
+        hitSlop={10}
+        onPress={() => {
+          haptics.select();
+          void find();
+        }}
+      >
+        <Text variant="label" color="inkSoft" numberOfLines={1} style={LINE}>
+          {`${PRAYER_NAMES[day.next]} at ${clock(day.nextAt)}, ${until(day.nextAt, day.now)}. ${
+            state === "busy" ? "Finding where you are" : state === "denied" ? "Location is off in Settings" : state === "failed" ? "Could not find you" : day.place
+          }`}
+        </Text>
+      </Pressable>
     );
   }
   if (!canLocate()) return null;

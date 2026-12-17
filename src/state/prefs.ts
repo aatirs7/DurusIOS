@@ -24,7 +24,7 @@ type PrefsState = Hydratable & {
   /* Offline recitation: null until the learner has been asked once; true
      keeps every surah's recitation on the phone, automatically. */
   offlineAudio: boolean | null;
-  setOfflineAudio: (on: boolean) => void;
+  setOfflineAudio: (on: boolean, reciterId?: number) => void;
   /* How many times the reader has been opened, so the offline question waits for a second visit. */
   readerOpens: number;
   noteReaderOpen: () => void;
@@ -58,6 +58,9 @@ type PrefsState = Hydratable & {
      Quran, 131, is not licensed to this client), Alafasy is 7. */
   translationId: number;
   reciterId: number;
+  setReciter: (id: number) => void;
+  /* Whose recitation is kept on the phone when offlineAudio is on: only one at a time, and not changed by listening to another. */
+  offlineReciter: number;
   setTranslationId: (id: number) => void;
   /* Reader look. */
   reader: ReaderLook;
@@ -145,7 +148,7 @@ export const usePrefs = create<PrefsState>()(
       setLastRead: (lastRead) => set((st) => ({ lastRead, surahPos: { ...st.surahPos, [lastRead.surah]: lastRead.ayah } })),
       surahPos: {},
       offlineAudio: null,
-      setOfflineAudio: (offlineAudio) => set({ offlineAudio }),
+      setOfflineAudio: (offlineAudio, offlineReciter) => set({ offlineAudio, ...(offlineReciter ? { offlineReciter } : {}) }),
       readerOpens: 0,
       noteReaderOpen: () => set((st) => ({ readerOpens: (st.readerOpens ?? 0) + 1 })),
       reciteTajweed: false,
@@ -166,6 +169,8 @@ export const usePrefs = create<PrefsState>()(
       setArabicSize: (arabicSize) => set({ arabicSize: Math.min(40, Math.max(22, arabicSize)) }),
       translationId: 20,
       reciterId: 7,
+      setReciter: (reciterId) => set({ reciterId }),
+      offlineReciter: 7,
       setTranslationId: (translationId) => set({ translationId }),
       reader: DEFAULT_LOOK,
       setReader: (patch) => set((st) => ({ reader: { ...DEFAULT_LOOK, ...st.reader, ...patch } })),

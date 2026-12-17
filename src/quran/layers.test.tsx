@@ -99,7 +99,7 @@ it("the page button: the flowing page first even with the translation on, then t
   await act(async () => {
     await new Promise((r) => setTimeout(r, 200));
   });
-  expect(mockPush).toHaveBeenCalledWith("/mushaf?page=1");
+  expect(mockPush).toHaveBeenCalledWith("/mushaf?page=1&surah=1");
   await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
   await settle();
   expect(usePrefs.getState().reader.layout).toBe("ayah");

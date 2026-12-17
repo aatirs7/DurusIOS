@@ -100,7 +100,13 @@ export async function loadChapter(surah: number, translationId: number | null, r
     if (isStale(stored, Date.now())) fetchAndStore(key, f, surah, translationId, reciterId).catch(() => undefined);
     return stored;
   }
-  return fetchAndStore(key, f, surah, translationId, reciterId);
+  try {
+    return await fetchAndStore(key, f, surah, translationId, reciterId);
+  } catch (e) {
+    const other = await storedForAnother(surah, translationId);
+    if (other) return other;
+    throw e;
+  }
 }
 
 /* Fetch surahs ahead of need, one at a time, quietly. */
@@ -125,11 +131,15 @@ export async function prefetchChapters(surahs: number[], translationId: number |
   Stops at the first failure (offline) and picks up on the next open.
 */
 let syncing = false;
-export async function syncAllChapters(translationId: number | null, reciterId: number | null) {
-  if (!quranApiConfigured() || syncing) return;
+/* The reciter last asked for: a run for another one stops, and starts over for this. */
+let wanted: number | null = null;
+export async function syncAllChapters(translationId: number | null, reciterId: number | null): Promise<boolean> {
+  wanted = reciterId;
+  if (!quranApiConfigured() || syncing) return false;
   syncing = true;
   try {
     for (let n = 1; n <= 114; n += 1) {
+      if (wanted !== reciterId) break;
       const f = fileFor(n, translationId, reciterId);
       const at = f.exists ? f.modificationTime : null;
       if (at !== null && at !== undefined && Date.now() - at < RESYNC_MS) continue;
@@ -145,11 +155,35 @@ export async function syncAllChapters(translationId: number | null, reciterId: n
         if (memory.has(key)) memory.set(key, fresh);
         onFresh?.(fresh);
       } catch {
-        return;
+        return false;
       }
     }
   } finally {
     syncing = false;
+  }
+  return wanted === reciterId || syncAllChapters(translationId, wanted);
+}
+
+/* Records for reciters chosen before: gone once every surah is here for `keep` (the one listened to, and the one whose recording is on the phone). */
+export function dropOtherReciters(keep: number[]) {
+  try {
+    for (const f of dir().list()) {
+      const r = f instanceof File ? f.name.match(/^chapter-\d+-t\d+-r(\d+)\.json$/)?.[1] : undefined;
+      if (r !== undefined && !keep.includes(Number(r))) f.delete();
+    }
+  } catch {
+    /* Tried again on the next open. */
+  }
+}
+
+/* Offline just after choosing another reciter: the text and translation are the same, so the copy stored for the last one serves, without its recordings. */
+async function storedForAnother(surah: number, translationId: number | null): Promise<QfChapter | null> {
+  try {
+    const f = dir().list().find((x): x is File => x instanceof File && x.name.startsWith(`chapter-${surah}-t${translationId ?? 0}-r`));
+    const c = f ? await readStored(f) : null;
+    return c && { ...c, ayahs: c.ayahs.map((a) => ({ ...a, audio: null })) };
+  } catch {
+    return null;
   }
 }
 
@@ -334,9 +368,10 @@ export async function surahAudio(surah: number, reciterId: number): Promise<Sura
   }
 }
 
+/* `near`: a place only close to what was asked, listed after the rest; `related`: what those are about. */
 /* `settled`: an empty answer that is final (a word no ayah uses). `english`: each place's first ayah in
    English, sent with the answer when asked for (en=), so the list needs no second trip. */
-export type AskAnswer = { line: string; results: { ref: string; reason: string }[]; vetted?: boolean; settled?: boolean; english?: Record<string, string> };
+export type AskAnswer = { line: string; results: { ref: string; reason: string; near?: boolean }[]; related?: string; sorted?: boolean; vetted?: boolean; settled?: boolean; english?: Record<string, string> };
 
 /*
   Answers already seen on this phone, kept for a week (owner, 14 Dec: as fast

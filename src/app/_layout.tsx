@@ -38,8 +38,9 @@ import { syncWordGlosses } from "@/data/wordGlosses";
 /* Registers the check that keeps downloaded recitation files matching the
    weekly re-synced records (replaced or deleted when their URL changes). */
 import { syncOfflineRecitation } from "@/quran/offlineAudio";
+import { refreshPlace } from "@/prayer/location";
 import { syncMushaf } from "@/quran/mushafText";
-import { syncAllChapters } from "@/quran/remote";
+import { dropOtherReciters, syncAllChapters } from "@/quran/remote";
 import { syncModel } from "@/recite/model";
 
 import { usePrefs } from "@/state/prefs";
@@ -215,23 +216,35 @@ export default function RootLayout() {
       /* Then, if the learner turned on offline recitation, any surah not yet
          fully on the phone downloads too (src/quran/offlineAudio.ts). */
       /* The printed mushaf's pages first (0.4 MB for all of them), so none is waited for when opened. */
-      void syncMushaf().then(() => syncAllChapters(translationId, reciterId)).then(() => {
+      void syncMushaf().then(() => syncAllChapters(translationId, reciterId ?? 7)).then(async (all) => {
         const st = usePrefs.getState();
-        if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.reciterId ?? 7);
+        /* The voice kept on the phone can be another than the one listened to; its records stay current too. */
+        const kept = st.offlineAudio ? (st.offlineReciter ?? 7) : st.reciterId;
+        const both = all && (kept === st.reciterId || (await syncAllChapters(st.translationId, kept)));
+        if (both && st.reciterId === usePrefs.getState().reciterId) dropOtherReciters([st.reciterId, kept]);
+        if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.offlineReciter ?? 7);
         /* The recitation model (33 MB, once), so reciting just works (src/recite/model.ts). */
         syncModel();
       });
     };
     const later = setTimeout(syncQuran, 4000);
+    /* Prayer times follow the phone: a new town is picked up on opening (src/prayer/location.ts). */
+    void refreshPlace();
+    /* Another reciter chosen: their word times for every surah follow now, not on the next open. The recordings do not. */
+    const unsub = usePrefs.subscribe((now, was) => {
+      if (now.reciterId !== was.reciterId) void syncAllChapters(now.translationId, now.reciterId);
+    });
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       /* The profile live now: deleting the account makes a fresh one without a restart. */
       void syncReminders(db, useSession.getState().activeProfileId ?? profileId);
       void syncWordGlosses();
+      void refreshPlace();
       syncQuran();
     });
     return () => {
       clearTimeout(later);
+      unsub();
       sub.remove();
     };
   }, [boot]);

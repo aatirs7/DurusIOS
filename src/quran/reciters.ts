@@ -1,0 +1,19 @@
+/*
+  The reciters to choose from (owner, 17 Dec), by Quran Foundation's id. Each
+  has every ayah and almost every surah as one recording with the times of its
+  words; all 114 of each were measured first (server/qf.ts RECORDED). `gb`:
+  the size of the whole Quran in that voice, for someone deciding to keep it.
+*/
+export type Reciter = { id: number; name: string; gb: string };
+export const DEFAULT_RECITER = 7;
+export const RECITERS: readonly Reciter[] = [
+  { id: 7, name: "Mishari Rashid al-Afasy", gb: "1.7" },
+  { id: 3, name: "Abdur-Rahman as-Sudais", gb: "1.7" },
+  { id: 10, name: "Sa'ud ash-Shuraym", gb: "1.1" },
+  { id: 6, name: "Mahmoud Khalil al-Husary", gb: "1.2" },
+  { id: 9, name: "Mohamed Siddiq al-Minshawi", gb: "1.7" },
+  { id: 2, name: "AbdulBaset AbdulSamad", gb: "2.6" },
+];
+const of = (id: number) => RECITERS.find((r) => r.id === id);
+export const reciterName = (id: number) => of(id)?.name ?? "the reciter";
+export const reciterSize = (id: number) => `${of(id)?.gb ?? "1.7"} GB`;

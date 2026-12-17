@@ -1,0 +1,72 @@
+import { playRecitation, fileTimes, timesFor, type RecitationExtras, type WholeSurah } from "@/lib/recitation";
+import { canPlayWordAudio } from "@/lib/wordAudio";
+
+import { localAudio, localSurah } from "./offlineAudio";
+import type { QfChapter } from "./qf";
+import { ayahAudioUrl, loadChapter, quranApiConfigured, surahAudio } from "./remote";
+import { SURAHS } from "./tanzil";
+import { ayahForDisplay } from "./text";
+
+/*
+  Where a surah's recitation comes from, for the reader and the mushaf alike:
+  the surah's one recording when there is one, its ayahs' own files otherwise,
+  each the downloaded copy before the streamed one, with the times of its words.
+*/
+
+export const canListen = () => canPlayWordAudio() && quranApiConfigured();
+
+/* Al-Faatiha's 1:1 is the basmala itself, and At-Tawbah has none. */
+const opens = (surah: number) => surah !== 1 && surah !== 9;
+/* Longest to wait for a surah's records before asking for the one ayah. */
+const RECORDS_WAIT_MS = 1500;
+
+/* The last few surahs' records, so word times are at hand the moment an ayah starts. */
+const records = new Map<string, QfChapter>();
+async function recordsOf(surah: number, translationId: number, reciterId: number): Promise<QfChapter | null> {
+  const k = `${surah}/${translationId}/${reciterId}`;
+  const hit = records.get(k);
+  if (hit) return hit;
+  const c = await loadChapter(surah, translationId, reciterId).catch(() => null);
+  if (!c || c.reciterId !== reciterId) return null;
+  records.set(k, c);
+  if (records.size > 4) records.delete(records.keys().next().value as string);
+  return c;
+}
+
+/* Asked for ahead of time, so Listen starts at once; the basmala is 1:1. */
+export function prepareListen(surah: number, translationId: number, reciterId: number): void {
+  if (!canListen()) return;
+  if (!localSurah(reciterId, surah)) void surahAudio(surah, reciterId);
+  void recordsOf(surah, translationId, reciterId);
+  if (opens(surah)) void recordsOf(1, translationId, reciterId);
+}
+
+/*
+  Plays `from` to `to` of a surah: on to the end ("surah") or over and over
+  ("loop"). The basmala plays first when a surah is begun from its ayah 1,
+  since no other surah's recording has it.
+*/
+export function listen(mode: "surah" | "loop", surah: number, from: number, to: number, p: { translationId: number; reciterId: number; onDone?: () => void }): void {
+  const { translationId, reciterId, onDone } = p;
+  const start = SURAHS[surah - 1].start;
+  const audioOf = (s: number, a: number) => records.get(`${s}/${translationId}/${reciterId}`)?.ayahs[a - 1]?.audio ?? null;
+  const fileOf = async (s: number, a: number) => {
+    await Promise.race([recordsOf(s, translationId, reciterId), new Promise((r) => setTimeout(r, RECORDS_WAIT_MS))]);
+    const key = `${s}:${a}`;
+    const url = audioOf(s, a)?.url ?? (await ayahAudioUrl(key, reciterId));
+    return url ? (localAudio(reciterId, key, url) ?? url) : null;
+  };
+  /* How many words an ayah has on the page, to match the recitation's. */
+  const count = (a: number) => ayahForDisplay(a === 0 ? 0 : start + a - 1).split(" ").length;
+  const whole = async (): Promise<WholeSurah | null> => {
+    const w = localSurah(reciterId, surah) ?? (await surahAudio(surah, reciterId));
+    return w && { ...w, words: w.words?.map((t, i) => timesFor(t, count(i + 1))) };
+  };
+  const extras: RecitationExtras = {
+    words: (a) => timesFor(fileTimes((a === 0 ? audioOf(1, 1) : audioOf(surah, a))?.segments), count(a)),
+    onDone,
+    ...(mode === "surah" || to > from || localSurah(reciterId, surah)?.seek ? { whole } : {}),
+    ...(mode === "surah" && from === 1 && opens(surah) ? { intro: () => fileOf(1, 1) } : {}),
+  };
+  playRecitation(mode, surah, from, to, (a) => fileOf(surah, a), extras);
+}

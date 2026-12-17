@@ -8,6 +8,7 @@ import { Text } from "@/components/Text";
 import { claimOverlay, releaseOverlay } from "@/lib/overlay";
 import { canPlayWordAudio, playedThisLaunch } from "@/lib/wordAudio";
 import { recitationCredit, syncOfflineRecitation } from "@/quran/offlineAudio";
+import { reciterSize } from "@/quran/reciters";
 import { quranApiConfigured } from "@/quran/remote";
 import { usePrefs } from "@/state/prefs";
 import { useSession } from "@/state/session";
@@ -73,7 +74,7 @@ export function OfflinePrompt() {
 
   const answer = (on: boolean) => {
     const { setOfflineAudio, translationId, reciterId } = usePrefs.getState();
-    setOfflineAudio(on);
+    setOfflineAudio(on, reciterId ?? 7);
     setShow(false);
     releaseOverlay("offline");
     if (on) syncOfflineRecitation(translationId, reciterId ?? 7);
@@ -97,7 +98,7 @@ export function OfflineCard({ onAnswer }: { onAnswer: (on: boolean) => void }) {
         Listen offline?
       </Text>
       <Text color="inkSoft" style={{ textAlign: "center" }}>
-        Keep the whole recitation on this phone, so every ayah and word plays without a connection. It downloads while the app is open and keeps itself up to date. It is large, about 1.7 GB, so Wi-Fi is best.
+        Keep the whole recitation on this phone, so every ayah and word plays without a connection. It downloads while the app is open and keeps itself up to date. It is large, about {reciterSize(usePrefs.getState().reciterId ?? 7)}, so Wi-Fi is best.
       </Text>
       <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
         {recitationCredit(usePrefs.getState().reciterId ?? 7)}

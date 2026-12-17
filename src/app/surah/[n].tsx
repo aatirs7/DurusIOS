@@ -19,13 +19,13 @@ import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "
 import { spot } from "@/lib/guide";
 import { ReaderRow, type RowItem } from "@/components/ReaderRow";
 import { haptics } from "@/lib/haptics";
-import { fileTimes, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, timesFor, useRecitation } from "@/lib/recitation";
-import { canPlayWordAudio } from "@/lib/wordAudio";
+import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
-import { translationName, type QfAyah, type QfChapter } from "@/quran/qf";
-import { localAudio, localSurah, recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
-import { ayahAudioUrl, chapterFromDisk, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured, surahAudio } from "@/quran/remote";
+import { translationName, type QfChapter } from "@/quran/qf";
+import { recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
+import { loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
+import { canListen, listen, prepareListen } from "@/quran/listen";
 import { foldStatus } from "@/quran/status";
 import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
 import { warmMushaf } from "@/quran/mushafText";
@@ -42,6 +42,7 @@ import { canRecite } from "@/recite/native";
 import { ayahKey } from "@/recite/marks";
 import { useAlong } from "@/recite/useAlong";
 import { passageFrom } from "@/state/revision";
+import { heardLook } from "@/theme/heardLook";
 import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -292,7 +293,7 @@ export default function SurahReader() {
   }, [needLayers, n, translationId, reciterId]);
 
   /* Listening: the surah recited from an ayah to the end. */
-  const canListen = canPlayWordAudio() && quranApiConfigured();
+  const listens = canListen();
   const rec = useRecitation();
   const listening = rec && rec.mode !== "ayah" && rec.surah === n ? rec : null;
   /* 0 is the basmala before ayah 1, which is lit in the header. */
@@ -302,44 +303,11 @@ export default function SurahReader() {
   const [repeatOpen, setRepeatOpen] = useState(false);
   if (repeatOpen && !repeat) setRepeatOpen(false);
   const listenAt = listening ? (listening.ayah === 0 ? "" : repeat && repeat.to > repeat.from ? `${n}:${repeat.from}-${repeat.to}` : `${n}:${listening.ayah}`) : "";
-  const qfRef = useRef(qf);
-  qfRef.current = qf;
-  const ayahSource = async (a: number) => {
-    const key = `${n}:${a}`;
-    const c = qfRef.current;
-    const url = (c?.surah === n ? c.ayahs[a - 1]?.audio?.url : null) ?? (await ayahAudioUrl(key, reciterId));
-    return url ? (localAudio(reciterId, key, url) ?? url) : null;
-  };
-  /* Where each ayah is in the surah's one recording, asked for on opening so Listen starts at once. */
-  useEffect(() => {
-    if (canListen && !localSurah(reciterId, n)) void surahAudio(n, reciterId);
-  }, [canListen, n, reciterId]);
-  /* The basmala before ayah 1 is 1:1, and its words: from the phone, so it is there offline too. Al-Faatiha 1:1 is the basmala itself, and At-Tawbah has none. */
-  const opens = n !== 1 && n !== 9;
-  const opening = useRef<QfAyah["audio"]>(null);
-  useEffect(() => {
-    if (!canListen || !opens) return;
-    chapterFromDisk(1, translationId, reciterId)
-      .then((c) => {
-        opening.current = c.ayahs[0]?.audio ?? null;
-      })
-      .catch(() => undefined);
-  }, [canListen, opens, translationId, reciterId]);
-  /* How many words an ayah has on the page, to match the recitation's. 0 is the basmala. */
-  const wordCount = (a: number) => (a === 0 ? basmala : ayahs[a - 1])?.split(" ").length ?? 0;
-  /* The surah's one recording: the downloaded one, else streamed. */
-  const wholeSurah = async () => {
-    const w = localSurah(reciterId, n) ?? (await surahAudio(n, reciterId));
-    return w && { ...w, words: w.words?.map((t, i) => timesFor(t, wordCount(i + 1))) };
-  };
-  const wordTimes = (a: number) => {
-    const c = qfRef.current;
-    const audio = a === 0 ? opening.current : c?.surah === n ? c.ayahs[a - 1]?.audio : null;
-    return timesFor(fileTimes(audio?.segments), wordCount(a));
-  };
+  /* Asked for on opening, so Listen starts at once (src/quran/listen.ts). */
+  useEffect(() => prepareListen(n, translationId, reciterId), [n, translationId, reciterId]);
   const repeatRange = (from: number, to: number) => {
     count("reader:loop");
-    playRecitation("loop", n, from, to, ayahSource, { words: wordTimes, ...(to > from || localSurah(reciterId, n)?.seek ? { whole: wholeSurah } : {}) });
+    listen("loop", n, from, to, { translationId, reciterId });
   };
   /* One ayah over and over (owner, 17 Dec: a loop button on each ayah); the same button stops it. The player's pill picks a longer run. */
   const loopOne = (ayah: number) => {
@@ -350,15 +318,7 @@ export default function SurahReader() {
   const listenFrom = (ayah: number) => {
     haptics.select();
     setSelected(null);
-    /* No other surah's ayah 1 recording has the basmala, so it plays first. */
-    const intro =
-      ayah === 1 && opens
-        ? async () => {
-            const url = opening.current?.url ?? (await ayahAudioUrl("1:1", reciterId));
-            return url ? (localAudio(reciterId, "1:1", url) ?? url) : null;
-          }
-        : undefined;
-    playRecitation("surah", n, ayah, meta.ayahs, ayahSource, { intro, whole: wholeSurah, words: wordTimes });
+    listen("surah", n, ayah, meta.ayahs, { translationId, reciterId });
   };
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
@@ -398,15 +358,17 @@ export default function SurahReader() {
   const rowOf = (ayah: number) => (flow ? (chunkOf[ayah - 1] ?? 0) : ayah - 1);
 
   /*
-    Opening a long surah where you left off (performance review, 16 Dec): the
-    list starts a few ayahs above that place instead of drawing every ayah
-    before it first, and earlier ones are added as you scroll up
-    (onStartReached; maintainVisibleContentPosition keeps the page still).
+    Opening a long surah at an ayah (a search result, or where you left off):
+    the list begins at that ayah, so it is at the top with nothing scrolled,
+    and earlier ones are added above it once it has settled (onStartReached;
+    maintainVisibleContentPosition keeps the page still). It used to begin
+    three ayahs up and scroll down while more were being added above and the
+    translations came in, and 59:10 opened at 59:6 (owner, 17 Dec).
     fromAyah is the first ayah the list holds; list indexes are rows from
     there. scrollRow takes a row of the whole surah and widens the list first
     if that row is above it.
   */
-  const [fromAyah, setFromAyah] = useState(() => (meta.ayahs <= FEW ? 1 : Math.max(1, (startAyah ?? 1) - 3)));
+  const [fromAyah, setFromAyah] = useState(() => (meta.ayahs <= FEW ? 1 : (startAyah ?? 1)));
   const fromRow = rowOf(fromAyah);
   const allRows = flow ? chunks : rows;
   const data = useMemo(() => (fromRow > 0 ? allRows.slice(fromRow) : allRows), [allRows, fromRow]);
@@ -461,11 +423,12 @@ export default function SurahReader() {
   useEffect(() => {
     if (firstN.current === n) return;
     firstN.current = n;
-    setFromAyah(meta.ayahs <= FEW ? 1 : Math.max(1, (startAyah ?? 1) - 3));
+    jumped.current = Date.now();
+    setFromAyah(meta.ayahs <= FEW ? 1 : (startAyah ?? 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
   /* When a new list was last laid out at an ayah: what goes above it waits until it has settled there. */
-  const jumped = useRef(0);
+  const jumped = useRef(Date.now());
   const earlierRef = useRef(() => {});
   const earlier = () => {
     if (Date.now() - jumped.current < 400) return void setTimeout(() => earlierRef.current(), 450);
@@ -529,7 +492,8 @@ export default function SurahReader() {
       const top0 = setTimeout(() => list.current?.scrollToOffset({ offset: 0, animated: false }), 60);
       return () => clearTimeout(top0);
     }
-    const id = setTimeout(() => scrollRow(rowOf(startAyah), { viewPosition: 0.2, animated: false }), 60);
+    /* A longer surah already begins at it. */
+    const id = meta.ayahs > FEW ? undefined : setTimeout(() => scrollRow(rowOf(startAyah), { viewPosition: 0.2, animated: false }), 60);
     const fade = setTimeout(() => setHighlight(null), 4000);
     return () => {
       clearTimeout(id);
@@ -588,10 +552,18 @@ export default function SurahReader() {
         setShownView(chosenView);
       }), 150);
     return () => clearTimeout(id);
-  }, [chosenView, view, qf, qfState, fade, n]);
+  }, [chosenView, view, qf, qfState, fade, n, meta.ayahs]);
   useEffect(() => {
     fade.value = withTiming(1, { duration: 280 });
   }, [view, fade]);
+  /* A short surah scrolls to the ayah asked for; its translations arriving make the rows above it taller, so once more then. */
+  const placed = useRef(Date.now());
+  const loaded = !!qf;
+  useEffect(() => {
+    if (!loaded || !startAyah || startAyah < 2 || meta.ayahs > FEW || Date.now() - placed.current > 4000) return;
+    const id = setTimeout(() => scrollRowRef.current(rowOfRef.current(startAyah), { viewPosition: 0.2, animated: false }), 80);
+    return () => clearTimeout(id);
+  }, [loaded, startAyah, meta.ayahs]);
 
   const scrollRowRef = useRef(scrollRow);
   scrollRowRef.current = scrollRow;
@@ -714,13 +686,8 @@ export default function SurahReader() {
     }),
     [theme.colors.verdigris],
   );
-  /* The word being recited (owner, 16 and 17 Dec): in lapis with a soft glow, no box, nothing else faded. */
-  const heard = {
-    color: theme.colors.lapis,
-    textShadowColor: withAlpha(theme.colors.lapis, colors.dark ? 0.7 : 0.45),
-    textShadowRadius: 12,
-    textShadowOffset: { width: 0, height: 0 },
-  };
+  /* The word being recited (src/theme/heardLook.ts). */
+  const heard = heardLook(colors.dark);
   const markColor = (g: number) =>
     !look.marks ? colors.soft : maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : colors.soft;
 
@@ -736,7 +703,7 @@ export default function SurahReader() {
         {`${meta.meaning}. ${meta.place}, ${meta.ayahs} ayahs, Juz ${juzOf(meta.start)}`}
       </Text>
       <View style={{ flexDirection: "row", alignItems: "center", gap: space(2.5), paddingTop: space(1) }}>
-        {canListen && !following ? (
+        {listens && !following ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={listening ? "Stop listening" : "Listen to the surah"}
@@ -832,7 +799,7 @@ export default function SurahReader() {
       >
         {recited(ayah) ? (
           <>
-            <RecitedAyah style={quran} {...recitedProps(ayah)} />
+            <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
             {checkLine(ayah) ? (
               <Text variant="label" color="clay" style={{ textAlign: "center" }}>
                 {checkLine(ayah)}
@@ -886,9 +853,9 @@ export default function SurahReader() {
             </Text>
           ) : null
         ) : null}
-        {look.numbers || m || u || aw || canListen || bookmarks.includes(g) ? (
+        {look.numbers || m || u || aw || listens || bookmarks.includes(g) ? (
           <View style={s.meta}>
-            {canListen ? (
+            {listens ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={repeats(ayah) ? `Stop repeating ayah ${ayah}` : `Repeat ayah ${ayah}`}
@@ -974,7 +941,7 @@ export default function SurahReader() {
             >
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? (
-                <RecitedAyah style={quran} {...recitedProps(ayah)} />
+                <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
               ) : listenAyah === ayah ? (
                 <HeardAyah surah={n} ayah={ayah} words={ayahs[index].split(" ")} style={quran} lit={heard} />
               ) : (
@@ -1099,7 +1066,7 @@ export default function SurahReader() {
               else {
                 /* The page turns into the mushaf where it is, as the other views do (owner, 17 Dec: it slid in as a new page). */
                 fade.value = withTiming(0, { duration: 150 });
-                setTimeout(() => router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href), 150);
+                setTimeout(() => router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}&surah=${n}` as Href), 150);
                 /* Covered by now: showing again, in case of a swipe back. */
                 setTimeout(() => (fade.value = 1), 700);
                 onMushafLeave(() => (fade.value = 0));
@@ -1302,9 +1269,9 @@ export default function SurahReader() {
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
           looping={repeats(zoom)}
-          onLoop={canListen ? () => loopOne(zoom) : undefined}
+          onLoop={listens ? () => loopOne(zoom) : undefined}
           onListenFrom={
-            canListen
+            listens
               ? () => {
                   const from = zoom;
                   listenFrom(from);

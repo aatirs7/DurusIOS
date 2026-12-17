@@ -8,8 +8,7 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { canPlayWordAudio, playClip, stopAudio } from "@/lib/wordAudio";
 import { runs } from "@/quran/mushafPage";
-import { TAJWEED_RULES, exampleClip, type RuleCard } from "@/quran/tajweedRules";
-import { usePrefs } from "@/state/prefs";
+import { EXAMPLE_RECITER, TAJWEED_RULES, exampleClip, type RuleCard } from "@/quran/tajweedRules";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import type { TAJWEED } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
@@ -69,7 +68,6 @@ export function TajweedPill({ palette, onRule, onClose }: { palette: Palette; on
 export function TajweedCard({ rule, palette, onClose }: { rule: RuleCard | null; palette: Palette; onClose: () => void }) {
   const s = useStyles();
   const theme = useTheme();
-  const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   /* Kept while the sheet slides away, so it leaves with its words on. */
   const last = useRef<RuleCard | null>(null);
   if (rule) last.current = rule;
@@ -91,7 +89,7 @@ export function TajweedCard({ rule, palette, onClose }: { rule: RuleCard | null;
     const my = ++asked.current;
     haptics.select();
     setState("loading");
-    const clip = await exampleClip(r.example, reciterId);
+    const clip = await exampleClip(r.example, EXAMPLE_RECITER);
     if (my !== asked.current) return;
     setState(clip && playClip(clip.uri, clip.from, clip.to) ? "idle" : "failed");
   };

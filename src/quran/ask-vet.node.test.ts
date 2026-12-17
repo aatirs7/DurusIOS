@@ -1,5 +1,5 @@
 /* The search checker's verdicts (server/ask.ts applyVerdicts): keep, trim inside the place, or drop. */
-import { applyVerdicts } from "../../server/ask";
+import { applyOrder, applyVerdicts } from "../../server/ask";
 import { ayahText } from "../../server/ask-text";
 
 const answer = {
@@ -46,5 +46,25 @@ describe("ask checker", () => {
   test("reads the real ayah text", () => {
     expect(ayahText(1, 1)).toBe("بسم الله الرحمن الرحيم");
     expect(ayahText(114, 6).length).toBeGreaterThan(0);
+  });
+});
+
+describe("places only close to the search", () => {
+  const said = { related: "the delights of Paradise.", results: [{ n: 1, verdict: "keep", about: false }, { n: 2, verdict: "keep", about: true }, { n: 3, verdict: "drop" }, { n: 4, verdict: "keep" }] };
+  test("come last, with a few words for what they are about", () => {
+    const out = applyVerdicts(answer, said);
+    expect(out.results.map((r) => [r.ref, !!r.near])).toEqual([["65:2-3", false], ["94:5-6", false], ["13:28", true]]);
+    expect(out).toMatchObject({ related: "the delights of Paradise", sorted: true });
+  });
+  const allClose = { related: "ease", results: [1, 2, 3, 4].map((n) => ({ n, verdict: "keep", about: false })) };
+  test("a whole first list of them is not split; under Show more it is", () => {
+    expect(applyVerdicts(answer, allClose).results.some((r) => r.near)).toBe(false);
+    expect(applyVerdicts(answer, allClose, true).results.every((r) => r.near)).toBe(true);
+  });
+  test("sorting an answer kept from before drops and rewords nothing", () => {
+    const out = applyOrder({ ...answer, vetted: true }, said);
+    expect(out.results.map((r) => r.ref)).toEqual(["65:2-3", "65:2", "94:5-6", "13:28"]);
+    expect(out.results[3].reason).toBe("Hearts find rest.");
+    expect(out.vetted).toBe(true);
   });
 });

@@ -48,7 +48,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
     Week    reading over the last seven days and the latest marks
 
   Each view is sized to the space it has, so nothing is cut off and nothing
-  scrolls. Marking any surah is one tap away in the glass Mark button.
+  scrolls. Marking any surah is one tap away with Mark, on Overview.
 */
 
 const PAGES = ["Overview", "Wall", "Juz", "Stats", "Week"] as const;
@@ -79,6 +79,7 @@ const useStyles = makeStyles((t) => ({
     justifyContent: "center",
     overflow: "hidden",
   },
+  markSmall: { height: 44, borderRadius: 22, paddingHorizontal: space(4), alignItems: "center", justifyContent: "center", overflow: "hidden" },
   seg: {
     flexDirection: "row",
     alignSelf: "center",
@@ -848,7 +849,7 @@ export default function ProgressTab() {
   /* One plain sentence of where you are, in words rather than dots. */
   const headline =
     p.ayahsMemorized === 0
-      ? "Nothing marked yet. Tap Mark to add what you know."
+      ? "Nothing marked yet. Mark what you know on Overview."
       : `${p.surahsMemorized} ${p.surahsMemorized === 1 ? "surah" : "surahs"} memorized, ${pct(p.ayahsMemorized / TOTAL_AYAHS)}% of the Quran`;
   /* onLayout measures the pager with its bottom padding (room for the tab
      bar), so a page is that much shorter, or its foot hides under the bar. */
@@ -869,20 +870,6 @@ export default function ProgressTab() {
         title="Progress"
         subtitle="What you have memorized"
         guide="progress"
-        left={
-          <Pressable
-            ref={spot("progress.mark")}
-            accessibilityRole="button"
-            accessibilityLabel="Mark a surah"
-            onPress={() => openPick(null)}
-          >
-            <Glass interactive primary style={s.markBtn}>
-              <Text variant="label" color="paper">
-                Mark
-              </Text>
-            </Glass>
-          </Pressable>
-        }
       />
 
       <Glass ref={spot("progress.views")} style={s.seg}>
@@ -979,18 +966,33 @@ export default function ProgressTab() {
               {p.ayahsMemorized === 0 ? (
                 <View style={{ alignSelf: "stretch" }}>
                   <GlassButton
+                    ref={spot("progress.mark")}
                     label="Mark what you know"
                     primary
                     onPress={() => openPick(null)}
                   />
                 </View>
-              ) : testable > 0 || canRecite() ? (
+              ) : (
                 <View style={{ alignSelf: "stretch", gap: space(1) }}>
                   {testable > 0 ? <GlassButton primary label="Test yourself" onPress={() => openTest()} /> : null}
                   {/* Revise what you know by reciting it (the recitation build). */}
                   {canRecite() ? <GlassButton label="Revise by reciting" onPress={() => router.push("/revise")} /> : null}
+                  {/* Smaller, in blue glass, under them (owner, 17 Dec; it was in the top bar). */}
+                  <Pressable
+                    ref={spot("progress.mark")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Mark a surah"
+                    onPress={() => openPick(null)}
+                    style={{ alignSelf: "center", marginTop: space(0.5) }}
+                  >
+                    <Glass interactive tint={theme.colors.lapis} style={s.markSmall}>
+                      <Text variant="label" color="paper">
+                        Mark
+                      </Text>
+                    </Glass>
+                  </Pressable>
                 </View>
-              ) : null}
+              )}
             </View>
 
             {/* Wall */}
@@ -1260,7 +1262,7 @@ export default function ProgressTab() {
                 </Text>
                 {recent.length === 0 ? (
                   <Text variant="label" color="inkSoft">
-                    Nothing marked yet. Tap Mark to start.
+                    Nothing marked yet. Mark a surah on Overview to start.
                   </Text>
                 ) : (
                   recent.map((r, i) => (

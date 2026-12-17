@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react-native";
 
 import { RecitedAyah, markLine } from "./RecitedAyah";
 import type { Mark } from "@/recite/useRecite";
-import { THEMES } from "@/theme/tokens";
+import { HEARD, THEMES } from "@/theme/tokens";
 
 const words = ["قُلْ", "هُوَ", "ٱللَّهُ", "أَحَدٌ"];
 const style = { fontSize: 20 };
@@ -57,7 +57,7 @@ describe("RecitedAyah", () => {
     const styleOf = (w: string) => Object.assign({}, ...[screen.getByText(w).props.style].flat(3));
     const view = await render(<RecitedAyah words={words} style={style} current={2} />);
     let on = styleOf(words[1]);
-    expect(on.color).toBe(THEMES.light.colors.lapis);
+    expect(on.color).toBe(HEARD.light);
     expect(on.textShadowRadius).toBeGreaterThan(0);
     expect(on.backgroundColor).toBeUndefined();
 
@@ -66,8 +66,8 @@ describe("RecitedAyah", () => {
       await new Promise((r) => setTimeout(r, 400));
     });
     on = styleOf(words[2]);
-    expect(on.color).toBe(THEMES.light.colors.lapis);
-    expect(on.textShadowColor).toMatch(/0\.6\)$/);
+    expect(on.color).toBe(HEARD.light);
+    expect(on.textShadowColor).toMatch(/0\.45\)$/);
     /* The last word has let its glow go. */
     expect(colours()[1]).toBeNull();
   });
@@ -78,7 +78,7 @@ describe("RecitedAyah", () => {
       const view = await render(<RecitedAyah words={words} style={style} current={1} />);
       await view.rerender(<RecitedAyah words={words} style={style} current={2} />);
       const on = Object.assign({}, ...[screen.getByText(words[1]).props.style].flat(3));
-      expect(on.textShadowColor).toMatch(/0\.6\)$/);
+      expect(on.textShadowColor).toMatch(/0\.45\)$/);
     } finally {
       (globalThis as { __reducedMotion?: boolean }).__reducedMotion = false;
     }

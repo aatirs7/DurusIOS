@@ -29,11 +29,13 @@ export const AYAH_COUNTS = [
   50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
 ];
 
-export type AskResult = { ref: string; reason: string };
+/* `near`: not about what was asked, only close to it (the checker says which). */
+export type AskResult = { ref: string; reason: string; near?: boolean };
 /* `vetted`: the places were checked against the ayahs' own words (vet, below). */
 /* `settled`: an empty answer that is final (a word no ayah uses), so it may be kept a while. */
+/* `sorted`: the checker has said which places are only close to the question (near), and they come last; `related`: what those are about. */
 /* `unchecked`: the checker failed (timed out, out of quota), as opposed to rejecting the places; never kept or cached as final. */
-export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean; unchecked?: boolean };
+export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean; unchecked?: boolean; sorted?: boolean; related?: string };
 
 /* "I'm bored?" and "im bored" are the same question, so they share one answer. Keep in step with askKey in src/quran/remote.ts. */
 export function normalizeQuery(q: string): string {
@@ -126,7 +128,7 @@ Reply with JSON only: {"line": string, "results": [{"ref": string, "reason": str
 - Give 3 to 6 results, the best first. Only cite places you are certain are correct and relevant. Prefer specific ayahs over whole surahs, unless the user asks for a surah.
 - "reason" is one short plain sentence (under 16 words) on why this place answers them. Never quote or paraphrase the Quran's wording in it; describe it.
 - "line" is one short, warm sentence (under 14 words) introducing the results. It must read correctly on its own: keep every word of the request its meaning depends on. For "giving something up for the sake of Allah" write "giving something up for Allah's sake", never "giving up for Allah's sake", which means quitting.
-- The request may have been spoken and misheard by a phone. When a word makes no sense where it stands but sounds like a common Islamic word, answer for that word: "for the sake of a law" is "for the sake of Allah", "sober in hardship" is "sabr in hardship". Use the right word in "line".
+- The request may have been spoken and misheard by a phone. When a word makes no sense where it stands but sounds like a common Islamic word, answer for that word: "for the sake of a law" is "for the sake of Allah", "sober in hardship" is "sabr in hardship", "Coraline" or "whore Elaine" is "hur al ayn". Use the right word in "line".
 - Never give an Islamic ruling or verdict, in "line" or "reason": never say something is halal, haram, permitted, forbidden for the user, obligatory or a sin, and never tell the user what they must or should do. When someone asks for a ruling (is X haram, can I do X, how much do I pay), only point to where the Quran speaks about the topic and describe what each place says. In that case "line" says these are the places the Quran speaks about it, and that a qualified scholar can give a ruling.
 - People and events count: prophets, the companions of the Prophet (the Muhajirun and Ansar, the pledge under the tree, the cave, Badr, Uhud, the Trench, Hunayn, Tabuk, the slander), Maryam, Luqman, the people of the cave. Name the passages that speak about them, even when the names are not in the text.
 - Every "reason" must be true to what that place actually says. Never attach a meaning to a ref you are unsure of; leave the ref out instead.
@@ -333,8 +335,10 @@ Check two things for every place, in order:
 1. Its first ayah. If the first ayah of a range is mainly about something else, the place must be trimmed to start at the first ayah that fits (or dropped if none does). A single ayah whose main subject is something else is dropped. Example: for "I am anxious", "65:2-3" becomes "65:3", because 65:2 is about the terms of divorce.
 2. The place as a whole. A place about one part of what was asked still fits: one of two people named, one event in a story, one side of a topic. A place the question names by itself (a surah or ayah asked for) always fits. Do not drop a place only because it is broad; drop it when its subject is unrelated.
 Judge what the ayahs say from the Arabic you are given, not from memory. A reader sees each place from its first ayah.
+Also give "about" for every place you keep or trim: true when what the user asked for is itself there in the ayahs, false when the place is only close to it, such as a wider subject it belongs to. Example: for "hur al ayn", 55:72 is true, and 47:15, which describes the rivers of Paradise and has no hur in it, is false. For a feeling or a situation, an ayah that speaks to it is true.
+When some are false, give "related" once: two to five plain words for what those places are about, to finish the sentence "Here are verses about ...", such as "the delights of Paradise". Otherwise "related" is "".
 Also give "reason": one plain sentence under 22 words, true to the text, starting with a verb such as "Speaks of", "Reminds that", "Describes", "Promises that". Never quote the Quran's wording, never give a ruling, never tell the user what they must do.
-Reply with JSON only: {"results": [{"n": number, "verdict": "keep" | "trim" | "drop", "ref": string, "reason": string}]}.`;
+Reply with JSON only: {"results": [{"n": number, "verdict": "keep" | "trim" | "drop", "about": boolean, "ref": string, "reason": string}], "related": string}.`;
 
 /* The real words of a place, for the checker: up to ten ayahs, or the surah's name for a whole surah. */
 function placeText(ref: string): string {
@@ -355,8 +359,8 @@ function inside(inner: string, outer: string): boolean {
 }
 
 /* Applies the checker's verdicts. Anything unclear keeps the original place. */
-export function applyVerdicts(answer: AskAnswer, verdicts: unknown): AskAnswer {
-  const list = Array.isArray((verdicts as { results?: unknown })?.results) ? ((verdicts as { results: unknown[] }).results as { n?: unknown; verdict?: unknown; ref?: unknown; reason?: unknown }[]) : [];
+export function applyVerdicts(answer: AskAnswer, verdicts: unknown, more = false): AskAnswer {
+  const list = Array.isArray((verdicts as { results?: unknown })?.results) ? ((verdicts as { results: unknown[] }).results as { n?: unknown; verdict?: unknown; ref?: unknown; reason?: unknown; about?: unknown }[]) : [];
   const out: AskResult[] = [];
   answer.results.forEach((r, i) => {
     const v = list.find((x) => Number(x?.n) === i + 1);
@@ -364,18 +368,42 @@ export function applyVerdicts(answer: AskAnswer, verdicts: unknown): AskAnswer {
     if (verdict === "drop") return;
     const said = String(v?.reason ?? "").trim().slice(0, 180);
     const reason = said && !RULING.test(said) ? said : r.reason;
+    const near = v?.about === false ? { near: true } : {};
     if (verdict === "trim") {
       const ref = checkRef(String(v?.ref ?? ""));
       if (ref && inside(ref, r.ref)) {
-        out.push({ ref, reason });
+        out.push({ ref, reason, ...near });
         return;
       }
     }
-    out.push({ ref: r.ref, reason });
+    out.push({ ref: r.ref, reason, ...near });
   });
   /* Two places trimmed to the same ayahs count once. */
   const seen = new Set<string>();
-  return { line: answer.line, results: out.filter((r) => !seen.has(r.ref) && seen.add(r.ref)), vetted: true };
+  const { related: _, ...rest } = answer;
+  return { ...rest, ...inOrder(out.filter((r) => !seen.has(r.ref) && seen.add(r.ref)), verdicts, more), vetted: true };
+}
+
+/* A few words for what the close places are about, or "". */
+function relatedWords(said: unknown): string {
+  const t = typeof said === "string" ? said.trim().replace(/[.:\s]+$/, "") : "";
+  return t.length > 50 || RULING.test(t) ? "" : t;
+}
+
+/* Places about what was asked first, then the ones only close to it, with a few words for what those are about. All of them close, or none: no split, except under Show more, where the list above is the part about it. */
+function inOrder(results: AskResult[], verdicts: unknown, more = false): Pick<AskAnswer, "results" | "related" | "sorted"> {
+  const about = results.filter((r) => !r.near);
+  const near = results.filter((r) => r.near);
+  if (near.length === 0 || (about.length === 0 && !more)) return { results: results.map(({ near: _, ...r }) => r), sorted: true };
+  const related = relatedWords((verdicts as { related?: unknown })?.related);
+  return { results: [...about, ...near], ...(related ? { related } : {}), sorted: true };
+}
+
+/* An answer already checked, from before places were told apart: only that is added, nothing is dropped or reworded. */
+export function applyOrder(answer: AskAnswer, verdicts: unknown): AskAnswer {
+  const list = Array.isArray((verdicts as { results?: unknown })?.results) ? (verdicts as { results: { n?: unknown; about?: unknown }[] }).results : [];
+  const results = answer.results.map((r, i) => ({ ref: r.ref, reason: r.reason, ...(list.find((x) => Number(x?.n) === i + 1)?.about === false ? { near: true } : {}) }));
+  return { ...answer, ...inOrder(results, verdicts) };
 }
 
 async function judge(prompt: string, env: Record<string, string | undefined>): Promise<unknown> {
@@ -500,13 +528,17 @@ async function race<T>(tries: (() => Promise<T>)[], ms: number, accept: (v: T) =
   });
 }
 
-/* Checks an answer against the ayahs' own words. `note` is a reader's flag, passed on as a hint. On any failure the answer comes back unchanged and unmarked. */
-export async function vet(q: string, answer: AskAnswer, env: Record<string, string | undefined>, note?: string): Promise<AskAnswer> {
-  if (answer.results.length === 0) return answer;
+function vetPrompt(q: string, answer: AskAnswer, note?: string): string {
   const places = answer.results.map((r, i) => `[${i + 1}] ${r.ref}  (first pass said: ${r.reason || "no reason"})\n${placeText(r.ref)}`).join("\n\n");
-  const prompt = `Question: ${q}${note ? `\nA reader of these results said: ${note}` : ""}\n\nPlaces:\n${places}`;
+  return `Question: ${q}${note ? `\nA reader of these results said: ${note}` : ""}\n\nPlaces:\n${places}`;
+}
+
+/* Checks an answer against the ayahs' own words. `note` is a reader's flag, passed on as a hint. On any failure the answer comes back unchanged and unmarked. */
+export async function vet(q: string, answer: AskAnswer, env: Record<string, string | undefined>, note?: string, more = false): Promise<AskAnswer> {
+  if (answer.results.length === 0) return answer;
+  const prompt = vetPrompt(q, answer, note);
   try {
-    const checked = applyVerdicts(answer, await judge(prompt, env));
+    const checked = applyVerdicts(answer, await judge(prompt, env), more);
     /* A checker that throws everything out is more likely wrong than the whole first pass: keep the original, unmarked. */
     return checked.results.length > 0 ? checked : answer;
   } catch {
@@ -726,6 +758,8 @@ function remember(map: Map<string, AskAnswer>, k: string, a: AskAnswer) {
   map.set(k, a);
 }
 
+const MORE_NOTE = `I have already seen every place that is mainly about this, and asked for more. So do not drop a place for being only close to the question, such as a wider subject it belongs to: keep it with "about": false. Drop one only when nothing in it relates. "about" is true only when the very thing asked for is in the ayahs.`;
+
 /* Show more answers, kept apart from the main answers so they never replace them. */
 const moreCache = new Map<string, AskAnswer>();
 
@@ -741,9 +775,12 @@ async function askMore(q: string, not: string[], env: Record<string, string | un
   const prompt = `${q}
 
 Places already shown to the user: ${not.join(", ")}.
-Give up to 6 NEW places for the same request, the best first. Never repeat or overlap a place already shown. Cite only places you are certain are correct and relevant. If there are no more such places, reply {"line": "", "results": []}.`;
-  const answer = await firstAnswer(prompt, env, (a) => withoutShown(a, not));
-  if (answer.results.length > 0) remember(moreCache, k, answer);
+Give up to 6 NEW places for the same request, the best first. Never repeat or overlap a place already shown. Cite only places you are certain are correct and relevant. When the places about the request itself have run out, go on with places close to it, such as the wider subject it belongs to. If there is nothing close either, reply {"line": "", "results": []}.`;
+  const found = await firstAnswer(prompt, env, (a) => withoutShown(a, not));
+  if (found.results.length === 0) return found;
+  /* Read against the ayahs too (17 Dec: 14:7 was said to be about provision), with the close ones kept and marked. */
+  const answer = await vet(q, found, env, MORE_NOTE, true);
+  if (!answer.unchecked) remember(moreCache, k, answer);
   return answer;
 }
 
@@ -776,10 +813,17 @@ async function findAnswer(raw: string, env: Record<string, string | undefined>, 
     ? await Promise.all([store.get(q).catch(() => null), canon !== q ? store.get(canon).catch(() => null) : Promise.resolve(null)])
     : [null, null];
   const kept = asTyped && asTyped.results?.length > 0 ? asTyped : (asCanon ?? asTyped);
+  const single = singleWord(canon);
   if (kept && kept.results?.length > 0 && kept.vetted) {
     tracePath("kept");
-    remember(cache, q, kept);
-    return kept;
+    /* Kept before places were told apart: sorted now, once, and kept so. Not a single word's: those all use the word. */
+    let out = kept;
+    if (!kept.sorted && kept.results.length > 1 && !single) {
+      out = await judge(vetPrompt(q, kept), env).then((v) => applyOrder(kept, v), () => kept);
+      if (store && out.sorted) await store.put(asTyped === kept ? q : canon, out).catch(() => {});
+    }
+    remember(cache, q, out);
+    return out;
   }
   /* Common questions are answered ahead of time (ask-book.ts): instant, and free.
      The book is checked offline by server/vet-book.ts. */
@@ -791,7 +835,7 @@ async function findAnswer(raw: string, env: Record<string, string | undefined>, 
   }
   /* A single word: the ayahs that use it, straight from the text (ask-word.ts),
      also when typed slightly wrong ("spidr"). */
-  const word = singleWord(canon);
+  const word = single;
   let absent = false;
   if (word) {
     const w = await wordAnswer(word);

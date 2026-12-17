@@ -5,7 +5,7 @@ import { Text } from "@/components/Text";
 import { useRecitedWord } from "@/lib/recitation";
 
 /*
-  The ayah being listened to: the word being recited in lapis with a soft
+  The ayah being listened to: the word being recited lit with a soft
   glow, the rest as they were (owner, 17 Dec: light the exact part, not the
   whole ayah). It follows the recitation itself, so the row around it, and
   every other row, stays as drawn. Without word times for this ayah, the

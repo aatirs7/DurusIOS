@@ -115,7 +115,8 @@ export function WordGrid({
           <Text selectable={false} testID={heard && said === w.position ? "heard-word" : undefined} style={[quran, { textAlign: "center" }, same && known?.(i), heard && (said === undefined || said === w.position) && lit]}>
             {same ? own[i] : w.text}
           </Text>
-          <Text selectable={false} style={{ color: soft, fontSize: 13, lineHeight: 18, textAlign: "center" }}>
+          {/* What the word being recited means (or how it reads) lights with it (owner, 17 Dec). */}
+          <Text selectable={false} style={{ color: heard && said === w.position ? lit.color : soft, fontSize: 13, lineHeight: 18, textAlign: "center" }}>
             {(under === "translit" ? w.translit : w.meaning) ?? " "}
           </Text>
         </View>

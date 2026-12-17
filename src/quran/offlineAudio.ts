@@ -2,6 +2,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 
 import { RESYNC_MS, type QfAyah, type QfChapter } from "./qf";
+import { reciterName } from "./reciters";
 import { SURAHS } from "./tanzil";
 import { chapterFromDisk, fetchSurahAudio, onChapterRefreshed, type SurahAudio } from "./remote";
 
@@ -76,9 +77,6 @@ const emit = () => {
   for (const f of listeners) f();
 };
 
-/* Display names for credit lines; Quran Foundation's recitation ids. */
-const RECITERS: Record<number, string> = { 7: "Mishari Rashid al-Afasy" };
-export const reciterName = (id: number) => RECITERS[id] ?? "the reciter";
 export const recitationCredit = (id: number) => `Recitation by ${reciterName(id)}, provided by Quran Foundation`;
 
 function dir(reciterId: number): Directory {
@@ -303,8 +301,10 @@ async function run() {
 
 /* Download one surah's recitation, or add it to the running queue. */
 export function downloadSurahs(surahs: number[], translationId: number | null, reciterId: number) {
+  /* One voice at a time: another one's run gives way. */
+  if (queue && !cancelled && queue.reciterId !== reciterId) cancelDownloads();
   if (queue && cancelled) {
-    after = { surahs: [...new Set([...(after?.surahs ?? []), ...surahs])], translationId, reciterId };
+    after = { surahs: [...new Set([...(after?.reciterId === reciterId ? after.surahs : []), ...surahs])], translationId, reciterId };
     return;
   }
   if (queue) {
@@ -382,7 +382,7 @@ export function downloadSummary(reciterId: number): { surahs: number; bytes: num
     }
     bytesOnDisk.set(reciterId, bytes);
   }
-  return { surahs: SURAHS.filter((m) => complete(ix, m.n, m.ayahs) || ayahsHeld(ix, m.n) >= m.ayahs).length, bytes, active: progress, queued: queue?.surahs.length ?? 0 };
+  return { surahs: SURAHS.filter((m) => complete(ix, m.n, m.ayahs) || ayahsHeld(ix, m.n) >= m.ayahs).length, bytes, active: queue?.reciterId === reciterId ? progress : null, queued: queue?.reciterId === reciterId ? queue.surahs.length : 0 };
 }
 
 /* Re-renders when downloads change. */

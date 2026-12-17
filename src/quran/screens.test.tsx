@@ -119,7 +119,7 @@ describe("progress surah sheet", () => {
     useQuranStatus.setState({ passed: [0, 1, 2] });
     try {
       await render(<MapTab />);
-      await fireEvent.press(screen.getByLabelText("Mark a surah"));
+      await fireEvent.press(screen.getByLabelText(/^Mark (a surah|what you know)$/));
       await fireEvent.press(screen.getByLabelText(/^Al-Faatiha,/));
       await act(async () => {
         jest.advanceTimersByTime(500);
@@ -138,7 +138,7 @@ describe("progress surah sheet", () => {
     mockPush.mockClear();
     try {
       await render(<MapTab />);
-      await fireEvent.press(screen.getByLabelText("Mark a surah"));
+      await fireEvent.press(screen.getByLabelText(/^Mark (a surah|what you know)$/));
       await fireEvent.press(screen.getByLabelText(/^Al-Faatiha,/));
       await act(async () => {
         jest.advanceTimersByTime(500);

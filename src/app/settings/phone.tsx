@@ -7,6 +7,7 @@ import { Group, LinkRow } from "@/components/Group";
 import { setHapticsEnabled } from "@/lib/haptics";
 import { canRecite } from "@/recite/native";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
+import { ReciterPicker } from "@/settings/ReciterPicker";
 import { OfflineRecitation } from "@/settings/OfflineRecitation";
 import { ago } from "@/quran/progress";
 import { usePrefs } from "@/state/prefs";
@@ -110,6 +111,7 @@ export default function PhoneSettings() {
         {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
       </Group>
 
+      <ReciterPicker />
       <OfflineRecitation />
     </SettingsPage>
   );

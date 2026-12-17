@@ -155,6 +155,9 @@ export const TAJWEED: Readonly<Record<"light" | "dark", Readonly<Record<"s" | "n
   dark: { s: "#777d8c", n: "#dcb35f", p: "#f0964e", o: "#f07a72", l: "#f0567f", g: "#6fca8e", w: "#62c3cf", q: "#86a8f8" },
 };
 
+/* The word being recited, on a light page and on a dark one (src/theme/heardLook.ts). */
+export const HEARD: Readonly<Record<"light" | "dark", Hex>> = { light: "#0a7cf0", dark: "#7fa0dc" };
+
 /*
   A palette colour at reduced strength, for marks that should read as a faint
   tint of a token (the known-word underline in Read). Takes a token's hex, so

@@ -76,7 +76,7 @@ const TAB_ROOM = 88;
 /* `reason` is set on AI picks: one line on why this place answers the search.
    A passage is a run of ayahs (3:121 to 175, Uhud) shown as one card. */
 /* `src`: the AI's own ref for this result, so a reader can flag it. */
-type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number } | { kind: "passage"; surah: number; from: number; to: number }) & { reason?: string; src?: string };
+type Item = ({ kind: "ayah"; index: number } | { kind: "surah"; n: number } | { kind: "passage"; surah: number; from: number; to: number }) & { reason?: string; src?: string; near?: string };
 
 const itemId = (it: Item) => (it.kind === "ayah" ? `a${it.index}` : it.kind === "surah" ? `s${it.n}` : `p${it.surah}:${it.from}`);
 /* Global index of a passage's first ayah. */
@@ -380,7 +380,7 @@ export default function Home() {
 
   /* Show more: extra AI places for this query, added after the list. `done`
      once a round finds nothing new. Belongs to one query, so a new search starts clean. */
-  const [more, setMore] = useState<{ q: string; results: AskAnswer["results"]; done: boolean } | null>(null);
+  const [more, setMore] = useState<{ q: string; results: AskAnswer["results"]; related?: string; done: boolean } | null>(null);
   const [moreBusy, setMoreBusy] = useState<string | null>(null);
   const extra = askable && more && more.q === askKey(query) ? more : null;
   const loadingMore = askable && moreBusy === askKey(query);
@@ -399,17 +399,32 @@ export default function Home() {
       seen.add(k);
       out.push(it);
     };
-    for (const r of picks?.results ?? []) expandRef(r.ref).forEach((it, i) => add(i === 0 ? { ...it, reason: r.reason, src: r.ref } : it));
+    /* Room is kept for the close ones, which come after everything that is about the search. */
+    const close = (picks?.results ?? []).filter((r) => r.near);
+    limit -= close.length;
+    for (const r of picks?.results ?? []) if (!r.near) expandRef(r.ref).forEach((it, i) => add(i === 0 ? { ...it, reason: r.reason, src: r.ref } : it));
     const themes = result.hits.filter((h) => h.kind === "theme").slice(0, 2);
     for (const h of themes) if (h.kind === "theme") for (const r of h.theme.refs) expandRef(r).forEach(add);
     for (const h of result.hits) {
       if (h.kind === "surah") add({ kind: "surah", n: h.surah });
       else if (h.kind === "ayah" || h.kind === "text" || h.kind === "juz") add({ kind: "ayah", index: h.index });
     }
+    /* The first place that is only close to the search carries the line above it (owner, 17 Dec). */
+    let split = false;
+    const addClose = (r: AskAnswer["results"][number], related: string | undefined, src?: string) =>
+      expandRef(r.ref).forEach((it, i) => {
+        const had = out.length;
+        add(i === 0 ? { ...it, reason: r.reason, src } : it);
+        if (!r.near || split || had === 0 || out.length === had) return;
+        split = true;
+        out[had].near = related ? `That is all we found on this itself. Here are verses about ${related}.` : "That is all we found on this itself. Here are similar verses.";
+      });
+    limit += close.length;
+    for (const r of close) addClose(r, picks?.related, r.ref);
     /* Show more picks come last, with room made for each. */
     if (extra) {
       limit = out.length + extra.results.length;
-      for (const r of extra.results) expandRef(r.ref).forEach((it, i) => add(i === 0 ? { ...it, reason: r.reason } : it));
+      for (const r of extra.results) addClose(r, extra.related);
     }
     let cap: string | null = null;
     const first = themes[0];
@@ -492,7 +507,7 @@ export default function Home() {
       if (!a || askKey(queryNow.current) !== k) return;
       setMore((m) => {
         const before = m && m.q === k ? m.results : [];
-        return { q: k, results: [...before, ...a.results], done: a.results.length === 0 };
+        return { q: k, results: [...before, ...a.results], related: (before.length > 0 ? m?.related : undefined) ?? a.related, done: a.results.length === 0 };
       });
     });
   };
@@ -825,7 +840,17 @@ export default function Home() {
             keyExtractor={itemId}
             extraData={playing}
             renderItem={renderItem}
-            ItemSeparatorComponent={() => <View style={s.rule} />}
+            ItemSeparatorComponent={({ leadingItem }: { leadingItem: Item }) => {
+              const next = items[items.indexOf(leadingItem) + 1];
+              if (!next?.near) return <View style={s.rule} />;
+              return (
+                <View style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: theme.colors.rule, paddingVertical: space(2.25) }}>
+                  <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                    {next.near}
+                  </Text>
+                </View>
+              );
+            }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets

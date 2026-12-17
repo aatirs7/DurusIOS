@@ -154,6 +154,8 @@ export const TAJWEED_RULES: RuleCard[] = [
 ];
 
 /* Where the example is in the reciter's recording; null when it cannot be reached. */
+/* The examples were chosen in al-Afasy's recordings, so they are heard in his voice whoever is chosen to listen to. */
+export const EXAMPLE_RECITER = 7;
 export async function exampleClip(e: RuleCard["example"], reciterId: number): Promise<{ uri: string; from: number; to: number } | null> {
   const rec = localSurah(reciterId, e.surah) ?? (await surahAudio(e.surah, reciterId));
   const w = rec?.seek ? rec.words?.[e.ayah - 1] : undefined;

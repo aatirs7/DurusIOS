@@ -4,20 +4,21 @@ import { useReducedMotion } from "react-native-reanimated";
 
 import { Text } from "@/components/Text";
 import type { Mark } from "@/recite/useRecite";
+import { heardLook } from "@/theme/heardLook";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
-  One ayah drawn word by word as it is recited: the word being said in
-  lapis, words marked to check in clay, softly lit and underlined (a tajweed
+  One ayah drawn word by word as it is recited: the word being said lit
+  (src/theme/heardLook.ts), words marked to check in clay, softly lit and underlined (a tajweed
   note: dotted, in saffron, so a memorization slip and a pronunciation note
   read apart). A marked word always shows, even hidden. For practice from
   memory, words not yet said kept fully hidden (the word itself, in clear
   ink, so it holds its place and appears right there when said; the owner,
   14 Dec 2026: a faint ghost could still be read).
 
-  The word being said glows (the owner, 14 Dec 2026: no square highlight):
-  lapis ink with a soft lapis halo, which brightens on the new word as it
+  The word being said glows (the owner, 14 Dec 2026: no square highlight),
+  with a soft halo, which brightens on the new word as it
   fades from the last, over a fifth of a second. Words inside one line of
   text cannot each run on the UI thread, so the step is a short JS tween of
   this one ayah; under Reduce Motion the glow simply moves.
@@ -37,9 +38,12 @@ export function RecitedAyah({
   marks = [],
   blanks = [],
   holdUnsettled = false,
+  dark,
 }: {
   words: string[];
   style: TextStyle;
+  /* Whether the page it is on is dark, when that is not the app's own (the reader's tones). */
+  dark?: boolean;
   /* Hide words not yet said. */
   hide?: boolean;
   /* Words said so far in this ayah (999 when it was said through). */
@@ -75,12 +79,7 @@ export function RecitedAyah({
     return () => cancelAnimationFrame(id);
   }, [current, still]);
   const ease = 1 - (1 - step.t) * (1 - step.t);
-  const halo = theme.dark ? 0.85 : 0.6;
-  const glow = (strength: number): TextStyle => ({
-    textShadowColor: withAlpha(theme.colors.lapis, halo * strength),
-    textShadowRadius: 12,
-    textShadowOffset: { width: 0, height: 0 },
-  });
+  const now = (strength: number) => heardLook(dark ?? theme.dark, strength);
   /* A memorization mark wins over a tajweed note on the same word. */
   const markAt = new Map<number, Mark>();
   for (const m of marks) if (!markAt.has(m.at.word) || markAt.get(m.at.word)!.kind === "tajweed") markAt.set(m.at.word, m);
@@ -111,10 +110,10 @@ export function RecitedAyah({
                   textShadowOffset: { width: 0, height: 0 },
                 }
               : n === current
-                ? { color: theme.colors.lapis, ...glow(ease) }
+                ? now(ease)
                 : n === step.from
                   ? /* The word just said, its glow fading out. */
-                    glow(1 - ease)
+                    { ...now(1 - ease), color: style.color }
                   : undefined;
         return (
           <Fragment key={i}>

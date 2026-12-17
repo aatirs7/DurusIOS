@@ -16,3 +16,9 @@ it("prefers the guess that has Allah in it", () => {
   expect(bestSpoken(["patience", "patients"])).toBe("patience");
   expect(bestSpoken([])).toBe("");
 });
+it("hears the Arabic words an English recogniser turns into others", () => {
+  for (const t of ["Coraline", "coral ayn", "hoor al ayn", "her Elaine", "whore al ain", "Houris"]) expect(spokenFix(t)).toBe("hur al ayn");
+  expect(spokenFix("verses about saber")).toBe("verses about sabr");
+  expect(spokenFix("describe Jenna")).toBe("describe jannah");
+  for (const t of ["corals and pearls", "the hour is near", "her line of children", "poor people", "cure of hearts", "who is al khidr", "the sabbath", "a key to paradise"]) expect(spokenFix(t)).toBe(t);
+});

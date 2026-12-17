@@ -18,7 +18,7 @@ export type MushafWord = {
 };
 export type MushafRow =
   | { kind: "title"; surah: number }
-  | { kind: "basmala" }
+  | { kind: "basmala"; surah: number }
   | { kind: "blank" }
   | { kind: "line"; words: MushafWord[]; centred: boolean; ems: number };
 
@@ -28,7 +28,7 @@ const DIGITS = /^[\u0660-\u0669]+$/;
 export const BASMALA = "\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u06E1\u0645\u064E\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650";
 
 /* What comes before a surah's first ayah: its title, then the basmala, which Al-Faatiha has as an ayah and At-Tawbah not at all. */
-const opening = (surah: number): MushafRow[] => (surah === 1 || surah === 9 ? [{ kind: "title", surah }] : [{ kind: "title", surah }, { kind: "basmala" }]);
+const opening = (surah: number): MushafRow[] => (surah === 1 || surah === 9 ? [{ kind: "title", surah }] : [{ kind: "title", surah }, { kind: "basmala", surah }]);
 
 export function mushafRows(page: number, lines: string[]): MushafRow[] {
   const [from, to] = pageRange(page);

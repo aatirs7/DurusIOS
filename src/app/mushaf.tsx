@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle, type ViewToken } from "react-native";
+import { Alert, FlatList, Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle, type ViewToken } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
@@ -8,11 +8,15 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { AlongBar, EYE_OFF, MIC } from "@/components/AlongBar";
 import { AyahCard } from "@/components/AyahCard";
 import { Glass } from "@/components/Glass";
+import { ListenPill } from "@/components/ListenPill";
+import { Picture } from "@/components/Picture";
 import { juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { TajweedCard, TajweedPill } from "@/components/TajweedRules";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
+import { getRecitation, stopRecitation, useRecitation, watchRecitedWord } from "@/lib/recitation";
 import { count } from "@/lib/usage";
+import { canListen, listen, prepareListen } from "@/quran/listen";
 import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
 import { setAlongLook, useWordState, type WordState } from "@/quran/mushafAlong";
 import { BASMALA, mushafRows, plain, runs, type MushafRow, type MushafWord } from "@/quran/mushafPage";
@@ -30,7 +34,8 @@ import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useFontsReady } from "@/theme/lazyFonts";
 import { MARGIN, space } from "@/theme/layout";
-import { TAJWEED, withAlpha } from "@/theme/tokens";
+import { heardLook } from "@/theme/heardLook";
+import { TAJWEED } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
@@ -56,6 +61,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 
 const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 const HARAKAT = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+const NO_MARKS: ReadonlySet<string> = new Set();
 const PAGE_LIST = Array.from({ length: PAGES }, (_, i) => i + 1);
 
 function Icon({ d, color }: { d: string; color: string }) {
@@ -83,13 +89,13 @@ const useStyles = makeStyles((t) => ({
   surahName: { fontFamily: FONTS.quran, color: t.colors.ink, textAlign: "center" },
 }));
 
-type Look = { ink: string; soft: string; rule: string; tajweed: (typeof TAJWEED)["light"] | null };
+type Look = { ink: string; soft: string; rule: string; dark: boolean; tajweed: (typeof TAJWEED)["light"] | null; /* A picture of the page: nothing lit, hidden or marked. */ still?: boolean };
 type Hold = (ayah: number) => void;
 
 /* Looks while reciting along (src/quran/mushafAlong.ts). */
-function lookOf(state: WordState, theme: ReturnType<typeof useTheme>): TextStyle | null {
+function lookOf(state: WordState, theme: ReturnType<typeof useTheme>, dark: boolean): TextStyle | null {
   if (state === "hidden") return { color: "transparent" };
-  if (state === "now") return { color: theme.colors.lapis, textShadowColor: withAlpha(theme.colors.lapis, 0.5), textShadowRadius: 10, textShadowOffset: { width: 0, height: 0 } };
+  if (state === "now") return heardLook(dark);
   if (state === "check") return { color: theme.colors.clay, textDecorationLine: "underline", textDecorationColor: theme.colors.clay };
   return null;
 }
@@ -102,8 +108,9 @@ function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: 
   const tall = Math.round(font * 2.9);
   const theme = useTheme();
   const { surah, ayah } = refOf(word.ayah);
-  const state = useWordState(word.ayah, `${surah}:${ayah}`, word.end ? 0 : word.n);
-  const along = lookOf(state, theme);
+  const said = useWordState(word.ayah, `${surah}:${ayah}`, word.end ? 0 : word.n);
+  const state = look.still ? null : said;
+  const along = lookOf(state, theme, look.dark);
   return (
     <Text
       testID={state ? `word-${state}` : undefined}
@@ -143,6 +150,18 @@ function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: 
   );
 }
 
+/* The basmala over a surah is recited as its ayah 0 (src/lib/recitation.ts). */
+function BasmalaWord({ text, surah, n, look }: { text: string; surah: number; n: number; look: Look }) {
+  const now = useWordState(-1, `${surah}:0`, n) === "now" && !look.still;
+  return now ? (
+    <Text selectable={false} allowFontScaling={false} style={[{ fontFamily: FONTS.mushaf }, heardLook(look.dark)]}>
+      {text}
+    </Text>
+  ) : (
+    text
+  );
+}
+
 function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: PageSize; look: Look; markColor: (g: number) => string; onHold: Hold }) {
   const s = useStyles();
   if (row.kind === "blank") return <View style={{ height: size.line }} />;
@@ -160,7 +179,9 @@ function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: Pag
     return (
       <View style={{ height: size.line, alignItems: "center", justifyContent: "center" }}>
         <Text selectable={false} allowFontScaling={false} numberOfLines={1} style={{ fontFamily: FONTS.mushaf, fontSize: size.font, lineHeight: Math.round(size.font * 2.9), height: Math.round(size.font * 2.9), flexShrink: 0, color: look.ink, writingDirection: "rtl", paddingHorizontal: 4 }}>
-          {BASMALA}
+          {BASMALA.split(" ").map((w, i) => (
+            <BasmalaWord key={i} text={i > 0 ? ` ${w}` : w} surah={row.surah} n={i + 1} look={look} />
+          ))}
         </Text>
       </View>
     );
@@ -175,9 +196,10 @@ function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: Pag
 }
 
 /* A word of the plain page: as it is, except while reciting along. */
-function PlainWord({ text, g, ayah, n }: { text: string; g: number; ayah: string; n: number }) {
+function PlainWord({ text, g, ayah, n, look }: { text: string; g: number; ayah: string; n: number; look: Look }) {
   const theme = useTheme();
-  const along = lookOf(useWordState(g, ayah, n), theme);
+  const said = useWordState(g, ayah, n);
+  const along = lookOf(look.still ? null : said, theme, look.dark);
   return along ? (
     <Text selectable={false} style={along}>
       {text}
@@ -236,7 +258,7 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
             {b.ayahs.map((a) => (
               <Text key={a.index} selectable={false} suppressHighlighting onLongPress={() => onHold(a.index)}>
                 {a.text.split(" ").map((w, i) => (
-                  <PlainWord key={i} text={i > 0 ? ` ${w}` : w} g={a.index} ayah={`${a.surah}:${a.ayah}`} n={i + 1} />
+                  <PlainWord key={i} text={i > 0 ? ` ${w}` : w} g={a.index} ayah={`${a.surah}:${a.ayah}`} n={i + 1} look={look} />
                 ))}
                 <Text selectable={false} style={{ color: markColor(a.index) }}>{` ﴿${toArabicDigits(a.ayah)}﴾ `}</Text>
               </Text>
@@ -252,12 +274,9 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
 const ZOOMED = 1.04;
 type Frame = { width: number; height: number; top: number; bottom: number };
 
-const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { page: number; size: PageSize; frame: Frame; look: Look; onHold: Hold; onZoom: (page: number, zoomed: boolean) => void }) {
+/* The page itself: its heading, its lines and its number. */
+function PageBody({ page, size, look, markColor, onHold }: { page: number; size: PageSize; look: Look; markColor: (g: number) => string; onHold: Hold }) {
   const s = useStyles();
-  const theme = useTheme();
-  const events = useQuranStatus((st) => st.events);
-  const maps = useMemo(() => foldStatus(events), [events]);
-  const markColor = useCallback((g: number) => (maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : look.soft), [maps, theme, look.soft]);
   const lines = useMushafLines(page);
   const fontReady = useFontsReady([FONTS.mushaf]);
   const rows = useMemo(() => (lines ? mushafRows(page, lines) : []), [lines, page]);
@@ -272,7 +291,37 @@ const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { p
   }, [fontReady]);
   const printed = rows.length > 0 && fontReady;
   const waiting = !printed && !gaveUp && (lines === undefined || rows.length > 0);
+  return (
+    <View style={{ width: size.text }}>
+      <View style={s.head}>
+        <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: look.soft, fontSize: 12 }}>
+          {`${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juzOf(from)}`}
+        </Text>
+      </View>
+      <View style={{ height: size.line * LINES, justifyContent: "center" }}>
+        {waiting ? null : printed ? (
+          rows.map((r, i) => <Row key={i} row={r} size={size} look={look} markColor={markColor} onHold={onHold} />)
+        ) : (
+          <PlainPage page={page} size={size} look={look} markColor={markColor} onHold={onHold} />
+        )}
+      </View>
+      {/* Where one page ends and the next begins. */}
+      <View style={s.foot}>
+        <View style={[s.rule, { backgroundColor: look.rule }]} />
+        <Text variant="label" maxFontSizeMultiplier={1} style={{ color: look.soft }}>
+          {toArabicDigits(page)}
+        </Text>
+        <View style={[s.rule, { backgroundColor: look.rule }]} />
+      </View>
+    </View>
+  );
+}
 
+const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { page: number; size: PageSize; frame: Frame; look: Look; onHold: Hold; onZoom: (page: number, zoomed: boolean) => void }) {
+  const theme = useTheme();
+  const events = useQuranStatus((st) => st.events);
+  const maps = useMemo(() => foldStatus(events), [events]);
+  const markColor = useCallback((g: number) => (maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : look.soft), [maps, theme, look.soft]);
   const zoom = (e: NativeSyntheticEvent<NativeScrollEvent>) => onZoom(page, e.nativeEvent.zoomScale > ZOOMED);
 
   return (
@@ -298,31 +347,29 @@ const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { p
       onMomentumScrollEnd={zoom}
       scrollEventThrottle={16}
     >
-      <View style={{ width: size.text }}>
-        <View style={s.head}>
-          <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: look.soft, fontSize: 12 }}>
-            {`${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juzOf(from)}`}
-          </Text>
-        </View>
-        <View style={{ height: size.line * LINES, justifyContent: "center" }}>
-          {waiting ? null : printed ? (
-            rows.map((r, i) => <Row key={i} row={r} size={size} look={look} markColor={markColor} onHold={onHold} />)
-          ) : (
-            <PlainPage page={page} size={size} look={look} markColor={markColor} onHold={onHold} />
-          )}
-        </View>
-        {/* Where one page ends and the next begins. */}
-        <View style={s.foot}>
-          <View style={[s.rule, { backgroundColor: look.rule }]} />
-          <Text variant="label" maxFontSizeMultiplier={1} style={{ color: look.soft }}>
-            {toArabicDigits(page)}
-          </Text>
-          <View style={[s.rule, { backgroundColor: look.rule }]} />
-        </View>
-      </View>
+      <PageBody page={page} size={size} look={look} markColor={markColor} onHold={onHold} />
     </ScrollView>
   );
 });
+
+/* Room around a shared page, and its one line at the foot. */
+const PICTURE = { side: 26, top: 18, foot: 34 };
+const nothing = () => {};
+
+/* The page as a picture: as it is on screen, colours and all, without the learner's own marks. */
+function PagePicture({ page, size, look, ground, onDone }: { page: number; size: PageSize; look: Look; ground: string; onDone: (ok: boolean) => void }) {
+  const still = useMemo<Look>(() => ({ ...look, still: true }), [look]);
+  return (
+    <Picture width={size.text + PICTURE.side * 2} height={size.height + PICTURE.top + PICTURE.foot} ground={ground} name={`Quran page ${page}`} onDone={onDone}>
+      <View style={{ alignItems: "center", paddingTop: PICTURE.top }}>
+        <PageBody page={page} size={size} look={still} markColor={() => look.soft} onHold={nothing} />
+        <Text variant="label" allowFontScaling={false} style={{ color: look.soft, fontSize: 11, lineHeight: 16 }}>
+          Durus
+        </Text>
+      </View>
+    </Picture>
+  );
+}
 
 function afterSurah(p: Passage): Passage | null {
   return p.surah < 114 ? { surah: p.surah + 1, fromAyah: 1, toAyah: SURAHS[p.surah].ayahs } : null;
@@ -335,7 +382,7 @@ export default function Mushaf() {
   const insets = useSafeAreaInsets();
   const colors = useReaderColors();
   const { width, height } = useWindowDimensions();
-  const params = useLocalSearchParams<{ page?: string }>();
+  const params = useLocalSearchParams<{ page?: string; surah?: string }>();
   const start = Math.min(PAGES, Math.max(1, Number(params.page) || 1));
   const [page, setPage] = useState(start);
   const pageRef = useRef(page);
@@ -345,7 +392,7 @@ export default function Mushaf() {
   const tajweed = usePrefs((st) => st.mushafTajweed) === true;
   const setTajweed = usePrefs((st) => st.setMushafTajweed);
   const palette = TAJWEED[colors.dark ? "dark" : "light"];
-  const look = useMemo<Look>(() => ({ ink: colors.ink, soft: colors.soft, rule: colors.rule, tajweed: tajweed ? palette : null }), [colors.ink, colors.soft, colors.rule, tajweed, palette]);
+  const look = useMemo<Look>(() => ({ ink: colors.ink, soft: colors.soft, rule: colors.rule, dark: colors.dark, tajweed: tajweed ? palette : null }), [colors.ink, colors.soft, colors.rule, colors.dark, tajweed, palette]);
 
   /* The page turns into the mushaf and back where it is (owner, 17 Dec): only the text fades, never the glass. */
   const fade = useSharedValue(0);
@@ -416,7 +463,9 @@ export default function Mushaf() {
     along.start({ surah, fromAyah: ayah, toAyah: to }, hide);
   };
   useEffect(() => {
-    if (!along.on && !along.review) return setAlongLook(null);
+    /* Not reciting: the word being listened to, if any. */
+    if (!along.on && !along.review)
+      return watchRecitedWord((rec, word) => setAlongLook(rec && word !== undefined ? { hideFrom: null, heard: {}, marks: NO_MARKS, now: `${rec.surah}:${rec.ayah}:${word}` } : null));
     const at = along.on ? r.word : null;
     setAlongLook({
       hideFrom: along.on && along.hide ? hideFrom : null,
@@ -451,6 +500,59 @@ export default function Mushaf() {
   useEffect(() => {
     if (onPage !== null && onPage !== pageRef.current) list.current?.scrollToIndex({ index: onPage - 1, animated: true });
   }, [onPage]);
+
+  /*
+    Listening (owner, 17 Dec): from the top of this page on, into the next
+    surah when one ends, with the page turning along. One begun in the reader
+    goes on here.
+  */
+  const translationId = usePrefs((st) => st.translationId);
+  const reciterId = usePrefs((st) => st.reciterId) ?? 7;
+  const rec = useRecitation();
+  const listening = rec && rec.mode !== "ayah" ? rec : null;
+  const listenFrom = (surah: number, ayah: number) =>
+    listen("surah", surah, ayah, SURAHS[surah - 1].ayahs, { translationId, reciterId, onDone: () => surah < 114 && alive.current && listenFrom(surah + 1, 1) });
+  const alive = useRef(true);
+  const play = () => {
+    haptics.select();
+    count("mushaf:listen");
+    const { surah, ayah } = refOf(pageRange(pageRef.current)[0]);
+    listenFrom(surah, ayah);
+  };
+  const first = refOf(pageRange(page)[0]).surah;
+  useEffect(() => prepareListen(first, translationId, reciterId), [first, translationId, reciterId]);
+  const heardPage = listening ? pageOf(SURAHS[listening.surah - 1].start + Math.max(1, listening.ayah) - 1) : null;
+  const heardWas = useRef<number | null>(null);
+  const toHeard = () => heardPage !== null && heardPage !== pageRef.current && list.current?.scrollToIndex({ index: heardPage - 1, animated: true });
+  useEffect(() => {
+    /* Only turned for someone still on the page it was on: another page turned to by hand stays. */
+    if (heardWas.current !== null && heardWas.current === pageRef.current) toHeard();
+    heardWas.current = heardPage;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heardPage]);
+  /* Leaving stops it, except back to the reader that is on the same surah. */
+  const under = Number(params.surah) || 0;
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      const at = getRecitation();
+      if (at && at.surah !== under) stopRecitation();
+    };
+  }, [under]);
+
+  /* The page as a picture, to share. */
+  const [picture, setPicture] = useState<number | null>(null);
+  const share = () => {
+    if (picture !== null) return;
+    haptics.select();
+    count("mushaf:share");
+    setPicture(pageRef.current);
+  };
+  const shared = useCallback((ok: boolean) => {
+    setPicture(null);
+    if (!ok) Alert.alert("Could not make the picture", "Try again in a moment.");
+  }, []);
 
   const top = insets.top + 44 + space(1.5);
   /* Room for the page button, so it never covers the text. */
@@ -515,8 +617,16 @@ export default function Mushaf() {
         <Glass style={s.pill}>
           <Text variant="label">{`Page ${page} of ${PAGES}`}</Text>
         </Glass>
-        {/* As wide as the back button, so the page number sits in the middle. */}
-        <View style={s.gap} />
+        {/* As wide as the back button, so the page number sits in the middle. Nothing to share while the page is hidden. */}
+        {along.on ? (
+          <View style={s.gap} />
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Share this page as a picture" accessibilityState={{ busy: picture !== null }} onPress={share}>
+            <Glass interactive style={s.round}>
+              <Icon d="M12 15V4M8.5 7.5L12 4l3.5 3.5M6 11v7.5h12V11" color={picture !== null ? theme.colors.inkFaint : theme.colors.ink} />
+            </Glass>
+          </Pressable>
+        )}
       </View>
       {along.on || along.review ? (
         <View style={[s.alongBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
@@ -526,8 +636,20 @@ export default function Mushaf() {
       <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
         {tajweed && names ? (
           <TajweedPill palette={palette} onRule={setRule} onClose={() => setNames(false)} />
+        ) : listening ? (
+          <>
+            <ListenPill at={listening} onPlace={toHeard} />
+            <View style={{ flex: 1 }} pointerEvents="none" />
+          </>
         ) : (
           <>
+            {canListen() ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Listen from this page" onPress={play}>
+                <Glass interactive style={s.round}>
+                  <Icon d="M8.5 5.5v13l10-6.5z" color={theme.colors.lapis} />
+                </Glass>
+              </Pressable>
+            ) : null}
             {canRecite() ? (
               <>
                 <Pressable accessibilityRole="button" accessibilityLabel="Recite along" onPress={() => recite(false)}>
@@ -538,7 +660,7 @@ export default function Mushaf() {
                 <Pressable accessibilityRole="button" accessibilityLabel="Reveal: recite with the page hidden" onPress={() => recite(true)}>
                   <Glass interactive style={[s.pill, { flexDirection: "row", gap: 7, paddingHorizontal: space(1.75) }]}>
                     <Icon d={EYE_OFF} color={theme.colors.lapis} />
-                    <Text variant="label">Reveal</Text>
+                    {width >= 390 || !canListen() ? <Text variant="label">Reveal</Text> : null}
                   </Glass>
                 </Pressable>
               </>
@@ -566,6 +688,7 @@ export default function Mushaf() {
         </Pressable>
       </View>
       )}
+      {picture !== null ? <PagePicture page={picture} size={size} look={look} ground={colors.page} onDone={shared} /> : null}
       <TajweedCard rule={rule} palette={palette} onClose={() => setRule(null)} />
       <AyahCard g={held} onClose={() => setHeld(null)} />
     </View>
