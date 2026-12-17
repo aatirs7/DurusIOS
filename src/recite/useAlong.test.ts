@@ -108,10 +108,27 @@ describe("useAlong", () => {
     await act(async () => b.result.current.stop());
     expect([6, 7].map((x) => memorized(2, x))).toEqual([1, 0]);
   });
-  it("leaving the page keeps what was said", async () => {
+  it("leaving the page keeps what was said, once the engine has settled", async () => {
+    const { result, unmount } = await begin(true);
+    await act(async () => [6, 7].forEach((a) => say(2, a, words(2, a))));
+    mockSettle = () => mockSend({ type: "checker", id: "x", state: "confirmed", errorClass: "wrong_word", location: at(2, 7, 1) });
+    /* As a screen does: its own cleanup calls leave as everything unmounts. */
+    const { leave } = result.current;
+    await act(async () => {
+      unmount();
+      leave();
+    });
+    await act(async () => {});
+    expect([6, 7].map((a) => memorized(2, a))).toEqual([1, 0]);
+  });
+  it("what the engine marks before the first ayah said is not shown as something to check", async () => {
     const { result } = await begin(true);
-    await act(async () => say(2, 6, words(2, 6)));
-    await act(async () => result.current.leave());
-    expect(memorized(2, 6)).toBe(1);
+    await act(async () => {
+      say(2, 6, words(2, 6));
+      mockSend({ type: "checker", id: "s", state: "confirmed", errorClass: "skipped_passage", location: at(2, 1, 1) });
+    });
+    expect(result.current.r.shownMarks).toEqual([]);
+    await act(async () => result.current.stop());
+    expect(result.current.result).toMatchObject({ toCheck: 0, credited: [6], unseen: true });
   });
 });

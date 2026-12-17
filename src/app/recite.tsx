@@ -73,6 +73,8 @@ export default function Recite() {
   useEffect(() => {
     if (!result || !result.said || (!result.whole && result.toCheck === 0)) return;
     haptics.hold();
+    /* Read with the words showing, it is practice: it says nothing about memory. */
+    if (!result.unseen) return;
     record(key, result.whole);
     follow.ref.current?.scrollTo({ y: 0, animated: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,9 +92,9 @@ export default function Recite() {
     !result || !result.said
       ? null
       : result.toCheck > 0
-        ? { title: `${result.toCheck} ${result.toCheck === 1 ? "word" : "words"} to check`, note: `Underlined below. ${back}.` }
+        ? { title: `${result.toCheck} ${result.toCheck === 1 ? "word" : "words"} to check`, note: result.unseen ? `Underlined below. ${back}.` : "Underlined below." }
         : result.whole
-          ? { title: "No mistakes found", note: `${result.fresh ? "Marked memorized. " : ""}${back}.` }
+          ? { title: "No mistakes found", note: result.unseen ? `${result.fresh ? "Marked memorized. " : ""}${back}.` : "Recite it with the words hidden to mark it memorized." }
           : { title: "No mistakes so far", note: result.credited.length > 0 && result.fresh ? "What you recited is marked memorized." : "Recite it all to finish." };
   const trouble = r.phase === "denied" ? "Allow the microphone for Durus in Settings to recite." : r.phase === "error" ? (r.error ?? "Listening did not start.") : null;
 

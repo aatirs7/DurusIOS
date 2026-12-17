@@ -27,7 +27,7 @@ import { translationName, type QfAyah, type QfChapter } from "@/quran/qf";
 import { localAudio, localSurah, recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
 import { ayahAudioUrl, chapterFromDisk, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured, surahAudio } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
-import { takeMushafReturn } from "@/quran/mushafReturn";
+import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
 import { warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
@@ -633,7 +633,8 @@ export default function SurahReader() {
   /* Back from the mushaf pages: go to where they were left (src/app/mushaf.tsx). */
   useFocusEffect(
     useCallback(() => {
-      /* Faded out on the way to the mushaf; back once the page is at its place. */
+      /* Put out of sight as the mushaf went; back once the page is at its place. */
+      onMushafLeave(null);
       if (fade.value < 1) fade.value = withDelay(120, withTiming(1, { duration: 280 }));
       const to = takeMushafReturn();
       if (!to) return;
@@ -798,6 +799,8 @@ export default function SurahReader() {
     loop: loopOne,
     select: (ayah: number) => setSelected(selected === ayah ? null : ayah),
     zoom: (ayah: number) => {
+      /* The card would show what is hidden. */
+      if (following && followHide) return;
       haptics.hold();
       setSelected(null);
       setZoom(ayah);
@@ -1097,6 +1100,9 @@ export default function SurahReader() {
                 /* The page turns into the mushaf where it is, as the other views do (owner, 17 Dec: it slid in as a new page). */
                 fade.value = withTiming(0, { duration: 150 });
                 setTimeout(() => router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href), 150);
+                /* Covered by now: showing again, in case of a swipe back. */
+                setTimeout(() => (fade.value = 1), 700);
+                onMushafLeave(() => (fade.value = 0));
               }
             }}
             onRecite={

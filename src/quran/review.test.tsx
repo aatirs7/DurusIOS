@@ -17,7 +17,7 @@ const mockFollow = {
   tracker: "locked",
   word: { surah: 1, ayah: 2, word: 3 },
   heard: { "1:1": 999, "1:2": 3 },
-  marks: [] as unknown[],
+  marks: [{ id: "m1", kind: "missed", at: { surah: 1, ayah: 2, word: 2 }, confirmed: true }],
   shownMarks: [{ id: "m1", kind: "missed", at: { surah: 1, ayah: 2, word: 2 }, confirmed: true }],
   start: jest.fn(async () => undefined),
   stop: jest.fn(async () => undefined),

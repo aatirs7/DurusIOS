@@ -147,11 +147,20 @@ export function givesPartialCredit(surah: number): boolean {
   return ayahs >= CREDIT_AYAHS || partWords({ surah, from: 1, to: ayahs }) > CREDIT_WORDS;
 }
 
+/* Marks from before the first ayah said are not slips: that is only where they chose to start. */
+export function sinceStart(surah: number, heard: Record<string, number>, marks: Mark[]): Mark[] {
+  let first = Infinity;
+  for (const k of Object.keys(heard)) {
+    const [s, a] = k.split(":").map(Number);
+    if (s === surah && a < first) first = a;
+  }
+  return marks.filter((m) => m.at.surah === surah && m.at.ayah >= first);
+}
+
 /*
   Reciting with the page hidden counts too (owner, 17 Dec: "you're reading it
   without looking, right?"): the ayahs said through to the last word with no
-  slip in them. What the engine marked before the first ayah said is not a
-  slip: that is only where they chose to start. `blind`: the ayahs that were
+  slip in them. `blind`: the ayahs that were
   hidden until said; null when the page was hidden throughout. A short surah
   still counts only as a whole (givesPartialCredit), with `known` the ayahs
   of it already memorized.
@@ -159,7 +168,7 @@ export function givesPartialCredit(surah: number): boolean {
 export function revealedAyahs(surah: number, heard: Record<string, number>, marks: Mark[], blind: ReadonlySet<number> | null, known: ReadonlySet<number>): number[] {
   const { start, ayahs } = SURAHS[surah - 1];
   const said = Array.from({ length: ayahs }, (_, i) => i + 1).filter((a) => (heard[`${surah}:${a}`] ?? 0) > 0);
-  const bad = new Set(marks.filter((m) => m.kind !== "tajweed" && (m.final || m.confirmed) && m.at.surah === surah && m.at.ayah >= (said[0] ?? 0)).map((m) => m.at.ayah));
+  const bad = new Set(sinceStart(surah, heard, marks).filter((m) => m.kind !== "tajweed" && (m.final || m.confirmed)).map((m) => m.at.ayah));
   const clean = said.filter((a) => !bad.has(a) && (!blind || blind.has(a)) && (heard[`${surah}:${a}`] ?? 0) >= ayahWordCount(start + a - 1));
   if (clean.length === 0 || givesPartialCredit(surah)) return clean;
   const have = new Set([...clean, ...known, ...(surah === FREE_BASMALA ? [1] : [])]);

@@ -24,10 +24,15 @@ export function spokenFix(text: string): string {
     .replace(/\bco+ran\b|\bkoran\b/gi, "Quran");
 }
 
-/* Of the phone's guesses, the first that has Allah in it, else its best one. */
+/* Where Allah would be said, something that sounds like it: "sake of a lot". Not "a lot of wealth". */
+const SOUNDS_LIKE = /\b(?:of|in|for|to|about|from|by|fear|fearing|love|loving|thank|thanking|obey|obeying|worship|worshipping|remember|remembering|trust|trusting) (?:a ?l\w*|ol\w*|hol\w*)\b(?! of\b)/i;
+
+/* The phone's best guess; when it has a word like Allah where Allah would be said, the first guess that has Allah there. */
 export function bestSpoken(guesses: string[]): string {
   const fixed = guesses.map(spokenFix);
-  return fixed.find((g) => /\ballah\b/i.test(g)) ?? fixed[0] ?? "";
+  const best = fixed[0] ?? "";
+  if (/\ballah\b/i.test(best) || !SOUNDS_LIKE.test(best)) return best;
+  return fixed.find((g) => /\ballah\b/i.test(g)) ?? best;
 }
 
 /* Words for the recogniser to expect. */

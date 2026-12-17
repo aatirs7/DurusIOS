@@ -24,7 +24,8 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 type Palette = (typeof TAJWEED)["light" | "dark"];
 
 const useStyles = makeStyles((t) => ({
-  pill: { flex: 1, height: 44, borderRadius: 22, overflow: "hidden" },
+  pill: { flex: 1, height: 44, borderRadius: 22, overflow: "hidden", flexDirection: "row" },
+  close: { width: 38, height: 44, alignItems: "center", justifyContent: "center" },
   name: { height: 44, justifyContent: "center", paddingHorizontal: space(1.25) },
   body: { paddingHorizontal: MARGIN, paddingBottom: space(2), gap: space(2) },
   example: { alignItems: "center", gap: space(0.5), borderRadius: 22, backgroundColor: t.colors.paper, paddingVertical: space(1.5), paddingHorizontal: space(2) },
@@ -32,11 +33,18 @@ const useStyles = makeStyles((t) => ({
   play: { flexDirection: "row", alignItems: "center", gap: 7, height: 40, borderRadius: RADIUS.pill, paddingHorizontal: space(2), backgroundColor: t.colors.lapisWash },
 }));
 
-export function TajweedPill({ palette, onRule }: { palette: Palette; onRule: (r: RuleCard) => void }) {
+export function TajweedPill({ palette, onRule, onClose }: { palette: Palette; onRule: (r: RuleCard) => void; onClose: () => void }) {
   const s = useStyles();
+  const theme = useTheme();
   return (
     <Glass interactive style={s.pill}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space(0.75) }}>
+      {/* Puts the names away and leaves the colours on. */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Close the rule names" onPress={onClose} style={s.close}>
+        <Svg width={14} height={14} viewBox="0 0 24 24">
+          <Path d="M6 6l12 12M18 6L6 18" stroke={theme.colors.inkSoft} strokeWidth={2} strokeLinecap="round" fill="none" />
+        </Svg>
+      </Pressable>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: space(0.75) }}>
         {TAJWEED_RULES.map((r) => (
           <Pressable
             key={r.name}

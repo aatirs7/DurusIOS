@@ -12,6 +12,7 @@ it("leaves real words alone", () => {
 });
 it("prefers the guess that has Allah in it", () => {
   expect(bestSpoken(["for the sake of a lot", "for the sake of Allah"])).toBe("for the sake of Allah");
+  expect(bestSpoken(["a lot of wealth", "Allah of wealth"])).toBe("a lot of wealth");
   expect(bestSpoken(["patience", "patients"])).toBe("patience");
   expect(bestSpoken([])).toBe("");
 });

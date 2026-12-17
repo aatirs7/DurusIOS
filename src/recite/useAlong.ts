@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { FREE_BASMALA, ayahList, ayahWordCount, givesPartialCredit, revealedAyahs } from "@/quran/memoTest";
+import { FREE_BASMALA, ayahList, ayahWordCount, givesPartialCredit, revealedAyahs, sinceStart } from "@/quran/memoTest";
 import { foldStatus } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
 import { useQuranStatus } from "@/state/quranStatus";
@@ -33,8 +33,8 @@ export function creditRevealed(surah: number, at: { heard: Record<string, number
   return { ayahs: all, fresh: all.some((a) => !known.has(a)) };
 }
 
-/* How it went. `whole`: every ayah of the passage said through with nothing to check. `fresh`: ayahs newly marked memorized. */
-export type AlongResult = { credited: number[]; fresh: boolean; toCheck: number; whole: boolean; said: boolean };
+/* How it went. `whole`: every ayah of the passage said through with nothing to check. `fresh`: ayahs newly marked memorized. `unseen`: the words were hidden throughout. */
+export type AlongResult = { credited: number[]; fresh: boolean; toCheck: number; whole: boolean; said: boolean; unseen: boolean };
 
 /* What the bar says once it ends; null when there is nothing to say. */
 export function alongLine(credited: number[], toCheck: number, short: boolean): string | null {
@@ -56,8 +56,12 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
   const [ending, setEnding] = useState(false);
   const [line, setLine] = useState<string | null>(null);
   const [result, setResult] = useState<AlongResult | null>(null);
-  const r = useRecite(passage, { said: true });
-  const { phase, start: listen, stop: halt, latest } = r;
+  const raw = useRecite(passage, { said: true });
+  const { phase, start: listen, stop: halt, latest } = raw;
+  /* Kept after it ends, for the marks that stay on the page. */
+  const [surah, setSurah] = useState(1);
+  const shownMarks = useMemo(() => sinceStart(surah, raw.heard, raw.marks).filter((m) => m.confirmed), [surah, raw.heard, raw.marks]);
+  const r = { ...raw, shownMarks };
   const at = useRef<Passage | null>(null);
   at.current = passage;
   /* Surahs said before this one in the same recitation (the mushaf). */
@@ -84,6 +88,7 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     setHide(hidden);
     setEnding(false);
     blind.current = hidden ? null : new Set();
+    setSurah(p.surah);
     setPassage(p);
   }, []);
 
@@ -112,11 +117,11 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const end = latest();
     const said = Object.keys(end.heard).length > 0;
     const { ayahs: credited, fresh } = creditRevealed(p.surah, end, blind.current);
-    const toCheck = end.marks.filter((m) => m.confirmed).length;
+    const toCheck = sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed).length;
     const first = SURAHS[p.surah - 1].start;
     let whole = toCheck === 0;
     for (let a = p.fromAyah; whole && a <= p.toAyah; a++) whole = (end.heard[`${p.surah}:${a}`] ?? 0) >= ayahWordCount(first + a - 1);
-    setResult({ credited, fresh, toCheck, whole, said });
+    setResult({ credited, fresh, toCheck, whole, said, unseen: blind.current === null });
     const before = pastRef.current;
     const all = toCheck + before.marks.length;
     if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}`);
@@ -136,9 +141,10 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
       if (at.current !== p) return;
       const end = latest();
       const { ayahs } = creditRevealed(p.surah, end, blind.current);
-      setPast((x) => ({ heard: { ...x.heard, ...end.heard }, marks: [...x.marks, ...end.marks.filter((m) => m.confirmed)], credited: x.credited + ayahs.length }));
+      setPast((x) => ({ heard: { ...x.heard, ...end.heard }, marks: [...x.marks, ...sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed)], credited: x.credited + ayahs.length }));
       /* Shown part way: nothing in the new surah was unseen. */
       if (blind.current) blind.current = new Set();
+      setSurah(to.surah);
       setPassage(to);
     },
     [halt, latest],
@@ -148,8 +154,10 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
   const leave = useCallback(() => {
     const p = at.current;
     at.current = null;
-    if (p) creditRevealed(p.surah, latest(), blind.current);
-    void halt();
+    /* Judged once the engine has settled what it was unsure of; a new start has its own record. */
+    const end = latest();
+    const seen = blind.current;
+    void halt().then(() => p && creditRevealed(p.surah, end, seen));
     setPassage(null);
     setEnding(false);
     setLine(null);

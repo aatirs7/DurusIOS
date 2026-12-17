@@ -62,6 +62,8 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
   /* The same two, up to the moment: for judging right after a stop. */
   const now = useRef<{ heard: Record<string, number>; marks: Mark[] }>({ heard: {}, marks: [] });
   const live = useRef<Listening | null>(null);
+  /* A microphone closing because the screen was left: stop() waits for it too, so what it settles is not missed. */
+  const closing = useRef<Promise<void> | null>(null);
   /* Each start is numbered; stop() moves the number on, so a start still opening lets go of the microphone as soon as it lands. */
   const attempt = useRef(0);
   const passageRef = useRef(passage);
@@ -134,6 +136,7 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
       attempt.current++;
       setLevel(0);
       setPhase((p) => (p === "starting" ? "idle" : p));
+      await closing.current;
       return;
     }
     setPhase("stopping");
@@ -147,7 +150,7 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
   useEffect(
     () => () => {
       attempt.current++;
-      void live.current?.stop();
+      closing.current = live.current?.stop() ?? null;
       live.current = null;
     },
     [],

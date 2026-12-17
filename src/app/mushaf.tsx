@@ -16,7 +16,7 @@ import { count } from "@/lib/usage";
 import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
 import { setAlongLook, useWordState, type WordState } from "@/quran/mushafAlong";
 import { BASMALA, mushafRows, plain, runs, type MushafRow, type MushafWord } from "@/quran/mushafPage";
-import { setMushafReturn, takeMushafReturn } from "@/quran/mushafReturn";
+import { leavingMushaf, setMushafReturn, takeMushafReturn } from "@/quran/mushafReturn";
 import { useMushafLines } from "@/quran/mushafText";
 import { PAGES, pageContent, pageOf, pageRange, type PagePiece } from "@/quran/pages";
 import { foldStatus } from "@/quran/status";
@@ -174,6 +174,19 @@ function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: Pag
   );
 }
 
+/* A word of the plain page: as it is, except while reciting along. */
+function PlainWord({ text, g, ayah, n }: { text: string; g: number; ayah: string; n: number }) {
+  const theme = useTheme();
+  const along = lookOf(useWordState(g, ayah, n), theme);
+  return along ? (
+    <Text selectable={false} style={along}>
+      {text}
+    </Text>
+  ) : (
+    text
+  );
+}
+
 /* A size that fills the page for the plain version: about how many letters fit, harakat left out since they take no width. */
 function fitSize(pieces: PagePiece[], width: number, height: number): number {
   let letters = 0;
@@ -222,7 +235,9 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
           <Text key={`t${k}`} selectable={false} style={quran}>
             {b.ayahs.map((a) => (
               <Text key={a.index} selectable={false} suppressHighlighting onLongPress={() => onHold(a.index)}>
-                {a.text}
+                {a.text.split(" ").map((w, i) => (
+                  <PlainWord key={i} text={i > 0 ? ` ${w}` : w} g={a.index} ayah={`${a.surah}:${a.ayah}`} n={i + 1} />
+                ))}
                 <Text selectable={false} style={{ color: markColor(a.index) }}>{` ﴿${toArabicDigits(a.ayah)}﴾ `}</Text>
               </Text>
             ))}
@@ -340,6 +355,7 @@ export default function Mushaf() {
   }, [fade]);
   const leave = (go: () => void) => {
     fade.value = withTiming(0, { duration: 150 });
+    leavingMushaf();
     setTimeout(go, 150);
   };
 
@@ -364,12 +380,15 @@ export default function Mushaf() {
 
   /* The ayah's card, right here. */
   const [held, setHeld] = useState<number | null>(null);
+  const covered = useRef(false);
   const onHold = useCallback((g: number) => {
+    /* The card would show what is hidden. */
+    if (covered.current) return;
     haptics.hold();
     setHeld(g);
   }, []);
 
-  /* The rules' names, open with the colours; the dots again put both away. */
+  /* The rules' names, open with the colours; the dots again put both away, and the cross only the names. */
   const [names, setNames] = useState(false);
   const [rule, setRule] = useState<RuleCard | null>(null);
   const tapTajweed = () => {
@@ -383,6 +402,7 @@ export default function Mushaf() {
   /* Reciting along from this page, on into the next surah when one ends. */
   const along = useAlong(false, afterSurah);
   const { r, passage, past, leave: leaveAlong, move } = along;
+  covered.current = along.on && along.hide;
   const [hideFrom, setHideFrom] = useState(0);
   const recite = (hide: boolean) => {
     const g = pageRange(pageRef.current)[0];
@@ -505,7 +525,7 @@ export default function Mushaf() {
       ) : (
       <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
         {tajweed && names ? (
-          <TajweedPill palette={palette} onRule={setRule} />
+          <TajweedPill palette={palette} onRule={setRule} onClose={() => setNames(false)} />
         ) : (
           <>
             {canRecite() ? (
