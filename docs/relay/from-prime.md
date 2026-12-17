@@ -3,7 +3,7 @@
 Updated: 2026-12-17
 
 ## Now
-- 17 Dec, the owner's third list (OTA OTAID, durus-web c3f4059). All built and published; none of it seen or heard on a phone by Prime.
+- 17 Dec, the owner's third list (OTA a287ca47, durus-web c3f4059). All built and published; none of it seen or heard on a phone by Prime.
   - Offline recitation is now each surah's one recording, with the times of its ayahs and words, so Listen does not cut offline either. About 1.7 GB (the ayah files were the same size; the old "several hundred MB" was wrong and is corrected). Phones with it on download everything again by themselves, on cellular too, when the app is open; a surah's old files go only once its recording is in. A long surah cut off by closing the app starts again from its beginning. Ayah files are kept as well for 1, 37, 59, 78, and alone for 82.
   - Listening lights the word being recited, not the whole ayah, in the rows, the flowing page and the long press card. Four ayahs (2:181, 8:6, 13:37, 37:130) light whole: Quran Foundation counts their words differently.
   - Translate button: translation, then transliteration under each word with the translation, then each word's meaning. The transliteration line is gone. Arabic alone is no longer a step: the flowing page and the mushaf are that. A tap on an ayah steps that ayah the same way.
