@@ -22,7 +22,7 @@ describe("QuickBar", () => {
   it("on the flowing page, Translate reads as off and brings the translation", async () => {
     const onView = jest.fn();
     await render(<QuickBar view="transliteration" onView={onView} showViews flow onFlow={() => {}} folded={false} onFold={() => {}} />);
-    await fireEvent.press(screen.getByText("Translate"));
+    await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
     expect(onView).toHaveBeenCalledWith("translation");
   });
 });

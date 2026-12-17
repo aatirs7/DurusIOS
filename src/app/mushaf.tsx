@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type TextStyle, type ViewToken } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 import { AlongBar, EYE_OFF, MIC } from "@/components/AlongBar";
 import { AyahCard } from "@/components/AyahCard";
@@ -11,7 +11,7 @@ import { Glass } from "@/components/Glass";
 import { ListenPill } from "@/components/ListenPill";
 import { Picture } from "@/components/Picture";
 import { juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
-import { TajweedCard, TajweedPill } from "@/components/TajweedRules";
+import { TajweedCard, TajweedDots, TajweedPill } from "@/components/TajweedRules";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { getRecitation, stopRecitation, useRecitation, watchRecitedWord } from "@/lib/recitation";
@@ -693,11 +693,7 @@ export default function Mushaf() {
         )}
         <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed }} onPress={tapTajweed}>
           <Glass interactive style={s.round}>
-            <Svg width={22} height={22} viewBox="0 0 24 24">
-              <Circle cx={12} cy={7} r={3.4} fill={tajweed ? palette.o : "none"} stroke={tajweed ? palette.o : theme.colors.inkSoft} strokeWidth={1.5} />
-              <Circle cx={6.5} cy={16} r={3.4} fill={tajweed ? palette.g : "none"} stroke={tajweed ? palette.g : theme.colors.inkSoft} strokeWidth={1.5} />
-              <Circle cx={17.5} cy={16} r={3.4} fill={tajweed ? palette.q : "none"} stroke={tajweed ? palette.q : theme.colors.inkSoft} strokeWidth={1.5} />
-            </Svg>
+            <TajweedDots on={tajweed} palette={palette} />
           </Glass>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Mushaf pages. Tap for ayah by ayah" onPress={toAyahs}>

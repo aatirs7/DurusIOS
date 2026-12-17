@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
+import { TajweedDots } from "@/components/TajweedRules";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { nextStep, type ReaderStep } from "@/state/prefs";
@@ -51,6 +52,7 @@ export function QuickBar({
   showViews,
   flow,
   onFlow,
+  tajweed,
   onRecite,
   onReveal,
   folded,
@@ -62,6 +64,8 @@ export function QuickBar({
   /* The flowing page is showing: Arabic alone, whatever the translation is set to. The page button goes to it, then the mushaf, then back. */
   flow: boolean;
   onFlow: () => void;
+  /* The flowing page's tajweed colours: dots left of the page button, as on the mushaf (owner, 17 Dec). */
+  tajweed?: { on: boolean; palette: ComponentProps<typeof TajweedDots>["palette"]; onPress: () => void };
   onRecite?: () => void;
   onReveal?: () => void;
   folded: boolean;
@@ -158,12 +162,20 @@ export function QuickBar({
               count(`layer:${next}`);
               onView(next);
             }}
-            style={[tool, { width: LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
+            style={[tool, { width: flow ? BUBBLE : LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
           >
             <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
-            <Text variant="label" color={on ? "paper" : "ink"}>
-              {flow ? "Translate" : now.label}
-            </Text>
+            {/* Only its sign on the flowing page, which has one more button. */}
+            {flow ? null : (
+              <Text variant="label" color={on ? "paper" : "ink"}>
+                {now.label}
+              </Text>
+            )}
+          </Pressable>
+        ) : null}
+        {flow && tajweed ? (
+          <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed.on }} onPress={tajweed.onPress} style={[tool, { width: BUBBLE }]}>
+            <TajweedDots on={tajweed.on} palette={tajweed.palette} />
           </Pressable>
         ) : null}
         <Pressable

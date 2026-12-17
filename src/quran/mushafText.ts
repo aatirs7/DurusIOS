@@ -1,9 +1,11 @@
 import { Directory, File, Paths } from "expo-file-system";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { PAGES } from "./pages";
+import { surahWords } from "./mushafPage";
+import { PAGES, pageOf } from "./pages";
 import { RESYNC_MS } from "./qf";
 import { getQuran, quranApiConfigured } from "./remote";
+import { SURAHS } from "./tanzil";
 
 /*
   The printed mushaf's lines on the phone (owner, 17 Dec: better than
@@ -115,6 +117,36 @@ export function useMushafLines(page: number): string[] | null | undefined {
   }, [part]);
   if (got) return got.pages[page - got.from];
   return missing === part ? null : undefined;
+}
+
+/* A surah's words with their tajweed marks, for the flowing page: null until asked for and here, "missing" when they cannot be had yet. */
+export function useSurahWords(surah: number, on: boolean): string[][] | "missing" | null {
+  const version = useSyncExternalStore(subscribe, () => memory.size);
+  const [missing, setMissing] = useState(0);
+  const { start, ayahs } = SURAHS[surah - 1];
+  const first = partOf(pageOf(start));
+  const last = partOf(pageOf(start + ayahs - 1));
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    setMissing(0);
+    for (let part = first; part <= last; part++) load(part).catch(() => alive && setMissing(surah));
+    return () => {
+      alive = false;
+    };
+  }, [on, surah, first, last]);
+  const words = useMemo(
+    () =>
+      on
+        ? surahWords(surah, (page) => {
+            const got = memory.get(partOf(page));
+            return got?.pages[page - got.from];
+          })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [on, surah, version],
+  );
+  return words ?? (on && missing === surah ? "missing" : null);
 }
 
 /* Get a page's part ready before the mushaf is opened. */

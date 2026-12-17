@@ -1,5 +1,6 @@
 import { lineEms, isCentred } from "./mushafFit";
-import { pageRange, PAGES } from "./pages";
+import { pageOf, pageRange, PAGES } from "./pages";
+import { SURAHS } from "./tanzil";
 import { refOf } from "./text";
 
 /*
@@ -68,6 +69,18 @@ export function mushafRows(page: number, raw: string[]): MushafRow[] {
     for (let k = open.length; k < empty; k++) rows.push({ kind: "blank" });
   }
   return rows;
+}
+
+/* A surah's ayahs as the mushaf's words, tajweed marks and all, from the pages it is on; null unless every ayah is there. */
+export function surahWords(surah: number, pageLines: (page: number) => string[] | undefined): string[][] | null {
+  const { start, ayahs } = SURAHS[surah - 1];
+  const out: string[][] = Array.from({ length: ayahs }, () => []);
+  for (let page = pageOf(start); page <= pageOf(start + ayahs - 1); page++) {
+    const lines = pageLines(page);
+    if (!lines) return null;
+    for (const row of mushafRows(page, lines)) if (row.kind === "line") for (const w of row.words) if (!w.end && w.ayah >= start && w.ayah < start + ayahs) out[w.ayah - start].push(w.text);
+  }
+  return out.every((x) => x.length > 0) ? out : null;
 }
 
 /* Tajweed colours, by the letter the server marks them with (server/mushaf.ts). */

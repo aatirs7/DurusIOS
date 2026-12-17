@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
 import { Sheet } from "@/components/Sheet";
@@ -31,6 +31,19 @@ const useStyles = makeStyles((t) => ({
   arabic: { fontFamily: FONTS.mushaf, fontSize: 38, lineHeight: 92, writingDirection: "rtl", textAlign: "center" },
   play: { flexDirection: "row", alignItems: "center", gap: 7, height: 40, borderRadius: RADIUS.pill, paddingHorizontal: space(2), backgroundColor: t.colors.lapisWash },
 }));
+
+/* The three dots that turn the colours on. */
+export function TajweedDots({ on, palette }: { on: boolean; palette: Palette }) {
+  const theme = useTheme();
+  const dot = (cx: number, cy: number, c: string) => <Circle cx={cx} cy={cy} r={3.4} fill={on ? c : "none"} stroke={on ? c : theme.colors.inkSoft} strokeWidth={1.5} />;
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24">
+      {dot(12, 7, palette.o)}
+      {dot(6.5, 16, palette.g)}
+      {dot(17.5, 16, palette.q)}
+    </Svg>
+  );
+}
 
 export function TajweedPill({ palette, onRule, onClose }: { palette: Palette; onRule: (r: RuleCard) => void; onClose: () => void }) {
   const s = useStyles();

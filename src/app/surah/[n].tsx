@@ -12,6 +12,11 @@ import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
 import { AlongBar } from "@/components/AlongBar";
 import { QuickBar } from "@/components/QuickBar";
+import { ColouredAyah, HeardColouredAyah } from "@/components/ColouredAyah";
+import { TajweedCard, TajweedDots, TajweedPill } from "@/components/TajweedRules";
+import { plain } from "@/quran/mushafPage";
+import type { RuleCard } from "@/quran/tajweedRules";
+import { useFontsReady } from "@/theme/lazyFonts";
 import { HeardAyah } from "@/components/HeardAyah";
 import { RepeatPicker } from "@/components/RepeatPicker";
 import { AboutSurah } from "@/components/AboutSurah";
@@ -33,7 +38,7 @@ import { askKeepSurah, askRemoveSurah } from "@/settings/surahDownload";
 import { canListen, listen, prepareListen } from "@/quran/listen";
 import { foldStatus } from "@/quran/status";
 import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
-import { warmMushaf } from "@/quran/mushafText";
+import { useSurahWords, warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { useIndopak, withScript, wordsIn } from "@/quran/indopak";
@@ -49,7 +54,7 @@ import { ayahKey } from "@/recite/marks";
 import { useAlong } from "@/recite/useAlong";
 import { passageFrom } from "@/state/revision";
 import { heardLook } from "@/theme/heardLook";
-import { withAlpha } from "@/theme/tokens";
+import { TAJWEED, withAlpha } from "@/theme/tokens";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -840,6 +845,25 @@ export default function SurahReader() {
   );
   /* The word being recited (src/theme/heardLook.ts). */
   const heard = heardLook(colors.dark);
+  /* The flowing page in its tajweed colours, in the mushaf's own words and face. Not while reciting, which marks the words itself, nor in the IndoPak script. */
+  const tajweedOn = usePrefs((st) => st.mushafTajweed) === true;
+  const setTajweed = usePrefs((st) => st.setMushafTajweed);
+  const palette = TAJWEED[colors.dark ? "dark" : "light"];
+  const canColour = view === "flow" && !script && quranApiConfigured();
+  const colouring = canColour && tajweedOn && !following && !review;
+  const mushafWords = useSurahWords(n, colouring);
+  const mushafFace = useFontsReady(colouring ? [FONTS.mushaf] : []);
+  const coloured = colouring && mushafFace && Array.isArray(mushafWords) ? mushafWords : null;
+  const [ruleNames, setRuleNames] = useState(false);
+  const [rule, setRule] = useState<RuleCard | null>(null);
+  const tapTajweed = () => {
+    haptics.select();
+    const off = tajweedOn && ruleNames;
+    if (!tajweedOn) count("flow:tajweed");
+    setTajweed(!off);
+    setRuleNames(!off);
+  };
+  const namesOpen = canColour && tajweedOn && ruleNames;
   const markColor = (g: number) =>
     !look.marks ? colors.soft : maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : colors.soft;
 
@@ -1125,6 +1149,7 @@ export default function SurahReader() {
       </View>
     );
   };
+  const mushafText = { ...quran, fontFamily: FONTS.mushaf };
   const renderParagraph = (indexes: number[]) => (
     <Text selectable={false} style={[quran, { paddingVertical: space(1) }]}>
       {indexes.map((index) => {
@@ -1143,6 +1168,14 @@ export default function SurahReader() {
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? (
                 <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
+              ) : coloured && listenAyah === ayah ? (
+                <HeardColouredAyah surah={n} ayah={ayah} words={coloured[index]} style={mushafText} palette={palette} lit={heard} />
+              ) : coloured && !lit ? (
+                <ColouredAyah words={coloured[index]} style={mushafText} palette={palette} />
+              ) : coloured ? (
+                <Text selectable={false} style={[mushafText, { color: theme.colors.lapis }]}>
+                  {coloured[index].map(plain).join(" ")}
+                </Text>
               ) : listenAyah === ayah ? (
                 <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} />
               ) : script ? (
@@ -1171,7 +1204,7 @@ export default function SurahReader() {
     translations) count as a version that moves when any of them is new.
   */
   const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
-  const verDeps = [qf, ayahWords, quick, ayahs];
+  const verDeps = [qf, ayahWords, quick, ayahs, coloured];
   if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
   const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, qfState, wantsLayers, theme.colors, verRef.current.n, n, following || review ? translated : null]);
   const ayahSig = (index: number) => {
@@ -1237,7 +1270,7 @@ export default function SurahReader() {
           centre();
           setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
         }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review, translated]}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review, translated, coloured]}
         renderItem={({ item }) => {
           const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
           return centred && item === targetAyah! - 1 ? (
@@ -1293,6 +1326,16 @@ export default function SurahReader() {
       {/* Quick options (the owner, 13 Dec 2026: the reader's features were hard to find); see QuickBar. */}
       {!following && !review && !(selected && sel !== null) ? (
         <View ref={spot("reader.quick")} collapsable={false} style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
+          {namesOpen ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: MARGIN }}>
+              <TajweedPill palette={palette} onRule={setRule} onClose={() => setRuleNames(false)} />
+              <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: true }} onPress={tapTajweed}>
+                <Glass interactive style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                  <TajweedDots on palette={palette} />
+                </Glass>
+              </Pressable>
+            </View>
+          ) : (
           <QuickBar
             view={readerView}
             onView={(v) => {
@@ -1302,6 +1345,7 @@ export default function SurahReader() {
             }}
             showViews={quranApiConfigured()}
             flow={look.layout === "flow"}
+            tajweed={canColour ? { on: tajweedOn, palette, onPress: tapTajweed } : undefined}
             onFlow={() => {
               /* The page button cycles (owner, 17 Dec): ayah by ayah, the flowing page, the mushaf
                  pages (whose own button comes back here), then ayah by ayah again, as it was. */
@@ -1334,6 +1378,7 @@ export default function SurahReader() {
             folded={barHidden}
             onFold={setBarHidden}
           />
+          )}
         </View>
       ) : null}
 
@@ -1348,6 +1393,7 @@ export default function SurahReader() {
         </View>
       ) : null}
 
+      <TajweedCard rule={rule} palette={palette} onClose={() => setRule(null)} />
       <ReciterSheet visible={reciters} onClose={() => setReciters(false)} />
 
       {/* Which ayahs to repeat: a small card over the player's pill. */}

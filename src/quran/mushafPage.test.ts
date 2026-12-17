@@ -1,5 +1,5 @@
 import { lineFont, pageSize } from "./mushafFit";
-import { BASMALA, greyMerged, mushafRows, plain, runs } from "./mushafPage";
+import { BASMALA, greyMerged, mushafRows, plain, runs, surahWords } from "./mushafPage";
 import { pageLines, withRules, type RawMushafWord } from "../../server/mushaf";
 
 import fixture from "./__fixtures__/mushaf-pages.json";
@@ -87,4 +87,12 @@ it("colours a merged noon as the printed Tajweed Quran does: grey, and the words
   /* With no hum: the noon is grey, the laam is heard and stays plain. */
   expect(runs("{w\u0646}")[0].rule).toBe("s");
   expect(runs("{w\u0644\u0651\u064E}")[0].rule).toBeNull();
+});
+
+it("puts a surah's words together for the flowing page, each ayah with its own", () => {
+  const ikhlas = surahWords(112, (p) => pages[p])!;
+  expect(ikhlas.map((a) => a.length)).toEqual([4, 2, 4, 5]);
+  expect(surahWords(1, (p) => pages[p])!.map((a) => a.length)).toEqual([4, 4, 2, 3, 4, 3, 9]);
+  /* A page not here yet: nothing, rather than part of a surah. */
+  expect(surahWords(2, (p) => pages[p])).toBeNull();
 });
