@@ -3,7 +3,12 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec): the fifth list below is finished and live, nothing is half done. Next: the owner tries it on the phone, the shared mushaf picture first; if Barakah still says Centreville, how far off that is; any other word the microphone mishears.
+- Where Prime stopped (17 Dec): Samir's two points below are live, nothing is half done. Next: the owner tries the adhkar reminder and the surah download on the phone, with the fifth list; and says yes or no to trying Tilawa v5.
+- 17 Dec, Samir's messages (OTA 943831b0, DurusIOS 692d6b5). 780 tests pass; looks checked in a browser at iPhone size. Not seen on a phone by Prime.
+  - Tapping the morning adhkar reminder opens the morning adhkar (it only opened the app), from closed or open, for reminders already scheduled too. Settings, This phone, Preview prompts (developer rows) has a button that sends one in five seconds.
+  - The "Listen offline?" card now offers this surah (with its size), the whole Quran, or Don't download, and says it will not ask again. It never did ask again, but "Not now" read as if it would.
+  - One surah at a time: Download beside Listen and Mark this surah, under the surah's title. Says the size first; tap again to stop or remove. Kept current weekly. Settings, This phone shows how many are kept, with Remove. Hidden when the whole Quran is kept. This is a new look the owner has not approved yet; easy to take back.
+  - Tilawa v5 (Yasser's link), looked into, nothing changed: came out 17 Dec in SDK 2.5, a 2.2 MB extra model that checks vowels, letters and tajweed of each word on the phone. MIT, so free for an app. Durus runs 2.4 with their v3 model, the same maker. It could bring back the tajweed check the owner had removed for doing nothing. Its makers still say React Native is not validated on devices, and give no accuracy figures for v5 that Prime found.
 - 17 Dec, the owner's fifth list (OTA 41ab970a, DurusIOS aacc42f, durus-web b5b075f). Built, tested (773 tests) and looked at in a browser at iPhone size. None of it seen or heard on a phone by Prime.
   - Search result opened in the wrong place (59:10 opened at 59:6): a surah now begins at the ayah tapped, and earlier ayahs are added above only once a finger moves the page.
   - The word being recited has its own bright blue on light pages, in the reader, the mushaf and while reciting. In the word by word views the word's meaning or transliteration lights with it. The English sentence does not: Quran Foundation gives no times for it and its order differs from the Arabic.
@@ -485,6 +490,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
+- Try Tilawa v5 on a hidden test page first, with wrong vowels said on purpose, before it goes near the reader?
 
 - Did the owner also mean the crossed eye on Reveal, or only the eye that was Understood?- Quran Foundation's terms (20 Nov 2026) say offline copies must come from their Content Sync, not regular API calls. Durus downloads surahs for offline use through regular calls today. The mushaf pages' text (17 Dec) is now another offline copy fetched by regular calls. Move both over?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
