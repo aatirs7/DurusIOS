@@ -1,5 +1,6 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createJSONStorage } from "zustand/middleware";
+
+import { safeStorage } from "./safeStorage";
 
 /*
   Local persistence for preferences and session position only. Card data lives
@@ -15,7 +16,8 @@ export const KEYS = {
   session: "durus:session",
 } as const;
 
-export const jsonStorage = createJSONStorage(() => AsyncStorage);
+/* Guarded: never writes before it has read, and keeps a second copy (src/state/safeStorage.ts). */
+export const jsonStorage = createJSONStorage(() => safeStorage);
 
 /**
  * Marker every persisted store carries so the boot gate can wait for hydration
@@ -38,9 +40,9 @@ export const onRehydrate =
   () =>
   (state?: T, error?: unknown) => {
     if (error) {
-      // A corrupt or unreadable value must not strand the user on the splash.
-      // Carrying on with defaults is always better than never booting.
-      console.warn("[durus] rehydrate failed, continuing with defaults", error);
+      // Reads retry and bad values fall back to the copy before this (safeStorage.ts),
+      // so only a store's own migrate or merge can fail here. There is no state to mark.
+      console.warn("[durus] rehydrate failed", error);
     }
     state?.markHydrated();
   };

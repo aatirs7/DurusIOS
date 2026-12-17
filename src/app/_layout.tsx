@@ -43,6 +43,7 @@ import { syncModel } from "@/recite/model";
 
 import { usePrefs } from "@/state/prefs";
 import { refreshWordsKnown } from "@/data/words";
+import { useStorageStuck } from "@/state/safeStorage";
 import { useSession } from "@/state/session";
 import { useThemeChoice } from "@/state/theme";
 import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
@@ -124,6 +125,7 @@ export default function RootLayout() {
   const migration = useDurusMigrations();
 
   const hydrated = useSession((s) => s._hydrated);
+  const stuck = useStorageStuck();
   const setActiveProfile = useSession((s) => s.setActiveProfile);
 
   /*
@@ -261,8 +263,8 @@ export default function RootLayout() {
     sides of it.
   */
   useEffect(() => {
-    if (failure) SplashScreen.hideAsync().catch(() => {});
-  }, [failure]);
+    if (failure || (stuck && !ready)) SplashScreen.hideAsync().catch(() => {});
+  }, [failure, stuck, ready]);
 
   /*
     A migration or seed failure must not hide the splash into a broken app. It
@@ -277,8 +279,9 @@ export default function RootLayout() {
             <Text variant="pageTitle">Durus could not start.</Text>
             <Text color="inkSoft">{failure.message}</Text>
             <Text color="inkFaint" variant="label">
-              Your progress is on the server. Resetting this device downloads it
-              again.
+              Try closing Durus and opening it again first. Resetting clears your
+              words and reviews from this phone; if you are signed in, they
+              download again.
             </Text>
             <Button
               label="Reset local data"
@@ -293,6 +296,20 @@ export default function RootLayout() {
                 }
               }}
             />
+          </View>
+        </Screen>
+      </SafeAreaProvider>
+    );
+  }
+
+  /* Saved data that will not open yet: say so, and keep trying behind it (src/state/safeStorage.ts). */
+  if (!ready && stuck) {
+    return (
+      <SafeAreaProvider>
+        <Screen>
+          <View style={{ flex: 1, justifyContent: "center", gap: space(2) }}>
+            <Text variant="pageTitle">Still opening your data.</Text>
+            <Text color="inkSoft">Nothing has been deleted. If this stays here, close Durus and open it again.</Text>
           </View>
         </Screen>
       </SafeAreaProvider>

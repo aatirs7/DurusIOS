@@ -7,6 +7,7 @@ import { usePrayer } from "./prayer";
 import { usePrefs } from "./prefs";
 import { useQuranStatus } from "./quranStatus";
 import { useRevision } from "./revision";
+import { flushCopies } from "./safeStorage";
 
 /*
   Empties the device-only stores (Barakah, hifz marks, prefs) when the account
@@ -22,4 +23,6 @@ export function clearDeviceStores() {
   /* The saved place goes too; the widgets then ask for one again. */
   usePrayer.setState({ place: null, method: null, asr: null, live: false });
   usePrefs.setState({ name: "", offlineAudio: null, adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], readLog: {}, recentSearches: [] });
+  /* The second copies follow at once, so nothing deleted can come back. */
+  flushCopies();
 }
