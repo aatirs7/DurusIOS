@@ -290,7 +290,7 @@ export default function SurahReader() {
   const repeats = (ayah: number) => repeat !== null && ayah >= repeat.from && ayah <= repeat.to;
   const [repeatOpen, setRepeatOpen] = useState(false);
   if (repeatOpen && !repeat) setRepeatOpen(false);
-  const listenAt = listening ? (listening.ayah === 0 ? "Basmala" : repeat && repeat.to > repeat.from ? `${n}:${repeat.from}-${repeat.to}` : `${n}:${listening.ayah}`) : "";
+  const listenAt = listening ? (listening.ayah === 0 ? "" : repeat && repeat.to > repeat.from ? `${n}:${repeat.from}-${repeat.to}` : `${n}:${listening.ayah}`) : "";
   const qfRef = useRef(qf);
   qfRef.current = qf;
   const ayahSource = async (a: number) => {
@@ -428,11 +428,17 @@ export default function SurahReader() {
     setFromAyah(Math.max(1, (startAyah ?? 1) - 3));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
+  /* When a new list was last laid out at an ayah: what goes above it waits until it has settled there. */
+  const jumped = useRef(0);
+  const earlierRef = useRef(() => {});
   const earlier = () => {
+    if (Date.now() - jumped.current < 400) return void setTimeout(() => earlierRef.current(), 450);
     if (fromRef.current <= 0) return;
     const row = Math.max(0, fromRef.current - (flow ? 3 : 15));
     setFromAyah(flow ? (chunksRef.current[row]?.[0] ?? 0) + 1 : row + 1);
   };
+
+  earlierRef.current = earlier;
 
   const list = useRef<FlatList<number | number[]>>(null);
   const [highlight, setHighlight] = useState<number | null>(targetAyah);
@@ -564,14 +570,16 @@ export default function SurahReader() {
     const id = setTimeout(() => 
       startTransition(() => {
         if ((chosenView === "flow") !== (view === "flow")) {
-          setFromAyah(landing.current ?? visibleRef.current);
+          /* While listening, the ayah being recited; else the one in front of you. */
+          jumped.current = Date.now();
+          setFromAyah(landing.current ?? (getRecitation()?.mode !== "ayah" && getRecitation()?.surah === n && getRecitation()?.ayah ? getRecitation()!.ayah : visibleRef.current));
           setJump((j) => j + 1);
           landing.current = null;
         }
         setShownView(chosenView);
       }), 150);
     return () => clearTimeout(id);
-  }, [chosenView, view, qf, qfState, fade]);
+  }, [chosenView, view, qf, qfState, fade, n]);
   useEffect(() => {
     fade.value = withTiming(1, { duration: 280 });
   }, [view, fade]);
@@ -594,13 +602,17 @@ export default function SurahReader() {
   /* Listening: keep the ayah being recited in view, moving only when its row changes. */
   const listenRow = listenAyah === null ? null : listenAyah === 0 ? -1 : rowOf(listenAyah);
   const looping = repeat !== null && repeat.from === repeat.to;
+  const listenFlow = useRef(flow);
   useEffect(() => {
+    /* The flowing page and the rows count differently: a switch opens at this ayah by itself. */
+    const switched = listenFlow.current !== flow;
+    listenFlow.current = flow;
     /* An ayah put on repeat is already in front of you. */
-    if (listenRow === null || looping) return;
+    if (listenRow === null || looping || switched) return;
     /* The basmala sits in the header, above the first row. */
     if (listenRow < 0) return void (fromRef.current === 0 && list.current?.scrollToOffset({ offset: 0, animated: true }));
     scrollRowRef.current(listenRow, { viewPosition: 0.25, animated: true });
-  }, [listenRow, looping]);
+  }, [listenRow, looping, flow]);
 
   /* Following: keep the ayah being recited in view. */
   useEffect(() => {
@@ -624,6 +636,7 @@ export default function SurahReader() {
       setTimeout(() => {
         if (switching.current || landing.current === null) return;
         landing.current = null;
+        jumped.current = Date.now();
         setFromAyah(to.ayah);
         setJump((j) => j + 1);
       }, 60);
@@ -1157,7 +1170,7 @@ export default function SurahReader() {
               style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }, repeat && { borderRadius: RADIUS.pill, backgroundColor: theme.colors.lapisWash, marginRight: 4 }]}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: listening.playing ? 1 : 0.35 }} />
-              <Text variant="label">{`${!listening.playing ? "Paused" : repeat ? "Repeating" : "Listening"}, ${listenAt}`}</Text>
+              <Text variant="label">{`${!listening.playing ? "Paused" : repeat ? "Repeating" : "Listening"}${listenAt && `, ${listenAt}`}`}</Text>
               {repeat ? <Icon d="M8 10l4 4 4-4" color={theme.colors.lapis} size={14} /> : null}
             </Pressable>
             <Pressable

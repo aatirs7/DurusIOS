@@ -165,6 +165,13 @@ it("lights only the word being recited, and draws no row again for it", async ()
   expect(screen.getAllByTestId("heard-word")).toHaveLength(1);
   expect(screen.getByTestId("heard-word")).toHaveTextContent(words[1]);
   expect(rowDraws.n).toBe(0);
+  /* The same on the flowing page. */
+  await act(async () => usePrefs.getState().setReader({ layout: "flow" }));
+  await act(async () => void (await new Promise((r) => setTimeout(r, 250))));
+  expect(screen.queryByLabelText("Ayah 2")).toBeNull();
+  expect(screen.getByTestId("heard-word")).toHaveTextContent(words[1]);
+  await act(async () => onTime(1100));
+  expect(screen.getByTestId("heard-word")).toHaveTextContent(words[2]);
   audio.segments = was;
 });
 

@@ -3,10 +3,16 @@
 Updated: 2026-12-17
 
 ## Now
-- NEXT, two new asks from the owner (17 Dec), not started. Everything before them is committed, pushed and published.
-  1. "Yes download full recordings": offline downloads become the whole-surah recording instead of one file per ayah, so there are no cuts offline. Where: src/quran/offlineAudio.ts (downloads, index, weekly re-check), surahAudio() in src/quran/remote.ts (link and ayah starts, kept in memory only today, so they must be stored on the phone too), and the `whole` source in src/app/surah/[n].tsx (use the local file first). Keep ayah files for surah 82 (timings do not match), and look at what still needs them: one ayah on repeat, the long press speaker and its words, ranges in 1, 37, 59 and 78 (variable bit rate, only played from the top). Surahs already downloaded have to download again; remove the old files only once the new one is in.
-  2. "Make the picker more minimal, smaller, don't need a whole half sheet": the repeat picker, src/components/RepeatSheet.tsx. Make it a small thing by the "Repeating" pill, not a bottom sheet.
-  - After those: the owner explains the special experience for one person without an account.
+- 17 Dec, the owner's third list (OTA OTAID, durus-web c3f4059). All built and published; none of it seen or heard on a phone by Prime.
+  - Offline recitation is now each surah's one recording, with the times of its ayahs and words, so Listen does not cut offline either. About 1.7 GB (the ayah files were the same size; the old "several hundred MB" was wrong and is corrected). Phones with it on download everything again by themselves, on cellular too, when the app is open; a surah's old files go only once its recording is in. A long surah cut off by closing the app starts again from its beginning. Ayah files are kept as well for 1, 37, 59, 78, and alone for 82.
+  - Listening lights the word being recited, not the whole ayah, in the rows, the flowing page and the long press card. Four ayahs (2:181, 8:6, 13:37, 37:130) light whole: Quran Foundation counts their words differently.
+  - Translate button: translation, then transliteration under each word with the translation, then each word's meaning. The transliteration line is gone. Arabic alone is no longer a step: the flowing page and the mushaf are that. A tap on an ayah steps that ayah the same way.
+  - Long press card: Transliteration, Word by word and Translation can each be tapped off, and stay off.
+  - Repeat picker: a small card over the "Repeating" pill. Tajweed button: left of the page button, bottom right of the mushaf.
+  - From the flowing page, Translate ran down from the top to your place. The new list now begins at your ayah, with nothing scrolled. Checked by a test, not on a phone.
+  - No scroll bars on any page. While the basmala plays, the pill just says Listening.
+  - Open: on the Recite page the hint "Recite along and Durus follows you." sits on top of the ayahs. Asked the owner whether to drop it.
+- Next: the owner explains the special experience for one person without an account.
 - 17 Dec, later (OTA 4e5f523c): the owner's second list, after trying the older version.
   - Mushaf pages turn sideways again and stay still (this replaces the up and down scrolling of OTA 8dae9314; the flowing page is the one that scrolls). A page fits the screen exactly. Zoomed in it moves freely, pages do not turn, nothing rebounds, no scroll bars.
   - Page button: ayah by ayah, then the flowing page, then the mushaf, then ayah by ayah. It works with the translation on.
@@ -21,7 +27,7 @@ Updated: 2026-12-17
   - The page button works with Translate on.
   - Mushaf rebuilt (OTA 8dae9314, durus-web 6e4607f): the printed Madani page line for line, all 604 pages, opening where you were. One 242 KB typeface (King Fahd Complex, UthmanicHafs1Ver18) comes with the update, and all the pages' text (about 0.4 MB) is fetched quietly after launch and kept offline, so no page waits for a download. Page fonts would have been about 45 MB. The three dots at the top turn tajweed colours on. Pinch to zoom.
   - How it was checked: every page laid out by the app's own code (114 titles in order, 112 basmalas, no page short); the screen looked at in a browser at iPhone size (pages 1, 2, 50, 76, 77, 604). Not seen on a phone. To look at there: zoom, letters still joining with tajweed colours on, no word cut off at a line's end.
-- Waiting on the owner: try the above on the phone; keep or drop the page line in the flowing page; whether offline downloads should become whole recordings too; ask Samir whether setup came back or only the marks were gone, and whether they returned later.
+- Waiting on the owner: try the above on the phone; keep or drop the page line in the flowing page; ask Samir whether setup came back or only the marks were gone, and whether they returned later.
 - 17 Dec: a friend's list (Samir), and a data loss report ("the app froze and all my data reset as if I had a new install").
   - Data guard (OTA 7de6c67e): reproduced in a test one way this can happen. If the phone fails to read its saved data once at launch, the app stuck on its logo with blank values, and its next save wrote those blanks over the real data, so setup came back. Not proven to be what happened to Samir: no crash or error report came in. Now nothing is written before it has been read, a failed read is retried, a message says "Nothing has been deleted" if it takes long, and a second copy of every store is kept on the phone and used if the first is missing, broken, or was saved over by an older build (src/state/safeStorage.ts).
   - Layers stack: in Aa, Show, more than one can be ticked (word meaning, word reading, translation, transliteration). With two or more ticked, the Translate button turns them all on and off; otherwise it steps as before.
