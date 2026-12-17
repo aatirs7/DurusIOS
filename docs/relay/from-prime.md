@@ -3,6 +3,9 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, a friend's report on reciting (Al-Mulk): hints for mistakes that are not there, and the hint line cut off.
+  - Cut off line: fixed and live (OTA 4dbe61a2). Only that fix is in this update. Not seen on a phone by Prime.
+  - Wrong hints: reproduced on the same word (67:16, fi) by raising the pitch of a correct recitation. The stricter limits are committed but NOT in an update yet: they are being checked on surahs 6, 20, 24, 33 and 48. If they hold up, publish. The cost: more real slips go unmentioned too.
 - 17 Dec, the owner's eleventh list, all of it live (last OTA 91c51810, DurusIOS 282b1cb, durus-web de90b7a). 850 tests pass; motion and looks checked in a browser at iPhone size. Not seen on a phone by Prime.
   - About this surah folds open and shut in place. No flash, and no bobble when it opens.
   - About cards: one card for each topic. Tap to read on, tap near the left edge to go back, swipe for the next topic. Each step ends on a whole sentence. Every card rests in the middle of the screen and its text is centred.
