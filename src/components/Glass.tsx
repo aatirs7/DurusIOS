@@ -116,22 +116,18 @@ export function Glass({
 }
 
 /*
-  The highlight of a row of tabs (src/components/GlideTabs.tsx): a plain tint
-  at rest, and clear glass while it travels. The one piece of glass that sits
-  over another, as in the system's own tab bar (owner, 17 Dec).
+  The drop of clear glass that travels along a row of tabs (src/components/
+  GlideTabs.tsx), the one piece of glass that sits over another, as in the
+  system's own tab bar (owner, 17 Dec). Always glass: turning the effect on
+  and off as it moved left it undrawn most times. Null without Liquid Glass.
 */
-export function GlassLens({ on, rest, style }: { on: boolean; rest: string; style?: StyleProp<ViewStyle> }) {
+export function GlassLens({ style }: { style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   const reduce = useReduceTransparency();
   const m = reduce ? null : loadGlass();
-  if (!m) return <View style={[style, { backgroundColor: rest }]} />;
+  if (!m) return null;
   const { GlassView } = m;
-  return (
-    <>
-      {on ? null : <View style={[style, { backgroundColor: rest }]} />}
-      <GlassView style={style} glassEffectStyle={{ style: on ? "clear" : "none", animate: true, animationDuration: 0.18 }} colorScheme={theme.dark ? "dark" : "light"} />
-    </>
-  );
+  return <GlassView style={style} glassEffectStyle="clear" colorScheme={theme.dark ? "dark" : "light"} />;
 }
 
 /*

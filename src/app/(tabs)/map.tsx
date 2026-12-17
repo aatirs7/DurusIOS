@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   type LayoutChangeEvent,
 } from "react-native";
-import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { FlowerOnly } from "@/components/FlowerGround";
@@ -815,7 +815,7 @@ export default function ProgressTab() {
     w: width,
     h: Math.max(0, winH - tabTop - TOP_BAR_HEIGHT - 61),
   });
-  const pager = useRef<ScrollView>(null);
+  const pager = useAnimatedRef<ScrollView>();
   const [pick, setPick] = useState<{ open: boolean; juz: number | null }>({
     open: false,
     juz: null,
@@ -905,7 +905,7 @@ export default function ProgressTab() {
       />
 
       <View style={{ marginVertical: space(1.5) }}>
-        <GlideTabs labels={PAGES} page={page} at={at} onPress={go} barRef={spot("progress.views")} />
+        <GlideTabs labels={PAGES} page={page} at={at} onPress={go} pager={pager} pageW={pageW} onPage={setPage} barRef={spot("progress.views")} />
       </View>
 
       <ReviseAgain maps={maps} list={again} />
