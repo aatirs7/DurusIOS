@@ -3,14 +3,25 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec, paused by the owner): everything built for the app is live (OTA ada61914, DurusIOS 243789e), nothing uncommitted. Open, in this order:
-  - FIRST, asked by the owner 17 Dec, not started: on Progress, the small switcher at the top (Overview, Wall, Juz, Stats, Week) should move between tabs with the same liquid glass animation as the bottom tab bar, when swiping between the screens as well as on a tap.
-  - How the owner positions Durus in anything written about it: search is the main focus; the one Quran app with the cleanest, easiest interface, to replace the others; no ads, no paywalls.
-  - Recitation test (Tilawa v5, engine 2.5.1; the app still ships 2.5.0), six reciters, surahs not used for tuning: 12, 19, 25, 40, 50, 55, 68, 76, 79, 83. Results land in the session scratchpad, `C:/Users/aatir/AppData/Local/Temp/claude/s/317879709733/scratchpad/t251/held-<reciter>.json` (reciters 2, 3, 6, 7, 9, 10; script weak4.mts, the others ran weak2 or weak3). Each clip has `notes` (the app's checks), `every` (all of v5's checks) and `port` (the Tilawa pull request's code). Runs may still be going; a missing file means rerun that reciter.
-  - Then: the list of v5's weak spots with numbers, and the plan. Quote these held-out numbers only, not dev-*.json (tuning surahs). Compare false notes on clean ayahs with 2.5.0 before moving to 2.5.1.
-  - Then the Tilawa pull request: approved by the owner, committed at `C:/Users/aatir/Projects/oss/tilawa`, branch consonant-swaps, not pushed and no fork yet. Text: docs/upstream-tilawa.md. Before sending: use the `port` numbers or say the old ones came from the app's own version on 2.5.0; take out the claim that doubled letters are skipped (not true); say that web/frontend explain.ts needs a `consonant_other` entry once the engine is promoted. If the numbers change a lot, show the owner first. Their pages.test fails with and without the change.
-  - Waiting for the owner's yes: tap a word on the mushaf to see its tajweed rule; the rule pill with one name per colour (Hum, Silent, Stretch, Bounce, Merge); the tajweed dots on the flowing page and a switch in Aa.
-  - Waiting for the owner's phone: closing "About this surah" no longer moves the page.
+- 17 Dec, the owner's ninth list (OTA 49cd5b6c, DurusIOS 028bec6, durus-web d3d872f). 830 tests pass; looks checked in a browser at iPhone size. Not seen or heard on a phone by Prime.
+  - Progress: the highlight on the top switcher moves with the swipe as clear glass. The moving glass cannot be seen in a browser, so it needs the owner's phone.
+  - About this surah is picture cards to swipe through, not a page of text: Makkah or Madinah drawn, its place in the 114 as dots, what is inside as a ribbon. Same words from Quran Foundation, all kept. The tabs are centred.
+  - The surah name at the top of the reader sits straight above the one below it.
+  - Reciting with the page hidden: an eye, Next ayah, shows the next ayah when you are stuck. An ayah shown this way earns no credit.
+  - While reciting, only Arabic, or Arabic with translation. The translation now comes with each ayah as it is said; before, it was there from the start and gave the ayah away.
+  - The Translate button has Arabic only again, after word by word.
+  - Mushaf: holding an ayah opens its Arabic alone, large.
+  - Tajweed colours are those of the printed Tajweed Quran (Dar Al-Maarifah), taken from the key on its own shop page. Its dark blue, for heavy letters, is not there: Quran Foundation's text does not mark those.
+  - The tajweed dots are on the flowing page too, left of the page button; not on the main page. Not with IndoPak.
+  - Two more reciters: Maher al-Muaiqly and Yasser al-Dosari. Quran Foundation times al-Dosari late in surahs 2 to 78 (3 to 7.5 seconds); our server corrects it. Badr al-Turki is not offered by Quran Foundation.
+- 17 Dec, recitation: the weak spots of Tilawa v5 with numbers, and a plan of six steps, are in docs/tilawa-v5.md (last section). Nothing from the plan is built.
+- 17 Dec, the pull request to Tilawa is open in the owner's name: https://github.com/yazinsai/tilawa/pull/81. Waiting on them.
+- How the owner positions Durus in anything written about it: search is the main focus; the one Quran app with the cleanest, easiest interface, to replace the others; no ads, no paywalls.
+- Waiting for the owner's yes:
+  - Memorization credit that lasts a month, then asks for a revision with a week to do it. Prime's advice: yes, but let it fade to "needs revising" rather than delete it, and spread out the first dates.
+  - Starting from Madinah Book 2: the app has only Book 1 (lessons 1 to 23), so Book 2's content is needed first.
+  - Step 1 of the recitation plan.
+  - Tap a word on the mushaf for its tajweed rule; the rule pill with one name per colour.
 - 17 Dec, the owner's eighth list (OTA 288c21da, DurusIOS f6ab746, durus-web main). 820 tests pass; looks checked in a browser at iPhone size. Not seen on a phone by Prime.
   - "About this surah" is laid out anew: one sentence first, where it falls in the order of revelation on a line of 114, then three tabs: The story, What's inside, Its name. A step in What's inside opens the page at its ayahs. Still Quran Foundation's own words, only split and sorted; all 114 surahs checked for lost text.
   - Closing it made the page jump (the owner found this). The likely cause, from reading the iOS code, is fixed. A browser cannot show this bug, so it needs the owner's phone to confirm.

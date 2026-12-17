@@ -1,4 +1,6 @@
-# Draft for Tilawa (not posted: needs the owner's yes on this text)
+# Sent to Tilawa
+
+Opened 17 Dec 2026 as https://github.com/yazinsai/tilawa/pull/81, with the owner's yes. The numbers there are newer (five reciters, engine 2.5.1) and the line saying doubled letters are skipped was taken out. Below is the draft as it was approved.
 
 Pull request to yazinsai/tilawa, from the owner's GitHub account.
 

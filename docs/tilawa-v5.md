@@ -63,3 +63,42 @@ A post on X says v5 alerts you to this slip. Checked on surahs 1, 6, 7, 10, 14, 
 | as recorded | 0 of 36 |
 
 The app and Tilawa as released gave the same figures. So it does hear it, roughly one time in three, and stayed quiet when the word was right. Pasted studio sound, not a learner on a phone.
+
+## Where v5 is weak, and the plan (17 Dec)
+
+Engine 2.5.1 in a test rig (the app ships 2.5.0). Five studio reciters (AbdulBaset, as-Sudais, al-Afasy, al-Minshawi and ash-Shuraym), surahs 12, 19, 25, 40, 50, 55, 68, 76, 79 and 83, which were not used for tuning. Sound was cut and pasted to make each mistake, 60 of each. "App" is the checks the app has on; "all on" is every check v5 has.
+
+| mistake | app | all on |
+|---|---|---|
+| word left out | 53 | 54 |
+| fa for waw, waw for fa | 49 | 49 |
+| another word said | 44 | 48 |
+| word added | 43 | 43 |
+| inner vowel, making a real word | 42 | 45 |
+| wrong letter in the last word | 37 | 44 |
+| inner vowel, making no word | 34 | 35 |
+| a letter far from the right one, making a real word | 34 | 38 |
+| ending vowel | 25 | 31 |
+| a close letter (seen / saad), making a real word | 15 | 34 |
+| wrong letter in the first word | 13 | 16 |
+| wrong first letter, making no word | 6 | 11 |
+| long vowel said short | 3 | 40 |
+| natural madd cut short | 0 | 30 |
+| close letter, making no word | 1 | 22 |
+| short vowel said long | 0 | 7 |
+| wrong letter inside, making no word | 0 | 5 |
+| shadda added | 0 | 3 |
+| shadda dropped | 0 | 2 |
+
+Cost on 150 ayahs recited correctly (1,565 words): 5 false notes in the app, 54 with all on (27 heavy letters, 9 ghunna, 7 shadda, 5 qalqalah). In the 180 clips where the right sound was pasted in, the app marked the word in 2, all on in 6.
+
+Not tested: learners, phone microphones. Pasted sound is also not how a person makes a mistake.
+
+Plan, easiest first:
+
+1. Turn on the length and close letter checks alone. They gave 1 false note in the 1,565 correct words, and would take long said short from 3 to 33, madd cut short from 0 to 30, close letters from 15 to 31, and close letters making no word from 1 to 22 (counted on these same clips). Check on other surahs and on 2.5.0 before shipping, and compare 2.5.0 with 2.5.1 on the same ayahs.
+2. The first word: find out why 13 of 60, when the same slip later in an ayah is heard far more often.
+3. Letters that make no real word: limits for each pair of letters instead of one for all, set on one group of surahs and checked on another.
+4. Shadda and ending vowels: ask the listening model (v3) as well as v5, and mark only when both agree or one is very sure.
+5. Real learners: record the owner and friends making chosen mistakes on a phone. The open learner sets (sobolev210/quran-recitation-errors, obadx/qdat) were used to train Tilawa's models, so they cannot test them fairly.
+6. If it is still short after that: train their small model further, which needs a rented GPU.
