@@ -102,3 +102,22 @@ Plan, easiest first:
 4. Shadda and ending vowels: ask the listening model (v3) as well as v5, and mark only when both agree or one is very sure.
 5. Real learners: record the owner and friends making chosen mistakes on a phone. The open learner sets (sobolev210/quran-recitation-errors, obadx/qdat) were used to train Tilawa's models, so they cannot test them fairly.
 6. If it is still short after that: train their small model further, which needs a rented GPU.
+
+## Hints for mistakes that were not there (17 Dec, evening)
+
+A friend reciting Al-Mulk on a phone was told "fa, heard as mim" and "fa, heard as waw" on فِى in 67:16 and 67:17. The earlier checks used clean studio sound only, and did not show it.
+
+The bench can now change the sound: ROOM (echo, noise, quieter) and FILTER (faster, duller, higher). Echo and noise alone made no false letter hints, only fewer catches. A higher voice gave the friend's mistake on the same word, 67:16. Fast and dull reading gave others. On surahs 2, 7, 19 and 67, four voices, 38,320 words, counting the edited clips: 160 false hints, 129 of them vowels.
+
+The rule now: fa and waw 7 (was 5), other letters 12 (was 9), Tilawa's own vowel hints 10 (was no limit), a word of two sounds never, nor fa after a hidden noon. On those same clips that leaves about 26.
+
+Checked on surahs 6, 20, 24, 33 and 48, in the same four voices, with the limits left alone:
+
+| | |
+|---|---|
+| gold hints on whole ayahs recited correctly | 5 in 9,512 words |
+| waw and fa swapped, heard | 73 of 192 |
+| another letter making a real word, heard | 6 of 192 |
+| a vowel swapped, marked | 31 of 192 |
+
+So it misses much more than before: on the tuning surahs the old limits heard 144 of 240, 45 of 240 and 116 of 240. The letter check other than fa and waw now does very little. The step 1 checks in the plan above were measured on clean sound only, and need these voices before they ship.
