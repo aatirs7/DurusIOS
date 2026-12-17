@@ -16,7 +16,9 @@ Updated: 2026-12-17
   - Madinah Book 2 content. Then: let people start from the book they want.
   - Whether to draft an email to mp3quran.net asking for their written OK to use Badr al-Turki's recording. The owner approves the text before it is sent.
   - On the owner's phone: everything above; the glass cards being easy to read; the highlight keeping up with Badr al-Turki, Maher al-Muaiqly and Yasser al-Dosari; the glass on the Progress switcher.
-- Tilawa pull request 81: look for a reply.
+- Where Prime stopped (17 Dec): nothing half done, nothing uncommitted. Next: whatever the owner answers above.
+- App Store listing, asked by the owner: the 7 iPhone screenshots are live; search hides them on a phone that already has the app. The quote mark icon is Apple's for the Reference category (second: Education). Prime would keep Reference; if the owner wants Education first, it goes in with the next App Store version.
+- Tilawa pull request 81: open, no reply as of 17 Dec. Look again.
 - 17 Dec, the owner's tenth list (OTA 1f86da62, DurusIOS 8c3805c, durus-web main). 835 tests pass; cards checked in a browser at iPhone size. The glass, and the new voice, not seen or heard on a phone by Prime.
   - About this surah opens on Its name, then The story, then What's inside. The cards are glass over a soft blue and gold glow, the picture in the same place on each.
   - Badr al-Turki is added. Quran Foundation does not have him, so he comes from mp3quran.net, whose public API is made for players and needs no key. It states no licence terms. He is credited in the reciter list and in About. All 114 surahs are there; words light up in all but one or so ayahs. 91 ayahs in 85 surahs checked with speech to text: all the right ayah.
