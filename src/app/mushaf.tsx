@@ -151,10 +151,10 @@ function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: 
 }
 
 /* The basmala over a surah is recited as its ayah 0 (src/lib/recitation.ts). */
-function BasmalaWord({ text, surah, n, look }: { text: string; surah: number; n: number; look: Look }) {
+function BasmalaWord({ text, surah, n, look, font }: { text: string; surah: number; n: number; look: Look; font: number }) {
   const now = useWordState(-1, `${surah}:0`, n) === "now" && !look.still;
   return now ? (
-    <Text selectable={false} allowFontScaling={false} style={[{ fontFamily: FONTS.mushaf }, heardLook(look.dark)]}>
+    <Text selectable={false} allowFontScaling={false} style={[{ fontFamily: FONTS.mushaf, fontSize: font, lineHeight: Math.round(font * 2.9) }, heardLook(look.dark)]}>
       {text}
     </Text>
   ) : (
@@ -180,7 +180,7 @@ function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: Pag
       <View style={{ height: size.line, alignItems: "center", justifyContent: "center" }}>
         <Text selectable={false} allowFontScaling={false} numberOfLines={1} style={{ fontFamily: FONTS.mushaf, fontSize: size.font, lineHeight: Math.round(size.font * 2.9), height: Math.round(size.font * 2.9), flexShrink: 0, color: look.ink, writingDirection: "rtl", paddingHorizontal: 4 }}>
           {BASMALA.split(" ").map((w, i) => (
-            <BasmalaWord key={i} text={i > 0 ? ` ${w}` : w} surah={row.surah} n={i + 1} look={look} />
+            <BasmalaWord key={i} text={i > 0 ? ` ${w}` : w} surah={row.surah} n={i + 1} look={look} font={size.font} />
           ))}
         </Text>
       </View>
@@ -196,12 +196,12 @@ function Row({ row, size, look, markColor, onHold }: { row: MushafRow; size: Pag
 }
 
 /* A word of the plain page: as it is, except while reciting along. */
-function PlainWord({ text, g, ayah, n, look }: { text: string; g: number; ayah: string; n: number; look: Look }) {
+function PlainWord({ text, g, ayah, n, look, style }: { text: string; g: number; ayah: string; n: number; look: Look; style: TextStyle }) {
   const theme = useTheme();
   const said = useWordState(g, ayah, n);
   const along = lookOf(look.still ? null : said, theme, look.dark);
   return along ? (
-    <Text selectable={false} style={along}>
+    <Text selectable={false} style={[style, along]}>
       {text}
     </Text>
   ) : (
@@ -258,7 +258,7 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
             {b.ayahs.map((a) => (
               <Text key={a.index} selectable={false} suppressHighlighting onLongPress={() => onHold(a.index)}>
                 {a.text.split(" ").map((w, i) => (
-                  <PlainWord key={i} text={i > 0 ? ` ${w}` : w} g={a.index} ayah={`${a.surah}:${a.ayah}`} n={i + 1} look={look} />
+                  <PlainWord key={i} text={i > 0 ? ` ${w}` : w} g={a.index} ayah={`${a.surah}:${a.ayah}`} n={i + 1} look={look} style={quran} />
                 ))}
                 <Text selectable={false} style={{ color: markColor(a.index) }}>{` ﴿${toArabicDigits(a.ayah)}﴾ `}</Text>
               </Text>
