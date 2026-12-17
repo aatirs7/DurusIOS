@@ -180,7 +180,7 @@ export function storedChapters(): string[] {
   try {
     return dir()
       .list()
-      .filter((x) => x instanceof File)
+      .filter((x) => x instanceof File && !x.name.startsWith("mushaf-"))
       .map((x) => x.name);
   } catch {
     return [];

@@ -207,7 +207,15 @@ const Page = memo(function Page({ page, size, look, onHold }: { page: number; si
   const rows = useMemo(() => (lines ? mushafRows(page, lines) : []), [lines, page]);
   const [from, to] = pageRange(page);
   const surahs = [...new Set(Array.from({ length: to - from }, (_, i) => refOf(from + i).surah))];
-  const waiting = lines === undefined || (rows.length > 0 && !fontReady);
+  /* If the typeface cannot be loaded, the plain page shows after a moment instead of an empty one. */
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (fontReady) return;
+    const id = setTimeout(() => setGaveUp(true), 2500);
+    return () => clearTimeout(id);
+  }, [fontReady]);
+  const printed = rows.length > 0 && fontReady;
+  const waiting = !printed && !gaveUp && (lines === undefined || rows.length > 0);
 
   return (
     <View accessibilityLabel={`Page ${page}`} style={{ width: size.width, height: size.height, alignItems: "center" }}>
@@ -218,7 +226,7 @@ const Page = memo(function Page({ page, size, look, onHold }: { page: number; si
           </Text>
         </View>
         <View style={{ height: size.line * LINES, justifyContent: "center" }}>
-          {waiting ? null : rows.length > 0 ? (
+          {waiting ? null : printed ? (
             rows.map((r, i) => <Row key={i} row={r} size={size} look={look} markColor={markColor} onHold={onHold} />)
           ) : (
             <PlainPage page={page} size={size} look={look} markColor={markColor} onHold={onHold} />
