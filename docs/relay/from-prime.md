@@ -3,6 +3,11 @@
 Updated: 2026-12-17
 
 ## Now
+- Where Prime stopped (17 Dec): everything asked for is live (OTA 1f86da62, DurusIOS 8c3805c, durus-web main), nothing half done. What comes next, all waiting on the owner:
+  - An email to mp3quran.net asking for their written OK to use Badr al-Turki's recording: offered, not drafted. The owner approves the text before it is sent.
+  - On the owner's phone: the glass cards in About this surah, and whether the text on them is easy to read; Badr al-Turki's highlight keeping with his voice; the same for Maher al-Muaiqly and Yasser al-Dosari; the glass on the Progress switcher; closing About not moving the page.
+  - The yes or no questions listed below under "Waiting for the owner's yes".
+  - Tilawa pull request 81: look for a reply.
 - 17 Dec, the owner's tenth list (OTA 1f86da62, DurusIOS 8c3805c, durus-web main). 835 tests pass; cards checked in a browser at iPhone size. The glass, and the new voice, not seen or heard on a phone by Prime.
   - About this surah opens on Its name, then The story, then What's inside. The cards are glass over a soft blue and gold glow, the picture in the same place on each.
   - Badr al-Turki is added. Quran Foundation does not have him, so he comes from mp3quran.net, whose public API is made for players and needs no key. It states no licence terms. He is credited in the reciter list and in About. All 114 surahs are there; words light up in all but one or so ayahs. 91 ayahs in 85 surahs checked with speech to text: all the right ayah.
