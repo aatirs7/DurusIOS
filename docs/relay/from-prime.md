@@ -3,6 +3,7 @@
 Updated: 2026-12-17
 
 ## Now
+- Where Prime stopped (17 Dec): the fifth list below is finished and live, nothing is half done. Next: the owner tries it on the phone, the shared mushaf picture first; if Barakah still says Centreville, how far off that is; any other word the microphone mishears.
 - 17 Dec, the owner's fifth list (OTA 41ab970a, DurusIOS aacc42f, durus-web b5b075f). Built, tested (773 tests) and looked at in a browser at iPhone size. None of it seen or heard on a phone by Prime.
   - Search result opened in the wrong place (59:10 opened at 59:6): a surah now begins at the ayah tapped, and earlier ayahs are added above only once a finger moves the page.
   - The word being recited has its own bright blue on light pages, in the reader, the mushaf and while reciting. In the word by word views the word's meaning or transliteration lights with it. The English sentence does not: Quran Foundation gives no times for it and its order differs from the Arabic.
