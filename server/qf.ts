@@ -60,7 +60,7 @@ const NO_FILE: Readonly<Record<number, readonly string[]>> = { 3: ["2:11"] };
 
 /*
   Reciters Quran Foundation does not have, from mp3quran.net's public API
-  (docs.mp3quran.net: no key, made for players), by ids of our own well above
+  (docs.mp3quran.net: no key, made for players), by ids of our own (four digits, as the route takes), well above
   Quran Foundation's. Whole surahs with each word's times. Badr al-Turki, 17
   Dec: all 114 checked, the words the same as ours in all but 5 ayahs. An ayah
   he says twice is listed twice; its first start is the one that counts.
@@ -68,7 +68,7 @@ const NO_FILE: Readonly<Record<number, readonly string[]>> = { 3: ["2:11"] };
   jump lands elsewhere, and the copy to use instead.
 */
 const MP3QURAN: Readonly<Record<number, { code: string; files: Readonly<Record<number, string>> }>> = {
-  10254: { code: "badr-turki/r1", files: { 24: "024-64k.mp3" } },
+  9254: { code: "badr-turki/r1", files: { 24: "024-64k.mp3" } },
 };
 async function mp3quranAudio(surah: number, r: { code: string; files: Readonly<Record<number, string>> }, f: typeof fetch) {
   const at = async (what: string) => {

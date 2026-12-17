@@ -18,7 +18,7 @@ import { ayahCut, listen, listenToAyah } from "./listen";
 import { DEFAULT_RECITER, RECITERS, standInFor } from "./reciters";
 
 const SUDAIS = 3;
-const BADR = 10254;
+const BADR = 9254;
 const recording = { url: "whole", seek: true, starts: [0, 3000, 5500, 8500], words: [[], [], [], []] };
 beforeEach(() => {
   mockPlay.mockClear();

@@ -19,7 +19,7 @@ export const RECITERS: readonly Reciter[] = [
   { id: 3, name: "Abdur-Rahman as-Sudais", gb: "1.7" },
   { id: 159, name: "Maher al-Muaiqly", gb: "1.4", cut: true },
   { id: 174, name: "Yasser al-Dosari", gb: "1.1", cut: true },
-  { id: 10254, name: "Badr al-Turki", gb: "2.2", cut: true, mp3quran: true },
+  { id: 9254, name: "Badr al-Turki", gb: "2.2", cut: true, mp3quran: true },
   { id: 10, name: "Sa'ud ash-Shuraym", gb: "1.1" },
   { id: 6, name: "Mahmoud Khalil al-Husary", gb: "1.2" },
   { id: 9, name: "Mohamed Siddiq al-Minshawi", gb: "1.7" },
