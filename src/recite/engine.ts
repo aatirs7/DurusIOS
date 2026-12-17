@@ -52,6 +52,7 @@ let vowels = false;
 let tried = false;
 let inUse = 0;
 export const hearsVowels = () => vowels;
+export const hearsLetters = () => letters !== null;
 
 export function loadEngine(): Promise<Tilawa> {
   /* Loaded (not still loading) before v5 had arrived: start again with it, once, between sessions. */

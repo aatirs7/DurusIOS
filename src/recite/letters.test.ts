@@ -19,12 +19,12 @@ const index = { phonemes: "منولمنفلمالم", words: [{ start: 0, end: 2
 const site = (wi: number, more = {}) => ({ wi, prevWi: wi ? wi - 1 : null, nextWi: wi < 4 ? wi + 1 : null, occurrence: 0, confidence: 0.9, isExactForm: () => false, ...more });
 const word = (wi: number) => index.phonemes.slice(index.words[wi].start, index.words[wi].end);
 
-async function look(wi: number, said: string, more = {}, classes: string[] = ["short_vowel", LETTER]) {
+async function look(wi: number, said: string, more = {}, classes: string[] = ["short_vowel", LETTER], ix: object = index) {
   const data = saying((wi ? word(wi - 1) : "") + said + (wi < 4 ? word(wi + 1) : ""));
   const backend = { name: "t", run: async () => ({ log_probs: { data } }), release: async () => undefined };
   const own = [{ siteKey: "own" }];
   const v = withLetters(((_: unknown, b: typeof backend) => ({ verifyWord: async () => (await b.run(), own), release: b.release })) as never, spec, backend as never);
-  const out = await v.verifyWord(site(wi, more) as never, () => null, 0, index as never, { classes } as never);
+  const out = await v.verifyWord(site(wi, more) as never, () => null, 0, ix as never, { classes } as never);
   expect(out[0]).toBe(own[0]);
   return out.slice(1).map((x) => [x.judgment.errorClass, x.judgment.state, x.judgment.expected, x.judgment.observed]);
 }
@@ -51,6 +51,11 @@ it("says nothing of a word said as written, another letter, another reading, or 
   expect((await look(1, "فلم", { confidence: 0.4 }))[0][1]).toBe("uncertain");
 });
 
+it("leaves a word alone that is said with that letter when it is not joined to the next", async () => {
+  const joined = { ...index, isolatedWordForms: index.words.map((_, i) => (i === 1 ? "فل" : word(i))) };
+  expect(await look(1, "فلم", {}, undefined, joined)).toEqual([]);
+});
+
 it("leaves Tilawa's own answer when its question fails", async () => {
   expect(await look(1, "فلم", { isExactForm: () => { throw new Error("x"); } })).toEqual([]);
 });
@@ -62,5 +67,7 @@ it("tries only words of the Quran one consonant away, never half of a letter hel
   };
   expect(nearWords(of(["قال", "كال", "قيل", "مال"]), "قال").map((o) => [o.said, o.need])).toEqual([["كال", 9], ["مال", 9]]);
   expect(nearWords(of(["وما", "فما"]), "وما").map((o) => o.need)).toEqual([5]);
+  /* و and ف are tried whether or not the other is a word. */
+  expect(nearWords(of(["ولم"]), "ولم").map((o) => o.said)).toEqual(["فلم"]);
   expect(nearWords(of(["مننا", "منبا"]), "مننا")).toEqual([]);
 });

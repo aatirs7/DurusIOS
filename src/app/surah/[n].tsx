@@ -422,13 +422,17 @@ export default function SurahReader() {
   */
   const focus = useRef<number | null>(centred ? targetAyah : null);
   const focusH = useRef(0);
+  const missed = useRef(false);
   const centre = () => {
     const a = focus.current;
     if (a === null || moved.current || focusH.current === 0 || a < fromRef.current + 1) return;
     if (!stillRef.current) {
       const from = insets.top + TOP_BAR + space(1);
       const room = screenH - (insets.bottom + space(1.5) + BAR_H) - from;
+      missed.current = false;
       list.current?.scrollToIndex({ index: a - 1 - fromRef.current, viewPosition: 0, viewOffset: from + Math.max(0, (room - focusH.current) / 2), animated: false });
+      /* The rows above are not measured yet: tried again below, still out of sight. */
+      if (missed.current) return;
     }
     if (hidden.current) {
       hidden.current = false;
@@ -623,6 +627,11 @@ export default function SurahReader() {
   useEffect(() => {
     if (!hidden.current) return void (fade.value = withTiming(1, { duration: 280 }));
     const id = setTimeout(() => {
+      /* Never placed: it opens at the top, as where you left off does. */
+      if (hidden.current && !stillRef.current && targetAyah) {
+        focus.current = null;
+        setFromAyah(targetAyah);
+      }
       hidden.current = false;
       fade.value = withTiming(1, { duration: 280 });
     }, 900);
@@ -1118,6 +1127,11 @@ export default function SurahReader() {
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 40 }}
         onScrollToIndexFailed={(info) => {
+          if (focus.current !== null && !moved.current) {
+            missed.current = true;
+            setTimeout(centre, 50);
+            return;
+          }
           list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
           setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0.2, animated: false }), 120);
         }}

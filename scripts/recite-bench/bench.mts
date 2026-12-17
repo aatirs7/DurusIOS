@@ -31,7 +31,7 @@ const ort = [onnx, onnx.default, onnx.default?.default].find((m) => m?.Inference
 const SURAHS = surahText.split(",").map(Number);
 const RECITERS = [7, 6, 9, 3, 10, 2];
 const key = (/^DURUS_APP_KEY=(.*)$/m.exec(readFileSync("server/.env.local", "utf8"))?.[1] ?? "").trim().replace(/^"|"$/g, "");
-for (const d of ["ch", "mp", "pcm"]) mkdirSync(`${work}/${d}`, { recursive: true });
+for (const d of ["ch", "mp"]) mkdirSync(`${work}/${d}`, { recursive: true });
 
 let seed = Number(seedText);
 const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -56,15 +56,14 @@ async function chapter(r: number, n: number): Promise<{ ayahs: Ayah[] }> {
   return JSON.parse(readFileSync(f, "utf8"));
 }
 async function sound(r: number, a: Ayah): Promise<Float32Array> {
-  const name = `${r}_${a.key.replace(":", "_")}`;
-  const f = `${work}/pcm/${name}.raw`;
-  if (!existsSync(f)) {
-    const m = `${work}/mp/${name}.mp3`;
-    if (!existsSync(m)) writeFileSync(m, Buffer.from(await (await fetch(a.audio.url)).arrayBuffer()));
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", m, "-ar", "16000", "-ac", "1", "-f", "f32le", f]);
-  }
-  const b = readFileSync(f);
-  return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  const m = `${work}/mp/${r}_${a.key.replace(":", "_")}.mp3`;
+  if (!existsSync(m)) writeFileSync(m, Buffer.from(await (await fetch(a.audio.url)).arrayBuffer()));
+  const b = execFileSync("ffmpeg", ["-loglevel", "quiet", "-i", m, "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
+  const pcm = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  /* A recording cut short would count as the checker's mistake. */
+  const end = Math.max(...a.audio.segments.map((g) => g[3]));
+  if (pcm.length < end * 16 - 8000) throw new Error(`${m} is damaged: ${pcm.length / 16} of ${end} ms`);
+  return pcm;
 }
 
 const index = core.loadReferenceIndex(JSON.parse(readFileSync("node_modules/@tilawa/core/assets/ref-v3.json", "utf8")));

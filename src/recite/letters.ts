@@ -7,9 +7,10 @@ import type { InferenceBackend, WordVerifier, createWordVerifier } from "@tilawa
   Tilawa's v5 verifier hears these but is only asked about a fixed list of
   pairs, and most, و and ف among them, are not on it. So after it has looked
   at a word, the same scores are asked one more question: do they fit another
-  word better than the one written? Only words one consonant away that are
-  themselves said somewhere in the Quran are tried, which is what keeps it
-  from hearing mistakes in good recitation. "Better" is how much likelier
+  word better than the one written? Any و or ف that opens a word is tried as
+  the other. For every other consonant only words that are themselves said
+  somewhere in the Quran are tried, which is what keeps it from hearing
+  mistakes in good recitation. "Better" is how much likelier
   the whole spelling is over every way of timing it (CTC forward), with the
   words either side, in natural logs.
 
@@ -51,7 +52,7 @@ export function spelled(logProbs: ArrayLike<number>, frames: number, ids: number
 }
 
 type Index = Parameters<WordVerifier["verifyWord"]>[3];
-type Other = { said: string; letter: string; need: number };
+type Other = { said: string; letter: string; at: number; need: number };
 
 /* Every word of the Quran, as sounds, and for each word the ones a single consonant away. */
 const vocabularies = new WeakMap<object, { words: Set<string>; near: Map<string, Other[]> }>();
@@ -70,7 +71,8 @@ export function nearWords(index: Index, word: string): Other[] {
       if (!CONSONANTS.includes(word[i]) || word[i + 1] === word[i] || word[i - 1] === word[i]) continue;
       for (const letter of CONSONANTS) {
         const said = word.slice(0, i) + letter + word.slice(i + 1);
-        if (letter !== word[i] && v.words.has(said)) near.push({ said, letter, need: waFa(i, word[i], letter) ? NEED_WA_FA : NEED });
+        const pair = waFa(i, word[i], letter);
+        if (letter !== word[i] && (pair || v.words.has(said))) near.push({ said, letter, at: i, need: pair ? NEED_WA_FA : NEED });
       }
     }
     v.near.set(word, near);
@@ -117,6 +119,7 @@ export function withLetters(create: typeof createWordVerifier, spec: WordVerifie
         const word = text(site.wi);
         const before = text(site.prevWi);
         const after = text(site.nextWi);
+        const alone = index.isolatedWordForms?.[site.wi] ?? word;
         const others = nearWords(index, word);
         if (others.length === 0) return found;
         const written = spelled(h.logProbs, h.frames, encode(before + word + after));
@@ -124,8 +127,8 @@ export function withLetters(create: typeof createWordVerifier, spec: WordVerifie
         for (const o of others) {
           /* A spelling is never likelier than certain, nor than its new letter being heard at all: most words stop here. */
           if (-written < o.need || ever(h, ids.get(o.letter) ?? 0) - written < o.need) continue;
-          /* Not where another reading of the word has the other letter. */
-          if (site.isExactForm(o.said)) continue;
+          /* Not where another reading of the word has the other letter, or the word said on its own does (its edge unmerged). */
+          if (site.isExactForm(o.said) || alone[o.at] === o.letter || alone[o.at - word.length + alone.length] === o.letter) continue;
           const score = spelled(h.logProbs, h.frames, encode(before + o.said + after)) - written;
           if (score >= o.need && (!best || score - o.need > best.over)) best = { said: o.said, score, over: score - o.need };
         }

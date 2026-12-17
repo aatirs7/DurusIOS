@@ -8,7 +8,7 @@ import { Group, LinkRow } from "@/components/Group";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TextField } from "@/components/TextField";
-import { hearsVowels, loadEngine, listen, loadMs, type Listening } from "@/recite/engine";
+import { hearsLetters, hearsVowels, loadEngine, listen, loadMs, type Listening } from "@/recite/engine";
 import { downloadMegabytes, downloadModel, removeModel, useModelState } from "@/recite/model";
 import { vowelNote } from "@/recite/marks";
 import { canRecite } from "@/recite/native";
@@ -103,6 +103,7 @@ export default function ReciteLab() {
       liveRef.current = l;
       setLive(l);
       note(`vowels (Tilawa v5): ${hearsVowels() ? "on" : "not on this phone yet"}`);
+      note(`letters: ${hearsLetters() ? "on" : "off"}`);
       note(`listening (${mode})${loadMs !== null ? `, engine loaded in ${loadMs} ms` : ""}`);
     } catch (e) {
       note(`error: ${e instanceof Error ? e.message : String(e)}`);
