@@ -71,18 +71,16 @@ export const useQuranStatus = create<QuranStatusState>()(
     }),
     {
       name: "durus:quran-status",
-      version: 6,
+      version: 7,
       /*
-        Version 3 (owner, 15 Dec: "I'm the only user, reset my marks"): marks
-        made before the memorization test are cleared once.
-        Version 6 (owner, 15 Dec: "reset my progress"): everything cleared once
-        more, taking away the screenshot fill that versions 4 and 5 added.
+        Marks are never cleared by an update. Versions 3 and 6 once cleared
+        everything for the owner's own resets (15 Dec), but the App Store
+        build (20) saves version 1: on a new install the first launch runs
+        that build's code, the update arrives, and the next launch cleared
+        whatever had been marked (owner, 16 Dec: a TestFlight install lost a
+        session of marking). Version 7 keeps whatever is saved, from any version.
       */
-      migrate: (persisted, from) => {
-        const p = (persisted ?? {}) as Partial<QuranStatusState>;
-        if (from < 6) return { ...p, events: [], passed: [], toConfirm: [] } as QuranStatusState;
-        return p as QuranStatusState;
-      },
+      migrate: (persisted) => (persisted ?? {}) as QuranStatusState,
       storage: jsonStorage,
       partialize: ({ _hydrated, markHydrated, ...rest }) => rest as QuranStatusState,
       onRehydrateStorage: onRehydrate<QuranStatusState>(),

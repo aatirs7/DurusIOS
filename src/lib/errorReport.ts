@@ -28,14 +28,14 @@ type Report = { name: string; message: string; stack: string; fatal: boolean; wh
 const seen = new Set<string>();
 let sent = 0;
 
-function build(): string {
+export function build(): string {
   try {
     return requireOptionalNativeModule<{ nativeBuildVersion?: string | null }>("ExpoApplication")?.nativeBuildVersion ?? "dev";
   } catch {
     return "unknown";
   }
 }
-function update(): string {
+export function update(): string {
   try {
     const U: typeof import("expo-updates") = require("expo-updates");
     return U.isEmbeddedLaunch || !U.updateId ? "built in" : U.updateId;

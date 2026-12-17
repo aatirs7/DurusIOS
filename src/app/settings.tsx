@@ -188,7 +188,7 @@ export default function SettingsHub() {
   const rest: Row[] = [
     { glyph: "phone", label: "This phone", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}${offlineAudio ? ", recitation saved" : ""}`, href: "/settings/phone" },
     { glyph: "person", label: "Account and data", hint: isSignedIn ? "Sync, export, delete account" : "Sign in, export your data", href: "/settings/account" },
-    { glyph: "info", label: "About and help", hint: `Privacy, support${version ? `, version ${version}` : ""}`, href: "/settings/help" },
+    { glyph: "info", label: "About and help", hint: `Privacy, report a problem${version ? `, version ${version}` : ""}`, href: "/settings/help" },
   ];
 
   return (

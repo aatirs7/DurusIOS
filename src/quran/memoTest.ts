@@ -106,6 +106,47 @@ export function failed(s: { strikes: number; skipped: boolean }, limit: number):
 export { wordKey };
 
 /*
+  Partial credit (owner, 16 Dec: "if I get 6/10 ayahs it should say 6/10
+  memorized"): when a test ends early or is stopped, each ayah said through
+  to its last word with no slip in it, no word shown and none left out
+  counts. Nothing at or after a skipped passage counts, since a skip marks
+  the ayahs it jumps over as heard.
+*/
+export function cleanAyahs(
+  surah: number,
+  ayahs: { n: number; words: number }[],
+  heard: Record<string, number>,
+  marks: Mark[],
+  hints: string[],
+): number[] {
+  const bad = new Set<number>();
+  let skipFrom = Infinity;
+  for (const m of marks) {
+    if (m.kind === "tajweed" || !(m.final || m.confirmed) || m.at.surah !== surah) continue;
+    bad.add(m.at.ayah);
+    if (m.kind === "skipped") skipFrom = Math.min(skipFrom, m.at.ayah);
+  }
+  for (const h of hints) {
+    const [s, a] = h.split(":").map(Number);
+    if (s === surah) bad.add(a);
+  }
+  return ayahs.filter((a) => a.n < skipFrom && !bad.has(a.n) && (heard[`${surah}:${a.n}`] ?? 0) >= a.words).map((a) => a.n);
+}
+
+/* "ayah 3", "ayahs 1 to 6", "ayahs 1 to 3 and 5". */
+export function ayahList(ns: number[]): string {
+  const runs: string[] = [];
+  for (let i = 0; i < ns.length; ) {
+    let j = i;
+    while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    runs.push(i === j ? `${ns[i]}` : `${ns[i]} to ${ns[j]}`);
+    i = j + 1;
+  }
+  const text = runs.length > 1 ? `${runs.slice(0, -1).join(", ")} and ${runs[runs.length - 1]}` : runs[0] ?? "";
+  return `${ns.length === 1 ? "ayah" : "ayahs"} ${text}`;
+}
+
+/*
   Off track: reciting somewhere other than the part being tested (owner, 15
   Dec: switching to Al-Ikhlas half way was not caught). Either the engine is
   locked on a place outside the part, or it has lost the reciter while they

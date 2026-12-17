@@ -1,14 +1,13 @@
 import { useQuranStatus } from "./quranStatus";
 
 describe("memorization test data", () => {
-  it("clears every mark once (versions 3 and 6), screenshot fill included", async () => {
+  it("never clears marks on an update, from the App Store build's version 1 or any other", async () => {
     const opts = useQuranStatus.persist.getOptions();
+    expect(opts.version).toBe(7);
     const old = { events: [{ type: "surah_status_set", at: 1, surah: 112, memorized: true, understood: true }], passed: [6221], toConfirm: [2] };
-    for (const from of [2, 3, 4, 5]) {
-      expect(await opts.migrate!(old, from)).toMatchObject({ events: [], passed: [], toConfirm: [] });
+    for (const from of [0, 1, 2, 3, 4, 5, 6]) {
+      expect(await opts.migrate!(old, from)).toEqual(old);
     }
-    const now = { events: [{ type: "surah_status_set", at: 2, surah: 1, memorized: true }], passed: [0], toConfirm: [] };
-    expect(await opts.migrate!(now, 6)).toEqual(now);
   });
 
   it("only ever adds to passed", () => {

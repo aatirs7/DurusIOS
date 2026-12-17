@@ -7,6 +7,7 @@ import Svg, { Path } from "react-native-svg";
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
+import { useFollowScroll } from "@/components/useFollowScroll";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -65,6 +66,9 @@ export default function Recite() {
 
   const ayahs = useMemo(() => Array.from({ length: to - from + 1 }, (_, i) => ({ n: from + i, words: ayahForDisplay(meta.start + from + i - 1).split(" ") })), [meta.start, from, to]);
   const on = (r.phase === "listening" || r.phase === "starting") && !done;
+  /* Follow the reciter down the page. */
+  const atAyah = r.word ? ayahs.find((x) => x.n === r.word!.ayah && r.word!.surah === surah) : undefined;
+  const follow = useFollowScroll(on, atAyah ? `${surah}:${atAyah.n}` : null, atAyah && r.word ? r.word.word / atAyah.words.length : 0);
 
   /* Said through to the last word: finish on its own. */
   const last = ayahs[ayahs.length - 1];
@@ -110,7 +114,7 @@ export default function Recite() {
   return (
     <Screen>
       <BackBar fallback="/read" />
-      <ScrollView contentContainerStyle={[s.body, { paddingBottom: insets.bottom + 150 }]}>
+      <ScrollView ref={follow.ref} {...follow.scrollProps} contentContainerStyle={[s.body, { paddingBottom: insets.bottom + 150 }]}>
         <View style={{ alignItems: "center", gap: 2 }}>
           <Text variant="pageTitle" style={{ textAlign: "center" }}>
             {meta.en}
@@ -176,7 +180,7 @@ export default function Recite() {
             {ayahs.map((a, i) => {
               const key = `${surah}:${a.n}`;
               return (
-                <View key={a.n} style={{ gap: space(1) }}>
+                <View key={a.n} style={{ gap: space(1) }} onLayout={follow.layoutFor(key)}>
                   {i > 0 ? <View style={s.rule} /> : null}
                   <RecitedAyah
                     words={a.words}

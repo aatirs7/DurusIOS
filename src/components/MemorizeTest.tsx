@@ -6,9 +6,10 @@ import Svg, { Path } from "react-native-svg";
 import { Button } from "@/components/Button";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
+import { useFollowScroll } from "@/components/useFollowScroll";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { FREE_BASMALA, countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
+import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
@@ -109,6 +110,8 @@ export function MemorizeTest({
   const [hints, setHints] = useState<Record<string, number>>({});
   const [given, setGiven] = useState<string[]>([]);
   const [stuck, setStuck] = useState(false);
+  /* Ayahs kept from a test that ended early (partial credit). */
+  const [credited, setCredited] = useState<number[]>([]);
 
   const ayahs = useMemo(
     () => (part ? Array.from({ length: part.to - part.from + 1 }, (_, i) => ({ n: part.from + i, words: ayahForDisplay(meta.start + part.from + i - 1).split(" ") })) : []),
@@ -159,6 +162,10 @@ export function MemorizeTest({
   }, [isOff]);
 
   const { phase, stop } = r;
+  /* Follow the reciter down the page: the word being said, else the next one owed. */
+  const at = r.word && r.word.surah === surah && ayahs.some((a) => a.n === r.word!.ayah) ? r.word : nextWord();
+  const atAyah = at ? ayahs.find((a) => a.n === at.ayah) : undefined;
+  const follow = useFollowScroll(on, at ? `${surah}:${at.ayah}` : null, at && atAyah ? at.word / atAyah.words.length : 0);
   /* One past the limit, or a skipped passage: the test ends there. */
   useEffect(() => {
     if (result !== null || phase !== "listening") return;
@@ -195,6 +202,24 @@ export function MemorizeTest({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reachedEnd, phase, result, part]);
 
+  /* Ended early or stopped: the ayahs said cleanly are kept and marked. */
+  useEffect(() => {
+    if ((result !== "failed" && result !== "stopped") || !part) return;
+    const clean = cleanAyahs(
+      surah,
+      ayahs.map((a) => ({ n: a.n, words: a.words.length })),
+      r.heard,
+      r.marks,
+      given,
+    );
+    setCredited(clean);
+    if (clean.length === 0) return;
+    const keep = clean.flatMap((n) => kept({ from: n, to: n }));
+    markPassed(keep);
+    setAyahs(keep, "memorized", true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
   /* Quiet and on track for a while: offer the next word, as a strike. */
   const progress = `${r.word ? wordKey(r.word) : ""}|${JSON.stringify(r.heard)}|${JSON.stringify(hints)}`;
   useEffect(() => {
@@ -217,6 +242,7 @@ export function MemorizeTest({
     setHints({});
     setGiven([]);
     setOffWord(null);
+    setCredited([]);
     offCounted.current = false;
   };
   const begin = () => {
@@ -255,7 +281,7 @@ export function MemorizeTest({
 
   return (
     <View style={s.wrap}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.body, !padded && { paddingHorizontal: 0 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={follow.ref} {...follow.scrollProps} style={{ flex: 1 }} contentContainerStyle={[s.body, !padded && { paddingHorizontal: 0 }]} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: "center", gap: 2 }}>
           <Text variant="eyebrow" color="inkSoft">
             Memorization test
@@ -310,6 +336,11 @@ export function MemorizeTest({
             <Text style={{ textAlign: "center" }}>
               {result === "stopped" ? "Stopped before the end." : tally.skipped ? "A part was skipped, so the test ended." : `The test ended after ${strikes} slips.`}
             </Text>
+            {credited.length > 0 ? (
+              <Text color="lapis" style={{ textAlign: "center" }}>
+                {`${credited.length} of ${ayahs.length} ayahs said cleanly: ${ayahList(credited)} marked memorized.`}
+              </Text>
+            ) : null}
             {r.shownMarks
               .filter((m) => m.kind !== "tajweed")
               .map((m) => (
@@ -344,7 +375,7 @@ export function MemorizeTest({
               const key = `${surah}:${a.n}`;
               const hide = result === null || result === "stopped";
               return (
-                <View key={a.n} style={{ gap: space(1) }}>
+                <View key={a.n} style={{ gap: space(1) }} onLayout={follow.layoutFor(key)}>
                   {i > 0 ? <View style={s.rule} /> : null}
                   <RecitedAyah
                     words={a.words}

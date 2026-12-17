@@ -1,6 +1,6 @@
 import type { Mark } from "@/recite/marks";
 
-import { countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordText } from "./memoTest";
+import { ayahList, cleanAyahs, countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordText } from "./memoTest";
 import { SURAHS } from "./tanzil";
 
 const at = (ayah: number, word: number) => ({ surah: 67, ayah, word });
@@ -106,5 +106,28 @@ describe("repeated words and the basmala", () => {
     expect(slipsLine(0, 1)).toBe("1 slip allowed");
     expect(slipsLine(1, 2)).toBe("1 slip, 1 more allowed");
     expect(slipsLine(1, 1)).toBe("No more slips allowed: the next one ends the test");
+  });
+});
+
+describe("cleanAyahs: partial credit when a test ends early", () => {
+  const ayahs = [1, 2, 3, 4, 5].map((n) => ({ n, words: 10 }));
+  const heard = { "67:1": 10, "67:2": 10, "67:3": 10, "67:4": 6 };
+
+  it("counts ayahs said through with no slip, word shown or skip", () => {
+    expect(cleanAyahs(67, ayahs, heard, [], [])).toEqual([1, 2, 3]);
+    expect(cleanAyahs(67, ayahs, heard, [mark("a", "wrong", at(2, 4))], [])).toEqual([1, 3]);
+    expect(cleanAyahs(67, ayahs, heard, [], ["67:3:2"])).toEqual([1, 2]);
+    expect(cleanAyahs(67, ayahs, heard, [mark("t", "tajweed", at(1, 1))], [])).toEqual([1, 2, 3]);
+    expect(cleanAyahs(67, ayahs, heard, [mark("u", "wrong", at(1, 1), { confirmed: false, final: false })], [])).toEqual([1, 2, 3]);
+  });
+
+  it("counts nothing at or after a skipped passage", () => {
+    expect(cleanAyahs(67, ayahs, { ...heard, "67:4": 999 }, [mark("s", "skipped", at(2, 1))], [])).toEqual([1]);
+  });
+
+  it("names the ayahs plainly", () => {
+    expect(ayahList([3])).toBe("ayah 3");
+    expect(ayahList([1, 2, 3, 4, 5, 6])).toBe("ayahs 1 to 6");
+    expect(ayahList([1, 2, 3, 5])).toBe("ayahs 1 to 3 and 5");
   });
 });
