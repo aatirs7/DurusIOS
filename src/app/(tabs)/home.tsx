@@ -417,7 +417,7 @@ export default function Home() {
         add(i === 0 ? { ...it, reason: r.reason, src } : it);
         if (!r.near || split || had === 0 || out.length === had) return;
         split = true;
-        out[had].near = related ? `That is all we found on this itself. Here are verses about ${related}.` : "That is all we found on this itself. Here are similar verses.";
+        out[had].near = related ? `That is all we found on this. Here are similar verses, about ${related}.` : "That is all we found on this. Here are similar verses.";
       });
     limit += close.length;
     for (const r of close) addClose(r, picks?.related, r.ref);
