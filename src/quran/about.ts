@@ -83,12 +83,13 @@ function step(text: string, last: number): AboutStep {
 }
 
 /*
-  A passage as thoughts short enough for a card each (owner, 17 Dec: not
-  "going down like a document"): whole sentences together up to `room`
-  letters; a longer sentence is parted at a semicolon or comma. Joined with
-  spaces they are the passage again, word for word.
+  A passage in short steps, read one tap at a time (owner, 17 Dec: not "going
+  down like a document", and never ending on a comma with the sentence going
+  on in the next): whole sentences, together up to `room` letters. Only one
+  too long for a card is parted, and only where it has a semicolon. Joined
+  with spaces they are the passage again, word for word.
 */
-export function thoughts(text: string, room = 190): string[] {
+export function thoughts(text: string, room = 200): string[] {
   const out: string[] = [];
   let left = text.trim();
   let card = "";
@@ -103,13 +104,12 @@ export function thoughts(text: string, room = 190): string[] {
     const at = firstSentence(left);
     let one = left.slice(0, at).trim();
     left = left.slice(at).trim();
-    while (one.length > room * 1.35) {
-      const part = one.slice(0, room);
-      const cut = Math.max(part.lastIndexOf("; "), part.lastIndexOf(", "), part.lastIndexOf(": "));
-      const k = cut > room * 0.35 ? cut + 1 : part.lastIndexOf(" ");
+    while (one.length > room * 2) {
+      const before = one.lastIndexOf("; ", room * 2);
+      const k = before > 0 ? before : one.indexOf("; ");
       if (k <= 0) break;
-      push(one.slice(0, k).trim());
-      one = one.slice(k).trim();
+      push(one.slice(0, k + 1).trim());
+      one = one.slice(k + 1).trim();
     }
     push(one);
   }

@@ -11,11 +11,12 @@ import { THEMES, withAlpha, type Hex } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
 /*
-  About a surah as cards to swipe through, one thought on each, with a
+  About a surah as cards to swipe through, one topic on each, read a step at a
+  time by tapping (owner, 17 Dec: "click through, then swipe"), with a
   picture of what it says (owner, 17 Dec: "a visual way", not a document):
   Makkah and Madinah for where, the 114 in the order they came for when, the
   surah as a ribbon for what is inside, its name written large. The words are
-  Quran Foundation's, parted between cards and never changed. The cards are
+  Quran Foundation's, parted into steps and never changed. The cards are
   glass over a soft bloom of colour, the picture in the same place on each.
 */
 export const STORY = "The story";
@@ -24,14 +25,17 @@ export const NAME = "Its name";
 
 type Colors = { page: string; ink: string; soft: string; rule: string; accent: string; dark: boolean };
 type Look = { kind: "where"; city: ReturnType<typeof cityOf> } | { kind: "when"; order: number | null } | { kind: "count"; n: number } | { kind: "name"; ar: string } | { kind: "step"; step: AboutStep } | { kind: "icon"; d: string };
-export type AboutCard = { look: Look; label: string | null; text: string };
+export type AboutCard = { look: Look; label: string | null; texts: string[] };
 
 const BOOK = "M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20";
 const ASK = "M9 9.2a3 3 0 1 1 4.3 2.7c-.9.5-1.3 1-1.3 2.1M12 17.3v.2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z";
 const STAR = "M12 3.5l2.5 5.3 5.8.7-4.3 4 1.2 5.8L12 16.4l-5.2 2.9L8 13.5l-4.3-4 5.8-.7z";
 
 export function aboutCards(view: AboutView, meta: { ar: string; ayahs: number }): Record<string, AboutCard[]> {
-  const deal = (look: Look, label: string | null, text: string) => thoughts(text).map((t): AboutCard => ({ look, label, text: t }));
+  const deal = (look: Look, label: string | null, text: string): AboutCard[] => {
+    const texts = thoughts(text);
+    return texts.length > 0 ? [{ look, label, texts }] : [];
+  };
   const lookOf = (p: AboutPart): Look =>
     p.label === "Where"
       ? { kind: "where", city: cityOf(p.text) }
@@ -44,8 +48,8 @@ export function aboutCards(view: AboutView, meta: { ar: string; ayahs: number })
             : { kind: "icon", d: p.label === "Virtue" ? STAR : ASK };
   return {
     [NAME]: view.name.flatMap((p) => deal(lookOf(p), p.label, p.text)),
-    [STORY]: [...view.story.flatMap((p) => deal(p.label === null ? { kind: "icon", d: BOOK } : lookOf(p), p.label, p.text)), ...(view.rest ? deal({ kind: "icon", d: BOOK }, "What it is about", view.rest) : [])],
-    [INSIDE]: view.inside.map((x) => ({ look: { kind: "step", step: x }, label: x.head, text: x.text })),
+    [STORY]: [...view.story.flatMap((p) => deal(p.label === null ? { kind: "icon", d: BOOK } : lookOf(p), p.label ?? "Background", p.text)), ...(view.rest ? deal({ kind: "icon", d: BOOK }, "What it is about", view.rest) : [])],
+    [INSIDE]: view.inside.map((x) => ({ look: { kind: "step", step: x }, label: x.head, texts: [x.text] })),
   };
 }
 
@@ -98,13 +102,7 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
           >
             {cards.map((c, i) => (
               <GlassCard key={i} dark={colors.dark} fill={fade(colors.dark ? colors.ink : colors.page, colors.dark ? 0.07 : 0.62)} edge={fade(colors.dark ? colors.ink : colors.accent, 0.14)} style={{ width: one, borderRadius: 30, padding: PAD, gap: space(2) }}>
-                <Stage look={c.look} colors={colors} width={one - PAD * 2} />
-                <View style={{ flex: 1, gap: 6 }}>
-                  {c.label ? <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 19, lineHeight: 25, textAlign: "center" }}>{c.label}</Text> : null}
-                  <Text maxFontSizeMultiplier={1.3} style={{ color: colors.ink, opacity: 0.86, fontSize: 16, lineHeight: 24, textAlign: "center" }}>
-                    {c.text}
-                  </Text>
-                </View>
+                <Topic card={c} colors={colors} width={one - PAD * 2} onEnd={i + 1 < cards.length ? () => go(i + 1) : undefined} />
                 {c.look.kind === "step" && c.look.step.from ? (
                   <Pressable
                     accessibilityRole="button"
@@ -134,6 +132,67 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
         </View>
       ) : null}
     </View>
+  );
+}
+
+/*
+  A card's topic, a step at a time: a tap reads on, a tap near the left edge
+  goes back, and after the last step a tap goes to the next card, as a swipe
+  does. Every step is laid out in the one place, so the card is as tall as the
+  longest and never changes size; only the one being read is seen.
+*/
+function Topic({ card, colors, width, onEnd }: { card: AboutCard; colors: Colors; width: number; onEnd?: () => void }) {
+  const [step, setStep] = useState(0);
+  const n = card.texts.length;
+  const body = (
+    <>
+      <Stage look={card.look} colors={colors} width={width} />
+      <View style={{ gap: 6 }}>
+        {card.label ? <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 19, lineHeight: 25, textAlign: "center" }}>{card.label}</Text> : null}
+        <View style={{ flexDirection: "row", alignItems: "flex-start", width }}>
+          {card.texts.map((t, i) => (
+            <Text
+              key={i}
+              accessibilityElementsHidden={i !== step}
+              maxFontSizeMultiplier={1.3}
+              style={{ width, marginRight: -width, flexShrink: 0, color: colors.ink, opacity: i === step ? 0.86 : 0, fontSize: 16, lineHeight: 24, textAlign: "center" }}
+            >
+              {t}
+            </Text>
+          ))}
+        </View>
+      </View>
+    </>
+  );
+  /* In the middle of the card, so a short topic beside a long one leaves no empty half. */
+  if (n === 1) return <View style={{ flex: 1, justifyContent: "center", gap: space(2) }}>{body}</View>;
+  return (
+    <Pressable
+      testID="about-topic"
+      accessibilityRole="button"
+      accessibilityLabel={`${card.label ?? "About this surah"}, part ${step + 1} of ${n}. ${card.texts[step]}`}
+      accessibilityHint="Reads on"
+      onPress={(e) => {
+        const back = e.nativeEvent.locationX < width * 0.25;
+        if (back && step === 0) return;
+        if (!back && step === n - 1 && onEnd) return onEnd();
+        haptics.select();
+        setStep(back ? step - 1 : (step + 1) % n);
+      }}
+      style={{ flex: 1, gap: space(2) }}
+    >
+      <View pointerEvents="none" style={{ flex: 1, justifyContent: "center", gap: space(2) }}>{body}</View>
+      <View pointerEvents="none" style={{ alignItems: "center", gap: 8 }}>
+        <Text variant="label" style={{ color: colors.accent, opacity: step < n - 1 ? 1 : 0 }}>
+          Tap to read on
+        </Text>
+        <View style={{ flexDirection: "row", gap: 4, width: Math.min(width, n * 34) }}>
+          {card.texts.map((_, i) => (
+            <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.rule }} />
+          ))}
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
