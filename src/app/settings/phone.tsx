@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { Alert, Switch } from "react-native";
 
 import { Field } from "@/components/Field";
@@ -56,6 +56,7 @@ export default function PhoneSettings() {
             }}
           />
         ) : null}
+        {devTools ? <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} /> : null}
         {devTools ? <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} /> : null}
         {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
       </Group>

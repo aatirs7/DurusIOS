@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
-import { downloadMegabytes, downloadModel, useModelState } from "@/recite/model";
+import { downloadMegabytes, downloadModel, useModelState, type ModelState } from "@/recite/model";
 import { space } from "@/theme/layout";
 import { makeStyles } from "@/theme/useTheme";
 
@@ -18,9 +18,11 @@ const useStyles = makeStyles((t) => ({
   fill: { height: 6, backgroundColor: t.colors.lapis },
 }));
 
-export function ReciteModel() {
+/* `preview` shows a given state (Preview prompts), whatever the phone's own is. */
+export function ReciteModel({ preview }: { preview?: ModelState } = {}) {
   const s = useStyles();
-  const model = useModelState();
+  const own = useModelState();
+  const model = preview ?? own;
   if (model.kind === "ready") return null;
   return (
     <View style={s.card}>

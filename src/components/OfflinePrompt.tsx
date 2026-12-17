@@ -80,24 +80,32 @@ export function OfflinePrompt() {
   };
 
   return (
-    <Modal visible={show} transparent animationType="fade" onRequestClose={() => answer(false)}>
+    <Modal visible={show} transparent animationType="slide" onRequestClose={() => answer(false)}>
       <View style={s.scrim}>
-        <Glass style={s.card}>
-          <Text variant="pageTitle" style={{ textAlign: "center" }}>
-            Listen offline?
-          </Text>
-          <Text color="inkSoft" style={{ textAlign: "center" }}>
-            Keep the whole recitation on this phone, so every ayah and word plays without a connection. It downloads in the background and keeps itself up to date. It is large, several hundred MB, so Wi-Fi is best.
-          </Text>
-          <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
-            {recitationCredit(usePrefs.getState().reciterId ?? 7)}
-          </Text>
-          <View style={{ gap: space(1), paddingTop: space(1) }}>
-            <Button label="Download" onPress={() => answer(true)} />
-            <Button label="Not now" variant="quiet" onPress={() => answer(false)} />
-          </View>
-        </Glass>
+        <OfflineCard onAnswer={answer} />
       </View>
     </Modal>
+  );
+}
+
+/* The question itself, also shown by Preview prompts (src/app/prompts.tsx). Slides, never fades: glass under a fade draws wrong. */
+export function OfflineCard({ onAnswer }: { onAnswer: (on: boolean) => void }) {
+  const s = useStyles();
+  return (
+    <Glass style={s.card}>
+      <Text variant="pageTitle" style={{ textAlign: "center" }}>
+        Listen offline?
+      </Text>
+      <Text color="inkSoft" style={{ textAlign: "center" }}>
+        Keep the whole recitation on this phone, so every ayah and word plays without a connection. It downloads in the background and keeps itself up to date. It is large, several hundred MB, so Wi-Fi is best.
+      </Text>
+      <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+        {recitationCredit(usePrefs.getState().reciterId ?? 7)}
+      </Text>
+      <View style={{ gap: space(1), paddingTop: space(1) }}>
+        <Button label="Download" onPress={() => onAnswer(true)} />
+        <Button label="Not now" variant="quiet" onPress={() => onAnswer(false)} />
+      </View>
+    </Glass>
   );
 }
