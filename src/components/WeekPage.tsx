@@ -14,6 +14,7 @@ import { useRevision } from "@/state/revision";
 import { useTimeSpent, type SpentOn } from "@/state/timeSpent";
 import { space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
+import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
@@ -77,7 +78,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
   return (
     <ScrollView showsVerticalScrollIndicator={false} style={{ width, height }} contentContainerStyle={{ gap: space(2.5), paddingBottom: space(2) }}>
       <View style={{ alignItems: "center", gap: 2 }}>
-        <Text variant="numeral" style={{ fontSize: 40, lineHeight: 48 }}>
+        <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 38, lineHeight: 46 }}>
           {timed ? spell(secondsOf(at)) : many(at.ayahs, "ayah")}
         </Text>
         <Text variant="label" color="inkSoft">

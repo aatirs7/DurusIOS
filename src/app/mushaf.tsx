@@ -297,7 +297,8 @@ function PageBody({ page, size, look, markColor, onHold }: { page: number; size:
     <View style={{ width: size.text }}>
       <View style={s.head}>
         <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: look.soft, fontSize: 12 }}>
-          {`${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juzOf(from)}`}
+          {/* The shared picture has a title of its own above this. */}
+          {look.still ? `Juz ${juzOf(from)}` : `${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juzOf(from)}`}
         </Text>
       </View>
       <View style={{ height: size.line * LINES, justifyContent: "center" }}>

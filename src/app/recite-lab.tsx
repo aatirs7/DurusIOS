@@ -80,7 +80,7 @@ export default function ReciteLab() {
       if (e.state === "locked") setLockedAfter((t) => t ?? e.timeMs);
     } else if (e.type === "checker" && e.state === "confirmed") {
       const l = e.location as Word | undefined;
-      const vowel = e.errorClass === "short_vowel" ? vowelNote(e.expected, e.observed) : null;
+      const vowel = vowelNote(e.expected, e.observed, e.errorClass);
       setMarks((m) => [...m, `${vowel ?? e.errorClass.replace(/_/g, " ")} at ${l ? `${l.surah}:${l.ayah} word ${l.word}` : "?"}`]);
     } else if (e.type === "capabilities") {
       note(`model ${e.modelVersion} (${e.tier}, ${e.backend})`);

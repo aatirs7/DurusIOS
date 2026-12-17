@@ -1,8 +1,9 @@
-import type { EngineEvent, ReferenceAssetV3, Tilawa, TilawaSession } from "@tilawa/core";
+import type { EngineEvent, ReferenceAssetV3, Tilawa, TilawaSession, WordVerifier } from "@tilawa/core";
 
 import { reportError } from "@/lib/errorReport";
 import { setReciting } from "@/lib/timeSpent";
 
+import { LETTER, withLetters } from "./letters";
 import { openMic, type Mic } from "./mic";
 import { modelPaths, pathFor, readReference, storedBytes, verifierReady } from "./model";
 
@@ -17,6 +18,35 @@ import { modelPaths, pathFor, readReference, storedBytes, verifierReady } from "
 let loading: Promise<Tilawa> | null = null;
 export let loadMs: number | null = null;
 
+/*
+  Tilawa's v5 verifier, opened here so it can be asked about letters too
+  (src/recite/letters.ts). If it cannot be, Tilawa opens its own.
+*/
+let letters: WordVerifier | null = null;
+async function openVerifier(): Promise<WordVerifier | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const ort = require("onnxruntime-react-native") as typeof import("onnxruntime-react-native");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const core = require("@tilawa/core") as typeof import("@tilawa/core");
+    const spec = core.MODEL_REGISTRY.verifier!;
+    const file = pathFor(`${spec.id}@${spec.version}/${spec.file}`);
+    const session = await ort.InferenceSession.create(file, { graphOptimizationLevel: "all", executionProviders: ["cpu"], intraOpNumThreads: 1 });
+    return withLetters(core.createWordVerifier, spec, {
+      name: "onnxruntime-react-native",
+      async run(feeds) {
+        const input: Record<string, InstanceType<typeof ort.Tensor>> = {};
+        for (const [k, t] of Object.entries(feeds)) input[k] = new ort.Tensor(t.type as "float32", t.data as Float32Array, t.dims as number[]);
+        return (await session.run(input)) as never;
+      },
+      release: async () => void (await session.release()),
+    });
+  } catch (e) {
+    reportError(e, "recite");
+    return null;
+  }
+}
+
 /* Whether the loaded engine hears vowels (Tilawa v5), and how many sessions are using it. */
 let vowels = false;
 let tried = false;
@@ -29,7 +59,9 @@ export function loadEngine(): Promise<Tilawa> {
     const old = loading;
     loading = null;
     loadMs = null;
-    void old.then((t) => t.dispose()).catch(() => undefined);
+    const own = letters;
+    letters = null;
+    void old.then((t) => t.dispose()).then(() => own?.release()).catch(() => undefined);
   }
   loading ??= (async () => {
     const t0 = Date.now();
@@ -38,7 +70,9 @@ export function loadEngine(): Promise<Tilawa> {
     const rn = require("@tilawa/core/react-native") as typeof import("@tilawa/core/react-native");
     const { key } = modelPaths();
     const reference = (await readReference()) as ReferenceAssetV3;
+    letters = had ? await openVerifier() : null;
     const tilawa = await rn.createTilawa({
+      ...(letters ? { wordVerifier: letters } : {}),
       tier: "lite",
       reference,
       /* The model is already on disk (src/recite/model.ts): load it from its file. */
@@ -96,10 +130,10 @@ export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) 
 }
 
 async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel: ((level: number) => void) | undefined, opts: { vowels?: boolean }): Promise<Listening> {
-  /* Vowels: Tilawa's Pronunciation Mode with the v5 verifier, only in a passage. Its other checks (ghunna, heavy letters,
+  /* Vowels and letters: Tilawa's Pronunciation Mode with the v5 verifier, only in a passage. Its other checks (ghunna, heavy letters,
      qalqalah) marked well known reciters wrong when tested, so they stay off (docs/tilawa-v5.md). */
   const session = passage
-    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.vowels ? { pronunciation: { classes: ["short_vowel"] } } : {}) })
+    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.vowels ? { pronunciation: { classes: ["short_vowel", LETTER as "short_vowel"] } } : {}) })
     : tilawa.startFreeRecitation();
   const unsubscribe = session.subscribe(onEvent);
   let busyMs = 0;

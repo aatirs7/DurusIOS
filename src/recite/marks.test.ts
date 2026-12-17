@@ -52,6 +52,8 @@ describe("a vowel heard wrong (Tilawa v5)", () => {
     expect(vowelNote("لaيلu", "لiيلa")).toBeNull();
     expect(vowelNote("سaلa", "صaلa")).toBeNull();
     expect(vowelNote(undefined, "a")).toBeNull();
+    expect(vowelNote("وaلaا", "فaلaا", "letter")).toBe("waw و\u200e, heard as fa ف\u200e");
+    expect(vowelNote("وaلaا", "فaلaا", "consonant_h_ha")).toBeNull();
   });
 });
 

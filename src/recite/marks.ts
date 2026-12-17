@@ -23,7 +23,7 @@ const KIND: Record<string, Mark["kind"]> = { wrong_word: "wrong", omitted_word: 
   or uncertain. A plain suspicion is the checker thinking aloud, never shown.
 */
 export function applyChecker(marks: Mark[], e: Pick<CheckerEvent, "id" | "state" | "errorClass" | "location" | "due"> & Partial<Pick<CheckerEvent, "expected" | "observed">>): Mark[] {
-  const note = (e.errorClass === "short_vowel" && vowelNote(e.expected, e.observed)) || TAJWEED[e.errorClass];
+  const note = vowelNote(e.expected, e.observed, e.errorClass) ?? TAJWEED[e.errorClass];
   const kind = KIND[e.errorClass] ?? (note ? "tajweed" : undefined);
   if (!kind) return marks;
   const rest = marks.filter((x) => x.id !== e.id);
@@ -82,18 +82,27 @@ export function takeBack(heard: Record<string, number>, words: WordRef[]): Recor
   return next;
 }
 
-/* Which vowel is written and which was heard, when that is all that differs: "damma, heard as fatha". Tilawa writes a word's sounds one letter each, its short vowels as a, i and u. */
+/* Which vowel or letter is written and which was heard, when that is all that differs: "damma, heard as fatha". Tilawa writes a word's sounds one letter each, its short vowels as a, i and u. */
 const VOWEL: Record<string, string> = { a: "fatha", i: "kasra", u: "damma" };
-export function vowelNote(expected?: string, observed?: string): string | null {
-  if (!expected || !observed || expected.length !== observed.length) return null;
+const LETTERS: Record<string, string> = {
+  "ء": "hamza", "ب": "ba", "ت": "ta", "ث": "tha", "ج": "jim", "ح": "ha", "خ": "kha", "د": "dal", "ذ": "dhal", "ر": "ra", "ز": "zay", "س": "sin", "ش": "shin", "ص": "sad",
+  "ض": "dad", "ط": "ta", "ظ": "dha", "ع": "ayn", "غ": "ghayn", "ف": "fa", "ق": "qaf", "ك": "kaf", "ل": "lam", "م": "mim", "ن": "nun", "ه": "ha", "و": "waw", "ي": "ya",
+};
+/* The name and the letter itself, since two names can be spelled alike; the mark after it keeps the line reading left to right. */
+const named = (c: string) => LETTERS[c] && `${LETTERS[c]} ${c}\u200e`;
+export function vowelNote(expected?: string, observed?: string, errorClass = "short_vowel"): string | null {
+  const names = errorClass === "short_vowel" ? (c: string) => VOWEL[c] : errorClass === "letter" ? named : null;
+  if (!names || !expected || !observed || expected.length !== observed.length) return null;
   const at = [...expected].flatMap((c, i) => (c === observed[i] ? [] : [i]));
-  const [want, got] = [VOWEL[expected[at[0]]], VOWEL[observed[at[0]]]];
-  return at.length === 1 && want && got ? `${want}, heard as ${got}` : null;
+  if (at.length !== 1) return null;
+  const [want, got] = [names(expected[at[0]]), names(observed[at[0]])];
+  return want && got ? `${want}, heard as ${got}` : null;
 }
 
 /* Tilawa's pronunciation classes, as a learner would hear them from a teacher. */
 export const TAJWEED: Record<string, string> = {
   short_vowel: "check the short vowel",
+  letter: "check the letter",
   consonant_h_ha: "ح or ه: check the letter",
   consonant_ain_hamza: "ع or ء: check the letter",
   consonant_sad_sin: "ص or س: check the letter",

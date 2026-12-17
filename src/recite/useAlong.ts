@@ -38,7 +38,7 @@ export type AlongResult = { credited: number[]; fresh: boolean; toCheck: number;
 
 /* What the bar says once it ends; null when there is nothing to say. */
 export function alongLine(credited: number[], toCheck: number, short: boolean, vowels = 0): string | null {
-  const check = [toCheck > 0 ? `${toCheck} to check` : "", vowels > 0 ? `${vowels} ${vowels === 1 ? "vowel" : "vowels"} to check` : ""].filter(Boolean).join(", ");
+  const check = [toCheck > 0 ? `${toCheck} to check` : "", vowels > 0 ? `${vowels} ${vowels === 1 ? "sound" : "sounds"} to check` : ""].filter(Boolean).join(", ");
   if (credited.length > 0) {
     const list = ayahList(credited);
     return `${list[0].toUpperCase()}${list.slice(1)} memorized${check && `, ${check}`}`;
@@ -118,7 +118,7 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const said = Object.keys(end.heard).length > 0;
     const { ayahs: credited, fresh } = creditRevealed(p.surah, end, blind.current);
     const shown = sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed);
-    /* A vowel to check is a hint of its own: it never counts against memory. */
+    /* A vowel or letter to check is a hint of its own: it never counts against memory. */
     const vowels = shown.filter((m) => m.kind === "tajweed").length;
     const toCheck = shown.length - vowels;
     const first = SURAHS[p.surah - 1].start;
@@ -128,7 +128,7 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const before = pastRef.current;
     const oldVowels = before.marks.filter((m) => m.kind === "tajweed").length;
     const all = toCheck + before.marks.length - oldVowels;
-    if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}${vowels + oldVowels > 0 ? `, ${vowels + oldVowels} ${vowels + oldVowels === 1 ? "vowel" : "vowels"} to check` : ""}`);
+    if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}${vowels + oldVowels > 0 ? `, ${vowels + oldVowels} ${vowels + oldVowels === 1 ? "sound" : "sounds"} to check` : ""}`);
     else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah), vowels + oldVowels));
     setEnding(false);
     setPassage(null);
