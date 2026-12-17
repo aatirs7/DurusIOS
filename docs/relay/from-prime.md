@@ -3,6 +3,18 @@
 Updated: 2026-12-16
 
 ## Now
+- 16 Dec, late: testing pass (owner: "test anything that could be broken or bad, I want good performance"). Two reviews (performance, bugs in the last 3 days) plus live server timing. OTAs 50a27fb9, c5f3c9ee, 041cfa47; DurusIOS through 83d649f; durus-web db4d4b2, 6ad2610.
+  - Server: a surah's pages and footnotes are fetched at once instead of one by one. Al-Baqarah 7.9 s to 1.4 s, Aal-i-Imraan 3.3 s to 0.65 s on a cold edge, identical output. Other routes 0.1 to 0.7 s. Vercel logs, 48 h: no real errors.
+  - Memorization test: only a sure (locked) place inside the part counts as heard. Before, the engine's guess on a repeated line (Ar-Rahman's refrain) could fill and pass ayahs never said, and partial credit would keep them. Follow-scroll uses the same sure place.
+  - Widget: Fajr is due until sunrise, not Dhuhr ("ends in" counts to sunrise; a timeline entry at sunrise). Isha still is never shown as due after its time (the list moves to tomorrow); not changed.
+  - Search: a checker failure (timeout, quota) is no longer cached as the final "No ayah uses the word" answer.
+  - Mark a surah search: the list starts at the top while searching, the kept scroll place is the full list's, and the keyboard closes on a pick. The Sheet keyboard change from earlier is reverted (that sheet is a page sheet, so it was never used).
+  - Performance: the microphone level is a shared value read only by its ring (LevelRing), so reciting and voice search no longer redraw whole screens (the reader with every row) ten times a second. Search's typing placeholder stops while Search is out of sight.
+  - Preview prompts (developer rows): every prompt shown on demand. Developer rows: hold anywhere on Version in About for 0.8 s. The Listen offline card slides in instead of fading (glass under a fade).
+  - AI notice is now one line (owner: minimal): "What you type goes to an outside AI to find ayahs. Never your name or account." The providers stay named in the privacy policy.
+  - Not done yet, from the performance review: the reader redraws every mounted row on most changes and, opening a long surah where you left off, draws every ayah up to there first (needs a memoised row; bigger change). The status store's events only grow and are rewritten in full on each mark; each dhikr tap rewrites the Barakah log; Progress first open is heavy; four reader-only fonts load at launch; an integrity check runs each launch. Low: build 20's code, if ever rolled back to, would start marks empty (needs a migrate in the next native build).
+  - Question for the owner: the launch logo holds 1.8 s after the app is ready (a design choice); shorten it?
+  - Tests: 650 pass.
 - 16 Dec, night: OTA dd058cc3, DurusIOS c41f077, durus-web f53a04d.
   - Memorization test: the intro card ("Recite from memory") is now glass (owner: "make the white box glassy"). The sheet only slides, never fades, so glass is safe there.
   - Mark a surah (Progress): a "Find a surah" search box at the top, by name or number like Read, also inside a juz. Sheets now sit on top of the keyboard instead of behind it.
@@ -108,6 +120,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: faster surah loading, test counts only sure places, Fajr ends at sunrise, lighter while listening, Preview prompts, shorter AI notice (OTA 041cfa47).
 - 16 Dec: glass test card, search in Mark a surah, Replay first visit, site says Durus is out (OTA dd058cc3).
 - 16 Dec: marks kept on every update (quran-status 7), partial credit in the memorization test, recitation scrolls with you, Report a problem and help email (OTA 296d724d).
 - Test yourself, per the owner (4 Dec): a quiz on ayahs marked both memorized and understood, laid out like the Learn drills. Four kinds of question: what this ayah means, which ayah says this meaning, which ayah comes next, which word is missing. Wrong options come from the same surah, so it takes knowing the ayah. Ten at a time; a missed ayah comes back at the end and comes first next time (src/quiz/ayahQuiz.ts, src/state/ayahQuiz.ts, src/app/quiz.tsx). Without translations on the phone it asks only next-ayah and missing-word. Opened from Progress ("Test yourself") and from a surah's sheet ("Test yourself on N ayahs"). Works on every build. Published 4 Dec (update group 6d8dc9ff).
@@ -389,6 +402,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
+- The launch logo holds 1.8 s after the app is ready. Shorten to about 0.4 s, or show it only on the first launch?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
 - Turn on billing for the Gemini API key (Google AI Studio, the Durus project)? Free tiers cap search at a few hundred new questions a day and Gemini free often hangs. Flash-Lite costs about a tenth of a cent per new question; a budget alert can be set.
 
