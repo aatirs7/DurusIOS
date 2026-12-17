@@ -3,19 +3,20 @@
 Updated: 2026-12-17
 
 ## Now
-- NEXT TO BUILD, the owner's eleventh list (17 Dec, came in as the session was being compacted; nothing started), in this order:
-  1. Bug: closing About this surah (a second tap on it) makes the whole screen flash. The owner: "instead of just a clean drop down closing, it's like a big screen thing". It should fold shut, and open, like a plain drop down. Earlier fix for the page moving: 7e9dc57; code in src/components/AboutSurah.tsx and toggleAbout in src/app/surah/[n].tsx. Glass is never faded, so fold by height or clipping.
-  2. Tajweed dots button, on the flowing page (and the mushaf, "anything to do with that button"): the rule names must grow out to the left from the dots, and fold back in on the cross or the dots. No flash, no sudden swap. On the flowing page the names now replace the QuickBar at once (namesOpen in src/app/surah/[n].tsx). The colours coming on should be smooth too.
-  3. The chosen reciter must stay chosen everywhere, for every surah, after closing and restarting the app, until changed. It is one setting (reciterId in src/state/prefs.ts) and is meant to do this already: find out whether it is lost on a restart, and test it.
-  4. YES to memorization credit that expires after a month. The owner's design: credit is good for 1 month, then it asks to revise, with 1 week to redo the test, or the credit is lost. Prime's offer, not clearly accepted or refused: fade to "needs revising" and keep the history, rather than delete; spread out the first due dates for marks people already have. Existing spacing: src/state/revision.ts. Never bump a persist store version.
-  5. YES to tapping a coloured word on the mushaf for its tajweed rule. Use the REAL rule names (Ghunnah, Qalqalah, Madd and so on). The owner refused the simple names (Hum, Silent, Stretch, Bounce, Merge): drop that idea.
-  6. Seen by Prime in the owner's screenshot (flowing page, Flower theme, Al-Baqarah): the dots under the last word of the basmala are cut off at the bottom. Check and fix.
-  - Madinah Book 2: the owner has the content and will give it later. Then: let people start from the book they want.
-  - The owner asked what "the first recitation step" means. Answered in the session: turning on two checks the listening model already has, long vowels said short and close letters such as seen and saad. Waiting for a yes.
-- Where Prime stopped (17 Dec): everything asked for before that list is live (OTA 1f86da62, DurusIOS 8c3805c, durus-web main), nothing half done. Also waiting on the owner:
-  - An email to mp3quran.net asking for their written OK to use Badr al-Turki's recording: offered, not drafted. The owner approves the text before it is sent.
-  - On the owner's phone: the glass cards in About this surah, and whether the text on them is easy to read; Badr al-Turki's highlight keeping with his voice; the same for Maher al-Muaiqly and Yasser al-Dosari; the glass on the Progress switcher; closing About not moving the page.
-  - Tilawa pull request 81: look for a reply.
+- 17 Dec, the owner's eleventh list, all of it live (last OTA 91c51810, DurusIOS 282b1cb, durus-web de90b7a). 850 tests pass; motion and looks checked in a browser at iPhone size. Not seen on a phone by Prime.
+  - About this surah folds open and shut in place. No flash, and no bobble when it opens.
+  - About cards: one card for each topic. Tap to read on, tap near the left edge to go back, swipe for the next topic. Each step ends on a whole sentence. Every card rests in the middle of the screen and its text is centred.
+  - Tajweed dots, on both mushaf looks: the rule names grow out to the left and fold back in. The colours settle in softly.
+  - Mushaf: with the colours on, tap a coloured word to open its rule, by its real name, with the word's other rules beside it. The rule is worked out from the letters and was checked against Quran Foundation's marks on all 604 pages. 495 marks they call madd muttasil are munfasil by the rule's own definition (the hamza is in the next word), so the app says munfasil. Not on the flowing page, where a tap picks the ayah.
+  - Memorized counts for a month. Then Progress asks for the surah again, with a week to recite it from memory. After that the mark is lost until it is recited. Reciting it with the page hidden counts too. Marks from before today start their month now, spread over four weeks so they do not all come due on one day. A reminder comes on the day and two days before it is lost, only if reminders are on.
+  - The chosen reciter: no fault found. It is one setting for every surah, saved on the phone, and a new test shows it is there after a restart. If the owner sees it change, we need to know which surah and which reciter.
+  - The basmala on the flowing page has room for its lowest dots, which the owner's screenshot showed cut off. Needs a phone to confirm.
+- Waiting on the owner:
+  - Yes or no to step 1 of the recitation plan: turn on the checks for long vowels said short and for close letters such as seen and saad.
+  - Madinah Book 2 content. Then: let people start from the book they want.
+  - Whether to draft an email to mp3quran.net asking for their written OK to use Badr al-Turki's recording. The owner approves the text before it is sent.
+  - On the owner's phone: everything above; the glass cards being easy to read; the highlight keeping up with Badr al-Turki, Maher al-Muaiqly and Yasser al-Dosari; the glass on the Progress switcher.
+- Tilawa pull request 81: look for a reply.
 - 17 Dec, the owner's tenth list (OTA 1f86da62, DurusIOS 8c3805c, durus-web main). 835 tests pass; cards checked in a browser at iPhone size. The glass, and the new voice, not seen or heard on a phone by Prime.
   - About this surah opens on Its name, then The story, then What's inside. The cards are glass over a soft blue and gold glow, the picture in the same place on each.
   - Badr al-Turki is added. Quran Foundation does not have him, so he comes from mp3quran.net, whose public API is made for players and needs no key. It states no licence terms. He is credited in the reciter list and in About. All 114 surahs are there; words light up in all but one or so ayahs. 91 ayahs in 85 surahs checked with speech to text: all the right ayah.
