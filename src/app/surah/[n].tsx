@@ -15,6 +15,7 @@ import { QuickBar } from "@/components/QuickBar";
 import { FootnoteSheet, TranslationLine, TransliterationLine, WordGrid, type FootnoteRef } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { spot } from "@/lib/guide";
+import { ReaderRow, type RowItem } from "@/components/ReaderRow";
 import { haptics } from "@/lib/haptics";
 import { getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { canPlayWordAudio } from "@/lib/wordAudio";
@@ -294,6 +295,7 @@ export default function SurahReader() {
 
   /* Flowing layout groups ayahs into paragraphs so a long surah stays one
      scrollable list rather than one enormous text node. */
+  const rows = useMemo(() => ayahs.map((_, i) => i), [ayahs]);
   const chunks = useMemo(() => {
     const out: number[][] = [];
     for (let i = 0; i < ayahs.length; i += FLOW_CHUNK) out.push(Array.from({ length: Math.min(FLOW_CHUNK, ayahs.length - i) }, (_, k) => i + k));
@@ -587,6 +589,18 @@ export default function SurahReader() {
     </View>
   );
 
+  /* Rows call handlers through this, so a row skipped by its memo (ReaderRow) never holds a stale one. */
+  const act = useRef({ cycle, select: (_: number) => {}, zoom: (_: number) => {} });
+  act.current = {
+    cycle,
+    select: (ayah: number) => setSelected(selected === ayah ? null : ayah),
+    zoom: (ayah: number) => {
+      haptics.hold();
+      setSelected(null);
+      setZoom(ayah);
+    },
+  };
+
   const renderAyah = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
@@ -600,12 +614,8 @@ export default function SurahReader() {
     return (
       <Pressable
         ref={ayah === visibleAyah ? spot("reader.ayah") : undefined}
-        onPress={() => cycle(ayah)}
-        onLongPress={() => {
-          haptics.hold();
-          setSelected(null);
-          setZoom(ayah);
-        }}
+        onPress={() => act.current.cycle(ayah)}
+        onLongPress={() => act.current.zoom(ayah)}
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
@@ -709,12 +719,8 @@ export default function SurahReader() {
           <Text key={index} selectable={false}>
             <Text
               selectable={false}
-              onPress={() => setSelected(selected === ayah ? null : ayah)}
-              onLongPress={() => {
-                haptics.hold();
-                setSelected(null);
-                setZoom(ayah);
-              }}
+              onPress={() => act.current.select(ayah)}
+              onLongPress={() => act.current.zoom(ayah)}
               style={[quran, lit && { backgroundColor: selColor }]}
             >
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
@@ -733,6 +739,28 @@ export default function SurahReader() {
     </Text>
   );
 
+  /*
+    What a row shows, as a string: a row is drawn again only when its own
+    changes (src/components/ReaderRow.tsx). pageSig covers what every row
+    shares; the rarely changing objects (layers, word lists, quick
+    translations) count as a version that moves when any of them is new.
+  */
+  const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
+  const verDeps = [qf, ayahWords, quick, ayahs];
+  if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
+  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
+  const ayahSig = (index: number) => {
+    const ayah = index + 1;
+    const g = meta.start + index;
+    let rec = "";
+    if (recited(ayah)) {
+      const { words: _words, ...rest } = recitedProps(ayah);
+      rec = JSON.stringify(rest);
+    }
+    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, bookmarks.includes(g), reveal[ayah] ?? 0, ayah === visibleAyah, rec].join("|");
+  };
+  const draw = (item: RowItem) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item));
+
   const sel = selected ? meta.start + selected - 1 : null;
   const selM = sel !== null && maps.memorized[sel] === 1;
   const selU = sel !== null && maps.understood[sel] === 1;
@@ -744,7 +772,7 @@ export default function SurahReader() {
       <FlatList<number | number[]>
         key={look.layout}
         ref={list}
-        data={flow ? chunks : ayahs.map((_, i) => i)}
+        data={flow ? chunks : rows}
         keyExtractor={(_, i) => String(i)}
         maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
         ListHeaderComponent={header}
@@ -760,7 +788,7 @@ export default function SurahReader() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(14) + (listening ? BAR_H + space(1) : 0) }}
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}
-        renderItem={({ item }) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item))}
+        renderItem={({ item }) => <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />}
         windowSize={9}
         maxToRenderPerBatch={6}
       />
