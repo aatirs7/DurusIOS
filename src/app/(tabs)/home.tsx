@@ -40,6 +40,7 @@ import { usePrefs } from "@/state/prefs";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { count } from "@/lib/usage";
 
 /*
   Search: type anything, get ayahs and surahs. The app opens here: a centred
@@ -334,6 +335,7 @@ export default function Home() {
     };
     const go = async () => {
       fireNow.current = null;
+      count("search:ask");
       let a = await askQuran(k, translationId);
       /* A failed call (offline for a moment, the server busy) is tried once
          more. An empty answer is not: the server already asked every model it

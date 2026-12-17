@@ -24,6 +24,7 @@ import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { ProgressBackupGate } from "@/components/ProgressBackupGate";
+import { UsageGate } from "@/components/UsageGate";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ThemeFade } from "@/components/ThemeFade";
@@ -332,6 +333,7 @@ export default function RootLayout() {
           <NavThemeProvider value={navTheme}>
             <ClerkGate />
             <ProgressBackupGate />
+            <UsageGate />
             <StatusBar style={theme.dark ? "light" : "dark"} />
             <Stack
               screenOptions={{

@@ -22,6 +22,8 @@ export default function PhoneSettings() {
   const backupOff = usePrefs((st) => st.backupOff);
   const setBackupOff = usePrefs((st) => st.setBackupOff);
   const lastBackup = useLastBackup();
+  const usageOff = usePrefs((st) => st.usageOff) === true;
+  const setUsageOffPref = usePrefs((st) => st.setUsageOff);
   const { isSignedIn, getToken } = useAuth();
   const token = isSignedIn ? getToken : undefined;
   if (!config) return null;
@@ -62,6 +64,9 @@ export default function PhoneSettings() {
             }}
             trackColor={sw}
           />
+        </Field>
+        <Field label="Share usage counts" hint="How often each screen is opened, summed over every phone. No account, no device, nothing you type. Helps decide what to improve.">
+          <Switch value={!usageOff} onValueChange={(on) => setUsageOffPref(!on)} trackColor={sw} />
         </Field>
       </Group>
       <Group>

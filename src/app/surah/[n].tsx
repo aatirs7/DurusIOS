@@ -41,6 +41,7 @@ import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { count } from "@/lib/usage";
 
 /*
   The reader.
@@ -871,8 +872,22 @@ export default function SurahReader() {
             showViews={quranApiConfigured()}
             flow={wantsLayers ? null : flow}
             onFlow={() => setReader({ layout: flow ? "ayah" : "flow" })}
-            onRecite={reciteReady ? () => toggleFollow(false) : undefined}
-            onReveal={reciteReady ? () => toggleFollow(true) : undefined}
+            onRecite={
+              reciteReady
+                ? () => {
+                    count("reader:recite");
+                    toggleFollow(false);
+                  }
+                : undefined
+            }
+            onReveal={
+              reciteReady
+                ? () => {
+                    count("reader:reveal");
+                    toggleFollow(true);
+                  }
+                : undefined
+            }
             folded={barHidden}
             onFold={setBarHidden}
           />

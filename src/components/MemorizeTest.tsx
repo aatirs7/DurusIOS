@@ -21,6 +21,7 @@ import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { count } from "@/lib/usage";
 
 /*
   The memorization test (owner, 15 Dec): to mark ayahs memorized, recite
@@ -199,6 +200,7 @@ export function MemorizeTest({
         markPassed(kept(part));
         setAyahs(kept(part), "memorized", true);
         record(passageKey(surah, part.from, part.to), true);
+        count("test:passed");
         setResult("passed");
       });
     }, 1500);
@@ -260,6 +262,7 @@ export function MemorizeTest({
   };
   const begin = () => {
     reset();
+    count("test:start");
     void r.start();
   };
   const end = async () => {

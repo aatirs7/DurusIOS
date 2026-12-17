@@ -21,6 +21,7 @@ import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { count } from "@/lib/usage";
 
 /*
   Recite a passage and Durus follows along, word by word: the word you are on
@@ -84,6 +85,7 @@ export default function Recite() {
   const begin = () => {
     setDone(false);
     setSaved(null);
+    count("recite:check");
     void r.start();
   };
   const end = async () => {

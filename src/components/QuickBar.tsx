@@ -10,6 +10,7 @@ import type { ReaderView } from "@/state/prefs";
 import { RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
+import { count } from "@/lib/usage";
 
 /*
   The reader's quick options (the owner, 13 Dec 2026): the features first.
@@ -49,7 +50,10 @@ function pickLayer(view: ReaderView, onView: (v: ReaderView) => void) {
   if (Platform.OS !== "ios") return onView(nextLayer(view));
   const options = [...LAYERS.map((l) => (l.key === view ? `${l.choice}  ✓` : l.choice)), "Cancel"];
   ActionSheetIOS.showActionSheetWithOptions({ title: "Show with the Arabic", options, cancelButtonIndex: LAYERS.length }, (i) => {
-    if (i < LAYERS.length && LAYERS[i].key !== view) onView(LAYERS[i].key);
+    if (i < LAYERS.length && LAYERS[i].key !== view) {
+      count(`layer:${LAYERS[i].key}`.toLowerCase());
+      onView(LAYERS[i].key);
+    }
   });
 }
 export function nextLayer(v: ReaderView): ReaderView {
