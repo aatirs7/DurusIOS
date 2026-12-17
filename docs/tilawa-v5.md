@@ -50,3 +50,16 @@ Checked on sixteen other surahs, six reciters, with `scripts/recite-bench/bench.
 "Before" is the live app on the earlier sets of the same kind, not on the same clips. All of it is studio recitation with words cut and pasted: a learner's voice and a phone's microphone are still not tested. The extra work is about 2 ms a word with the fast engine off.
 
 A letter is a gold hint like a vowel. It never costs an ayah its mark and is not in the memorization test. Settings, Recitation test says "letters: on".
+
+## "al-hamda" for "al-hamdu" (17 Dec)
+
+A post on X says v5 alerts you to this slip. Checked on surahs 1, 6, 7, 10, 14, 16, 17, 18, 27, 29, 30, 31, 34, 35, 39, 40, 45 and 64, six reciters. "Al-hamda" is nowhere in the Quran, so the closing "du" was cut off at the d and the same reciter's "da" or "di" from another word put in; the control is another "du".
+
+| | marked |
+|---|---|
+| al-hamda | 20 of 54 (in 1:2, 6 of 24) |
+| al-hamdi | 17 of 54 (in 1:2, 5 of 24) |
+| al-hamdu, put in the same way | 0 of 54 |
+| as recorded | 0 of 36 |
+
+The app and Tilawa as released gave the same figures. So it does hear it, roughly one time in three, and stayed quiet when the word was right. Pasted studio sound, not a learner on a phone.

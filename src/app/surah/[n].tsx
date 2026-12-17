@@ -48,7 +48,7 @@ import { useAlong } from "@/recite/useAlong";
 import { passageFrom } from "@/state/revision";
 import { heardLook } from "@/theme/heardLook";
 import { withAlpha } from "@/theme/tokens";
-import { FONTS } from "@/theme/typography";
+import { FONTS, QURAN_FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 import { useReadingTime } from "@/lib/timeSpent";
@@ -170,6 +170,20 @@ const FEW = 10;
 const ABOVE = 3;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
 const BAR_H = 48;
+
+/* An ayah of the flowing page in the IndoPak script: the sign that ends it takes the colour our own number has in the other scripts. */
+function EndedAyah({ text, color }: { text: string; color?: string }) {
+  const at = text.lastIndexOf(" \u06df");
+  if (at < 0 || !color) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <Text selectable={false} style={{ color, fontFamily: QURAN_FONTS.indopak.family }}>
+        {text.slice(at)}
+      </Text>
+    </>
+  );
+}
 
 export default function SurahReader() {
   const s = useStyles();
@@ -901,6 +915,9 @@ export default function SurahReader() {
     },
   };
 
+  /* The IndoPak text ends each ayah with its own number (Al-Faatiha's run one lower there: that print does not count the basmala), so ours is not put beside it. */
+  const numbered = look.numbers && !script;
+
   const renderAyah = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
@@ -981,7 +998,7 @@ export default function SurahReader() {
             </Text>
           ) : null
         ) : null}
-        {look.numbers || m || u || aw || listens || bookmarks.includes(g) ? (
+        {numbered || m || u || aw || listens || bookmarks.includes(g) ? (
           <View style={s.meta}>
             {listens ? (
               <Pressable
@@ -1019,7 +1036,7 @@ export default function SurahReader() {
                 </Text>
               ) : null}
             </View>
-            {look.numbers ? (
+            {numbered ? (
               <View style={s.marker}>
                 <Text variant="label" color="saffron">
                   {toArabicDigits(ayah)}
@@ -1072,11 +1089,13 @@ export default function SurahReader() {
                 <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
               ) : listenAyah === ayah ? (
                 <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} />
+              ) : script ? (
+                <EndedAyah text={ayahs[index]} color={lit ? undefined : markColor(g)} />
               ) : (
                 ayahs[index]
               )}
             </Text>
-            {look.numbers ? (
+            {numbered ? (
               <Text selectable={false} style={[quran, { color: markColor(g) }]}>{` ﴿${toArabicDigits(ayah)}﴾ `}</Text>
             ) : (
               <Text selectable={false} style={quran}>

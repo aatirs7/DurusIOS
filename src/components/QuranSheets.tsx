@@ -293,7 +293,7 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
               writingDirection: "rtl",
             }}
           >
-            {`${script ? script.ayahs[1] : quranText()[1]}${look.numbers ? " ﴿٢﴾" : ""}`}
+            {`${script ? script.ayahs[1] : quranText()[1]}${look.numbers && !script ? " ﴿٢﴾" : ""}`}
           </Text>
         </View>
 
