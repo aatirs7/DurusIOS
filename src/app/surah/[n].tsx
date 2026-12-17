@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -161,8 +161,12 @@ const useStyles = makeStyles((t) => ({
 
 /* Text that takes the place of the same text in other colours: it settles in rather than switching (owner, 17 Dec). */
 function Softly({ on, children }: { on: boolean; children: ReactNode }) {
-  const [first] = useState(on);
-  return first ? <Animated.View entering={FadeIn.duration(420).withInitialValues({ opacity: 0.25 })}>{children}</Animated.View> : <View>{children}</View>;
+  const o = useSharedValue(on ? 0.3 : 1);
+  useEffect(() => {
+    o.value = withTiming(1, { duration: 420 });
+  }, [o]);
+  const style = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number }) {

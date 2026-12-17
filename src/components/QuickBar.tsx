@@ -107,14 +107,15 @@ export function QuickBar({
   const clip = useAnimatedStyle(() => (w.value > 0 ? { width: w.value + (wide - w.value) * p.value, marginLeft: from + (MARGIN - from) * p.value } : {}));
   const glass = useAnimatedStyle(() => ({ width: rest + (wide - rest) * p.value }));
   const ride = useAnimatedStyle(() => ({ transform: [{ translateX: (wide - full) * p.value }] }));
-  const away = useAnimatedStyle(() => ({ opacity: 1 - p.value, transform: [{ translateX: -24 * p.value }] }));
+  const away = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.value * 3), transform: [{ translateX: -24 * p.value }] }));
   /* From where the dots start to the bar's left side. */
   const open = useAnimatedStyle(() => {
     const edge = full - tail + (wide - full) * p.value;
     const at = (full - tail) * (1 - p.value);
     return { left: at, width: Math.max(0, edge - at) };
   });
-  const hold = useAnimatedStyle(() => ({ transform: [{ translateX: -(full - tail) * (1 - p.value) }] }));
+  /* The names come up once the buttons they cover have gone. */
+  const hold = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (p.value - 0.25) * 4)), transform: [{ translateX: -(full - tail) * (1 - p.value) }] }));
 
   return (
     /* Plain glass again (the owner, 13 Dec 2026: the blue tint looked muddy). In
