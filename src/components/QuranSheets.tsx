@@ -417,6 +417,10 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
             <Switch value={look.numbers} onValueChange={(numbers) => setReader({ numbers })} trackColor={sw} />
           </View>
           <View style={s.toggleRow}>
+            <Text>Page numbers</Text>
+            <Switch value={look.pages} onValueChange={(pages) => setReader({ pages })} trackColor={sw} />
+          </View>
+          <View style={s.toggleRow}>
             <Text>Show my marks</Text>
             <Switch value={look.marks} onValueChange={(marks) => setReader({ marks })} trackColor={sw} />
           </View>

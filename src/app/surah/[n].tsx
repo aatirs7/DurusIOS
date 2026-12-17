@@ -25,6 +25,7 @@ import { translationName, type QfChapter } from "@/quran/qf";
 import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
 import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
+import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
@@ -118,6 +119,8 @@ const useStyles = makeStyles((t) => ({
   },
   rule: { height: 1, backgroundColor: t.colors.rule, marginHorizontal: space(1) },
   foot: { alignItems: "center", gap: space(1.5), paddingVertical: space(4) },
+  pageMark: { flexDirection: "row", alignItems: "center", gap: space(1.5), paddingTop: space(1.5), paddingBottom: space(0.5) },
+  pageRule: { flex: 1, height: 1, opacity: 0.7 },
   next: {
     borderRadius: RADIUS.pill,
     borderWidth: 1,
@@ -139,7 +142,6 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
 const TOP_BAR = 44;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
 const BAR_H = 48;
-const FLOW_CHUNK = 8;
 
 export default function SurahReader() {
   const s = useStyles();
@@ -293,15 +295,33 @@ export default function SurahReader() {
   /* Layers need one ayah per row, so they always use the ayah layout. */
   const flow = look.layout === "flow" && !wantsLayers;
 
-  /* Flowing layout groups ayahs into paragraphs so a long surah stays one
-     scrollable list rather than one enormous text node. */
+  /* Flowing layout: one paragraph per mushaf page (owner, 16 Dec: page
+     markers), so a long surah stays one scrollable list rather than one
+     enormous text node. */
   const rows = useMemo(() => ayahs.map((_, i) => i), [ayahs]);
   const chunks = useMemo(() => {
     const out: number[][] = [];
-    for (let i = 0; i < ayahs.length; i += FLOW_CHUNK) out.push(Array.from({ length: Math.min(FLOW_CHUNK, ayahs.length - i) }, (_, k) => i + k));
+    let cur: number[] = [];
+    for (let i = 0; i < ayahs.length; i++) {
+      if (cur.length > 0 && PAGE_START_SET.has(meta.start + i)) {
+        out.push(cur);
+        cur = [];
+      }
+      cur.push(i);
+    }
+    if (cur.length > 0) out.push(cur);
     return out;
-  }, [ayahs.length]);
-  const rowOf = (ayah: number) => (flow ? Math.floor((ayah - 1) / FLOW_CHUNK) : ayah - 1);
+  }, [ayahs.length, meta.start]);
+  const chunkOf = useMemo(() => {
+    const at: number[] = [];
+    chunks.forEach((c, k) => c.forEach((i) => (at[i] = k)));
+    return at;
+  }, [chunks]);
+  const rowOf = (ayah: number) => (flow ? (chunkOf[ayah - 1] ?? 0) : ayah - 1);
+  const rowOfRef = useRef(rowOf);
+  rowOfRef.current = rowOf;
+  const chunksRef = useRef(chunks);
+  chunksRef.current = chunks;
 
   const list = useRef<FlatList<number | number[]>>(null);
   const [highlight, setHighlight] = useState<number | null>(targetAyah);
@@ -397,7 +417,7 @@ export default function SurahReader() {
   flowRef.current = flow;
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<number | number[]>[] }) => {
     const first = viewableItems.find((v) => v.index !== null);
-    if (first?.index != null) setVisibleAyah(flowRef.current ? first.index * FLOW_CHUNK + 1 : first.index + 1);
+    if (first?.index != null) setVisibleAyah(flowRef.current ? (chunksRef.current[first.index]?.[0] ?? 0) + 1 : first.index + 1);
   }).current;
 
   /*
@@ -434,7 +454,7 @@ export default function SurahReader() {
     const id = requestAnimationFrame(() =>
       requestAnimationFrame(() =>
         list.current?.scrollToIndex({
-          index: flow ? Math.floor((a - 1) / FLOW_CHUNK) : a - 1,
+          index: rowOfRef.current(a),
           viewPosition: 0,
           viewOffset: insets.top + space(2) + TOP_BAR,
           animated: false,
@@ -601,6 +621,16 @@ export default function SurahReader() {
     },
   };
 
+  /* "Page N" above the ayah or paragraph a mushaf page begins with, and above a surah's first. */
+  const pageMark = (index: number) =>
+    look.pages && (index === 0 || PAGE_START_SET.has(meta.start + index)) ? (
+      <View style={s.pageMark} accessibilityRole="header">
+        <View style={[s.pageRule, { backgroundColor: colors.rule }]} />
+        <Text variant="label" style={{ color: colors.soft }}>{`Page ${pageOf(meta.start + index)}`}</Text>
+        <View style={[s.pageRule, { backgroundColor: colors.rule }]} />
+      </View>
+    ) : null;
+
   const renderAyah = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
@@ -611,7 +641,8 @@ export default function SurahReader() {
     const layer = qf ? qf.ayahs[index] : undefined;
     const shown = reveal[ayah] ?? 0;
     const aw = ayahWords?.[index] ?? null;
-    return (
+    const mark = pageMark(index);
+    const row = (
       <Pressable
         ref={ayah === visibleAyah ? spot("reader.ayah") : undefined}
         onPress={() => act.current.cycle(ayah)}
@@ -705,11 +736,21 @@ export default function SurahReader() {
         ) : null}
       </Pressable>
     );
+    return mark ? (
+      <View>
+        {mark}
+        {row}
+      </View>
+    ) : (
+      row
+    );
   };
 
   /* One paragraph of the flowing layout: each ayah is its own pressable span,
      followed by its number in ornate brackets, tinted by its status. */
   const renderFlow = (indexes: number[]) => (
+    <View>
+    {pageMark(indexes[0])}
     <Text selectable={false} style={[quran, { paddingVertical: space(1) }]}>
       {indexes.map((index) => {
         const ayah = index + 1;
@@ -737,6 +778,7 @@ export default function SurahReader() {
         );
       })}
     </Text>
+    </View>
   );
 
   /*
@@ -748,7 +790,7 @@ export default function SurahReader() {
   const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
   const verDeps = [qf, ayahWords, quick, ayahs];
   if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
-  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
+  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, look.pages, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
   const ayahSig = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
