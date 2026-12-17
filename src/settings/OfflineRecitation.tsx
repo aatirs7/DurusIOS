@@ -50,7 +50,7 @@ export function OfflineRecitation() {
   const someMb = Math.max(1, Math.round(some.reduce((n, x) => n + x.bytes, 0) / 1_000_000));
   return (
     <Group title="Offline recitation" footer={recitationCredit(reciterId)}>
-      <Field label="Keep the whole Quran on this phone" hint={`${reciterName(reciterId)}, about ${reciterSize(reciterId)}. Downloads while the app is open, plays without a connection`}>
+      <Field label="Keep the whole Quran" hint={`${reciterName(reciterId)}, about ${reciterSize(reciterId)}. Downloads while the app is open, plays without a connection`}>
         <Switch
           value={on}
           onValueChange={(next) => {

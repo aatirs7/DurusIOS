@@ -1,4 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore no types are installed for it
 import { act, create } from "react-test-renderer";
 

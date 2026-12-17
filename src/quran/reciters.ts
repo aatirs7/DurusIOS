@@ -24,6 +24,6 @@ export function surahSize(surah: number, id: number): string {
   const m = SURAHS[surah - 1];
   const pages = pageOf(m.start + m.ayahs - 1) - pageOf(m.start) + 1;
   const mb = (Number(of(id)?.gb ?? "1.7") * 1000 * pages) / PAGES;
-  return pages <= 1 ? `Under ${Math.ceil(mb)} MB` : `About ${Math.round(mb)} MB`;
+  return `${pages <= 1 ? "under" : "about"} ${Math.ceil(mb)} MB`;
 }
 export const reciterSize = (id: number) => `${of(id)?.gb ?? "1.7"} GB`;

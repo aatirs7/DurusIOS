@@ -14,7 +14,7 @@ export function keepSurah(surah: number) {
 
 /* From the surah's title: says the size first, as a long one is large. */
 export function askKeepSurah(surah: number) {
-  Alert.alert(`Download ${SURAHS[surah - 1].en}?`, `It then plays without a connection. ${surahSize(surah, usePrefs.getState().reciterId ?? 7)}.`, [
+  Alert.alert(`Download ${SURAHS[surah - 1].en}?`, `It then plays without a connection. It is ${surahSize(surah, usePrefs.getState().reciterId ?? 7)}.`, [
     { text: "Cancel", style: "cancel" },
     { text: "Download", onPress: () => keepSurah(surah) },
   ]);

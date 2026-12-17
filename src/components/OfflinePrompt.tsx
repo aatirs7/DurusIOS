@@ -108,18 +108,18 @@ export function OfflineCard({ surah, onAnswer }: { surah: number; onAnswer: (a: 
         Listen offline?
       </Text>
       <Text color="inkSoft" style={{ textAlign: "center" }}>
-        {`Keep the recitation on this phone and it plays without a connection. ${name}: ${surahSize(surah, reciterId).toLowerCase()}. The whole Quran: about ${reciterSize(reciterId)}, so Wi-Fi is best.`}
+        Keep the recitation on this phone and it plays without a connection.
       </Text>
       <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
         {recitationCredit(reciterId)}
       </Text>
       <View style={{ gap: space(1), paddingTop: space(1) }}>
-        <Button label={`Only ${name}`} onPress={() => onAnswer("surah")} />
-        <Button label="The whole Quran" variant="quiet" onPress={() => onAnswer("all")} />
+        <Button label={`${name}, ${surahSize(surah, reciterId)}`} onPress={() => onAnswer("surah")} />
+        <Button label={`The whole Quran, ${reciterSize(reciterId)}`} variant="quiet" onPress={() => onAnswer("all")} />
         <Button label="Don't download" variant="quiet" onPress={() => onAnswer("none")} />
       </View>
       <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
-        You will not be asked again. It is in Settings, This phone.
+        You will not be asked again. Settings has it too.
       </Text>
     </Glass>
   );
