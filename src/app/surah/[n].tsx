@@ -360,8 +360,8 @@ export default function SurahReader() {
   /*
     Opening a long surah at an ayah (a search result, or where you left off):
     the list begins at that ayah, so it is at the top with nothing scrolled,
-    and earlier ones are added above it once it has settled (onStartReached;
-    maintainVisibleContentPosition keeps the page still). It used to begin
+    and earlier ones are added above it only once a finger moves the page
+    (maintainVisibleContentPosition keeps it still), then more as you go up. It used to begin
     three ayahs up and scroll down while more were being added above and the
     translations came in, and 59:10 opened at 59:6 (owner, 17 Dec).
     fromAyah is the first ayah the list holds; list indexes are rows from
@@ -423,21 +423,17 @@ export default function SurahReader() {
   useEffect(() => {
     if (firstN.current === n) return;
     firstN.current = n;
-    jumped.current = Date.now();
+    moved.current = false;
     setFromAyah(meta.ayahs <= FEW ? 1 : (startAyah ?? 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
-  /* When a new list was last laid out at an ayah: what goes above it waits until it has settled there. */
-  const jumped = useRef(Date.now());
-  const earlierRef = useRef(() => {});
+  /* Whether a finger has moved this list yet. Until then nothing goes above the ayah it opened at. */
+  const moved = useRef(false);
   const earlier = () => {
-    if (Date.now() - jumped.current < 400) return void setTimeout(() => earlierRef.current(), 450);
-    if (fromRef.current <= 0) return;
+    if (!moved.current || fromRef.current <= 0) return;
     const row = Math.max(0, fromRef.current - (flow ? 3 : 15));
     setFromAyah(flow ? (chunksRef.current[row]?.[0] ?? 0) + 1 : row + 1);
   };
-
-  earlierRef.current = earlier;
 
   const list = useRef<FlatList<number | number[]>>(null);
   const [highlight, setHighlight] = useState<number | null>(targetAyah);
@@ -543,7 +539,7 @@ export default function SurahReader() {
       startTransition(() => {
         if ((chosenView === "flow") !== (view === "flow")) {
           /* While listening, the ayah being recited; else the one in front of you. */
-          jumped.current = Date.now();
+          moved.current = false;
           setFromAyah(landing.current ?? (getRecitation()?.mode !== "ayah" && getRecitation()?.surah === n && getRecitation()?.ayah ? getRecitation()!.ayah : visibleRef.current));
           if (meta.ayahs <= FEW) setFromAyah(1);
           setJump((j) => j + 1);
@@ -620,7 +616,7 @@ export default function SurahReader() {
       setTimeout(() => {
         if (switching.current || landing.current === null) return;
         landing.current = null;
-        jumped.current = Date.now();
+        moved.current = false;
         setFromAyah(SURAHS[to.surah - 1].ayahs <= FEW ? 1 : to.ayah);
         setJump((j) => j + 1);
       }, 60);
@@ -999,6 +995,11 @@ export default function SurahReader() {
         maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
         ListHeaderComponent={fromRow === 0 ? header : null}
         onStartReached={earlier}
+        onScrollBeginDrag={() => {
+          if (moved.current) return;
+          moved.current = true;
+          earlier();
+        }}
         onStartReachedThreshold={1.5}
         ListFooterComponent={footer}
         ItemSeparatorComponent={flow ? null : () => <View style={[s.rule, { backgroundColor: colors.rule }]} />}

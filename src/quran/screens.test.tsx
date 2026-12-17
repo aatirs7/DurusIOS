@@ -155,3 +155,16 @@ describe("progress surah sheet", () => {
     }
   });
 });
+
+it("opens a longer surah at the ayah asked for, with nothing above it until the page is moved", async () => {
+  params.n = "59";
+  (params as { ayah?: string }).ayah = "10";
+  await render(<SurahReader />);
+  const held = () => screen.getByTestId("reader-list").props.data as number[];
+  expect(held()[0]).toBe(9);
+  await fireEvent(screen.getByTestId("reader-list"), "startReached", { distanceFromStart: 0 });
+  expect(held()[0]).toBe(9);
+  await fireEvent(screen.getByTestId("reader-list"), "scrollBeginDrag");
+  expect(held()[0]).toBe(0);
+  delete (params as { ayah?: string }).ayah;
+});
