@@ -8,9 +8,8 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { cityOf, thoughts, type AboutPart, type AboutStep, type AboutView } from "@/quran/about";
 import { MARGIN, space } from "@/theme/layout";
-import { withAlpha, type Hex } from "@/theme/tokens";
+import { THEMES, withAlpha, type Hex } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
-import { useTheme } from "@/theme/useTheme";
 
 /*
   About a surah as cards to swipe through, one thought on each, with a
@@ -182,16 +181,18 @@ function Ribbon({ steps, at, last, colors, onStep }: { steps: AboutStep[]; at: n
 
 /* Soft colour behind the cards, for the glass to bend: the page's blue and a little gold, gone before its edges. */
 function Bloom({ colors, width }: { colors: Colors; width: number }) {
-  const gold = useTheme().colors.saffron;
-  const k = colors.dark ? 0.5 : 0.34;
+  const gold = THEMES.dark.colors.saffron;
+  /* The bright blue on a dark page and a light one: the deep lapis goes grey when thinned. */
+  const blue = THEMES.dark.colors.lapis;
+  const k = colors.dark ? 0.5 : 0.62;
   return (
     <View pointerEvents="none" style={{ position: "absolute", top: -36, bottom: -36, left: -MARGIN, width }}>
       <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
           <RadialGradient id="bloomA" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={colors.accent} stopOpacity={k} />
-            <Stop offset="0.55" stopColor={colors.accent} stopOpacity={k * 0.35} />
-            <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+            <Stop offset="0" stopColor={blue} stopOpacity={k} />
+            <Stop offset="0.55" stopColor={blue} stopOpacity={k * 0.35} />
+            <Stop offset="1" stopColor={blue} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id="bloomB" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor={gold} stopOpacity={k * 0.8} />
