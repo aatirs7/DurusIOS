@@ -3,7 +3,7 @@
 Updated: 2026-12-17
 
 ## Now
-- 17 Dec, later: the owner's second list, after trying the older version.
+- 17 Dec, later (OTA 4e5f523c): the owner's second list, after trying the older version.
   - Mushaf pages turn sideways again and stay still (this replaces the up and down scrolling of OTA 8dae9314; the flowing page is the one that scrolls). A page fits the screen exactly. Zoomed in it moves freely, pages do not turn, nothing rebounds, no scroll bars.
   - Page button: ayah by ayah, then the flowing page, then the mushaf, then ayah by ayah. It works with the translation on.
   - Translate button: translation (the default, set once for everyone), then the transliteration added, then Arabic alone. The "Show" tick list in Aa is gone, and with it word by word under every ayah (Samir had asked for stacking); word by word stays in the long press.
