@@ -122,7 +122,7 @@ it("shows the translation with a tappable footnote", async () => {
   await render(<SurahReader />);
   await act(async () => {});
   expect(screen.getByText(LINE)).toBeTruthy();
-  expect(screen.getByText("Worlds,")).toBeTruthy();
+  expect(screen.getByText("Worlds,¹")).toBeTruthy();
   expect(screen.getByText("\u00B9")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Footnote 1"));
   expect(screen.getByText("A test footnote.")).toBeTruthy();
