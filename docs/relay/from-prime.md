@@ -3,6 +3,16 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, the owner's fifth list (OTA 41ab970a, DurusIOS aacc42f, durus-web b5b075f). Built, tested (773 tests) and looked at in a browser at iPhone size. None of it seen or heard on a phone by Prime.
+  - Search result opened in the wrong place (59:10 opened at 59:6): a surah now begins at the ayah tapped, and earlier ayahs are added above only once a finger moves the page.
+  - The word being recited has its own bright blue on light pages, in the reader, the mushaf and while reciting. In the word by word views the word's meaning or transliteration lights with it. The English sentence does not: Quran Foundation gives no times for it and its order differs from the Arabic.
+  - Mushaf: a play button (from the top of the page, on into the next surah, the page turns along, each word lit) and a share button at the top right that shares the page as a picture. The picture is made on the phone; that step can only be checked on a phone.
+  - Reciters: al-Afasy, as-Sudais, ash-Shuraym, al-Husary, al-Minshawi, AbdulBaset, in Settings, This phone, each with a sample. Choosing one streams it. Nothing downloads unless "Keep it on this phone" is turned on for that voice (1.1 to 2.6 GB); one voice is kept at a time. All 114 surahs of each were measured: eight surahs across them play ayah by ayah, as their times do not match the recording.
+  - Search, Show more: results are now checked against the ayahs' own words (they were not, and some reasons were wrong), and a line says "That is all we found on this. Here are similar verses, about ..." where they stop being about the search. Show more takes one to a few seconds longer for it.
+  - Microphone: "Coraline" and similar become hur al ayn; the same for sabr, tawakkul, jannah, taqwa and others. More Arabic words are given to the recogniser to expect.
+  - Location: looked up again when the app opens, more exactly, and a tap on the prayer line does it too. It was saved once and never changed.
+  - Progress: Mark is a smaller blue button under Revise by reciting.
+  - To look at on the phone: 59:10 from search; the shared picture; each reciter's lit word keeping time; the town in Barakah; the microphone with "hur al ayn".
 - 17 Dec, the owner's fourth list (OTA ec618144, DurusIOS 2d7e872, durus-web d7b33e2). Built, tested (758 tests) and looked at in a browser at iPhone size with a pretend microphone. None of it seen or heard on a phone by Prime.
   - Mushaf, tajweed: the tajweed button turns the colours on and opens a row of the 16 rule names, each in its colour. A name opens a card: what the rule is, its letters, an example word and "Hear it". The cross closes the names and keeps the colours; the button again turns both off. The explanations are Prime's own wording: someone who knows tajweed should read them.
   - Mushaf, reciting: Recite and Reveal are on the mushaf now, and turn the page with the reciter. Long press opens the ayah card on the page (it used to go back to the reader).
