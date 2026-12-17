@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import type { ReaderView } from "@/state/prefs";
+import type { ReaderLayer, ReaderView } from "@/state/prefs";
 import { RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -52,6 +52,7 @@ export function nextLayer(v: ReaderView): ReaderView {
 
 export function QuickBar({
   view,
+  together,
   onView,
   showViews,
   flow,
@@ -62,6 +63,8 @@ export function QuickBar({
   onFold,
 }: {
   view: ReaderView;
+  /* Layers ticked together in Aa: with two or more, the button turns them on and off instead of stepping. */
+  together?: ReaderLayer[];
   onView: (v: ReaderView) => void;
   showViews: boolean;
   /* null when the page layout cannot be used (a layer is showing). */
@@ -153,15 +156,17 @@ export function QuickBar({
         ) : null}
         {showViews
           ? (() => {
-              const at = LAYERS.find((l) => l.key === view) ?? LAYERS[0];
-              const on = at.key !== "arabic";
+              const mix = together && together.length > 1 ? together : null;
+              const on = view !== "arabic";
+              /* The line under each ayah has no step of its own; it is named, then the next tap goes back to Arabic. */
+              const label = !on ? LAYERS[0].label : mix ? `${mix.length} layers` : (LAYERS.find((l) => l.key === view)?.label ?? "Transliteration");
               return (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${on ? at.label : "Arabic only"}. Tap for the next layer`}
+                  accessibilityLabel={`${on ? label : "Arabic only"}. Tap for ${mix ? (on ? "Arabic only" : `your ${mix.length} layers`) : "the next layer"}`}
                   onPress={() => {
                     haptics.select();
-                    const next = nextLayer(view);
+                    const next = mix ? (on ? "arabic" : mix[0]) : nextLayer(view);
                     count(`layer:${next}`.toLowerCase());
                     onView(next);
                   }}
@@ -169,7 +174,7 @@ export function QuickBar({
                 >
                   <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
                   <Text variant="label" color={on ? "paper" : "ink"}>
-                    {at.label}
+                    {label}
                   </Text>
                 </Pressable>
               );

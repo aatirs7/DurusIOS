@@ -49,7 +49,33 @@ jest.mock("react-native-safe-area-context", () => {
   return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 
-afterEach(() => usePrefs.setState({ readerView: "arabic", reader: DEFAULT_LOOK }));
+afterEach(() => usePrefs.setState({ readerView: "arabic", readerLayers: [], reader: DEFAULT_LOOK }));
+
+it("shows layers ticked together at once, and unticking goes back down to one, then none", async () => {
+  const { toggleReaderLayer } = usePrefs.getState();
+  toggleReaderLayer("translation");
+  toggleReaderLayer("wordTransliteration");
+  toggleReaderLayer("wordTranslation");
+  /* readerView always holds one plain view, which the App Store build also knows. */
+  expect(usePrefs.getState()).toMatchObject({ readerView: "wordTranslation", readerLayers: ["wordTranslation", "wordTransliteration", "translation"] });
+  await render(<SurahReader />);
+  await act(async () => {});
+  expect(screen.getByText("Praise belongs to God, Lord of the Worlds,")).toBeTruthy();
+  expect(screen.getByText(mockChapter.ayahs[1].words[0].meaning!)).toBeTruthy();
+  expect(screen.getByText("al-ḥamdu")).toBeTruthy();
+  /* Taking one away redraws the rows without it. */
+  await act(async () => {
+    toggleReaderLayer("translation");
+    await new Promise((r) => setTimeout(r, 250));
+  });
+  expect(screen.queryByText("Praise belongs to God, Lord of the Worlds,")).toBeNull();
+  expect(screen.getByText("al-ḥamdu")).toBeTruthy();
+  await act(async () => {
+    toggleReaderLayer("wordTransliteration");
+    toggleReaderLayer("wordTranslation");
+  });
+  expect(usePrefs.getState()).toMatchObject({ readerView: "arabic", readerLayers: [] });
+});
 
 it("shows the translation with a tappable footnote", async () => {
   usePrefs.setState({ readerView: "translation" });

@@ -9,4 +9,18 @@ describe("QuickBar layers", () => {
     await fireEvent.press(screen.getByLabelText("Translation. Tap for the next layer"));
     expect(onView).toHaveBeenCalledWith("wordTranslation");
   });
+
+  it("with layers ticked together, the button turns them all on and off", async () => {
+    const onView = jest.fn();
+    const bar = (view: "arabic" | "wordTranslation") => (
+      <QuickBar view={view} together={["wordTranslation", "translation"]} onView={onView} showViews flow={false} onFlow={() => {}} folded={false} onFold={() => {}} />
+    );
+    const r = await render(bar("wordTranslation"));
+    expect(screen.getByText("2 layers")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("2 layers. Tap for Arabic only"));
+    expect(onView).toHaveBeenLastCalledWith("arabic");
+    await r.rerender(bar("arabic"));
+    await fireEvent.press(screen.getByLabelText("Arabic only. Tap for your 2 layers"));
+    expect(onView).toHaveBeenLastCalledWith("wordTranslation");
+  });
 });

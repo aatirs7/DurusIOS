@@ -26,11 +26,11 @@ import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } f
 import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
 import { takeMushafReturn } from "@/quran/mushafReturn";
-import { pageOf } from "@/quran/pages";
+import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
-import { usePrefs } from "@/state/prefs";
+import { shownLayers, usePrefs, type ReaderView } from "@/state/prefs";
 import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus } from "@/state/quranStatus";
@@ -198,8 +198,13 @@ export default function SurahReader() {
   const type = useQuranType();
   const look = type.look;
   /* The bar shows the choice at once; the page follows after a short fade (see below). */
-  const chosenView = usePrefs((st) => st.readerView);
+  const readerView = usePrefs((st) => st.readerView);
+  const together = usePrefs((st) => st.readerLayers);
+  /* The layers showing, as one string ("arabic", "translation", "wordTranslation+translation"). */
+  const chosenView: string = shownLayers(readerView, together).join("+") || "arabic";
   const [view, setShownView] = useState(chosenView);
+  const layersOn = view.split("+");
+  const has = (k: ReaderView) => layersOn.includes(k);
   const setReaderView = usePrefs((st) => st.setReaderView);
   const setReader = usePrefs((st) => st.setReader);
   const barHidden = usePrefs((st) => st.readerBarHidden) === true;
@@ -317,9 +322,20 @@ export default function SurahReader() {
   const rows = useMemo(() => ayahs.map((_, i) => i), [ayahs]);
   const chunks = useMemo(() => {
     const out: number[][] = [];
-    for (let i = 0; i < ayahs.length; i += FLOW_CHUNK) out.push(Array.from({ length: Math.min(FLOW_CHUNK, ayahs.length - i) }, (_, k) => i + k));
+    /* A new paragraph where a mushaf page begins; a page's ayahs split evenly, so none is left over alone. */
+    for (let from = 0; from < ayahs.length; ) {
+      let to = from + 1;
+      while (to < ayahs.length && !PAGE_START_SET.has(meta.start + to)) to++;
+      const parts = Math.ceil((to - from) / FLOW_CHUNK);
+      for (let p = 0; p < parts; p++) {
+        const a = from + Math.round(((to - from) * p) / parts);
+        const b = from + Math.round(((to - from) * (p + 1)) / parts);
+        out.push(Array.from({ length: b - a }, (_, k) => a + k));
+      }
+      from = to;
+    }
     return out;
-  }, [ayahs.length]);
+  }, [ayahs.length, meta.start]);
   const chunkOf = useMemo(() => {
     const at: number[] = [];
     chunks.forEach((c, k) => c.forEach((i) => (at[i] = k)));
@@ -731,8 +747,8 @@ export default function SurahReader() {
               </Text>
             ) : null}
           </>
-        ) : qa && (view === "wordTranslation" || view === "wordTransliteration") ? (
-          <WordGrid ayah={qa} under={view === "wordTranslation" ? "meaning" : "translit"} colors={colors} quran={quran} />
+        ) : qa && (has("wordTranslation") || has("wordTransliteration")) ? (
+          <WordGrid ayah={qa} under={[...(has("wordTranslation") ? ["meaning" as const] : []), ...(has("wordTransliteration") ? ["translit" as const] : [])]} colors={colors} quran={quran} />
         ) : (
           <Text selectable={false} style={listenAyah === ayah ? [quran, heard] : quran}>
             {aw?.tokens
@@ -751,9 +767,9 @@ export default function SurahReader() {
               : ayahs[index]}
           </Text>
         )}
-        {qa && view === "translation" ? <TranslationLine ayah={qa} colors={colors} onFootnote={setFootnote} /> : null}
-        {qa && view === "transliteration" ? <TransliterationLine ayah={qa} colors={colors} /> : null}
-        {shown >= 1 && view !== "translation" ? (
+        {qa && has("translation") ? <TranslationLine ayah={qa} colors={colors} onFootnote={setFootnote} /> : null}
+        {qa && has("transliteration") ? <TransliterationLine ayah={qa} colors={colors} /> : null}
+        {shown >= 1 && !has("translation") ? (
           layer ? (
             <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} />
           ) : quick[`${n}:${ayah}`] ? (
@@ -768,7 +784,7 @@ export default function SurahReader() {
             </Text>
           ) : null
         ) : null}
-        {shown >= 2 && view !== "transliteration" && layer ? <TransliterationLine ayah={layer} colors={colors} /> : null}
+        {shown >= 2 && !has("transliteration") && layer ? <TransliterationLine ayah={layer} colors={colors} /> : null}
         {look.numbers || m || u || aw || bookmarks.includes(g) ? (
           <View style={s.meta}>
             <View style={s.chips}>
@@ -810,7 +826,25 @@ export default function SurahReader() {
 
   /* One paragraph of the flowing layout: each ayah is its own pressable span,
      followed by its number in ornate brackets, tinted by its status. */
-  const renderFlow = (indexes: number[]) => (
+  const renderFlow = (indexes: number[]) => {
+    const g0 = meta.start + indexes[0];
+    const body = renderParagraph(indexes);
+    if (indexes[0] === 0 || !PAGE_START_SET.has(g0)) return body;
+    /* A mushaf page begins here: a hairline with its number (a friend's ask, 16 Dec). */
+    return (
+      <View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space(1.5), paddingVertical: space(1) }} accessibilityLabel={`Page ${pageOf(g0)}`}>
+          <View style={[s.rule, { flex: 1, backgroundColor: colors.rule }]} />
+          <Text variant="label" style={{ color: colors.soft }}>
+            {toArabicDigits(pageOf(g0))}
+          </Text>
+          <View style={[s.rule, { flex: 1, backgroundColor: colors.rule }]} />
+        </View>
+        {body}
+      </View>
+    );
+  };
+  const renderParagraph = (indexes: number[]) => (
     <Text selectable={false} style={[quran, { paddingVertical: space(1) }]}>
       {indexes.map((index) => {
         const ayah = index + 1;
@@ -927,7 +961,8 @@ export default function SurahReader() {
       {!following && !review && !(selected && sel !== null) ? (
         <View ref={spot("reader.quick")} collapsable={false} style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
           <QuickBar
-            view={chosenView}
+            view={readerView}
+            together={together}
             onView={setReaderView}
             showViews={quranApiConfigured()}
             flow={wantsLayers ? null : flow}

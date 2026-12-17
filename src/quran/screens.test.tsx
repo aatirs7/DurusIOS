@@ -94,6 +94,16 @@ describe("reader variants", () => {
     expect(screen.getByLabelText("Reading view")).toBeTruthy();
   });
 
+  it("the flowing page marks where a mushaf page begins, and nothing at the top of the surah", async () => {
+    usePrefs.setState({ reader: { ...DEFAULT_LOOK, layout: "flow" } });
+    params.n = "2";
+    params.ayah = undefined;
+    await render(<SurahReader />);
+    /* Al-Baqarah starts page 2; 2:6 starts page 3. */
+    expect(screen.queryByLabelText("Page 2")).toBeNull();
+    expect(screen.getByLabelText("Page 3")).toBeTruthy();
+  });
+
   it("opens the reading view sheet", async () => {
     params.n = "1";
     await render(<SurahReader />);

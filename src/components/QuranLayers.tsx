@@ -58,7 +58,8 @@ export function WordGrid({
   quran,
 }: {
   ayah: QfAyah;
-  under: "meaning" | "translit";
+  /* The meaning, the reading, or both, the meaning first. */
+  under: ("meaning" | "translit")[];
   colors: Colors;
   quran: { fontFamily: string; fontSize: number; lineHeight: number };
 }) {
@@ -70,17 +71,20 @@ export function WordGrid({
           <Text selectable={false} style={{ fontFamily: quran.fontFamily, fontSize: size, lineHeight: Math.round(size * 1.9), color: colors.ink }}>
             {w.text}
           </Text>
-          <Text
-            style={{
-              color: colors.soft,
-              fontSize: 12,
-              lineHeight: 16,
-              textAlign: "center",
-              fontStyle: under === "translit" ? "italic" : "normal",
-            }}
-          >
-            {(under === "meaning" ? w.meaning : w.translit) ?? ""}
-          </Text>
+          {under.map((u) => (
+            <Text
+              key={u}
+              style={{
+                color: colors.soft,
+                fontSize: 12,
+                lineHeight: 16,
+                textAlign: "center",
+                fontStyle: u === "translit" ? "italic" : "normal",
+              }}
+            >
+              {(u === "meaning" ? w.meaning : w.translit) ?? ""}
+            </Text>
+          ))}
         </View>
       ))}
     </View>

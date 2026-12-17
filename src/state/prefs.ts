@@ -43,6 +43,10 @@ type PrefsState = Hydratable & {
   /* The reader's view and Arabic size. */
   readerView: ReaderView;
   setReaderView: (v: ReaderView) => void;
+  /* Two or more layers ticked together in Aa (owner, 17 Dec), or empty. readerView stays the
+     on and off switch and always holds one plain view, which the App Store build also understands. */
+  readerLayers: ReaderLayer[];
+  toggleReaderLayer: (l: ReaderLayer) => void;
   arabicSize: number;
   setArabicSize: (n: number) => void;
   /* Quran Foundation translation and reciter. Saheeh International is 20 (The Clear
@@ -104,6 +108,14 @@ export type ReaderLook = {
 export const DEFAULT_LOOK: ReaderLook = { font: "amiriQuran", spacing: "normal", tone: "app", layout: "ayah", align: "right", marks: true, numbers: true };
 
 export type ReaderView = "arabic" | "translation" | "wordTranslation" | "transliteration" | "wordTransliteration";
+export type ReaderLayer = Exclude<ReaderView, "arabic">;
+const LAYER_ORDER: ReaderLayer[] = ["wordTranslation", "wordTransliteration", "translation", "transliteration"];
+
+/* What the reader shows under the Arabic: nothing, one layer, or the ticked ones together. */
+export function shownLayers(view: ReaderView, together: ReaderLayer[] | undefined): ReaderLayer[] {
+  if (view === "arabic") return [];
+  return together && together.length > 1 ? together : [view];
+}
 
 export const usePrefs = create<PrefsState>()(
   persist(
@@ -129,6 +141,13 @@ export const usePrefs = create<PrefsState>()(
       setReciteTajweed: (reciteTajweed) => set({ reciteTajweed }),
       readerView: "arabic",
       setReaderView: (readerView) => set({ readerView }),
+      readerLayers: [],
+      toggleReaderLayer: (l) =>
+        set((st) => {
+          const now = shownLayers(st.readerView, st.readerLayers);
+          const next = LAYER_ORDER.filter((k) => (k === l ? !now.includes(k) : now.includes(k)));
+          return { readerView: next[0] ?? "arabic", readerLayers: next.length > 1 ? next : [] };
+        }),
       arabicSize: 28,
       setArabicSize: (arabicSize) => set({ arabicSize: Math.min(40, Math.max(22, arabicSize)) }),
       translationId: 20,

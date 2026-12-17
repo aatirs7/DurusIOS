@@ -3,6 +3,11 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec: a friend's list (Samir), and a data loss report ("the app froze and all my data reset as if I had a new install").
+  - Data guard (OTA 7de6c67e): reproduced in a test one way this can happen. If the phone fails to read its saved data once at launch, the app stuck on its logo with blank values, and its next save wrote those blanks over the real data, so setup came back. Not proven to be what happened to Samir: no crash or error report came in. Now nothing is written before it has been read, a failed read is retried, a message says "Nothing has been deleted" if it takes long, and a second copy of every store is kept on the phone and used if the first is missing, broken, or was saved over by an older build (src/state/safeStorage.ts).
+  - Layers stack: in Aa, Show, more than one can be ticked (word meaning, word reading, translation, transliteration). With two or more ticked, the Translate button turns them all on and off; otherwise it steps as before.
+  - Flowing page: a hairline with the page number where each mushaf page begins. Only in the flowing page. The owner had "Page N" lines removed on 16 Dec, so this may be vetoed.
+  - Mushaf, researched, not built: Quran Majeed is not open source. Quran Foundation (already our source) gives the printed page: 15 lines, its page fonts, and a colour tajweed version of the same pages. Its developer terms allow caching or bundling those fonts with an active account. This would fix the odd font and add tajweed. Pinch to zoom is already in, never checked on a phone.
 - 16 Dec, late night: the owner's list "do 1, 2, 3, 4, 5, 6, 9, 10, 11, and on a pass go back to the top with confetti". One piece and one OTA at a time. Done:
   - Pass screen (OTA d73d74e7): any result scrolls back to the top; a pass shows a big "Passed" and confetti (off under Reduce Motion).
   - 11, smaller performance (OTA c479c2d0): the marks log drops events a later one covers (same marks, same stored shape), one shared fold, no-op marks skipped; dhikr progress saved at most every 0.6 s and on leaving; Scheherazade, Naskh and Lateef load when chosen, not at launch. The integrity check stays (cheap, guards migrations). Progress first open not changed yet.
