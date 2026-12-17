@@ -42,9 +42,14 @@ export function ReciterPicker() {
                 haptics.select();
                 setReciter(r.id);
               }}
-              style={{ flex: 1, minHeight: 48, justifyContent: "center", paddingVertical: space(1) }}
+              style={{ flex: 1, minHeight: 48, flexDirection: "row", alignItems: "center", gap: space(1), paddingVertical: space(1) }}
             >
               <Text color={on ? "lapis" : "ink"}>{r.name}</Text>
+              {on ? (
+                <Svg width={16} height={16} viewBox="0 0 24 24">
+                  <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={theme.colors.lapis} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                </Svg>
+              ) : null}
             </Pressable>
             <Pressable
               accessibilityRole="button"
