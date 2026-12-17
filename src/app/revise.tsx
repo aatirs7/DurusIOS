@@ -77,7 +77,7 @@ export default function Revise() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${x.en}, ayahs ${p.from} to ${p.to}. ${when(p, now)}`}
-              onPress={() => router.push(`/recite?surah=${p.surah}&from=${p.from}&to=${p.to}&hide=1`)}
+              onPress={() => router.push(`/recite?surah=${p.surah}&from=${p.from}&to=${p.to}`)}
               style={s.item}
             >
               <View style={[s.dot, { backgroundColor: isDue ? theme.colors.saffron : "transparent" }]} />

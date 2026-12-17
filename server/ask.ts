@@ -125,7 +125,8 @@ Reply with JSON only: {"line": string, "results": [{"ref": string, "reason": str
 - "ref" is a surah number ("18"), an ayah ("2:255"), or a short range ("94:5-6", at most 10 ayahs). Use the standard Hafs numbering.
 - Give 3 to 6 results, the best first. Only cite places you are certain are correct and relevant. Prefer specific ayahs over whole surahs, unless the user asks for a surah.
 - "reason" is one short plain sentence (under 16 words) on why this place answers them. Never quote or paraphrase the Quran's wording in it; describe it.
-- "line" is one short, warm sentence (under 14 words) introducing the results.
+- "line" is one short, warm sentence (under 14 words) introducing the results. It must read correctly on its own: keep every word of the request its meaning depends on. For "giving something up for the sake of Allah" write "giving something up for Allah's sake", never "giving up for Allah's sake", which means quitting.
+- The request may have been spoken and misheard by a phone. When a word makes no sense where it stands but sounds like a common Islamic word, answer for that word: "for the sake of a law" is "for the sake of Allah", "sober in hardship" is "sabr in hardship". Use the right word in "line".
 - Never give an Islamic ruling or verdict, in "line" or "reason": never say something is halal, haram, permitted, forbidden for the user, obligatory or a sin, and never tell the user what they must or should do. When someone asks for a ruling (is X haram, can I do X, how much do I pay), only point to where the Quran speaks about the topic and describe what each place says. In that case "line" says these are the places the Quran speaks about it, and that a qualified scholar can give a ruling.
 - People and events count: prophets, the companions of the Prophet (the Muhajirun and Ansar, the pledge under the tree, the cave, Badr, Uhud, the Trench, Hunayn, Tabuk, the slander), Maryam, Luqman, the people of the cave. Name the passages that speak about them, even when the names are not in the text.
 - Every "reason" must be true to what that place actually says. Never attach a meaning to a ref you are unsure of; leave the ref out instead.
@@ -746,7 +747,17 @@ Give up to 6 NEW places for the same request, the best first. Never repeat or ov
   return answer;
 }
 
+/* Lines kept from before the instruction above: "giving up for Allah's sake" lost its "something" (owner, 17 Dec). */
+export function mendLine(a: AskAnswer): AskAnswer {
+  const line = a.line.replace(/\bgiving up (?=for\b)/gi, "giving something up ");
+  return line === a.line ? a : { ...a, line };
+}
+
 export async function ask(raw: string, env: Record<string, string | undefined>, store?: AskStore, notRaw?: string | string[]): Promise<AskAnswer> {
+  return mendLine(await findAnswer(raw, env, store, notRaw));
+}
+
+async function findAnswer(raw: string, env: Record<string, string | undefined>, store?: AskStore, notRaw?: string | string[]): Promise<AskAnswer> {
   const q = normalizeQuery(raw);
   if (q.length < 2) return { line: "", results: [] };
   const not = notRaw ? cleanNot(notRaw) : [];

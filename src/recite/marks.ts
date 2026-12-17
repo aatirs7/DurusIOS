@@ -46,6 +46,42 @@ export function heardTo(heard: Record<string, number>, w: WordRef, passage: { su
   return next;
 }
 
+/*
+  Reciting along in the reader and the mushaf (owner, 17 Dec: starting at the
+  sixth ayah filled in the first five): only what was said counts. The ayah
+  just before the one being said was said through, if any of it was heard.
+  An ayah jumped over stays as it was, unless it is so short (three words)
+  that it can pass between two looks at the engine.
+*/
+export function saidTo(
+  heard: Record<string, number>,
+  w: WordRef,
+  passage: { surah: number; fromAyah: number; toAyah?: number },
+  wordsIn: (surah: number, ayah: number) => number,
+): Record<string, number> {
+  if (w.surah !== passage.surah || w.ayah < passage.fromAyah || (passage.toAyah !== undefined && w.ayah > passage.toAyah)) return heard;
+  const at = (a: number) => heard[`${w.surah}:${a}`] ?? 0;
+  const next = { ...heard };
+  let moved = false;
+  const put = (a: number, n: number) => {
+    if (at(a) >= n) return;
+    next[`${w.surah}:${a}`] = n;
+    moved = true;
+  };
+  put(w.ayah, w.word);
+  let a = w.ayah - 1;
+  while (a >= passage.fromAyah && at(a) === 0 && w.ayah - a <= 2 && wordsIn(w.surah, a) <= 3) a--;
+  if (a >= passage.fromAyah && at(a) > 0) for (; a < w.ayah; a++) put(a, 999);
+  return moved ? next : heard;
+}
+
+/* Words the engine showed and takes back: the reciter turned out to have started at another ayah. Their ayahs go dark again. */
+export function takeBack(heard: Record<string, number>, words: WordRef[]): Record<string, number> {
+  const next = { ...heard };
+  for (const w of words) delete next[ayahKey(w)];
+  return next;
+}
+
 /* Tilawa's pronunciation classes, as a learner would hear them from a teacher. */
 export const TAJWEED: Record<string, string> = {
   short_vowel: "check the short vowel",

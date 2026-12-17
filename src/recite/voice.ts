@@ -7,6 +7,8 @@
 
 import { setMicOpen } from "@/lib/wordAudio";
 
+import { EXPECT, bestSpoken } from "./spoken";
+
 type Speech = typeof import("expo-speech-recognition");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const speech = (): Speech => require("expo-speech-recognition") as Speech;
@@ -32,7 +34,7 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice | null> {
   /* Any recitation playing stops, and none starts, while the microphone is open (src/lib/wordAudio.ts). */
   setMicOpen(true);
   const subs = [
-    M.addListener("result", (e) => h.onText(e.results[0]?.transcript ?? "", e.isFinal)),
+    M.addListener("result", (e) => h.onText(bestSpoken(e.results.map((r) => r.transcript)), e.isFinal)),
     M.addListener("volumechange", (e) => h.onLevel?.(Math.max(0, Math.min(1, (e.value + 2) / 12)))),
     M.addListener("error", (e) => finish(e.error === "no-speech" ? "silence" : e.error)),
     M.addListener("end", () => finish()),
@@ -51,7 +53,8 @@ export async function startVoice(h: VoiceHandlers): Promise<Voice | null> {
       continuous: false,
       requiresOnDeviceRecognition: M.supportsOnDeviceRecognition(),
       addsPunctuation: false,
-      contextualStrings: ["Quran", "surah", "ayah", "Allah", "Yusuf", "Musa", "Ibrahim", "Maryam", "Isa", "Nuh", "Yunus", "Kahf", "Yasin", "Rahman", "Mulk", "Baqarah", "Fatiha", "sabr", "tawakkul", "dua", "jannah", "taqwa"],
+      maxAlternatives: 4,
+      contextualStrings: EXPECT,
       volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
       iosTaskHint: "search",
     });

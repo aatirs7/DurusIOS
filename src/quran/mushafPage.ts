@@ -12,6 +12,8 @@ export type MushafWord = {
   text: string;
   /* Global index of its ayah. */
   ayah: number;
+  /* Which word of its ayah, from 1, as the reciting engine counts them (all but 2:181, 8:6, 13:37 and 37:130, where it counts one more). */
+  n: number;
   end: boolean;
 };
 export type MushafRow =
@@ -33,6 +35,7 @@ export function mushafRows(page: number, lines: string[]): MushafRow[] {
   let ayah = from;
   const rows: MushafRow[] = [];
   let empty = 0;
+  let n = 0;
   for (let i = 0; i < 15; i++) {
     const line = lines[i] ?? "";
     if (!line) {
@@ -40,16 +43,17 @@ export function mushafRows(page: number, lines: string[]): MushafRow[] {
       continue;
     }
     if (empty > 0) {
-      const { surah, ayah: n } = refOf(ayah);
+      const { surah, ayah: first } = refOf(ayah);
       /* One line short (page 77): the title is at the foot of the page before. */
-      const open = n === 1 ? opening(surah).slice(-empty) : [];
+      const open = first === 1 ? opening(surah).slice(-empty) : [];
       for (let k = open.length; k < empty; k++) rows.push({ kind: "blank" });
       rows.push(...open);
       empty = 0;
     }
     const words = line.split("|").map((text): MushafWord => {
       const end = DIGITS.test(text);
-      return { text, ayah: end ? ayah++ : ayah, end };
+      n = end ? 0 : n + 1;
+      return { text, ayah: end ? ayah++ : ayah, n, end };
     });
     rows.push({ kind: "line", words, centred: isCentred(page, i + 1), ems: lineEms(page, i + 1) });
   }
@@ -57,8 +61,8 @@ export function mushafRows(page: number, lines: string[]): MushafRow[] {
   if (ayah !== to) return [];
   /* Pages 1 and 2 are short by design; on any other an empty foot holds the next surah's title. */
   if (empty > 0 && page > 2 && page < PAGES) {
-    const { surah, ayah: n } = refOf(to);
-    const open = n === 1 ? opening(surah).slice(0, empty) : [];
+    const { surah, ayah: first } = refOf(to);
+    const open = first === 1 ? opening(surah).slice(0, empty) : [];
     rows.push(...open);
     for (let k = open.length; k < empty; k++) rows.push({ kind: "blank" });
   }

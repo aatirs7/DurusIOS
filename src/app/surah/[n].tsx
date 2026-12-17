@@ -1,16 +1,16 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import { AyahZoom } from "@/components/AyahZoom";
+import { AyahZoom, BULB } from "@/components/AyahZoom";
 import { RecitedAyah } from "@/components/RecitedAyah";
 import { ShareSheet } from "@/components/ShareSheet";
 import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
-import { LevelRing } from "@/components/LevelRing";
+import { AlongBar } from "@/components/AlongBar";
 import { QuickBar } from "@/components/QuickBar";
 import { HeardAyah } from "@/components/HeardAyah";
 import { RepeatPicker } from "@/components/RepeatPicker";
@@ -39,7 +39,8 @@ import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
 import { canRecite } from "@/recite/native";
-import { ayahKey, useRecite } from "@/recite/useRecite";
+import { ayahKey } from "@/recite/marks";
+import { useAlong } from "@/recite/useAlong";
 import { passageFrom } from "@/state/revision";
 import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
@@ -97,6 +98,9 @@ const useStyles = makeStyles((t) => ({
   toolLabel: { paddingHorizontal: space(1.25) },
   bottomBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
+  iconTool: { width: 38, height: 42, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.pill },
+  named: { width: 64, height: 42, alignItems: "center", justifyContent: "center", gap: 1, borderRadius: RADIUS.pill },
+  name: { fontSize: 10, lineHeight: 13 },
   head: { alignItems: "center", gap: space(0.5), paddingTop: space(1), paddingBottom: space(3) },
   surahAr: { fontFamily: FONTS.quran, fontSize: 40, lineHeight: 76, color: t.colors.ink, textAlign: "center" },
   headTight: { paddingTop: 0, paddingBottom: 0 },
@@ -485,48 +489,20 @@ export default function SurahReader() {
     underlined in clay, scrolling as you go. Heard on the phone.
   */
   const reciteReady = canRecite();
-  const [followFrom, setFollowFrom] = useState<number | null>(null);
-  const followPassage = useMemo(() => (followFrom ? { surah: n, fromAyah: followFrom, toAyah: meta.ayahs } : null), [followFrom, n, meta.ayahs]);
-  const tajweed = usePrefs((st) => st.reciteTajweed);
-  const follow = useRecite(followPassage, { tajweed });
-  /* Hide the page: words from where you started stay blank until you say them (Tarteel calls it hidden verses). */
-  const [followHide, setFollowHide] = useState(false);
-  const following = followFrom !== null;
-  const { phase: followPhase, start: followStart, stop: followStop } = follow;
-  useEffect(() => {
-    if (followFrom !== null && followPhase === "idle") void followStart();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [followFrom]);
-  useEffect(() => {
-    if (followPhase === "denied" || followPhase === "error") setFollowFrom(null);
-  }, [followPhase]);
-  /* After reciting along, the words to check stay lit on the page until Done (the owner, 14 Dec 2026: no mistakes showed). */
-  const [review, setReview] = useState(false);
-  const stopFollowing = () => {
-    void followStop();
-    setReview(follow.shownMarks.length > 0);
-    setFollowFrom(null);
-  };
+  const along = useAlong();
+  const { r: follow, on: following, review, hide: followHide, start: startAlong, leave: leaveAlong } = along;
+  const followFrom = along.passage?.fromAyah ?? null;
   const toggleFollow = (hide = false) => {
-    if (following) return stopFollowing();
+    if (following) return void along.stop();
     /* No model yet: the recite screen offers the download. */
     if (follow.model.kind !== "ready")
-      return router.push(`/recite?surah=${n}&from=${visibleAyah}&to=${Math.min(meta.ayahs, visibleAyah + 4)}${hide ? "&hide=1" : ""}`);
+      return router.push(`/recite?surah=${n}&from=${visibleAyah}&to=${Math.min(meta.ayahs, visibleAyah + 4)}${hide ? "" : "&hide=0"}`);
     haptics.hold();
     setSelected(null);
-    setReview(false);
-    setFollowHide(hide);
-    setFollowFrom(visibleAyah);
+    startAlong({ surah: n, fromAyah: visibleAyah, toAyah: meta.ayahs }, hide);
   };
   /* A new surah, or leaving the reader, ends reciting along. */
-  useEffect(
-    () => () => {
-      void followStop();
-      setFollowFrom(null);
-      setReview(false);
-    },
-    [n, followStop],
-  );
+  useEffect(() => leaveAlong, [n, leaveAlong]);
   const followAyah = following && follow.word && follow.word.surah === n ? follow.word.ayah : null;
   /* Ayahs drawn word by word while reciting along (from where you started on), and afterwards the ones with words to check. */
   const marksIn = (ayah: number) => follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`);
@@ -657,6 +633,8 @@ export default function SurahReader() {
   /* Back from the mushaf pages: go to where they were left (src/app/mushaf.tsx). */
   useFocusEffect(
     useCallback(() => {
+      /* Faded out on the way to the mushaf; back once the page is at its place. */
+      if (fade.value < 1) fade.value = withDelay(120, withTiming(1, { duration: 280 }));
       const to = takeMushafReturn();
       if (!to) return;
       if (to.surah !== n) {
@@ -1115,7 +1093,11 @@ export default function SurahReader() {
               /* The page button cycles (owner, 17 Dec): ayah by ayah, the flowing page, the mushaf
                  pages (whose own button comes back here), then ayah by ayah again, as it was. */
               if (look.layout !== "flow") setReader({ layout: "flow" });
-              else router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
+              else {
+                /* The page turns into the mushaf where it is, as the other views do (owner, 17 Dec: it slid in as a new page). */
+                fade.value = withTiming(0, { duration: 150 });
+                setTimeout(() => router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href), 150);
+              }
             }}
             onRecite={
               reciteReady
@@ -1140,38 +1122,9 @@ export default function SurahReader() {
       ) : null}
 
       {/* While reciting along: where you are, what to check, and Stop. Mounted plainly, never faded. */}
-      {following ? (
+      {following || review ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
-          <Glass interactive style={s.toolbar}>
-            <View style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-              <LevelRing level={follow.level} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis }} base={0.35} gain={0.65} />
-              <Text variant="label">
-                {followPhase === "starting"
-                  ? "Starting…"
-                  : followAyah
-                    ? `Following you, ${n}:${followAyah}`
-                    : `Recite from ${n}:${followFrom}`}
-              </Text>
-              {follow.shownMarks.length > 0 ? <Text variant="label" color="clay">{`${follow.shownMarks.length} to check`}</Text> : null}
-            </View>
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityLabel="Hide the page"
-              accessibilityState={{ checked: followHide }}
-              onPress={() => setFollowHide((h) => !h)}
-              style={[s.tool, followHide && { backgroundColor: theme.colors.lapis }]}
-            >
-              <Icon
-                d={followHide ? "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 7.6A17 17 0 0 0 2.5 12s3.5 6 9.5 6a9.3 9.3 0 0 0 4.4-1.1" : "M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"}
-                color={followHide ? theme.colors.paper : theme.colors.lapis}
-              />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Stop reciting along" onPress={stopFollowing} style={s.tool}>
-              <Text variant="label" color="lapis">
-                Stop
-              </Text>
-            </Pressable>
-          </Glass>
+          <AlongBar along={along} />
         </View>
       ) : null}
 
@@ -1224,25 +1177,9 @@ export default function SurahReader() {
         </View>
       ) : null}
 
-      {/* After reciting along: how many to check, and Done. Mounted plainly, never faded. */}
-      {review && !following ? (
-        <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
-          <Glass interactive style={s.toolbar}>
-            <View style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.clay }} />
-              <Text variant="label">{`${follow.shownMarks.length} to check, marked in the page`}</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Done checking" onPress={() => setReview(false)} style={s.tool}>
-              <Text variant="label" color="lapis">
-                Done
-              </Text>
-            </Pressable>
-          </Glass>
-        </View>
-      ) : null}
-
-      {/* The ayah bar: floats on glass at the bottom while an ayah is chosen. Icons only: with two words
-          spelled out it was wider than the phone (owner, 17 Dec). Mounted plainly, never faded. */}
+      {/* The ayah bar: floats on glass at the bottom while an ayah is chosen. The two marks are named in small
+          under their icons (owner, 17 Dec: an eye did not say what it marks); words beside them made it wider
+          than the phone. Mounted plainly, never faded. */}
       {selected && sel !== null && !following && !review ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
           <Glass interactive style={s.toolbar}>
@@ -1254,28 +1191,31 @@ export default function SurahReader() {
               accessibilityLabel="Memorized"
               accessibilityState={{ selected: selM }}
               onPress={() => (selM ? setAyah(sel, "memorized", false) : setTest(markMemorized(n, sel - meta.start + 1, sel - meta.start + 1)))}
-              style={[s.tool, selM && { backgroundColor: theme.colors.saffron }]}
+              style={[s.named, selM && { backgroundColor: theme.colors.saffron }]}
             >
               <Icon d="M5 12.5l4.5 4.5L19 7.5" color={selM ? theme.colors.paper : theme.colors.saffron} />
+              <Text variant="label" maxFontSizeMultiplier={1} style={[s.name, { color: selM ? theme.colors.paper : theme.colors.ink }]}>
+                Memorized
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Understood"
               accessibilityState={{ selected: selU }}
               onPress={() => setAyah(sel, "understood", !selU)}
-              style={[s.tool, selU && { backgroundColor: theme.colors.verdigris }]}
+              style={[s.named, selU && { backgroundColor: theme.colors.verdigris }]}
             >
-              <Icon
-                d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"
-                color={selU ? theme.colors.paper : theme.colors.verdigris}
-              />
+              <Icon d={BULB} color={selU ? theme.colors.paper : theme.colors.verdigris} />
+              <Text variant="label" maxFontSizeMultiplier={1} style={[s.name, { color: selU ? theme.colors.paper : theme.colors.ink }]}>
+                Understood
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={selB ? "Remove bookmark" : "Bookmark"}
               accessibilityState={{ selected: selB }}
               onPress={() => toggleBookmark(sel)}
-              style={[s.tool, selB && { backgroundColor: theme.colors.lapis }]}
+              style={[s.iconTool, selB && { backgroundColor: theme.colors.lapis }]}
             >
               <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={selB ? theme.colors.paper : theme.colors.lapis} />
             </Pressable>
@@ -1286,9 +1226,9 @@ export default function SurahReader() {
                 onPress={() => {
                   const p = passageFrom(n, selected, maps.memorized);
                   setSelected(null);
-                  router.push(`/recite?surah=${n}&from=${p.from}&to=${p.to}${maps.memorized[sel] === 1 ? "&hide=1" : ""}`);
+                  router.push(`/recite?surah=${n}&from=${p.from}&to=${p.to}`);
                 }}
-                style={s.tool}
+                style={s.iconTool}
               >
                 <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
               </Pressable>
@@ -1300,11 +1240,11 @@ export default function SurahReader() {
                 setShareAt(selected);
                 setSharing(true);
               }}
-              style={s.tool}
+              style={s.iconTool}
             >
               <Icon d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6" color={theme.colors.lapis} />
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSelected(null)} style={s.tool}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSelected(null)} style={s.iconTool}>
               <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
             </Pressable>
           </Glass>
@@ -1369,10 +1309,9 @@ export default function SurahReader() {
           onRecite={
             reciteReady
               ? () => {
-                  const g = meta.start + zoom - 1;
                   const p = passageFrom(n, zoom, maps.memorized);
                   setZoom(null);
-                  router.push(`/recite?surah=${n}&from=${p.from}&to=${p.to}${maps.memorized[g] === 1 ? "&hide=1" : ""}`);
+                  router.push(`/recite?surah=${n}&from=${p.from}&to=${p.to}`);
                 }
               : undefined
           }

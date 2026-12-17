@@ -1,0 +1,89 @@
+import { useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+
+import { AyahZoom } from "@/components/AyahZoom";
+import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
+import { useQuranType } from "@/components/QuranSheets";
+import { translationName, type QfChapter } from "@/quran/qf";
+import { loadChapter, quranApiConfigured } from "@/quran/remote";
+import { foldStatus } from "@/quran/status";
+import { SURAHS } from "@/quran/tanzil";
+import { ayahForDisplay, refOf } from "@/quran/text";
+import { useMarkMemorized } from "@/quran/useMarkMemorized";
+import { canRecite } from "@/recite/native";
+import { usePrefs } from "@/state/prefs";
+import { useQuranStatus } from "@/state/quranStatus";
+import { passageFrom } from "@/state/revision";
+
+/*
+  The reader's long-press ayah card, for a page that does not hold the surah's
+  layers itself: the mushaf (owner, 17 Dec). `g` is the ayah's global index.
+*/
+export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void }) {
+  const router = useRouter();
+  const type = useQuranType();
+  const translationId = usePrefs((st) => st.translationId) ?? 20;
+  const reciterId = usePrefs((st) => st.reciterId) ?? 7;
+  const bookmarks = usePrefs((st) => st.bookmarks);
+  const toggleBookmark = usePrefs((st) => st.toggleBookmark);
+  const events = useQuranStatus((st) => st.events);
+  const setAyah = useQuranStatus((st) => st.setAyah);
+  const maps = useMemo(() => foldStatus(events), [events]);
+  const markMemorized = useMarkMemorized();
+  const [test, setTest] = useState<TestRange | null>(null);
+  const at = g === null ? null : refOf(g);
+  const surah = at?.surah ?? null;
+  const [loaded, setLoaded] = useState<{ surah: number; qf: QfChapter | null } | null>(null);
+  useEffect(() => {
+    if (surah === null || !quranApiConfigured()) return;
+    let alive = true;
+    loadChapter(surah, translationId, reciterId)
+      .then((qf) => alive && setLoaded({ surah, qf }))
+      .catch(() => alive && setLoaded({ surah, qf: null }));
+    return () => {
+      alive = false;
+    };
+  }, [surah, translationId, reciterId]);
+  const here = loaded && loaded.surah === surah ? loaded : null;
+  const memorized = g !== null && maps.memorized[g] === 1;
+  return (
+    <>
+      <MemorizeTestSheet range={test} onClose={() => setTest(null)} />
+      {g !== null && at ? (
+        <AyahZoom
+          visible
+          onClose={onClose}
+          title={`${SURAHS[at.surah - 1].en} ${at.surah}:${at.ayah}`}
+          at={at}
+          arabic={ayahForDisplay(g)}
+          quran={{ fontFamily: type.fontFamily }}
+          layer={here?.qf?.ayahs[at.ayah - 1] ?? null}
+          layerState={!quranApiConfigured() ? "unavailable" : here?.qf ? "ready" : here ? "error" : "loading"}
+          translationName={translationName(translationId)}
+          memorized={memorized}
+          understood={maps.understood[g] === 1}
+          bookmarked={bookmarks.includes(g)}
+          onMemorized={() => {
+            if (memorized) return setAyah(g, "memorized", false);
+            const range = markMemorized(at.surah, at.ayah, at.ayah);
+            if (!range) return;
+            /* The test is its own sheet: close the card first, or it cannot open over it. */
+            onClose();
+            setTimeout(() => setTest(range), 400);
+          }}
+          onUnderstood={() => setAyah(g, "understood", maps.understood[g] !== 1)}
+          onBookmark={() => toggleBookmark(g)}
+          onRecite={
+            canRecite()
+              ? () => {
+                  const p = passageFrom(at.surah, at.ayah, maps.memorized);
+                  onClose();
+                  router.push(`/recite?surah=${at.surah}&from=${p.from}&to=${p.to}`);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+    </>
+  );
+}

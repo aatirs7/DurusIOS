@@ -110,7 +110,7 @@ export function MemorizeTest({
   }, []);
 
   const passage = useMemo(() => (part ? { surah, fromAyah: part.from, toAyah: part.to } : null), [part, surah]);
-  const r = useRecite(passage, { tajweed: false });
+  const r = useRecite(passage);
   const [result, setResult] = useState<Result>(null);
   /* Words revealed with "Show next word", per ayah, and every word given that way or missed by going off track (each a strike for good). */
   const [hints, setHints] = useState<Record<string, number>>({});
@@ -386,7 +386,7 @@ export function MemorizeTest({
               variant="quiet"
               onPress={() => {
                 onDone();
-                setTimeout(() => router.push({ pathname: "/recite", params: { surah: String(surah), from: String(part.from), to: String(part.to) } }), 450);
+                setTimeout(() => router.push({ pathname: "/recite", params: { surah: String(surah), from: String(part.from), to: String(part.to), hide: "0" } }), 450);
               }}
             />
           </View>

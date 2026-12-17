@@ -5,7 +5,7 @@ import Svg, { Path } from "react-native-svg";
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useRecitedWord } from "@/lib/recitation";
-import type { QfAyah } from "@/quran/qf";
+import type { QfAyah, TranslationPart } from "@/quran/qf";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, space } from "@/theme/layout";
 
@@ -22,26 +22,59 @@ export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; co
   if (!ayah.translation) return null;
   return (
     <Text style={{ color: colors.ink, fontSize: 16, lineHeight: 25, paddingTop: space(1) }}>
-      {ayah.translation.map((p, i) =>
-        "text" in p ? (
-          <Text key={i} style={{ color: colors.ink }}>
-            {p.text}
-          </Text>
-        ) : (
+      {footnoted(ayah.translation).map((p, i) =>
+        "note" in p ? (
           <Text
             key={i}
             accessibilityRole="button"
             accessibilityLabel={`Footnote ${p.mark}`}
-            onPress={() => onFootnote({ id: p.footnote, mark: p.mark, key: ayah.key })}
-            style={{ color: colors.accent, fontSize: 11, lineHeight: 16, fontFamily: FONTS.uiMedium }}
+            suppressHighlighting
+            onPress={() => onFootnote({ id: p.note, mark: p.mark, key: ayah.key })}
+            style={{ color: colors.accent }}
           >
-            {` ${p.mark} `}
+            <Text style={{ color: colors.accent, textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: colors.accent }}>{p.text}</Text>
+            <Text style={{ color: colors.accent, fontFamily: FONTS.uiMedium }}>{superscript(p.mark)}</Text>
+          </Text>
+        ) : (
+          <Text key={i} style={{ color: colors.ink }}>
+            {p.text}
           </Text>
         ),
       )}
     </Text>
   );
 }
+
+/*
+  A footnote's number sits raised against the word it belongs to, and the word
+  itself is the button (owner, 17 Dec: a loose number broke up the sentence
+  and was too small to tap). The word is at least five letters of text, so
+  "We" takes the word before it along. The words are never changed.
+*/
+type Noted = { text: string } | { text: string; note: number; mark: string };
+export function footnoted(parts: TranslationPart[]): Noted[] {
+  const out: Noted[] = [];
+  for (const p of parts) {
+    if ("text" in p) {
+      out.push({ text: p.text });
+      continue;
+    }
+    const before = out[out.length - 1];
+    let word = "";
+    if (before && !("note" in before)) {
+      word = before.text.match(/\S+\s*$/)?.[0] ?? "";
+      if (word.replace(/[^\p{L}]/gu, "").length < 5) word = before.text.match(/\S+\s+\S+\s*$/)?.[0] ?? word;
+      before.text = before.text.slice(0, before.text.length - word.length);
+      if (!before.text) out.pop();
+    }
+    out.push({ text: word.trimEnd(), note: p.footnote, mark: p.mark });
+    const gap = word.slice(word.trimEnd().length);
+    if (gap) out.push({ text: gap });
+  }
+  return out;
+}
+const RAISED = "\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079";
+export const superscript = (mark: string) => mark.replace(/\d/g, (d) => RAISED[Number(d)]);
 
 /*
   The ayah as a row of words, each with its reading or its meaning under it

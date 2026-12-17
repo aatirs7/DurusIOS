@@ -53,7 +53,8 @@ jest.mock("react-native-safe-area-context", () => {
 
 afterEach(() => usePrefs.setState({ readerView: "arabic", readerWords: false, cardHidden: [], reader: DEFAULT_LOOK }));
 
-const LINE = "Praise belongs to God, Lord of the Worlds,";
+/* Its last word is the footnote's button, with the number raised on it. */
+const LINE = "Praise belongs to God, Lord of the ";
 /* The page fades out for 150 ms before it changes. */
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 250))));
 
@@ -94,6 +95,10 @@ it("the page button: the flowing page first even with the translation on, then t
   expect(screen.queryByLabelText("Ayah 2")).toBeNull();
   expect(mockPush).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByLabelText("Flowing page. Tap for the mushaf pages"));
+  /* Once the page has faded out: it turns into the mushaf where it is. */
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 200));
+  });
   expect(mockPush).toHaveBeenCalledWith("/mushaf?page=1");
   await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
   await settle();
@@ -116,7 +121,9 @@ it("shows the translation with a tappable footnote", async () => {
   usePrefs.setState({ readerView: "translation" });
   await render(<SurahReader />);
   await act(async () => {});
-  expect(screen.getByText("Praise belongs to God, Lord of the Worlds,")).toBeTruthy();
+  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.getByText("Worlds,")).toBeTruthy();
+  expect(screen.getByText("\u00B9")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Footnote 1"));
   expect(screen.getByText("A test footnote.")).toBeTruthy();
   /* On its own sheet, headed with the mark and the ayah it belongs to. */
@@ -187,10 +194,10 @@ it("the long-press card shows or hides each layer, and keeps the choice", async 
   await fireEvent.press(screen.getByLabelText("Word by word"));
   expect(screen.queryByText(word.meaning!)).toBeNull();
   await fireEvent.press(screen.getByLabelText("Translation"));
-  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.queryByText(`${LINE}Worlds,`)).toBeNull();
   expect(usePrefs.getState().cardHidden).toEqual(["transliteration", "meanings", "translation"]);
   await fireEvent.press(screen.getByLabelText("Translation"));
-  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.getByText(`${LINE}Worlds,`)).toBeTruthy();
 });
 
 it("zooms into an ayah on long press, then into a word", async () => {

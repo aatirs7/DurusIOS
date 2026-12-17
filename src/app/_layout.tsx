@@ -364,10 +364,12 @@ export default function RootLayout() {
             >
               {/* One copy of each page at most: a second tap while a page is still
                   opening no longer opens it twice (the owner, 13 Dec 2026). */}
-              {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "recite", "recite-lab", "prompts", "mushaf", "paste", "sign-in", "numbers"].map((name) => (
+              {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "recite", "recite-lab", "prompts", "paste", "sign-in", "numbers"].map((name) => (
                 <Stack.Screen key={name} name={name} dangerouslySingular />
               ))}
               <Stack.Screen name="surah/[n]" dangerouslySingular={(_, params) => String(params.n ?? "")} />
+              {/* The reader's page turns into the mushaf and back by a fade of its own (owner, 17 Dec), so nothing slides. It turns pages sideways itself. */}
+              <Stack.Screen name="mushaf" options={{ animation: "none", fullScreenGestureEnabled: false }} dangerouslySingular />
               {/* Pages that swipe sideways themselves keep the edge-only back swipe. */}
               <Stack.Screen name="adhkar/[time]" options={{ fullScreenGestureEnabled: false }} />
               <Stack.Screen name="onboarding" options={{ fullScreenGestureEnabled: false }} />

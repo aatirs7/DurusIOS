@@ -72,6 +72,35 @@ describe("mushaf pages", () => {
     usePrefs.setState({ mushafTajweed: false });
   });
 
+  it("the tajweed button opens the rules' names; one opens its card, and the button again puts it all away", async () => {
+    params.page = "300";
+    usePrefs.setState({ mushafTajweed: false });
+    await render(<Mushaf />);
+    expect(screen.queryByText("Qalqalah")).toBeNull();
+    await fireEvent.press(screen.getByLabelText("Tajweed colours"));
+    await fireEvent.press(screen.getByLabelText("Qalqalah, what it means"));
+    expect(screen.getByText(/slight bounce/)).toBeTruthy();
+    expect(screen.getByLabelText("Hear the example")).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Tajweed colours"));
+    expect(usePrefs.getState().mushafTajweed).toBe(false);
+    expect(screen.queryByText("Ghunnah")).toBeNull();
+    /* Colours left on from last time: the first tap opens the names, and the colours stay. */
+    await act(async () => usePrefs.setState({ mushafTajweed: true }));
+    await fireEvent.press(screen.getByLabelText("Tajweed colours"));
+    expect(usePrefs.getState().mushafTajweed).toBe(true);
+    expect(screen.getByText("Ghunnah")).toBeTruthy();
+    await act(async () => usePrefs.setState({ mushafTajweed: false }));
+  });
+
+  it("a long press opens the ayah's card on the page itself", async () => {
+    params.page = "604";
+    await render(<Mushaf />);
+    await act(async () => {});
+    await fireEvent(screen.getAllByText(/﴿١﴾/)[0], "longPress");
+    expect(screen.getByText("Al-Ikhlaas 112:1")).toBeTruthy();
+    expect(screen.getByText("Memorized")).toBeTruthy();
+  });
+
   it("the pages do not turn while one is zoomed in, and do again after", async () => {
     params.page = "50";
     await render(<Mushaf />);

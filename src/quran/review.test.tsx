@@ -21,6 +21,7 @@ const mockFollow = {
   shownMarks: [{ id: "m1", kind: "missed", at: { surah: 1, ayah: 2, word: 2 }, confirmed: true }],
   start: jest.fn(async () => undefined),
   stop: jest.fn(async () => undefined),
+  latest: () => ({ heard: { "1:2": 3 }, marks: [{ id: "m1", kind: "missed", at: { surah: 1, ayah: 2, word: 2 }, confirmed: true }] }),
 };
 jest.mock("@/recite/useRecite", () => ({
   useRecite: () => mockFollow,

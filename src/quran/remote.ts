@@ -344,8 +344,9 @@ export type AskAnswer = { line: string; results: { ref: string; reason: string }
   a better answer on the server (a reader's flag) reaches the phone in time.
 */
 /* "durus:asked2" (15 Dec): the first list held unchecked answers such as "owl"
-   with six made-up places; starting a new one drops them all at once. */
-const ASKED_KEY = "durus:asked2";
+   with six made-up places; starting a new one drops them all at once.
+   "durus:asked3" (17 Dec): lines that lost a word ("giving up for Allah's sake"). */
+const ASKED_KEY = "durus:asked3";
 const ASKED_TTL = 7 * 24 * 3600 * 1000;
 const ASKED_MAX = 300;
 const asked = new Map<string, AskAnswer>();

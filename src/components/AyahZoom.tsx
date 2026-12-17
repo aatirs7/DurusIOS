@@ -86,6 +86,8 @@ const CARD_LAYERS: [CardLayer, string][] = [
 
 /* A play triangle with a speaker's sound waves. */
 const PLAY = "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11";
+/* Understood: a light bulb (owner, 17 Dec: an eye said nothing about it). */
+export const BULB = "M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z";
 /* Two bars: pause. */
 const PAUSE = "M9 6.5v11M15 6.5v11";
 
@@ -341,7 +343,7 @@ export function AyahZoom(p: Props) {
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityState={{ selected: p.understood }} onPress={p.onUnderstood} style={[s.tool, p.understood && { backgroundColor: theme.colors.verdigris }]}>
                     <Icon
-                      d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"
+                      d={BULB}
                       color={p.understood ? theme.colors.paper : theme.colors.verdigris}
                     />
                     <Text variant="label" color={p.understood ? "paper" : "ink"}>
