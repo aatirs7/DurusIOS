@@ -132,6 +132,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: Settings account line reads "Progress saved to your account." (owner did not know what "Everything here has been sent" meant) (OTA b12609ce).
 - 16 Dec: mushaf pages, first cut (OTA 9aff1d1a).
 - 16 Dec: long surahs open faster, reader redraws one row, page markers, word by word in one list, usage counts, rating prompt (next build), removed bookmarks stay removed (OTAs fa473fa5 to c1cdb971).
 - 16 Dec: progress backup, so marks survive deleting the app (OTA c62d9e8f).
