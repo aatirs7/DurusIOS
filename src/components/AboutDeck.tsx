@@ -104,8 +104,8 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
               <GlassCard key={i} dark={colors.dark} fill={fade(colors.dark ? colors.ink : colors.page, colors.dark ? 0.07 : 0.62)} edge={fade(colors.dark ? colors.ink : colors.accent, 0.14)} style={{ width: one, borderRadius: 30, padding: PAD, gap: space(2) }}>
                 <Stage look={c.look} colors={colors} width={one - PAD * 2} />
                 <View style={{ flex: 1, gap: 6 }}>
-                  {c.label ? <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 19, lineHeight: 25 }}>{c.label}</Text> : null}
-                  <Text maxFontSizeMultiplier={1.3} style={{ color: colors.ink, opacity: 0.86, fontSize: 16, lineHeight: 24 }}>
+                  {c.label ? <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 19, lineHeight: 25, textAlign: "center" }}>{c.label}</Text> : null}
+                  <Text maxFontSizeMultiplier={1.3} style={{ color: colors.ink, opacity: 0.86, fontSize: 16, lineHeight: 24, textAlign: "center" }}>
                     {c.text}
                   </Text>
                 </View>
@@ -118,7 +118,7 @@ export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[];
                       haptics.select();
                       if (c.look.kind === "step" && c.look.step.from) onAyah(c.look.step.from);
                     }}
-                    style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, backgroundColor: fade(colors.accent, 0.12), paddingVertical: 8, paddingHorizontal: 14 }}
+                    style={{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, backgroundColor: fade(colors.accent, 0.12), paddingVertical: 8, paddingHorizontal: 14 }}
                   >
                     <Text variant="label" style={{ color: colors.accent }}>{`Go to ayah ${c.look.step.from}`}</Text>
                     <Svg width={12} height={12} viewBox="0 0 24 24">
@@ -213,7 +213,7 @@ function Stage({ look, colors, width }: { look: Look; colors: Colors; width: num
     if (!look.step.ayahs) return null;
     const one = /^\d+$/.test(look.step.ayahs);
     return (
-      <View accessible accessibilityLabel={`Ayah ${look.step.ayahs}`} style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+      <View accessible accessibilityLabel={`Ayah ${look.step.ayahs}`} style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "center", gap: 8 }}>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: colors.accent, fontFamily: FONTS.uiMedium, fontSize: 36, lineHeight: 44 }}>
           {look.step.ayahs.replace(/(\d)-(\d)/g, "$1 to $2")}
         </Text>

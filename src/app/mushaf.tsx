@@ -11,7 +11,7 @@ import { Glass } from "@/components/Glass";
 import { ListenPill } from "@/components/ListenPill";
 import { Picture } from "@/components/Picture";
 import { juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
-import { TajweedCard, TajweedDots, TajweedPill } from "@/components/TajweedRules";
+import { TajweedCard, TajweedDots, TajweedUnfold } from "@/components/TajweedRules";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { getRecitation, stopRecitation, useRecitation, watchRecitedWord } from "@/lib/recitation";
@@ -454,6 +454,11 @@ export default function Mushaf() {
     haptics.select();
     const off = tajweed && names;
     if (!tajweed) count("mushaf:tajweed");
+    /* The colours settle in on the page rather than switching. */
+    if (off || !tajweed) {
+      fade.value = 0.35;
+      fade.value = withTiming(1, { duration: 420 });
+    }
     setTajweed(!off);
     setNames(!off);
   };
@@ -657,9 +662,8 @@ export default function Mushaf() {
         </View>
       ) : (
       <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
-        {tajweed && names ? (
-          <TajweedPill palette={palette} onRule={setRule} onClose={() => setNames(false)} />
-        ) : listening ? (
+        <TajweedUnfold open={tajweed && names} palette={palette} onRule={setRule} onClose={() => setNames(false)}>
+        {listening ? (
           <>
             <ListenPill at={listening} onPlace={toHeard} />
             <View style={{ flex: 1 }} pointerEvents="none" />
@@ -691,6 +695,7 @@ export default function Mushaf() {
             <View style={{ flex: 1 }} pointerEvents="none" />
           </>
         )}
+        </TajweedUnfold>
         <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed }} onPress={tapTajweed}>
           <Glass interactive style={s.round}>
             <TajweedDots on={tajweed} palette={palette} />

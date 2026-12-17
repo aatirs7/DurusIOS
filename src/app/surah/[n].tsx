@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
+import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -13,7 +13,7 @@ import { Glass } from "@/components/Glass";
 import { AlongBar } from "@/components/AlongBar";
 import { QuickBar } from "@/components/QuickBar";
 import { ColouredAyah, HeardColouredAyah } from "@/components/ColouredAyah";
-import { TajweedCard, TajweedDots, TajweedPill } from "@/components/TajweedRules";
+import { TajweedCard } from "@/components/TajweedRules";
 import { plain } from "@/quran/mushafPage";
 import type { RuleCard } from "@/quran/tajweedRules";
 import { useFontsReady } from "@/theme/lazyFonts";
@@ -120,7 +120,8 @@ const useStyles = makeStyles((t) => ({
   headTight: { paddingTop: 0, paddingBottom: 0 },
   surahTight: { lineHeight: 60 },
   footTight: { paddingVertical: 0, paddingTop: space(1), gap: space(1) },
-  basmala: { paddingTop: space(2) },
+  /* Room under the line for the dots of its last letter, which iOS cut off; the space below stays as it was. */
+  basmala: { paddingTop: space(2), paddingBottom: 14, marginBottom: -14 },
   ayah: {
     paddingVertical: space(2),
     paddingHorizontal: space(1),
@@ -157,6 +158,12 @@ const useStyles = makeStyles((t) => ({
     paddingHorizontal: space(3),
   },
 }));
+
+/* Text that takes the place of the same text in other colours: it settles in rather than switching (owner, 17 Dec). */
+function Softly({ on, children }: { on: boolean; children: ReactNode }) {
+  const [first] = useState(on);
+  return first ? <Animated.View entering={FadeIn.duration(420).withInitialValues({ opacity: 0.25 })}>{children}</Animated.View> : <View>{children}</View>;
+}
 
 function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number }) {
   return (
@@ -273,17 +280,12 @@ export default function SurahReader() {
   const [qf, setQf] = useState<QfChapter | null>(null);
   const [qfState, setQfState] = useState<"idle" | "loading" | "error">("idle");
   const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
-  /* About this surah, open in the header. It closes behind a short fade. */
+  /* About this surah, open in the header. It folds open and shut in place (src/components/Fold.tsx). */
   const [aboutOf, setAbout] = useState<number | null>(null);
   const about = aboutOf === n;
   const [reciters, setReciters] = useState(false);
   const toggleAbout = () => {
-    if (!about) return setAbout(n);
-    fade.value = withTiming(0, { duration: 120 });
-    setTimeout(() => {
-      setAbout(null);
-      fade.value = withDelay(60, withTiming(1, { duration: 240 }));
-    }, 130);
+    setAbout(about ? null : n);
   };
   /* Where a note that only points elsewhere points to. */
   const [followed, setFollowed] = useState<Followed[] | undefined>();
@@ -854,12 +856,15 @@ export default function SurahReader() {
   const mushafWords = useSurahWords(n, colouring);
   const mushafFace = useFontsReady(colouring ? [FONTS.mushaf] : []);
   const coloured = colouring && mushafFace && Array.isArray(mushafWords) ? mushafWords : null;
+  /* When the colours were last turned on or off: the text then comes in softly, and at no other time. */
+  const toned = useRef(0);
   const [ruleNames, setRuleNames] = useState(false);
   const [rule, setRule] = useState<RuleCard | null>(null);
   const tapTajweed = () => {
     haptics.select();
     const off = tajweedOn && ruleNames;
     if (!tajweedOn) count("flow:tajweed");
+    toned.current = Date.now();
     setTajweed(!off);
     setRuleNames(!off);
   };
@@ -1151,6 +1156,7 @@ export default function SurahReader() {
   };
   const mushafText = { ...quran, fontFamily: FONTS.mushaf };
   const renderParagraph = (indexes: number[]) => (
+    <Softly key={coloured ? "coloured" : "plain"} on={Date.now() - toned.current < 4000}>
     <Text selectable={false} style={[quran, { paddingVertical: space(1) }]}>
       {indexes.map((index) => {
         const ayah = index + 1;
@@ -1195,6 +1201,7 @@ export default function SurahReader() {
         );
       })}
     </Text>
+    </Softly>
   );
 
   /*
@@ -1326,16 +1333,6 @@ export default function SurahReader() {
       {/* Quick options (the owner, 13 Dec 2026: the reader's features were hard to find); see QuickBar. */}
       {!following && !review && !(selected && sel !== null) ? (
         <View ref={spot("reader.quick")} collapsable={false} style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
-          {namesOpen ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: MARGIN }}>
-              <TajweedPill palette={palette} onRule={setRule} onClose={() => setRuleNames(false)} />
-              <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: true }} onPress={tapTajweed}>
-                <Glass interactive style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  <TajweedDots on palette={palette} />
-                </Glass>
-              </Pressable>
-            </View>
-          ) : (
           <QuickBar
             view={readerView}
             onView={(v) => {
@@ -1345,7 +1342,7 @@ export default function SurahReader() {
             }}
             showViews={quranApiConfigured()}
             flow={look.layout === "flow"}
-            tajweed={canColour ? { on: tajweedOn, palette, onPress: tapTajweed } : undefined}
+            tajweed={canColour ? { on: tajweedOn, palette, onPress: tapTajweed, names: namesOpen, onRule: setRule, onCloseNames: () => setRuleNames(false) } : undefined}
             onFlow={() => {
               /* The page button cycles (owner, 17 Dec): ayah by ayah, the flowing page, the mushaf
                  pages (whose own button comes back here), then ayah by ayah again, as it was. */
@@ -1378,7 +1375,6 @@ export default function SurahReader() {
             folded={barHidden}
             onFold={setBarHidden}
           />
-          )}
         </View>
       ) : null}
 

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
@@ -23,7 +24,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 type Palette = (typeof TAJWEED)["light" | "dark"];
 
 const useStyles = makeStyles((t) => ({
-  pill: { flex: 1, height: 44, borderRadius: 22, overflow: "hidden", flexDirection: "row" },
+  names: { height: 44, flexDirection: "row" },
   close: { width: 38, height: 44, alignItems: "center", justifyContent: "center" },
   name: { height: 44, justifyContent: "center", paddingHorizontal: space(1.25) },
   body: { paddingHorizontal: MARGIN, paddingBottom: space(2), gap: space(2) },
@@ -35,21 +36,80 @@ const useStyles = makeStyles((t) => ({
 /* The three dots that turn the colours on. */
 export function TajweedDots({ on, palette }: { on: boolean; palette: Palette }) {
   const theme = useTheme();
-  const dot = (cx: number, cy: number, c: string) => <Circle cx={cx} cy={cy} r={3.4} fill={on ? c : "none"} stroke={on ? c : theme.colors.inkSoft} strokeWidth={1.5} />;
+  const dot = (cx: number, cy: number, c: string, lit: boolean) => <Circle cx={cx} cy={cy} r={3.4} fill={lit ? c : "none"} stroke={lit ? c : theme.colors.inkSoft} strokeWidth={1.5} />;
+  const o = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    o.value = withTiming(on ? 1 : 0, { duration: 300 });
+  }, [on, o]);
+  const shown = useAnimatedStyle(() => ({ opacity: o.value }));
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24">
-      {dot(12, 7, palette.o)}
-      {dot(6.5, 16, palette.g)}
-      {dot(17.5, 16, palette.q)}
-    </Svg>
+    <View style={{ width: 22, height: 22 }}>
+      {[false, true].map((lit) => (
+        <Animated.View key={String(lit)} style={[{ position: "absolute" }, lit ? shown : null]}>
+          <Svg width={22} height={22} viewBox="0 0 24 24">
+            {dot(12, 7, palette.o, lit)}
+            {dot(6.5, 16, palette.g, lit)}
+            {dot(17.5, 16, palette.q, lit)}
+          </Svg>
+        </Animated.View>
+      ))}
+    </View>
   );
 }
 
-export function TajweedPill({ palette, onRule, onClose }: { palette: Palette; onRule: (r: RuleCard) => void; onClose: () => void }) {
+/* How the names come out of the dots and go back in. */
+export const UNFOLD_MS = 420;
+const CURVE = Easing.bezier(0.32, 0.72, 0, 1);
+/* 0 to 1 and back, and whether there is anything to draw (until it has folded in). */
+export function useUnfold(open: boolean) {
+  const still = useReducedMotion();
+  const [drawn, setDrawn] = useState(open);
+  if (open && !drawn) setDrawn(true);
+  const p = useSharedValue(open ? 1 : 0);
+  useEffect(() => {
+    const ms = still ? 0 : UNFOLD_MS;
+    p.value = withTiming(open ? 1 : 0, { duration: ms, easing: CURVE });
+    if (open) return;
+    const id = setTimeout(() => setDrawn(false), ms + 30);
+    return () => clearTimeout(id);
+  }, [open, p, still]);
+  return { p, drawn };
+}
+
+/*
+  On the mushaf, beside the dots (owner, 17 Dec: no flash, it should expand
+  leftward and fold back in): the pill's right edge stays by the dots while
+  its left edge moves out, pushing the other buttons off the side ahead of it.
+*/
+export function TajweedUnfold({ open, palette, onRule, onClose, children }: { open: boolean; palette: Palette; onRule: (r: RuleCard) => void; onClose: () => void; children: ReactNode }) {
+  const { p, drawn } = useUnfold(open);
+  const [w, setW] = useState(0);
+  const pushed = useAnimatedStyle(() => ({ transform: [{ translateX: -(w + MARGIN) * p.value }] }));
+  const pill = useAnimatedStyle(() => ({ width: w * p.value }));
+  return (
+    <View style={{ flex: 1, height: 44 }} pointerEvents="box-none" onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <Animated.View pointerEvents={open ? "none" : "box-none"} style={[{ flex: 1, flexDirection: "row", alignItems: "center", gap: space(1) }, pushed]}>
+        {children}
+      </Animated.View>
+      {drawn ? (
+        <Animated.View style={[{ position: "absolute", right: 0, top: 0, height: 44, borderRadius: 22, overflow: "hidden" }, pill]}>
+          <Glass interactive style={{ flex: 1, borderRadius: 22, overflow: "hidden" }}>
+            <View style={{ position: "absolute", right: 0, top: 0, width: w }}>
+              <TajweedNames palette={palette} onRule={onRule} onClose={onClose} />
+            </View>
+          </Glass>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+/* The names in a row, after a cross that puts them away. Whoever draws it gives the glass behind. */
+export function TajweedNames({ palette, onRule, onClose }: { palette: Palette; onRule: (r: RuleCard) => void; onClose: () => void }) {
   const s = useStyles();
   const theme = useTheme();
   return (
-    <Glass interactive style={s.pill}>
+    <View style={s.names}>
       {/* Puts the names away and leaves the colours on. */}
       <Pressable accessibilityRole="button" accessibilityLabel="Close the rule names" onPress={onClose} style={s.close}>
         <Svg width={14} height={14} viewBox="0 0 24 24">
@@ -74,7 +134,7 @@ export function TajweedPill({ palette, onRule, onClose }: { palette: Palette; on
           </Pressable>
         ))}
       </ScrollView>
-    </Glass>
+    </View>
   );
 }
 

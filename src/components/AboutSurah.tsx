@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
-import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
 import { AboutDeck, INSIDE, NAME, STORY, aboutCards, type AboutCard } from "@/components/AboutDeck";
+import { Fold } from "@/components/Fold";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { count } from "@/lib/usage";
 import { viewAbout, type SurahAbout } from "@/quran/about";
 import { loadAbout } from "@/quran/remote";
-import { space } from "@/theme/layout";
+import { MARGIN, space } from "@/theme/layout";
 import { SURAHS } from "@/quran/tanzil";
 
 /*
@@ -20,7 +20,6 @@ import { SURAHS } from "@/quran/tanzil";
 type Colors = { page: string; ink: string; soft: string; rule: string; accent: string; dark: boolean };
 
 export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }: { surah: number; colors: Colors; wash: string; last: number; open: boolean; onToggle: () => void; onAyah: (ayah: number) => void }) {
-  const still = useReducedMotion();
   const [about, setAbout] = useState<SurahAbout | null>(null);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -62,22 +61,22 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
           <Path d="M5 9l7 7 7-7" stroke={colors.accent} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
       </Pressable>
-      {open && failed && !view ? (
-        <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5) }}>
+      <Fold open={open} bleed={MARGIN}>
+      {failed && !view ? (
+        <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5), textAlign: "center" }}>
           This needs a connection the first time.
         </Text>
       ) : null}
-      {open && view ? (
-        /* The cards are glass, which is never faded: only what is above them fades in. */
+      {view ? (
         <View style={{ alignSelf: "stretch", paddingTop: space(2.5), gap: space(2.5) }}>
           {view.lead ? (
-            <Animated.View entering={still ? undefined : FadeIn.duration(220)}>
+            <View>
               <Text selectable style={{ color: colors.ink, fontSize: 18, lineHeight: 27, textAlign: "center" }}>
                 {view.lead}
               </Text>
-            </Animated.View>
+            </View>
           ) : null}
-          <Animated.View entering={still ? undefined : FadeIn.duration(220)} style={{ flexDirection: "row", justifyContent: "center", gap: space(0.5) }}>
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: space(0.5) }}>
             {tabs.map((t) => (
               <Pressable
                 key={t}
@@ -95,7 +94,7 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
                 </Text>
               </Pressable>
             ))}
-          </Animated.View>
+          </View>
           <AboutDeck key={tab} cards={cards[tab] ?? []} last={last} colors={colors} onAyah={onAyah} />
           <Text variant="label" style={{ color: colors.soft, opacity: 0.7, textAlign: "center" }}>
             {`${about?.source ? `${about.source}. ` : ""}Provided by Quran Foundation.`}
@@ -103,6 +102,7 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
           <View style={{ height: 1, backgroundColor: colors.rule }} />
         </View>
       ) : null}
+      </Fold>
     </View>
   );
 }

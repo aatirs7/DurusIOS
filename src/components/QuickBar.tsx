@@ -4,11 +4,12 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
-import { TajweedDots } from "@/components/TajweedRules";
+import { TajweedDots, TajweedNames, useUnfold } from "@/components/TajweedRules";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { nextStep, type ReaderStep } from "@/state/prefs";
-import { RADIUS, space } from "@/theme/layout";
+import type { RuleCard } from "@/quran/tajweedRules";
+import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 import { count } from "@/lib/usage";
@@ -65,7 +66,7 @@ export function QuickBar({
   flow: boolean;
   onFlow: () => void;
   /* The flowing page's tajweed colours: dots left of the page button, as on the mushaf (owner, 17 Dec). */
-  tajweed?: { on: boolean; palette: ComponentProps<typeof TajweedDots>["palette"]; onPress: () => void };
+  tajweed?: { on: boolean; palette: ComponentProps<typeof TajweedDots>["palette"]; onPress: () => void; /* The rules' names, out of the dots to the left (src/components/TajweedRules.tsx). */ names: boolean; onRule: (r: RuleCard) => void; onCloseNames: () => void };
   onRecite?: () => void;
   onReveal?: () => void;
   folded: boolean;
@@ -86,12 +87,34 @@ export function QuickBar({
     else w.value = withTiming(to, { duration: 420, easing: Easing.out(Easing.cubic) });
   }, [folded, full, closed, w]);
 
-  const clip = useAnimatedStyle(() => (w.value > 0 ? { width: w.value } : {}));
 
   const tool = { height: BUBBLE, borderRadius: RADIUS.pill, flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const };
 
   /* The open bar is centred; folding keeps its left edge where it was. */
   const left = full > 0 ? Math.max(space(1), (screen - full) / 2) : undefined;
+
+  /*
+    The rules' names (owner, 17 Dec: it should expand leftward, and fold back
+    in, never flash): the one bar grows to the page's sides, the dots and the
+    page button riding its right edge, and the names are uncovered from the
+    dots leftward. All of it moves with `p`.
+  */
+  const { p, drawn } = useUnfold(!!tajweed?.names && full > 0);
+  const wide = screen - MARGIN * 2;
+  const tail = BUBBLE * 2 + 2 + PAD;
+  const from = left ?? 0;
+  const rest = Math.max(full, H);
+  const clip = useAnimatedStyle(() => (w.value > 0 ? { width: w.value + (wide - w.value) * p.value, marginLeft: from + (MARGIN - from) * p.value } : {}));
+  const glass = useAnimatedStyle(() => ({ width: rest + (wide - rest) * p.value }));
+  const ride = useAnimatedStyle(() => ({ transform: [{ translateX: (wide - full) * p.value }] }));
+  const away = useAnimatedStyle(() => ({ opacity: 1 - p.value, transform: [{ translateX: -24 * p.value }] }));
+  /* From where the dots start to the bar's left side. */
+  const open = useAnimatedStyle(() => {
+    const edge = full - tail + (wide - full) * p.value;
+    const at = (full - tail) * (1 - p.value);
+    return { left: at, width: Math.max(0, edge - at) };
+  });
+  const hold = useAnimatedStyle(() => ({ transform: [{ translateX: -(full - tail) * (1 - p.value) }] }));
 
   return (
     /* Plain glass again (the owner, 13 Dec 2026: the blue tint looked muddy). In
@@ -114,7 +137,9 @@ export function QuickBar({
         backgroundColor: theme.dark ? undefined : withAlpha(theme.colors.surface, 0.6),
       }}
     >
-      <Glass interactive style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(full, H), borderRadius: H / 2, overflow: "hidden" }} />
+      <Animated.View style={[{ position: "absolute", left: 0, top: 0, bottom: 0 }, glass]}>
+        <Glass interactive style={{ flex: 1, borderRadius: H / 2, overflow: "hidden" }} />
+      </Animated.View>
       {/* Laid out in a screen-wide box, so the row keeps its natural width while
           the clip narrows (a squeezed row re-centred the bar and slid the bubble). */}
       <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, height: H, width: screen, flexDirection: "row", alignItems: "flex-start" }}>
@@ -125,6 +150,7 @@ export function QuickBar({
         }}
         style={{ height: H, flexDirection: "row", alignItems: "center", padding: PAD, gap: 2 }}
       >
+        <Animated.View pointerEvents={tajweed?.names ? "none" : "auto"} style={[{ flexDirection: "row", alignItems: "center", gap: 2 }, away]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={folded ? "Show reading options" : "Fold the options away"}
@@ -173,6 +199,8 @@ export function QuickBar({
             )}
           </Pressable>
         ) : null}
+        </Animated.View>
+        <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: 2 }, ride]}>
         {flow && tajweed ? (
           <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed.on }} onPress={tajweed.onPress} style={[tool, { width: BUBBLE }]}>
             <TajweedDots on={tajweed.on} palette={tajweed.palette} />
@@ -190,8 +218,16 @@ export function QuickBar({
         >
           <Icon d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" color={theme.colors.lapis} />
         </Pressable>
+        </Animated.View>
       </View>
       </View>
+      {tajweed && drawn ? (
+        <Animated.View pointerEvents={tajweed.names ? "auto" : "none"} style={[{ position: "absolute", top: 0, height: H, overflow: "hidden" }, open]}>
+          <Animated.View style={[{ width: wide - tail, height: H, justifyContent: "center" }, hold]}>
+            <TajweedNames palette={tajweed.palette} onRule={tajweed.onRule} onClose={tajweed.onCloseNames} />
+          </Animated.View>
+        </Animated.View>
+      ) : null}
     </View>
     </Animated.View>
   );

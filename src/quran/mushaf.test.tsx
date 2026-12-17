@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import Mushaf from "@/app/mushaf";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
@@ -83,7 +83,8 @@ describe("mushaf pages", () => {
     expect(screen.getByLabelText("Hear the example")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Tajweed colours"));
     expect(usePrefs.getState().mushafTajweed).toBe(false);
-    expect(screen.queryByText("Ghunnah")).toBeNull();
+    /* They fold back into the dots first (TajweedUnfold), then are gone. */
+    await waitFor(() => expect(screen.queryByText("Ghunnah")).toBeNull());
     /* Colours left on from last time: the first tap opens the names, and the colours stay. */
     await act(async () => usePrefs.setState({ mushafTajweed: true }));
     await fireEvent.press(screen.getByLabelText("Tajweed colours"));
