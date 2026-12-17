@@ -21,6 +21,7 @@ import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
+import { maybeAskForRating } from "@/lib/rating";
 import { count } from "@/lib/usage";
 
 /*
@@ -202,6 +203,8 @@ export function MemorizeTest({
         record(passageKey(surah, part.from, part.to), true);
         count("test:passed");
         setResult("passed");
+        /* After the confetti has fallen (src/lib/rating.ts decides whether to ask). */
+        setTimeout(() => void maybeAskForRating(), 3200);
       });
     }, 1500);
     return () => clearTimeout(id);
