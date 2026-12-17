@@ -3,6 +3,17 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, the owner's fourth list (OTA ec618144, DurusIOS 2d7e872, durus-web d7b33e2). Built, tested (758 tests) and looked at in a browser at iPhone size with a pretend microphone. None of it seen or heard on a phone by Prime.
+  - Mushaf, tajweed: the tajweed button turns the colours on and opens a row of the 16 rule names, each in its colour. A name opens a card: what the rule is, its letters, an example word and "Hear it". The cross closes the names and keeps the colours; the button again turns both off. The explanations are Prime's own wording: someone who knows tajweed should read them.
+  - Mushaf, reciting: Recite and Reveal are on the mushaf now, and turn the page with the reciter. Long press opens the ayah card on the page (it used to go back to the reader).
+  - Switching to and from the mushaf fades in place; nothing slides.
+  - Reveal starts where the reciter starts; ayahs before it stay hidden. Ayahs said to the end while hidden, with no slip, are marked memorized when it stops. Surahs under 15 ayahs (and the page-long ones) count only as a whole.
+  - Understood is a light bulb, not an eye; Memorized and Understood have their names under them.
+  - Footnotes: a small raised number on its word; the word is dotted underlined and is what you tap.
+  - Recite page: the two switches and the "I had it / Needs work" card are gone. One small pill hides or shows the words. The result is one line, and when it comes back is decided by the words to check. With the words showing, nothing is recorded.
+  - The tajweed check while reciting is removed, in the reader too: it ran, but is made to stay quiet and rarely marked anything.
+  - Search: "for the sake of a law" from the microphone becomes Allah. The line keeps "giving something up".
+  - To look at on the phone: a footnote tap; the switch to the mushaf and back, by button and by swipe; Reveal started at ayah 6; Reveal across a page turn and into the next surah; "Hear it" starting and ending on its words; a spoken search with Allah in it, and one without.
 - 17 Dec, the owner's third list (OTA a287ca47, durus-web c3f4059). All built and published; none of it seen or heard on a phone by Prime.
   - Offline recitation is now each surah's one recording, with the times of its ayahs and words, so Listen does not cut offline either. About 1.7 GB (the ayah files were the same size; the old "several hundred MB" was wrong and is corrected). Phones with it on download everything again by themselves, on cellular too, when the app is open; a surah's old files go only once its recording is in. A long surah cut off by closing the app starts again from its beginning. Ayah files are kept as well for 1, 37, 59, 78, and alone for 82.
   - Listening lights the word being recited, not the whole ayah, in the rows, the flowing page and the long press card. Four ayahs (2:181, 8:6, 13:37, 37:130) light whole: Quran Foundation counts their words differently.
@@ -11,9 +22,7 @@ Updated: 2026-12-17
   - Repeat picker: a small card over the "Repeating" pill. Tajweed button: left of the page button, bottom right of the mushaf.
   - From the flowing page, Translate ran down from the top to your place. The new list now begins at your ayah, with nothing scrolled. Checked by a test, not on a phone.
   - No scroll bars on any page. While the basmala plays, the pill just says Listening.
-  - Open: on the Recite page the hint "Recite along and Durus follows you." sits on top of the ayahs. Asked the owner whether to drop it.
 - 17 Dec (OTA 20c7146e): a surah that fits the screen (Al-Faatiha and other short ones on the flowing page) does not scroll; its empty space is tightened a little when that is what it takes. With translations under the ayahs it is longer than the screen and still scrolls. The surah titles on the mushaf pages were cut off at the bottom; fixed, to be checked on the phone.
-- Asked the owner: a small card explaining the tajweed colours, opened by holding the tajweed button, and once by itself the first time the colours are turned on. Not built until they say yes.
 - Next: the owner explains the special experience for one person without an account.
 - 17 Dec, later (OTA 4e5f523c): the owner's second list, after trying the older version.
   - Mushaf pages turn sideways again and stay still (this replaces the up and down scrolling of OTA 8dae9314; the flowing page is the one that scrolls). A page fits the screen exactly. Zoomed in it moves freely, pages do not turn, nothing rebounds, no scroll bars.
@@ -164,6 +173,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 17 Dec: mushaf tajweed names and cards, Recite, Reveal and ayah card; Reveal counts as memorized and starts where the reciter starts; footnotes; simpler Recite page; search hears Allah (OTA ec618144).
 - 17 Dec: the page button cycles ayah by ayah, mushaf pages, flowing page, and back (owner); the mushaf screen has the same button. Listen: a loaded sound that never started is asked to play again. The stop after the basmala was never reproduced here; both likely causes are covered, waiting on the owner's phone to confirm.
 - 16 Dec: Listen stopped after the basmala on Al-Baqarah with the button still on pause (owner). The player now also watches the position, so a sound that ends without iOS's finish event still moves on. Recited ayah: lapis words with a soft glow, no box, no fading (owner disliked the box and the fade).
 - 16 Dec: reader put back as before (owner): Page N lines and page-sized paragraphs removed, Aa has no Mushaf or Page numbers rows. The page button in the bottom bar now opens the mushaf pages (instead of switching to the flowing layout, which stays in Aa, Layout).
@@ -447,7 +457,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Chat bridge on. The connector can read this relay and the task queue.
 
 ## Blocked on the owner
-- Later, not now (owner, 16 Dec): an Android version (same code; the widget, the glass look and voice search need Android work, plus a $25 Google Play account).
+
+- Have someone who knows tajweed read the 16 rule cards on the mushaf (src/quran/tajweedRules.ts).- Later, not now (owner, 16 Dec): an Android version (same code; the widget, the glass look and voice search need Android work, plus a $25 Google Play account).
 - App Privacy in App Store Connect, after progress backup (16 Dec): add "Other user content" (memorization marks, bookmarks), used for App Functionality, linked to the user only when signed in, not used for tracking.
 - App Privacy, usage counts (16 Dec): add "Product Interaction", App Functionality/Analytics, not linked to the user, not used for tracking.
 - Next native build (widget colours + rating prompt): `npx eas-cli build -p ios --profile production --auto-submit`.
@@ -463,7 +474,8 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - **Rotate the Quran Foundation secret** once things run, since it was shared in chat. Prime keeps it only in the git-ignored server/.env.local.
 
 ## Questions
-- Quran Foundation's terms (20 Nov 2026) say offline copies must come from their Content Sync, not regular API calls. Durus downloads surahs for offline use through regular calls today. The mushaf pages' text (17 Dec) is now another offline copy fetched by regular calls. Move both over?
+
+- Did the owner also mean the crossed eye on Reveal, or only the eye that was Understood?- Quran Foundation's terms (20 Nov 2026) say offline copies must come from their Content Sync, not regular API calls. Durus downloads surahs for offline use through regular calls today. The mushaf pages' text (17 Dec) is now another offline copy fetched by regular calls. Move both over?
 - Pre-answering searches (owner asked for hundreds of thousands). Rough cost with gemini-flash-lite, two calls per question: about $2 to $3 per thousand, so 5,000 about $10 to $15, 100,000 about $200 to $300. The meaning-match already reuses answers for reworded questions, so a few thousand real topics covers most searches. Needs a Gemini top-up first so live search does not hit an empty balance (402).
 - Turn on billing for the Gemini API key (Google AI Studio, the Durus project)? Free tiers cap search at a few hundred new questions a day and Gemini free often hangs. Flash-Lite costs about a tenth of a cent per new question; a budget alert can be set.
 
