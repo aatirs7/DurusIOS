@@ -175,6 +175,40 @@ export function planReminders(config: ReminderSettings): SlotPlan[] {
 
 const PREFIX = "durus-slot-";
 
+/* The page a reminder is about, from its identifier (so reminders scheduled by older versions work too). Null: the app just opens. */
+export function reminderPage(identifier: string): string | null {
+  return identifier.startsWith(`${PREFIX}adhkar`) ? "/adhkar/morning" : null;
+}
+
+/* Calls back with the page of a tapped reminder: the tap that launched the app, then any while it runs. Each tap once. */
+export function onReminderTap(open: (page: string) => void): () => void {
+  const N = load();
+  if (!N) return () => {};
+  let last = "";
+  const take = (r: import("expo-notifications").NotificationResponse | null) => {
+    if (!r) return;
+    const id = r.notification.request.identifier;
+    const tap = `${id}/${r.notification.date}`;
+    if (tap === last) return;
+    last = tap;
+    try {
+      /* Kept by the system until cleared, and would open the page again. */
+      N.clearLastNotificationResponse();
+    } catch {
+      /* Already handled once above. */
+    }
+    const page = reminderPage(id);
+    if (page) open(page);
+  };
+  try {
+    const sub = N.addNotificationResponseReceivedListener(take);
+    take(N.getLastNotificationResponse());
+    return () => sub.remove();
+  } catch {
+    return () => {};
+  }
+}
+
 /*
   Cancels everything and lays down the new set. Cancel-all rather than a diff:
   the identifiers are ours, the set is at most three, and reconciling two lists

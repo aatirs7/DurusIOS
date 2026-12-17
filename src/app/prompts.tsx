@@ -67,7 +67,7 @@ export default function Prompts() {
 
         <Head title="Listen offline?" where="The reader, on the second visit or after the first ayah played. Over a dimmed page." />
         <View style={s.scrim}>
-          <OfflineCard onAnswer={noop} />
+          <OfflineCard surah={8} onAnswer={noop} />
         </View>
 
         <Head title="Recitation download" where="The Recite screen and the memorization test, if the model is not on the phone yet. It usually downloads on its own after launch." />

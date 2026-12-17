@@ -83,7 +83,7 @@ jest.mock("./remote", () => ({
 
 /* Required after the stand-ins above, so the module registers its hook with them. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { downloadSurahs, downloadSummary, localAudio, localSurah, localWord, removeAllRecitations, removeSurahRecitation, surahDownload } = require("./offlineAudio") as typeof import("./offlineAudio");
+const { downloadSurahs, downloadSummary, keptReciters, syncChosenSurahs, removeOtherVoices, localAudio, localSurah, localWord, removeAllRecitations, removeSurahRecitation, surahDownload } = require("./offlineAudio") as typeof import("./offlineAudio");
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function idle() {
@@ -208,5 +208,40 @@ describe("whole recordings", () => {
     removeSurahRecitation(112, 7);
     expect(mp3s()).toEqual([]);
     expect(localSurah(7, 112)).toBeNull();
+  });
+});
+
+describe("surahs kept one by one", () => {
+  it("only the chosen one is finished and kept current, nothing else", async () => {
+    mockRec = rec("w1");
+    syncChosenSurahs(20, 7);
+    await idle();
+    expect(mockDownloads).toEqual([]);
+    downloadSurahs([112], 20, 7);
+    await idle();
+    syncChosenSurahs(20, 7);
+    await idle();
+    expect(mockDownloads).toEqual(["w1"]);
+    /* Over a week later, and the recording has changed. */
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 8 * 24 * 3600 * 1000);
+    mockRec = rec("w2");
+    syncChosenSurahs(20, 7);
+    await idle();
+    now.mockRestore();
+    expect(mockDownloads).toEqual(["w1", "w2"]);
+    expect(downloadSummary(7).surahs).toBe(1);
+  });
+
+  it("keeps surahs in two voices, until the whole Quran is kept in one", async () => {
+    mockRec = rec("w1");
+    downloadSurahs([112], 20, 7);
+    await idle();
+    downloadSurahs([112], 20, 6);
+    await idle();
+    expect(keptReciters().sort()).toEqual([6, 7]);
+    removeOtherVoices(6);
+    expect(keptReciters()).toEqual([6]);
+    expect(localSurah(7, 112)).toBeNull();
+    expect(localSurah(6, 112)).not.toBeNull();
   });
 });

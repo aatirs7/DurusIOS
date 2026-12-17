@@ -1,3 +1,6 @@
+import { PAGES, pageOf } from "./pages";
+import { SURAHS } from "./tanzil";
+
 /*
   The reciters to choose from (owner, 17 Dec), by Quran Foundation's id. Each
   has every ayah and almost every surah as one recording with the times of its
@@ -16,4 +19,11 @@ export const RECITERS: readonly Reciter[] = [
 ];
 const of = (id: number) => RECITERS.find((r) => r.id === id);
 export const reciterName = (id: number) => of(id)?.name ?? "the reciter";
+/* About how large one surah is in a voice, by its share of the mushaf's pages. */
+export function surahSize(surah: number, id: number): string {
+  const m = SURAHS[surah - 1];
+  const pages = pageOf(m.start + m.ayahs - 1) - pageOf(m.start) + 1;
+  const mb = (Number(of(id)?.gb ?? "1.7") * 1000 * pages) / PAGES;
+  return pages <= 1 ? `Under ${Math.ceil(mb)} MB` : `About ${Math.round(mb)} MB`;
+}
 export const reciterSize = (id: number) => `${of(id)?.gb ?? "1.7"} GB`;

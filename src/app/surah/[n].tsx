@@ -25,6 +25,7 @@ import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
 import { translationName, type QfChapter } from "@/quran/qf";
 import { recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
 import { loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
+import { askKeepSurah, askRemoveSurah } from "@/settings/surahDownload";
 import { canListen, listen, prepareListen } from "@/quran/listen";
 import { foldStatus } from "@/quran/status";
 import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
@@ -231,6 +232,7 @@ export default function SurahReader() {
   /* Offline recitation for this surah, if the learner downloaded it. */
   useRecitationDownloads();
   const dl = surahDownload(n, reciterId, meta.ayahs);
+  const keepsAll = usePrefs((st) => st.offlineAudio) === true;
 
   /* Layers from Quran Foundation, loaded per surah and kept offline. */
   const wantsLayers = view !== "arabic" && view !== "flow" && quranApiConfigured();
@@ -718,6 +720,22 @@ export default function SurahReader() {
             Mark this surah
           </Text>
         </Pressable>
+        {/* This surah's recitation on the phone (Samir and the owner, 17 Dec). Not shown when the whole Quran is kept. */}
+        {listens && !following && !keepsAll ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={dl.state === "done" ? "Downloaded. Remove from this phone" : dl.state === "none" ? "Download the recitation of this surah" : "Downloading"}
+            disabled={dl.state === "queued" || dl.state === "downloading"}
+            onPress={() => (dl.state === "done" ? askRemoveSurah(n) : askKeepSurah(n))}
+            hitSlop={8}
+            style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+          >
+            <Icon d={dl.state === "done" ? "M5 12.5l4.5 4.5L19 7.5" : "M12 4v11M7 10.5l5 5 5-5M5 20h14"} color={dl.state === "none" ? colors.accent : colors.soft} size={14} />
+            <Text variant="label" style={{ color: dl.state === "none" ? colors.accent : colors.soft }}>
+              {dl.state === "done" ? "Downloaded" : dl.state === "none" ? "Download" : "Downloading"}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       {dl.state === "done" || listening ? (
         <Text variant="label" style={{ color: colors.soft, opacity: 0.6, textAlign: "center", alignSelf: "stretch", paddingTop: space(0.75), paddingHorizontal: space(2) }}>

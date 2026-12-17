@@ -1,4 +1,4 @@
-import { Alert, Switch } from "react-native";
+import { Alert, Pressable, Switch } from "react-native";
 
 import { Field } from "@/components/Field";
 import { Group } from "@/components/Group";
@@ -7,7 +7,9 @@ import { canPlayWordAudio } from "@/lib/wordAudio";
 import {
   downloadSummary,
   recitationCredit,
+  keptReciters,
   removeAllRecitations,
+  removeOtherVoices,
   syncOfflineRecitation,
   useRecitationDownloads,
 } from "@/quran/offlineAudio";
@@ -42,13 +44,18 @@ export function OfflineRecitation() {
   if (!offlineRecitationAvailable()) return null;
   const sum = downloadSummary(reciterId);
   const mb = Math.round(sum.bytes / 1_000_000);
+  /* Surahs downloaded one by one, in any voice. */
+  const some = kept === null ? keptReciters().map(downloadSummary) : [];
+  const someSurahs = some.reduce((n, x) => n + x.surahs, 0);
+  const someMb = Math.max(1, Math.round(some.reduce((n, x) => n + x.bytes, 0) / 1_000_000));
   return (
     <Group title="Offline recitation" footer={recitationCredit(reciterId)}>
-      <Field label="Keep it on this phone" hint={`${reciterName(reciterId)}, about ${reciterSize(reciterId)}. Downloads while the app is open, plays without a connection`}>
+      <Field label="Keep the whole Quran on this phone" hint={`${reciterName(reciterId)}, about ${reciterSize(reciterId)}. Downloads while the app is open, plays without a connection`}>
         <Switch
           value={on}
           onValueChange={(next) => {
             const keep = () => {
+              removeOtherVoices(reciterId);
               setOn(true, reciterId);
               syncOfflineRecitation(translationId, reciterId);
             };
@@ -93,7 +100,26 @@ export function OfflineRecitation() {
         <Text variant="label" color="inkSoft" style={{ paddingVertical: space(1.5) }}>
           {`${reciterName(kept)} is on this phone, and plays offline when chosen.`}
         </Text>
-      ) : null}
+      ) : someSurahs > 0 ? (
+        <Field label={`${someSurahs} ${someSurahs === 1 ? "surah" : "surahs"} on this phone`} hint={`${someMb} MB`}>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() =>
+              Alert.alert("Remove the downloaded surahs?", "Listening to them will need a connection.", [
+                { text: "Cancel", style: "cancel" },
+                { text: "Remove", style: "destructive", onPress: removeAllRecitations },
+              ])
+            }
+          >
+            <Text color="lapis">Remove</Text>
+          </Pressable>
+        </Field>
+      ) : (
+        <Text variant="label" color="inkSoft" style={{ paddingVertical: space(1.5) }}>
+          For one surah, tap Download under its title.
+        </Text>
+      )}
     </Group>
   );
 }

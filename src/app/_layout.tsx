@@ -27,6 +27,7 @@ import { ProgressBackupGate } from "@/components/ProgressBackupGate";
 import { UsageGate } from "@/components/UsageGate";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
+import { ReminderTaps } from "@/components/ReminderTaps";
 import { ThemeFade } from "@/components/ThemeFade";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -37,7 +38,7 @@ import { syncReminders } from "@/data/reminders";
 import { syncWordGlosses } from "@/data/wordGlosses";
 /* Registers the check that keeps downloaded recitation files matching the
    weekly re-synced records (replaced or deleted when their URL changes). */
-import { syncOfflineRecitation } from "@/quran/offlineAudio";
+import { keptReciters, syncChosenSurahs, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { refreshPlace } from "@/prayer/location";
 import { syncMushaf } from "@/quran/mushafText";
 import { dropOtherReciters, syncAllChapters } from "@/quran/remote";
@@ -221,8 +222,9 @@ export default function RootLayout() {
         /* The voice kept on the phone can be another than the one listened to; its records stay current too. */
         const kept = st.offlineAudio ? (st.offlineReciter ?? 7) : st.reciterId;
         const both = all && (kept === st.reciterId || (await syncAllChapters(st.translationId, kept)));
-        if (both && st.reciterId === usePrefs.getState().reciterId) dropOtherReciters([st.reciterId, kept]);
+        if (both && st.reciterId === usePrefs.getState().reciterId) dropOtherReciters([st.reciterId, kept, ...keptReciters()]);
         if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.offlineReciter ?? 7);
+        else syncChosenSurahs(st.translationId, st.reciterId ?? 7);
         /* The recitation model (33 MB, once), so reciting just works (src/recite/model.ts). */
         syncModel();
       });
@@ -404,6 +406,7 @@ export default function RootLayout() {
               empty frame. */}
             <ThemeFade />
             <OfflinePrompt />
+            <ReminderTaps />
             {/* Page guides dim the real page over everything, tab bar included. */}
             <GuideHost />
             {introDone ? null : <AnimatedSplash onDone={endIntro} />}

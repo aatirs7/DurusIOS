@@ -2,7 +2,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 
 import { RESYNC_MS, type QfAyah, type QfChapter } from "./qf";
-import { reciterName } from "./reciters";
+import { RECITERS, reciterName } from "./reciters";
 import { SURAHS } from "./tanzil";
 import { chapterFromDisk, fetchSurahAudio, onChapterRefreshed, type SurahAudio } from "./remote";
 
@@ -19,8 +19,10 @@ import { chapterFromDisk, fetchSurahAudio, onChapterRefreshed, type SurahAudio }
 
   Quran Foundation's conditions (their email of 2026-11-20, 11:40, and the
   FAQ "Can my app let users download recitations for offline listening"):
-  - Only when the learner turns it on: asked once (OfflinePrompt), and the
-    "Offline recitation" switch in Settings. Once on, every surah downloads
+  - Only when the learner turns it on: asked once (OfflinePrompt), the
+    "Offline recitation" switch in Settings, or one surah at a time from its
+    title (src/settings/surahDownload.ts; those stay current through
+    syncChosenSurahs). With the switch on, every surah downloads
     and stays current automatically (syncOfflineRecitation, each app open).
     Off, nothing is downloaded, and turning it off deletes the files.
   - Kept in the app's own document folder, which no other app can read, and
@@ -338,6 +340,22 @@ export function removeSurahRecitation(surah: number, reciterId: number) {
   emit();
 }
 
+/* The voices with any surah on this phone. */
+export function keptReciters(): number[] {
+  return RECITERS.map((r) => r.id).filter((id) => {
+    try {
+      return (indexes.has(id) || new Directory(Paths.document, "recitations", `r${id}`).exists) && index(id).surahs.length > 0;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/* Keeping the whole Quran in one voice: surahs kept in another go. */
+export function removeOtherVoices(reciterId: number) {
+  for (const id of keptReciters()) if (id !== reciterId) for (const n of [...index(id).surahs]) removeSurahRecitation(n, id);
+}
+
 /* Delete every downloaded recitation, for every reciter. */
 export function removeAllRecitations() {
   removedAll += 1;
@@ -448,6 +466,22 @@ export async function playWordFromDownload(wbwPath: string | null, reciterId: nu
   }
 }
 
+const stale = (ix: Index, surah: number) => !complete(ix, surah, SURAHS[surah - 1].ayahs) || Date.now() - (ix.whole?.[surah]?.at ?? 0) > RESYNC_MS;
+
+/*
+  With it off: the surahs chosen one by one, finished if they were cut off and
+  checked weekly the same way. One voice at a time, the one listened to first;
+  another voice's wait for the next open. Never in the way of a running download.
+*/
+export function syncChosenSurahs(translationId: number | null, reciterId: number) {
+  if (queue) return;
+  for (const id of [reciterId, ...keptReciters().filter((x) => x !== reciterId)]) {
+    const ix = index(id);
+    const todo = ix.surahs.filter((n) => stale(ix, n));
+    if (todo.length > 0) return downloadSurahs(todo, translationId, id);
+  }
+}
+
 /*
   With offline recitation on: queue every surah not fully downloaded, and any
   whose recording was last checked over a week ago (only downloaded again if
@@ -456,7 +490,7 @@ export async function playWordFromDownload(wbwPath: string | null, reciterId: nu
 */
 export function syncOfflineRecitation(translationId: number | null, reciterId: number) {
   const ix = index(reciterId);
-  const todo = SURAHS.filter((m) => !complete(ix, m.n, m.ayahs) || Date.now() - (ix.whole?.[m.n]?.at ?? 0) > RESYNC_MS)
+  const todo = SURAHS.filter((m) => stale(ix, m.n))
     .sort((a, b) => a.ayahs - b.ayahs)
     .map((m) => m.n);
   if (todo.length > 0) downloadSurahs(todo, translationId, reciterId);

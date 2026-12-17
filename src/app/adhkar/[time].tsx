@@ -505,7 +505,7 @@ export default function AdhkarWalk() {
             style={{ marginTop: space(1) }}
           >
             <Glass interactive primary style={s.primary}>
-              <Text color="paper">Back to Barakah</Text>
+              <Text color="paper">Done</Text>
             </Glass>
           </Pressable>
           <Pressable
