@@ -279,12 +279,27 @@ export default function SurahReader() {
   const listenFrom = (ayah: number) => {
     haptics.select();
     setSelected(null);
-    playRecitation("surah", n, ayah, meta.ayahs, async (a) => {
-      const key = `${n}:${a}`;
-      const c = qfRef.current;
-      const url = (c?.surah === n ? c.ayahs[a - 1]?.audio?.url : null) ?? (await ayahAudioUrl(key, reciterId));
-      return url ? (localAudio(reciterId, key, url) ?? url) : null;
-    });
+    /* The basmala before ayah 1: Al-Faatiha 1:1 is the basmala, and no other surah's ayah 1 recording has it. Not for Al-Faatiha or At-Tawbah. */
+    const basmala =
+      ayah === 1 && n !== 1 && n !== 9
+        ? async () => {
+            const url = await ayahAudioUrl("1:1", reciterId);
+            return url ? (localAudio(reciterId, "1:1", url) ?? url) : null;
+          }
+        : undefined;
+    playRecitation(
+      "surah",
+      n,
+      ayah,
+      meta.ayahs,
+      async (a) => {
+        const key = `${n}:${a}`;
+        const c = qfRef.current;
+        const url = (c?.surah === n ? c.ayahs[a - 1]?.audio?.url : null) ?? (await ayahAudioUrl(key, reciterId));
+        return url ? (localAudio(reciterId, key, url) ?? url) : null;
+      },
+      basmala,
+    );
   };
   /* A new surah, or leaving the reader, stops it. */
   useEffect(

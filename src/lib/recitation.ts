@@ -53,7 +53,8 @@ export function useRecitation(): Recitation | null {
 }
 
 /* Play `from` to `last` of a surah, one ayah after another. */
-export function playRecitation(mode: Recitation["mode"], surah: number, from: number, last: number, source: AyahSource) {
+/* intro: played once before the first ayah (the basmala before a surah's ayah 1; owner, 16 Dec). Skipped if it cannot be had. */
+export function playRecitation(mode: Recitation["mode"], surah: number, from: number, last: number, source: AyahSource, intro?: () => Promise<string | null>) {
   const my = ++run;
   pending = null;
   set({ mode, surah, ayah: from, last, playing: true });
@@ -89,7 +90,24 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     if (!ok) return end();
     if (ayah < last) void source(ayah + 1).catch(() => null);
   };
-  void step(from);
+  const start = async () => {
+    const url = intro ? await intro().catch(() => null) : null;
+    if (my !== run) return;
+    if (url) {
+      void source(from).catch(() => null);
+      const ok = playThen(url, () => (my === run ? void step(from) : undefined), {
+        id: OWNER,
+        onLost: () => {
+          if (my !== run) return;
+          run++;
+          set(null);
+        },
+      });
+      if (ok) return;
+    }
+    void step(from);
+  };
+  void start();
 }
 
 export function pauseRecitation() {

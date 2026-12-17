@@ -104,6 +104,18 @@ describe("recitation", () => {
     expect(getRecitation()).toBeNull();
   });
 
+  it("plays the basmala first when given one, then ayah 1", async () => {
+    calls.length = 0;
+    playRecitation("surah", 112, 1, 4, source, async () => "basmala.mp3");
+    await settle();
+    expect(calls.filter((c) => c.startsWith("replace"))).toEqual(["replace basmala.mp3"]);
+    finish?.();
+    await settle();
+    expect(calls).toContain("replace ayah1.mp3");
+    expect(getRecitation()).toMatchObject({ surah: 112, ayah: 1, playing: true });
+    stopRecitation();
+  });
+
   it("pauses and resumes in place", async () => {
     playRecitation("ayah", 2, 255, 255, source);
     await settle();
