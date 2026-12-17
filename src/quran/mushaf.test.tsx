@@ -72,6 +72,21 @@ describe("mushaf pages", () => {
     usePrefs.setState({ mushafTajweed: false });
   });
 
+  it("a tap on a coloured letter opens its own rule", async () => {
+    const real = (fixture as Record<string, string[]>)["300"];
+    (getQuran as jest.Mock).mockImplementation((path: string) =>
+      path === "mushaf/6" ? Promise.resolve({ from: 251, to: 300, pages: Array.from({ length: 50 }, (_, i) => (i === 49 ? real : real.map(() => ""))) }) : Promise.reject(new Error("offline")),
+    );
+    params.page = "300";
+    usePrefs.setState({ mushafTajweed: true });
+    await render(<Mushaf />);
+    await act(async () => {});
+    /* A wasl alif on the page: grey, and one of several grey rules. */
+    await fireEvent.press((await screen.findAllByText("\u0671"))[0]);
+    expect(screen.getByText(/said only when you begin with it/)).toBeTruthy();
+    await act(async () => usePrefs.setState({ mushafTajweed: false }));
+  });
+
   it("the tajweed button opens the rules' names; one opens its card, and the button again puts it all away", async () => {
     params.page = "300";
     usePrefs.setState({ mushafTajweed: false });

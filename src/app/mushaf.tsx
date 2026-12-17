@@ -25,7 +25,8 @@ import { leavingMushaf, setMushafReturn, takeMushafReturn } from "@/quran/mushaf
 import { useMushafLines } from "@/quran/mushafText";
 import { PAGES, pageContent, pageOf, pageRange, pageTitle, type PagePiece } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
-import type { RuleCard } from "@/quran/tajweedRules";
+import { rulesOf } from "@/quran/tajweedAt";
+import { TAJWEED_RULES, type RuleCard } from "@/quran/tajweedRules";
 import { refOf } from "@/quran/text";
 import type { Passage } from "@/recite/engine";
 import { canRecite } from "@/recite/native";
@@ -89,7 +90,7 @@ const useStyles = makeStyles((t) => ({
   surahName: { fontFamily: FONTS.quran, color: t.colors.ink, textAlign: "center" },
 }));
 
-type Look = { ink: string; soft: string; rule: string; dark: boolean; tajweed: (typeof TAJWEED)["light"] | null; /* A picture of the page: nothing lit, hidden or marked. */ still?: boolean };
+type Look = { ink: string; soft: string; rule: string; dark: boolean; tajweed: (typeof TAJWEED)["light"] | null; /* A picture of the page: nothing lit, hidden or marked. */ still?: boolean; /* A coloured word tapped, and which coloured piece of it (null: beside them). */ onRule?: (word: MushafWord, run: number | null) => void };
 type Hold = (ayah: number) => void;
 
 /* Looks while reciting along (src/quran/mushafAlong.ts). */
@@ -112,6 +113,7 @@ function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: 
   const said = useWordState(word.ayah, `${surah}:${ayah}`, word.end ? 0 : word.n);
   const state = look.still ? null : said;
   const along = lookOf(state, theme, look.dark);
+  const ask = look.tajweed && !look.still && !word.end && !along && word.text.includes("{") ? look.onRule : undefined;
   return (
     <Text
       testID={state ? `word-${state}` : undefined}
@@ -121,6 +123,7 @@ function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: 
       numberOfLines={1}
       ellipsizeMode="clip"
       onLongPress={() => onHold(word.ayah)}
+      onPress={ask ? () => ask(word, null) : undefined}
       style={[
         {
           fontFamily: FONTS.mushaf,
@@ -139,7 +142,8 @@ function Word({ word, font, look, endColor, onHold }: { word: MushafWord; font: 
       {look.tajweed && !word.end && !along
         ? runs(word.text).map((r, i) =>
             r.rule ? (
-              <Text key={i} selectable={false} allowFontScaling={false} style={{ fontFamily: FONTS.mushaf, fontSize: font, lineHeight: tall, color: look.tajweed![r.rule] }}>
+              /* The letter touched names its own rule; held, it is the ayah's card as anywhere on the word. */
+              <Text key={i} selectable={false} allowFontScaling={false} suppressHighlighting onPress={ask ? () => ask(word, i) : undefined} onLongPress={() => onHold(word.ayah)} style={{ fontFamily: FONTS.mushaf, fontSize: font, lineHeight: tall, color: look.tajweed![r.rule] }}>
                 {r.text}
               </Text>
             ) : (
@@ -402,7 +406,24 @@ export default function Mushaf() {
   const tajweed = usePrefs((st) => st.mushafTajweed) === true;
   const setTajweed = usePrefs((st) => st.setMushafTajweed);
   const palette = TAJWEED[colors.dark ? "dark" : "light"];
-  const look = useMemo<Look>(() => ({ ink: colors.ink, soft: colors.soft, rule: colors.rule, dark: colors.dark, tajweed: tajweed ? palette : null }), [colors.ink, colors.soft, colors.rule, colors.dark, tajweed, palette]);
+  /* A coloured word tapped: its rule's card, and the names of any others in it (owner, 17 Dec). */
+  const [rule, setRule] = useState<RuleCard | null>(null);
+  const [also, setAlso] = useState<RuleCard[]>([]);
+  const covered = useRef(false);
+  const onRule = useCallback((word: MushafWord, run: number | null) => {
+    if (covered.current) return;
+    const cards = rulesOf(word, run).flatMap((name) => TAJWEED_RULES.find((r) => r.name === name) ?? []);
+    if (cards.length === 0) return;
+    haptics.select();
+    count("mushaf:rule");
+    setAlso(cards);
+    setRule(cards[0]);
+  }, []);
+  const nameTapped = (r: RuleCard) => {
+    setAlso([]);
+    setRule(r);
+  };
+  const look = useMemo<Look>(() => ({ ink: colors.ink, soft: colors.soft, rule: colors.rule, dark: colors.dark, tajweed: tajweed ? palette : null, onRule }), [colors.ink, colors.soft, colors.rule, colors.dark, tajweed, palette, onRule]);
 
   /* The page turns into the mushaf and back where it is (owner, 17 Dec): only the text fades, never the glass. */
   const fade = useSharedValue(0);
@@ -437,7 +458,6 @@ export default function Mushaf() {
 
   /* The ayah's card, right here. */
   const [held, setHeld] = useState<number | null>(null);
-  const covered = useRef(false);
   const onHold = useCallback((g: number) => {
     /* The card would show what is hidden. */
     if (covered.current) return;
@@ -447,7 +467,6 @@ export default function Mushaf() {
 
   /* The rules' names, open with the colours; the dots again put both away, and the cross only the names. */
   const [names, setNames] = useState(false);
-  const [rule, setRule] = useState<RuleCard | null>(null);
   const tapTajweed = () => {
     haptics.select();
     const off = tajweed && names;
@@ -660,7 +679,7 @@ export default function Mushaf() {
         </View>
       ) : (
       <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
-        <TajweedUnfold open={tajweed && names} palette={palette} onRule={setRule} onClose={() => setNames(false)}>
+        <TajweedUnfold open={tajweed && names} palette={palette} onRule={nameTapped} onClose={() => setNames(false)}>
         {listening ? (
           <>
             <ListenPill at={listening} onPlace={toHeard} />
@@ -711,7 +730,7 @@ export default function Mushaf() {
       </View>
       )}
       {picture !== null ? <PagePicture page={picture} size={size} look={look} ground={colors.page} onDone={shared} /> : null}
-      <TajweedCard rule={rule} palette={palette} onClose={() => setRule(null)} />
+      <TajweedCard rule={rule} palette={palette} onClose={() => setRule(null)} also={also} onRule={setRule} />
       <AyahCard g={held} onClose={() => setHeld(null)} />
     </View>
   );

@@ -138,7 +138,8 @@ export function TajweedNames({ palette, onRule, onClose }: { palette: Palette; o
   );
 }
 
-export function TajweedCard({ rule, palette, onClose }: { rule: RuleCard | null; palette: Palette; onClose: () => void }) {
+/* `also`: every rule in the word that was tapped, to go between (the mushaf). */
+export function TajweedCard({ rule, palette, onClose, also = [], onRule }: { rule: RuleCard | null; palette: Palette; onClose: () => void; also?: RuleCard[]; onRule?: (r: RuleCard) => void }) {
   const s = useStyles();
   const theme = useTheme();
   /* Kept while the sheet slides away, so it leaves with its words on. */
@@ -181,7 +182,27 @@ export function TajweedCard({ rule, palette, onClose }: { rule: RuleCard | null;
     <Sheet visible={!!rule} onClose={onClose} head={head} maxHeight={0.75} accessibilityLabel={r?.name}>
       {r ? (
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={s.body}>
-          <Text style={{ lineHeight: 25 }}>{r.what}</Text>
+          {also.length > 1 && onRule ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(0.75) }}>
+              {also.map((x) => (
+                <Pressable
+                  key={x.name}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: x === r }}
+                  onPress={() => {
+                    haptics.select();
+                    onRule(x);
+                  }}
+                  style={{ borderRadius: RADIUS.pill, paddingVertical: 7, paddingHorizontal: space(1.5), backgroundColor: x === r ? theme.colors.lapisWash : undefined }}
+                >
+                  <Text variant="label" style={{ color: palette[x.color], fontFamily: FONTS.uiMedium }}>
+                    {x.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          <Text style={{ lineHeight: 25, textAlign: "center" }}>{r.what}</Text>
           {r.letters ? (
             <Text selectable={false} accessibilityLabel={`Letters: ${r.letters}`} style={{ fontFamily: FONTS.quran, fontSize: 22, lineHeight: 42, textAlign: "center", writingDirection: "rtl" }}>
               {r.letters}

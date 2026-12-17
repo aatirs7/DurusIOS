@@ -16,6 +16,9 @@ export type MushafWord = {
   /* Which word of its ayah, from 1, as the reciting engine counts them (all but 2:181, 8:6, 13:37 and 37:130, where it counts one more). */
   n: number;
   end: boolean;
+  /* The words beside it on the page, whose letters settle some tajweed rules (src/quran/tajweedAt.ts). */
+  before?: string;
+  after?: string;
 };
 export type MushafRow =
   | { kind: "title"; surah: number }
@@ -59,6 +62,11 @@ export function mushafRows(page: number, raw: string[]): MushafRow[] {
     });
     rows.push({ kind: "line", words, centred: isCentred(page, i + 1), ems: lineEms(page, i + 1) });
   }
+  const words = rows.flatMap((r) => (r.kind === "line" ? r.words.filter((w) => !w.end) : []));
+  words.forEach((w, i) => {
+    if (i > 0) w.before = words[i - 1].text;
+    if (i + 1 < words.length) w.after = words[i + 1].text;
+  });
   /* The ayahs do not add up: not this page's text, so it is not shown. */
   if (ayah !== to) return [];
   /* Pages 1 and 2 are short by design; on any other an empty foot holds the next surah's title. */
