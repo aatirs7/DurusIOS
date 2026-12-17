@@ -205,7 +205,10 @@ export const usePrefs = create<PrefsState>()(
       merge: (saved, now) => {
         const was = (saved ?? {}) as Partial<PrefsState>;
         const next = { ...now, ...was };
-        if (saved && !was.translationFirst) return { ...next, readerView: "translation", translationFirst: true };
+        if (saved && !was.translationFirst) {
+          /* The flowing page shows no translation, so this starts from ayah by ayah. */
+          return { ...next, readerView: "translation", reader: { ...DEFAULT_LOOK, ...next.reader, layout: "ayah" }, translationFirst: true };
+        }
         return next;
       },
       partialize: ({ _hydrated, markHydrated, ...rest }) => rest as PrefsState,

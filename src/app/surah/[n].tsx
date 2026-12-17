@@ -231,15 +231,16 @@ export default function SurahReader() {
   /* The share sheet: which ayah, kept while it slides away, and whether it is up. */
   const [shareAt, setShareAt] = useState(1);
   const [sharing, setSharing] = useState(false);
-  /* Tapping an ayah reveals its translation, a second tap adds the
-     transliteration, a third goes back to the Arabic alone. The layers are
+  /* Tapping an ayah reveals its translation (if the page does not show it
+     already), the next tap adds the transliteration, the next goes back to the Arabic alone. The layers are
      loaded with the surah, whatever the view, so a tap never waits, and the
      next surah is fetched behind it. */
   const [reveal, setReveal] = useState<Record<number, 1 | 2>>({});
   const cycle = (ayah: number) =>
     setReveal((r) => {
       const next = { ...r };
-      const now = r[ayah] ?? 0;
+      /* What the page already shows under every ayah is not a step. */
+      const now = Math.max(r[ayah] ?? 0, has("transliteration") ? 2 : has("translation") ? 1 : 0);
       if (now === 2) delete next[ayah];
       else next[ayah] = (now + 1) as 1 | 2;
       return next;

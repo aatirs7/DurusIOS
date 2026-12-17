@@ -101,6 +101,8 @@ it("everyone starts on the translation once, then keeps what they choose", () =>
   /* Saved by the App Store build, which opens on Arabic. */
   expect(merge({ readerView: "arabic", name: "A" }, now)).toMatchObject({ readerView: "translation", translationFirst: true, name: "A" });
   expect(merge({ readerView: "wordTranslation", readerLayers: ["wordTranslation", "translation"] }, now)).toMatchObject({ readerView: "translation" });
+  /* A phone left on the flowing page starts on the translation too. */
+  expect(merge({ readerView: "arabic", reader: { ...DEFAULT_LOOK, layout: "flow", font: "naskh" } }, now)).toMatchObject({ reader: { layout: "ayah", font: "naskh" } });
   expect(merge({ readerView: "arabic", translationFirst: true }, now)).toMatchObject({ readerView: "arabic" });
 });
 
@@ -142,6 +144,17 @@ it("tap cycles translation then transliteration and back", async () => {
   expect(screen.getByText("al-ḥamdu", { exact: false })).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Ayah 2"));
   expect(screen.queryByText("Praise belongs to God, Lord of the Worlds,")).toBeNull();
+});
+
+it("with the translation showing, the first tap on an ayah adds the transliteration, the next puts it away", async () => {
+  usePrefs.setState({ readerView: "translation" });
+  await render(<SurahReader />);
+  await act(async () => {});
+  await fireEvent.press(screen.getByLabelText("Ayah 2"));
+  expect(screen.getAllByText(LINE)).toHaveLength(1);
+  expect(screen.getByText("al-ḥamdu", { exact: false })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Ayah 2"));
+  expect(screen.queryByText("al-ḥamdu", { exact: false })).toBeNull();
 });
 
 it("zooms into an ayah on long press, then into a word", async () => {

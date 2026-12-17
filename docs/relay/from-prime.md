@@ -9,7 +9,7 @@ Updated: 2026-12-17
   - Translate button: translation (the default, set once for everyone), then the transliteration added, then Arabic alone. The "Show" tick list in Aa is gone, and with it word by word under every ayah (Samir had asked for stacking); word by word stays in the long press.
   - Repeat: tapping the "Repeating" pill picks a run of ayahs (two wheels, from and to). A run repeats inside the one recording, so it does not cut. Exceptions, ayah by ayah: surah 82, and runs not starting at ayah 1 in 1, 37, 59 and 78.
   - The bar for a tapped ayah (flowing page) was wider than the phone; Memorized and Understood are now icons.
-  - Looked at in a browser at iPhone size; 707 tests pass. Zoom, the lock and the missing rebound can only be checked on a phone.
+  - Looked at in a browser at iPhone size; 708 tests pass. Zoom, the lock and the missing rebound can only be checked on a phone.
   - Next, from the owner: ideas for making the app special for one person who has no account yet. They will explain more.
 - 17 Dec, the owner's seven items.
   - Listen (OTA 6ad7fa07, durus-web 813757f): the basmala is lit while it plays, not ayah 1. A surah plays as one continuous recording, so it no longer cuts between ayahs (surah 82 stays ayah by ayah: its timings do not match its recording). With no connection, the downloaded ayah files play, and the cuts are still there. A repeat button on each ayah.

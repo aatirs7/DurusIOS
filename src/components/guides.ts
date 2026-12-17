@@ -21,7 +21,7 @@ export const GUIDES: Record<GuideId, readonly GuideStep[]> = {
     { spot: "read.row", line: "Tap a surah to open it. Its two bars fill as you mark ayahs memorized and understood.", gesture: "tap" },
   ],
   reader: [
-    { spot: "reader.ayah", line: "Tap an ayah for its translation, and again for the transliteration.", gesture: "tap" },
+    { spot: "reader.ayah", line: "Tap an ayah to add its transliteration, and again to put it away.", gesture: "tap" },
     { spot: "reader.ayah", line: "Press and hold an ayah for every word with its meaning, and to hear it.", gesture: "hold" },
     { spot: "reader.nav", line: "Go to any surah or juz.", gesture: "tap" },
     { spot: "reader.view", line: "Set the script, its size and the page colour.", gesture: "tap" },
