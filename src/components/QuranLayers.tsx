@@ -1,17 +1,17 @@
 import { useRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View, type TextStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
+import { useRecitedWord } from "@/lib/recitation";
 import type { QfAyah } from "@/quran/qf";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, space } from "@/theme/layout";
 
 /*
   The layers Quran Foundation content adds to an ayah: a translation under it
-  (with footnote marks you can tap) and a transliteration. Word by word is in
-  the long-press zoom (src/components/AyahZoom.tsx).
+  (with footnote marks you can tap), and the reading or meaning under each word.
 
   Text is rendered as delivered: never machine translated, never edited.
 */
@@ -43,10 +43,52 @@ export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; co
   );
 }
 
-export function TransliterationLine({ ayah, colors }: { ayah: QfAyah; colors: Colors }) {
-  const t = ayah.words.map((w) => w.translit).filter(Boolean).join(" ");
-  if (!t) return null;
-  return <Text style={{ color: colors.soft, fontSize: 15, lineHeight: 23, fontStyle: "italic", paddingTop: space(1) }}>{t}</Text>;
+/*
+  The ayah as a row of words, each with its reading or its meaning under it
+  (owner, 17 Dec: transliteration is always word by word). The Arabic is the
+  page's own, word for word; in the four ayahs where Quran Foundation counts
+  the words differently, it is theirs. `heard`: this ayah is being recited,
+  and the word being said is lit (the whole ayah when there are no word times).
+*/
+export function WordGrid({
+  ayah,
+  arabic,
+  under,
+  quran,
+  soft,
+  centred,
+  heard,
+  lit,
+  known,
+}: {
+  ayah: QfAyah;
+  arabic: string;
+  under: "translit" | "meaning";
+  quran: TextStyle;
+  soft: string;
+  centred: boolean;
+  heard: boolean;
+  lit: TextStyle;
+  known?: (i: number) => TextStyle | null;
+}) {
+  const [surah, n] = ayah.key.split(":").map(Number);
+  const said = useRecitedWord(surah, n);
+  const own = arabic.split(" ");
+  const same = own.length === ayah.words.length;
+  return (
+    <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: centred ? "center" : "flex-start", columnGap: space(1.75), rowGap: space(1) }}>
+      {ayah.words.map((w, i) => (
+        <View key={w.position} style={{ alignItems: "center", maxWidth: 150 }}>
+          <Text selectable={false} testID={heard && said === w.position ? "heard-word" : undefined} style={[quran, { textAlign: "center" }, same && known?.(i), heard && (said === undefined || said === w.position) && lit]}>
+            {same ? own[i] : w.text}
+          </Text>
+          <Text selectable={false} style={{ color: soft, fontSize: 13, lineHeight: 18, textAlign: "center" }}>
+            {(under === "translit" ? w.translit : w.meaning) ?? " "}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 /*
@@ -107,7 +149,7 @@ export function FootnoteSheet({
   return (
     <Sheet visible={!!(note && text)} onClose={onClose} head={head} background={colors.page} handle={colors.rule} maxHeight={0.7} accessibilityLabel="Footnote">
       <View style={{ height: 1, backgroundColor: colors.rule, marginHorizontal: MARGIN }} />
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: space(2), paddingBottom: space(2), gap: space(1.75) }}>
+      <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: space(2), paddingBottom: space(2), gap: space(1.75) }}>
         {shown
           ? footnoteParagraphs(shown.text).map((p, i) => (
               <Text key={i} selectable style={{ color: colors.ink, fontSize: 17, lineHeight: 28, maxWidth: 620 }}>

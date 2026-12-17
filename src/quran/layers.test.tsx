@@ -51,29 +51,35 @@ jest.mock("react-native-safe-area-context", () => {
   return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 
-afterEach(() => usePrefs.setState({ readerView: "arabic", reader: DEFAULT_LOOK }));
+afterEach(() => usePrefs.setState({ readerView: "arabic", readerWords: false, cardHidden: [], reader: DEFAULT_LOOK }));
 
 const LINE = "Praise belongs to God, Lord of the Worlds,";
 /* The page fades out for 150 ms before it changes. */
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 250))));
 
-it("the Translate button: translation, transliteration added, Arabic alone, and round again (owner, 17 Dec)", async () => {
+it("the Translate button: translation, transliteration by word, meaning by word, and round again (owner, 17 Dec)", async () => {
   usePrefs.setState({ readerView: "translation" });
   await render(<SurahReader />);
   await act(async () => {});
   expect(screen.getByText(LINE)).toBeTruthy();
   expect(screen.queryByText("al-ḥamdu", { exact: false })).toBeNull();
-  await fireEvent.press(screen.getByLabelText("Translation. Tap for translation and transliteration"));
+  const word = mockChapter.ayahs[1].words[0];
+  await fireEvent.press(screen.getByLabelText("Translation. Tap for transliteration under each word, with the translation"));
   await settle();
   expect(screen.getByText(LINE)).toBeTruthy();
-  expect(screen.getByText("al-ḥamdu", { exact: false })).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Translation and transliteration. Tap for Arabic only"));
+  expect(screen.getByText(word.translit!)).toBeTruthy();
+  expect(screen.queryByText(word.meaning!)).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Transliteration under each word, with the translation. Tap for meaning under each word"));
   await settle();
   expect(screen.queryByText(LINE)).toBeNull();
-  expect(screen.queryByText("al-ḥamdu", { exact: false })).toBeNull();
-  await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
+  expect(screen.queryByText(word.translit!)).toBeNull();
+  expect(screen.getByText(word.meaning!)).toBeTruthy();
+  /* Saved in words the App Store build knows. */
+  expect(usePrefs.getState()).toMatchObject({ readerView: "translation", readerWords: true });
+  await fireEvent.press(screen.getByLabelText("Meaning under each word. Tap for translation"));
   await settle();
   expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.queryByText(word.meaning!)).toBeNull();
 });
 
 it("the page button: the flowing page first even with the translation on, then the mushaf; Translate leaves it", async () => {
@@ -134,27 +140,57 @@ it("splits a footnote into paragraphs only where it already breaks, never changi
   expect(footnoteParagraphs("One block, no breaks.")).toEqual(["One block, no breaks."]);
 });
 
-it("tap cycles translation then transliteration and back", async () => {
+it("a tap steps that ayah on: translation, transliteration, meanings, and back", async () => {
   usePrefs.setState({ readerView: "arabic" });
   await render(<SurahReader />);
   await act(async () => {});
-  await fireEvent.press(screen.getByLabelText("Ayah 2"));
-  expect(screen.getByText("Praise belongs to God, Lord of the Worlds,")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Ayah 2"));
-  expect(screen.getByText("al-ḥamdu", { exact: false })).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Ayah 2"));
-  expect(screen.queryByText("Praise belongs to God, Lord of the Worlds,")).toBeNull();
+  const word = mockChapter.ayahs[1].words[0];
+  const tap = () => fireEvent.press(screen.getByLabelText("Ayah 2"));
+  await tap();
+  expect(screen.getByText(LINE)).toBeTruthy();
+  await tap();
+  expect(screen.getByText(word.translit!)).toBeTruthy();
+  expect(screen.getByText(LINE)).toBeTruthy();
+  await tap();
+  expect(screen.getByText(word.meaning!)).toBeTruthy();
+  expect(screen.queryByText(LINE)).toBeNull();
+  await tap();
+  expect(screen.queryByText(word.meaning!)).toBeNull();
+  expect(screen.queryByText(LINE)).toBeNull();
 });
 
-it("with the translation showing, the first tap on an ayah adds the transliteration, the next puts it away", async () => {
+it("with the translation showing, taps go on from it and come back to it", async () => {
   usePrefs.setState({ readerView: "translation" });
   await render(<SurahReader />);
   await act(async () => {});
-  await fireEvent.press(screen.getByLabelText("Ayah 2"));
+  const word = mockChapter.ayahs[1].words[0];
+  const tap = () => fireEvent.press(screen.getByLabelText("Ayah 2"));
+  await tap();
   expect(screen.getAllByText(LINE)).toHaveLength(1);
-  expect(screen.getByText("al-ḥamdu", { exact: false })).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Ayah 2"));
-  expect(screen.queryByText("al-ḥamdu", { exact: false })).toBeNull();
+  expect(screen.getByText(word.translit!)).toBeTruthy();
+  await tap();
+  expect(screen.getByText(word.meaning!)).toBeTruthy();
+  await tap();
+  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.queryByText(word.meaning!)).toBeNull();
+});
+
+it("the long-press card shows or hides each layer, and keeps the choice", async () => {
+  await render(<SurahReader />);
+  await act(async () => {});
+  await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
+  const word = mockChapter.ayahs[1].words[0];
+  expect(screen.getByText(word.translit!)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Transliteration"));
+  expect(screen.queryByText(word.translit!)).toBeNull();
+  expect(screen.getByText(word.meaning!)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Word by word"));
+  expect(screen.queryByText(word.meaning!)).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Translation"));
+  expect(screen.queryByText(LINE)).toBeNull();
+  expect(usePrefs.getState().cardHidden).toEqual(["transliteration", "meanings", "translation"]);
+  await fireEvent.press(screen.getByLabelText("Translation"));
+  expect(screen.getByText(LINE)).toBeTruthy();
 });
 
 it("zooms into an ayah on long press, then into a word", async () => {

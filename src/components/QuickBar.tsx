@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import type { ReaderView } from "@/state/prefs";
+import { nextStep, type ReaderStep } from "@/state/prefs";
 import { RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -37,16 +37,14 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
   );
 }
 
-/* One tap each, in this order, and round again (owner, 17 Dec): the translation, the transliteration added, Arabic alone. */
-const LAYERS: { key: ReaderView; label: string; says: string }[] = [
+/* One tap each, and round again (nextStep in src/state/prefs.ts). */
+const LAYERS: { key: ReaderStep; label: string; says: string }[] = [
   { key: "translation", label: "Translation", says: "Translation" },
-  { key: "transliteration", label: "Transliteration", says: "Translation and transliteration" },
+  { key: "transliteration", label: "Transliteration", says: "Transliteration under each word, with the translation" },
+  { key: "words", label: "Word by word", says: "Meaning under each word" },
+  /* The flowing page, or a phone left on Arabic alone. */
   { key: "arabic", label: "Translate", says: "Arabic only" },
 ];
-export function nextLayer(v: ReaderView): ReaderView {
-  const i = LAYERS.findIndex((l) => l.key === v);
-  return LAYERS[(i + 1) % LAYERS.length].key;
-}
 
 export function QuickBar({
   view,
@@ -59,8 +57,8 @@ export function QuickBar({
   folded,
   onFold,
 }: {
-  view: ReaderView;
-  onView: (v: ReaderView) => void;
+  view: ReaderStep;
+  onView: (v: ReaderStep) => void;
   showViews: boolean;
   /* The flowing page is showing: Arabic alone, whatever the translation is set to. The page button goes to it, then the mushaf, then back. */
   flow: boolean;
@@ -71,7 +69,7 @@ export function QuickBar({
   onFold: (folded: boolean) => void;
 }) {
   const theme = useTheme();
-  const now = LAYERS.find((l) => l.key === (flow ? "arabic" : view)) ?? LAYERS[0];
+  const now = LAYERS.find((l) => l.key === (flow ? "arabic" : view))!;
   const on = now.key !== "arabic";
   const { width: screen } = useWindowDimensions();
   const [full, setFull] = useState(0);
@@ -154,10 +152,10 @@ export function QuickBar({
         {showViews ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${now.says}. Tap for ${LAYERS.find((l) => l.key === nextLayer(now.key))!.says.toLowerCase().replace("arabic", "Arabic")}`}
+            accessibilityLabel={`${now.says}. Tap for ${LAYERS.find((l) => l.key === nextStep(now.key))!.says.toLowerCase()}`}
             onPress={() => {
               haptics.select();
-              const next = nextLayer(now.key);
+              const next = nextStep(now.key);
               count(`layer:${next}`);
               onView(next);
             }}

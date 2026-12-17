@@ -33,6 +33,9 @@ type PrefsState = Hydratable & {
   /* Tajweed colours on the mushaf pages (a friend's ask, 17 Dec). */
   mushafTajweed: boolean;
   setMushafTajweed: (on: boolean) => void;
+  /* Layers turned off on the long-press ayah card (owner, 17 Dec). */
+  cardHidden: CardLayer[];
+  toggleCard: (layer: CardLayer) => void;
   /* The reader's quick options bar, folded down to one round button. */
   readerBarHidden: boolean;
   /* Which Garden look the onboarding preview shows (owner testing, 13 Dec; picked with the chips on top of it). */
@@ -45,7 +48,8 @@ type PrefsState = Hydratable & {
   surahPos: Record<number, number>;
   /* The reader's view and Arabic size. */
   readerView: ReaderView;
-  setReaderView: (v: ReaderView) => void;
+  readerWords: boolean;
+  setReaderView: (v: ReaderStep) => void;
   /* Set once the translation has become what the reader opens with (see merge below). */
   translationFirst?: boolean;
   arabicSize: number;
@@ -94,6 +98,8 @@ type PrefsState = Hydratable & {
   setShareParts: (parts: ShareParts) => void;
 };
 
+/* What the long-press card can show around the ayah. */
+export type CardLayer = "transliteration" | "meanings" | "translation";
 export type ReaderFont = "amiriQuran" | "scheherazade" | "naskh" | "amiri" | "lateef";
 export type ReaderLook = {
   font: ReaderFont;
@@ -109,14 +115,21 @@ export type ReaderLook = {
 export const DEFAULT_LOOK: ReaderLook = { font: "amiriQuran", spacing: "normal", tone: "app", layout: "ayah", align: "right", marks: true, numbers: true };
 
 /*
-  What the Translate button steps through (owner, 17 Dec): the translation,
-  the transliteration with it, then Arabic alone. Kept as the same words the
-  App Store build knows; it shows "transliteration" without the translation.
+  What the Translate button steps through (owner, 17 Dec): the translation;
+  then the transliteration under each word, with the translation; then each
+  word's meaning under it. Arabic alone is the flowing page and the mushaf.
+  "words" is saved as "translation" with readerWords beside it, because the
+  App Store build knows only the three ReaderView words.
 */
 export type ReaderView = "arabic" | "translation" | "transliteration";
-/* What the reader shows under the Arabic. */
-export function shownLayers(view: ReaderView): ("translation" | "transliteration")[] {
-  return view === "arabic" ? [] : view === "transliteration" ? ["translation", "transliteration"] : ["translation"];
+export type ReaderStep = ReaderView | "words";
+export const READER_STEPS: ReaderStep[] = ["translation", "transliteration", "words"];
+/* The step after this one; from Arabic alone, the first. */
+export function nextStep(v: ReaderStep): ReaderStep {
+  return READER_STEPS[(READER_STEPS.indexOf(v) + 1) % READER_STEPS.length];
+}
+export function readerStep(st: { readerView: ReaderView; readerWords?: boolean }): ReaderStep {
+  return st.readerView === "translation" && st.readerWords ? "words" : st.readerView;
 }
 
 export const usePrefs = create<PrefsState>()(
@@ -139,13 +152,16 @@ export const usePrefs = create<PrefsState>()(
       readerBarHidden: false,
       mushafTajweed: false,
       setMushafTajweed: (mushafTajweed) => set({ mushafTajweed }),
+      cardHidden: [],
+      toggleCard: (layer) => set((st) => ({ cardHidden: (st.cardHidden ?? []).includes(layer) ? st.cardHidden.filter((x) => x !== layer) : [...(st.cardHidden ?? []), layer] })),
       gardenLook: "bloomGarden",
       setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),
       setReciteTajweed: (reciteTajweed) => set({ reciteTajweed }),
       readerView: "translation",
       translationFirst: true,
-      setReaderView: (readerView) => set({ readerView }),
+      readerWords: false,
+      setReaderView: (v) => set({ readerView: v === "words" ? "translation" : v, readerWords: v === "words" }),
       arabicSize: 28,
       setArabicSize: (arabicSize) => set({ arabicSize: Math.min(40, Math.max(22, arabicSize)) }),
       translationId: 20,

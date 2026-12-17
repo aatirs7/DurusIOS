@@ -78,6 +78,7 @@ export default function Paste() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: space(5) }}
           keyboardShouldPersistTaps="handled"
         >

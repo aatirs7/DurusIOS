@@ -1,30 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { FlatList, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
-import { Sheet } from "@/components/Sheet";
+import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { MARGIN, RADIUS, space } from "@/theme/layout";
-import { makeStyles } from "@/theme/useTheme";
+import { RADIUS, space } from "@/theme/layout";
+import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
   Which ayahs to repeat (owner, 17 Dec: "click that pill and set any custom
-  verses to repeat, like 1 through 6 or 6 to 9"). Two wheels, from and to, and
-  one button. Turned past each other, the smaller is simply the start.
+  verses to repeat, like 1 through 6 or 6 to 9", then "more minimal, smaller,
+  don't need a whole half sheet"): a small glass card over that pill, two
+  little wheels and a tick. A tap anywhere else puts it away. Turned past each
+  other, the smaller is simply the start. Mounted plainly, never faded.
 */
-const ROW = 44;
-const SHOWN = 5;
+const ROW = 34;
+const SHOWN = 3;
 
 const useStyles = makeStyles((t) => ({
-  body: { paddingHorizontal: MARGIN, gap: space(2), paddingBottom: space(1) },
-  title: { textAlign: "center" },
-  wheels: { flexDirection: "row", gap: space(2) },
-  wheel: { flex: 1, height: ROW * SHOWN },
-  band: { position: "absolute", left: 0, right: 0, top: ROW * ((SHOWN - 1) / 2), height: ROW, borderRadius: RADIUS.card, backgroundColor: t.colors.lapisWash },
+  away: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 },
+  place: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  card: { flexDirection: "row", alignItems: "center", gap: space(1), borderRadius: 26, paddingVertical: space(0.75), paddingLeft: space(1.25), paddingRight: space(1.25), overflow: "hidden" },
+  wheel: { width: 56, height: ROW * SHOWN },
+  band: { position: "absolute", left: 0, right: 0, top: ROW * ((SHOWN - 1) / 2), height: ROW, borderRadius: RADIUS.pill, backgroundColor: t.colors.lapisWash },
   row: { height: ROW, alignItems: "center", justifyContent: "center" },
-  labels: { flexDirection: "row", gap: space(2) },
-  label: { flex: 1, textAlign: "center" },
-  go: { height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
+  go: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", marginLeft: space(0.5), backgroundColor: t.colors.lapis },
 }));
 
 function Wheel({ name, count, value, onChange }: { name: string; count: number; value: number; onChange: (n: number) => void }) {
@@ -60,6 +61,7 @@ function Wheel({ name, count, value, onChange }: { name: string; count: number; 
         data={numbers}
         keyExtractor={String}
         showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
         snapToInterval={ROW}
         decelerationRate="fast"
         contentContainerStyle={{ paddingVertical: ROW * ((SHOWN - 1) / 2) }}
@@ -70,7 +72,7 @@ function Wheel({ name, count, value, onChange }: { name: string; count: number; 
         onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => pick(clamp(Math.round(e.nativeEvent.contentOffset.y / ROW) + 1))}
         renderItem={({ item }) => (
           <Pressable style={s.row} onPress={() => list.current?.scrollToOffset({ offset: (item - 1) * ROW, animated: true })}>
-            <Text color={item === value ? "lapis" : "inkFaint"} maxFontSizeMultiplier={1.1} style={{ fontSize: 20, lineHeight: 28 }}>
+            <Text color={item === value ? "lapis" : "inkFaint"} maxFontSizeMultiplier={1.1} style={{ fontSize: 18, lineHeight: 26 }}>
               {`${item}`}
             </Text>
           </Pressable>
@@ -82,43 +84,30 @@ function Wheel({ name, count, value, onChange }: { name: string; count: number; 
 
 export type AyahRange = { from: number; to: number };
 
-export function RepeatSheet({ visible, name, ayahs, range, onClose, onRepeat }: { visible: boolean; name: string; ayahs: number; range: AyahRange; onClose: () => void; onRepeat: (r: AyahRange) => void }) {
+export function RepeatPicker({ ayahs, range, bottom, onClose, onRepeat }: { ayahs: number; range: AyahRange; bottom: number; onClose: () => void; onRepeat: (r: AyahRange) => void }) {
   const s = useStyles();
+  const theme = useTheme();
   const [from, setFrom] = useState(range.from);
   const [to, setTo] = useState(range.to);
-  /* The wheels open on what is repeating now; a new key lays them out there. */
-  const [opened, setOpened] = useState(0);
-  useEffect(() => {
-    if (!visible) return;
-    setFrom(range.from);
-    setTo(range.to);
-    setOpened((k) => k + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
   const a = Math.min(from, to);
   const b = Math.max(from, to);
   return (
-    <Sheet visible={visible} onClose={onClose} accessibilityLabel="Ayahs to repeat" head={<Text variant="pageTitle" style={s.title}>Repeat</Text>}>
-      <View style={s.body}>
-        <Text variant="label" color="inkSoft" style={s.title}>
-          {name}
-        </Text>
-        <View style={s.labels}>
-          <Text variant="label" color="inkSoft" style={s.label}>
-            From ayah
-          </Text>
-          <Text variant="label" color="inkSoft" style={s.label}>
-            To ayah
-          </Text>
-        </View>
-        <View key={opened} style={s.wheels}>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel="Close the ayahs to repeat" onPress={onClose} style={s.away} />
+      <View style={[s.place, { bottom }]} pointerEvents="box-none">
+        <Glass style={s.card}>
           <Wheel name="From" count={ayahs} value={from} onChange={setFrom} />
+          <Text variant="label" color="inkSoft">
+            to
+          </Text>
           <Wheel name="To" count={ayahs} value={to} onChange={setTo} />
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => onRepeat({ from: a, to: b })} style={s.go}>
-          <Text color="paper">{a === b ? `Repeat ayah ${a}` : `Repeat ayahs ${a} to ${b}`}</Text>
-        </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={a === b ? `Repeat ayah ${a}` : `Repeat ayahs ${a} to ${b}`} onPress={() => onRepeat({ from: a, to: b })} hitSlop={8} style={s.go}>
+            <Svg width={18} height={18} viewBox="0 0 24 24">
+              <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={theme.colors.paper} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </Svg>
+          </Pressable>
+        </Glass>
       </View>
-    </Sheet>
+    </>
   );
 }

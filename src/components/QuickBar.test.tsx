@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 
-import { QuickBar, nextLayer } from "./QuickBar";
+import { nextStep } from "@/state/prefs";
+
+import { QuickBar } from "./QuickBar";
 
 describe("QuickBar", () => {
-  it("the button steps translation, transliteration added, Arabic alone, and round", () => {
-    expect(nextLayer("translation")).toBe("transliteration");
-    expect(nextLayer("transliteration")).toBe("arabic");
-    expect(nextLayer("arabic")).toBe("translation");
+  it("the button steps translation, transliteration by word, meaning by word, and round", () => {
+    expect(nextStep("translation")).toBe("transliteration");
+    expect(nextStep("transliteration")).toBe("words");
+    expect(nextStep("words")).toBe("translation");
+    /* A phone left on Arabic alone. */
+    expect(nextStep("arabic")).toBe("translation");
   });
 
   it("the page button works with the translation on (owner, 17 Dec)", async () => {

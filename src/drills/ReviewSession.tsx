@@ -348,6 +348,7 @@ export function ReviewSession({ questions, onAnswer, onDone, showHarakat }: Revi
   return (
     <View style={s.root}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: VERDICT_SPACE }}
         keyboardShouldPersistTaps="handled"
         scrollEnabled={!done}

@@ -21,11 +21,11 @@ export const GUIDES: Record<GuideId, readonly GuideStep[]> = {
     { spot: "read.row", line: "Tap a surah to open it. Its two bars fill as you mark ayahs memorized and understood.", gesture: "tap" },
   ],
   reader: [
-    { spot: "reader.ayah", line: "Tap an ayah to add its transliteration, and again to put it away.", gesture: "tap" },
+    { spot: "reader.ayah", line: "Tap an ayah for its transliteration, and again for each word's meaning.", gesture: "tap" },
     { spot: "reader.ayah", line: "Press and hold an ayah for every word with its meaning, and to hear it.", gesture: "hold" },
     { spot: "reader.nav", line: "Go to any surah or juz.", gesture: "tap" },
     { spot: "reader.view", line: "Set the script, its size and the page colour.", gesture: "tap" },
-    { spot: "reader.quick", line: "Quick options: tap Translation to add the transliteration, then for Arabic alone. The page button opens the flowing page, then the mushaf." },
+    { spot: "reader.quick", line: "Tap Translation for word by word transliteration, then meanings. The page button opens the flowing page, then the mushaf." },
   ],
   progress: [
     { spot: "progress.mark", line: "Tap Mark to add the surahs you already know.", gesture: "tap" },

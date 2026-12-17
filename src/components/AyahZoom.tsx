@@ -7,10 +7,11 @@ import Svg, { Path } from "react-native-svg";
 import { Glass } from "@/components/Glass";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Text } from "@/components/Text";
-import { getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
+import { haptics } from "@/lib/haptics";
+import { fileTimes, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation, useRecitedWord } from "@/lib/recitation";
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
-import { localAudio } from "@/quran/offlineAudio";
-import { usePrefs } from "@/state/prefs";
+import { localAudio, localSurah, localWord } from "@/quran/offlineAudio";
+import { usePrefs, type CardLayer } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
 import { RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -18,8 +19,8 @@ import { Backdrop } from "@/components/Backdrop";
 
 /*
   Long press an ayah and it lifts off the page into a Liquid Glass zoom: the
-  ayah large, every word over its meaning and reading, the transliteration and
-  translation, and the ayah's actions. Tap a word to zoom in on that word and hear it; the speaker
+  ayah large, every word over its reading and meaning, the translation, and the
+  ayah's actions. Tap a word to zoom in on that word and hear it; the speaker
   in the corner recites the whole ayah (on builds with the audio module).
   The speaker is a play and pause switch on the app's one recitation
   (src/lib/recitation.ts): if the surah is already playing this ayah, it
@@ -70,10 +71,18 @@ const useStyles = makeStyles((t) => ({
   word: { alignItems: "center", borderRadius: 14, paddingHorizontal: space(0.75), paddingVertical: space(0.5), maxWidth: 150 },
   wordOn: { backgroundColor: t.colors.lapisWash },
   focus: { alignItems: "center", gap: space(0.5), borderRadius: 18, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, paddingVertical: space(2), paddingHorizontal: space(2) },
+  shows: { flexDirection: "row", justifyContent: "center", gap: space(2.5), marginTop: -space(0.5) },
   section: { gap: space(0.75), alignItems: "center" },
   bar: { flexDirection: "row", alignSelf: "center", borderRadius: RADIUS.pill, padding: 4, gap: 2, overflow: "hidden", marginTop: space(1.25) },
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
 }));
+
+/* The card's layers: the reading and the meaning under each word, and the translation below. */
+const CARD_LAYERS: [CardLayer, string][] = [
+  ["transliteration", "Transliteration"],
+  ["meanings", "Word by word"],
+  ["translation", "Translation"],
+];
 
 /* A play triangle with a speaker's sound waves. */
 const PLAY = "M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11";
@@ -105,24 +114,36 @@ export function AyahZoom(p: Props) {
   /* Sound needs the build with the audio module; older builds stay silent. */
   const canHear = canPlayWordAudio();
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
-  /* Downloaded for offline listening: the verse file on the phone. */
+  /* Downloaded for offline listening: the verse file on the phone, or the surah's recording. */
   const local = p.layer ? localAudio(reciterId, p.layer.key, p.layer.audio?.url) : null;
   const [surah, ayahNo] = (p.layer?.key ?? "0:0").split(":").map(Number);
   const rec = useRecitation();
   /* The app's recitation is on this very ayah (just this ayah, or the surah passing through it). */
   const onThis = !!rec && rec.surah === surah && rec.ayah === ayahNo;
   const sounding = onThis && rec.playing;
+  const saying = useRecitedWord(surah, ayahNo);
+  const downloaded = surah ? localSurah(reciterId, surah) : null;
+  const inSurah = downloaded?.seek ? downloaded : null;
+  /* What the card shows around the ayah; the choice is kept. */
+  const hidden = usePrefs((st) => st.cardHidden) ?? [];
+  const toggleCard = usePrefs((st) => st.toggleCard);
+  const shows = (layer: CardLayer) => !hidden.includes(layer);
   const hearAyah = () => {
     const url = p.layer?.audio?.url;
     if (!url) return;
     if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
-    playRecitation("ayah", surah, ayahNo, ayahNo, async () => local ?? url);
+    playRecitation("ayah", surah, ayahNo, ayahNo, async () => local ?? url, {
+      words: () => fileTimes(p.layer?.audio?.segments),
+      ...(inSurah ? { whole: async () => inSurah } : {}),
+    });
   };
-  /* A word: cut from the downloaded verse file when there is one (works
+  /* A word: cut from the downloaded recording when there is one (works
      offline), else Quran Foundation's word recording, streamed. */
   const hearWord = (w: QfWord) => {
     const seg = p.layer?.audio?.segments.find((x) => x[1] === w.position);
-    if (local && seg) playClip(local, seg[2], seg[3]);
+    const cut = localWord(reciterId, surah, ayahNo, w.position);
+    if (cut) playClip(cut.uri, cut.from, cut.to);
+    else if (local && seg) playClip(local, seg[2], seg[3]);
     else if (p.layer) playAudio(wordAudioFor(p.layer.key, w.position));
   };
 
@@ -145,7 +166,6 @@ export function AyahZoom(p: Props) {
   const zoom = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   const big = { fontFamily: p.quran.fontFamily, color: theme.colors.ink, writingDirection: "rtl" as const, textAlign: "center" as const };
-  const translit = p.layer?.words.map((w) => w.translit).filter(Boolean).join(" ") ?? "";
 
   return (
     <Modal visible={p.visible} transparent animationType="fade" onRequestClose={p.onClose} statusBarTranslucent>
@@ -192,6 +212,29 @@ export function AyahZoom(p: Props) {
                     </View>
                   </View>
 
+                  {/* Tap a name to show or hide it (owner, 17 Dec). */}
+                  {p.layer && !focus ? (
+                    <View style={s.shows}>
+                      {CARD_LAYERS.map(([layer, name]) => (
+                        <Pressable
+                          key={layer}
+                          accessibilityRole="switch"
+                          accessibilityLabel={name}
+                          accessibilityState={{ checked: shows(layer) }}
+                          hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+                          onPress={() => {
+                            haptics.select();
+                            toggleCard(layer);
+                          }}
+                        >
+                          <Text variant="label" color={shows(layer) ? "lapis" : "inkFaint"}>
+                            {name}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+
                   <ScrollView style={{ maxHeight: height * 0.62 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space(2) }}>
                     {focus ? (
                       <Pressable accessibilityRole="button" accessibilityLabel="Back to the ayah" onPress={() => setFocus(null)} style={s.focus}>
@@ -204,7 +247,7 @@ export function AyahZoom(p: Props) {
                           </Text>
                         ) : null}
                         {focus.meaning ? <Text style={{ fontSize: 18, textAlign: "center" }}>{focus.meaning}</Text> : null}
-                        {canHear && (focus.audio || local) ? (
+                        {canHear && (focus.audio || local || inSurah) ? (
                           <Pressable accessibilityRole="button" accessibilityLabel="Listen" onPress={() => hearWord(focus)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingTop: space(1) }}>
                             <Icon d={PLAY} color={theme.colors.lapis} size={16} />
                             <Text variant="label" color="lapis">
@@ -225,15 +268,15 @@ export function AyahZoom(p: Props) {
                               /* Tapping a word says it, unless the surah is playing on (it would cut it off). */
                               if (canHear && !(getRecitation()?.mode !== "ayah" && getRecitation()?.playing)) hearWord(w);
                             }} style={s.word}>
-                            <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }]}>
+                            <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }, saying === w.position && { color: theme.colors.lapis }]}>
                               {w.text}
                             </Text>
-                            {w.translit ? (
+                            {shows("transliteration") && w.translit ? (
                               <Text variant="label" color="inkSoft" style={{ fontStyle: "italic", textAlign: "center" }}>
                                 {w.translit}
                               </Text>
                             ) : null}
-                            {w.meaning ? (
+                            {shows("meanings") && w.meaning ? (
                               <Text variant="label" style={{ textAlign: "center" }}>
                                 {w.meaning}
                               </Text>
@@ -247,18 +290,7 @@ export function AyahZoom(p: Props) {
                       </Text>
                     )}
 
-                    {p.layer && translit ? (
-                      <View style={s.section}>
-                        <Text variant="eyebrow" color="inkSoft">
-                          Transliteration
-                        </Text>
-                        <Text color="inkSoft" style={{ fontStyle: "italic", lineHeight: 23, textAlign: "center" }}>
-                          {translit}
-                        </Text>
-                      </View>
-                    ) : null}
-
-                    {p.layer?.translation ? (
+                    {p.layer?.translation && shows("translation") ? (
                       <View style={s.section}>
                         <Text variant="eyebrow" color="inkSoft">
                           {p.translationName ?? "Translation"}

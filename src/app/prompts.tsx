@@ -55,7 +55,7 @@ export default function Prompts() {
   return (
     <Screen>
       <BackBar fallback="/settings/phone" />
-      <ScrollView contentContainerStyle={s.body}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
         <Text variant="pageTitle">Preview prompts</Text>
         <Text color="inkSoft">Every question Durus asks, as it looks now. The buttons here do nothing.</Text>
 

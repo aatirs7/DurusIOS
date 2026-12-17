@@ -126,7 +126,7 @@ export default function ReciteLab() {
   return (
     <Screen>
       <BackBar fallback="/settings" />
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         <Text variant="pageTitle" style={{ textAlign: "center" }}>
           Recitation test
         </Text>

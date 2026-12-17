@@ -108,6 +108,7 @@ export function SurahWordsSheet({
               </Text>
             </View>
             <FlatList
+              showsVerticalScrollIndicator={false}
               data={SURAHS}
               keyExtractor={(x) => String(x.n)}
               getItemLayout={(_, i) => ({ length: ROW, offset: ROW * i, index: i })}
@@ -156,6 +157,7 @@ export function SurahWordsSheet({
               </Text>
             </View>
             <FlatList
+              showsVerticalScrollIndicator={false}
               data={words}
               keyExtractor={(l) => String(l.cardId)}
               ItemSeparatorComponent={() => <View style={s.rule} />}

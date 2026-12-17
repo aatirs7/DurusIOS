@@ -11,6 +11,7 @@ import { RecitedAyah, markLine } from "@/components/RecitedAyah";
 import { useFollowScroll } from "@/components/useFollowScroll";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
+import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { SURAHS } from "@/quran/tanzil";
@@ -18,7 +19,7 @@ import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
 import { usePrefs } from "@/state/prefs";
 import { passageKey, useRevision } from "@/state/revision";
-import { MARGIN, space } from "@/theme/layout";
+import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 import { count } from "@/lib/usage";
@@ -108,16 +109,12 @@ export default function Recite() {
           ? r.tracker === "locked"
             ? "Following you"
             : "Listening. Start from the first ayah."
-          : done
-            ? ""
-            : hide
-              ? "Recite from memory. The words appear as you say them."
-              : "Recite along and Durus follows you.";
+          : "";
 
   return (
     <Screen>
       <BackBar fallback="/read" />
-      <ScrollView ref={follow.ref} {...follow.scrollProps} contentContainerStyle={[s.body, { paddingBottom: insets.bottom + 150 }]}>
+      <ScrollView showsVerticalScrollIndicator={false} ref={follow.ref} {...follow.scrollProps} contentContainerStyle={[s.body, { paddingBottom: insets.bottom + 150 }]}>
         <View style={{ alignItems: "center", gap: 2 }}>
           <Text variant="pageTitle" style={{ textAlign: "center" }}>
             {meta.en}
@@ -204,9 +201,12 @@ export default function Recite() {
       {r.available && r.model.kind === "ready" ? (
         <View style={[s.dock, { bottom: insets.bottom + space(2) }]} pointerEvents="box-none">
           {status ? (
-            <Text variant="label" color="inkSoft" style={{ textAlign: "center", paddingHorizontal: MARGIN }}>
-              {status}
-            </Text>
+            /* On glass: it sits over the ayahs. */
+            <Glass style={{ borderRadius: RADIUS.pill, overflow: "hidden", paddingVertical: space(0.75), paddingHorizontal: space(1.75), marginHorizontal: MARGIN }}>
+              <Text variant="label" style={{ textAlign: "center" }}>
+                {status}
+              </Text>
+            </Glass>
           ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop" : "Start reciting"} onPress={on ? () => void end() : begin} disabled={r.phase === "stopping"}>
             {on ? <LevelRing level={r.level} style={s.ring} base={0.12} gain={0.25} from={1.08} grow={0.4} /> : null}

@@ -49,6 +49,7 @@ export default function Revise() {
     <Screen>
       <BackBar fallback="/today" />
       <FlatList
+        showsVerticalScrollIndicator={false}
         data={passages}
         keyExtractor={(p) => p.key}
         contentContainerStyle={s.body}

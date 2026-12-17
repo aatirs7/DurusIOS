@@ -653,6 +653,7 @@ function PickSheet({
         </Text>
       ) : null}
       <FlatList
+        showsVerticalScrollIndicator={false}
         ref={listRef}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"

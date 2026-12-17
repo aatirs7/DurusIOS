@@ -308,12 +308,17 @@ export async function ayahAudioUrl(key: string, reciterId: number): Promise<stri
 }
 
 /*
-  A whole surah as one recording and where each ayah starts in it, for
-  listening without a cut between ayahs (server/qf.ts surahAudio). Streamed,
-  never stored. null when there is none or the phone is offline; the reader
-  then plays ayah by ayah. A failed try is not remembered.
+  A whole surah as one recording, where each ayah starts in it, and when each
+  word is said (server/qf.ts surahAudio), for listening without a cut between
+  ayahs. null when there is none; the reader then plays ayah by ayah.
+  fetchSurahAudio throws when it cannot be reached; surahAudio answers null
+  then, and does not remember it. A downloaded one is in offlineAudio.ts.
 */
-export type SurahAudio = { url: string; starts: number[]; seek: boolean };
+export type SurahAudio = { url: string; starts: number[]; seek: boolean; words?: number[][] };
+export async function fetchSurahAudio(surah: number, reciterId: number): Promise<SurahAudio | null> {
+  /* v=2: the answers with word times, past any kept from before them. */
+  return (await getQuran<{ audio: SurahAudio | null }>(`recitation/${surah}?reciter=${reciterId}&v=2`)).audio;
+}
 const surahAudios = new Map<string, SurahAudio | null>();
 export async function surahAudio(surah: number, reciterId: number): Promise<SurahAudio | null> {
   const k = `${reciterId}/${surah}`;
@@ -321,7 +326,7 @@ export async function surahAudio(surah: number, reciterId: number): Promise<Sura
   if (hit !== undefined) return hit;
   if (!quranApiConfigured()) return null;
   try {
-    const { audio } = await getQuran<{ audio: SurahAudio | null }>(`recitation/${surah}?reciter=${reciterId}`);
+    const audio = await fetchSurahAudio(surah, reciterId);
     surahAudios.set(k, audio);
     return audio;
   } catch {

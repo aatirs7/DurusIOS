@@ -134,15 +134,19 @@ export class QfClient {
     one after another sounds chopped (owner, 17 Dec). null when there is no
     recording whose timings can be trusted; the app then plays ayah by ayah.
     `seek`: false when starting part way would land in the wrong place.
+    `words`: each ayah's words as they are said, flat: word number, from, to
+    (milliseconds into the recording), and again for a phrase he goes back to.
   */
-  async surahAudio(surah: number, reciterId: number): Promise<{ url: string; starts: number[]; seek: boolean } | null> {
+  async surahAudio(surah: number, reciterId: number): Promise<{ url: string; starts: number[]; seek: boolean; words: number[][] } | null> {
     if (reciterId !== 7 || MISTIMED.has(surah)) return null;
-    const j = await this.get<{ audio_file: { audio_url: string; timestamps: { verse_key: string; timestamp_from: number }[] } }>(
+    const j = await this.get<{ audio_file: { audio_url: string; timestamps: { verse_key: string; timestamp_from: number; segments?: number[][] }[] } }>(
       `chapter_recitations/${reciterId}/${surah}?segments=true`,
     );
     const t = j.audio_file.timestamps;
     const ok = t.length > 0 && t.every((x, i) => x.verse_key === `${surah}:${i + 1}` && (i === 0 || x.timestamp_from > t[i - 1].timestamp_from));
-    return ok ? { url: j.audio_file.audio_url, starts: t.map((x) => x.timestamp_from), seek: !VARIABLE_RATE.has(surah) } : null;
+    if (!ok) return null;
+    const words = t.map((x) => (x.segments ?? []).filter((g) => g.length === 3).flat());
+    return { url: j.audio_file.audio_url, starts: t.map((x) => x.timestamp_from), seek: !VARIABLE_RATE.has(surah), words };
   }
 
   /*

@@ -97,7 +97,7 @@ export function OfflineCard({ onAnswer }: { onAnswer: (on: boolean) => void }) {
         Listen offline?
       </Text>
       <Text color="inkSoft" style={{ textAlign: "center" }}>
-        Keep the whole recitation on this phone, so every ayah and word plays without a connection. It downloads in the background and keeps itself up to date. It is large, several hundred MB, so Wi-Fi is best.
+        Keep the whole recitation on this phone, so every ayah and word plays without a connection. It downloads while the app is open and keeps itself up to date. It is large, about 1.7 GB, so Wi-Fi is best.
       </Text>
       <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
         {recitationCredit(usePrefs.getState().reciterId ?? 7)}

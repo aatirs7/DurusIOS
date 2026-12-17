@@ -112,6 +112,7 @@ export function NavigateSheet({
       </View>
       {tab === "surah" ? (
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={SURAHS}
           keyExtractor={(x) => String(x.n)}
           initialScrollIndex={Math.max(0, current.surah - 3)}
@@ -138,6 +139,7 @@ export function NavigateSheet({
         />
       ) : (
         <FlatList
+          showsVerticalScrollIndicator={false}
           data={juzRows}
           keyExtractor={(x) => String(x.juz)}
           initialScrollIndex={Math.max(0, current.juz - 3)}

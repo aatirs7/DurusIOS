@@ -32,7 +32,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   page is the one that scrolls (owner, 17 Dec). A page fits the screen and
   does not move at all until it is pinched; zoomed in, it moves freely, and
   the pages do not turn until it is back to its own size. Nothing rebounds at
-  an edge. The dots at the top turn the tajweed colours on. Long press an
+  an edge. The dots beside the page button turn the tajweed colours on. Long press an
   ayah to open it in the reader.
 
   iOS will not stretch a single line of text, so a line is a row of words
@@ -58,7 +58,8 @@ const useStyles = makeStyles((t) => ({
   row: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
   centred: { justifyContent: "center" },
   title: { alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderBottomWidth: 1 },
-  bottomBtn: { position: "absolute", right: MARGIN + 8 },
+  gap: { width: 44 },
+  bottomBtn: { position: "absolute", right: MARGIN + 8, flexDirection: "row", gap: space(1) },
   lit: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   surahName: { fontFamily: FONTS.quran, color: t.colors.ink, textAlign: "center" },
 }));
@@ -381,6 +382,10 @@ export default function Mushaf() {
         <Glass style={s.pill}>
           <Text variant="label">{`Page ${page} of ${PAGES}`}</Text>
         </Glass>
+        {/* As wide as the back button, so the page number sits in the middle. */}
+        <View style={s.gap} />
+      </View>
+      <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
         <Pressable
           accessibilityRole="switch"
           accessibilityLabel="Tajweed colours"
@@ -399,8 +404,6 @@ export default function Mushaf() {
             </Svg>
           </Glass>
         </Pressable>
-      </View>
-      <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Mushaf pages. Tap for ayah by ayah" onPress={toAyahs}>
           <Glass interactive style={s.round}>
             <View style={[s.lit, { backgroundColor: theme.colors.lapisWash }]}>

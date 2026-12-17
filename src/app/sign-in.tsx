@@ -165,7 +165,7 @@ export default function SignIn() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <View style={s.body}>
             <Text variant="eyebrow" color="inkSoft">
               {stage === "code" ? "Check your email" : "Sign in"}

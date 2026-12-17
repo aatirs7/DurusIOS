@@ -34,8 +34,57 @@ let run = 0;
 let pending: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
+/*
+  The word being said (owner, 17 Dec: light the exact part, not the whole
+  ayah), apart from the state above, so only the ayah being heard is drawn
+  again as it moves. undefined: no word times for this ayah.
+*/
+let word: number | undefined;
+const wordListeners = new Set<() => void>();
+function setWord(next: number | undefined) {
+  if (next === word) return;
+  word = next;
+  for (const f of wordListeners) f();
+}
+/* The word being said in this ayah, counted from 1 as Quran Foundation does; undefined when it is not playing or has no word times. */
+export function useRecitedWord(surah: number, ayah: number): number | undefined {
+  return useSyncExternalStore(
+    (f) => {
+      wordListeners.add(f);
+      listeners.add(f);
+      return () => {
+        wordListeners.delete(f);
+        listeners.delete(f);
+      };
+    },
+    () => (state && state.surah === surah && state.ayah === ayah ? word : undefined),
+    () => undefined,
+  );
+}
+/* Lit a touch before it is heard rather than after. */
+const LEAD_MS = 60;
+/* The word said at this moment. `words` is flat: word, from, to, and again for a phrase gone back to. */
+export function wordAt(words: number[] | null | undefined, ms: number): number | undefined {
+  if (!words?.length) return undefined;
+  let w = words[0];
+  for (let i = 0; i < words.length && words[i + 1] <= ms + LEAD_MS; i += 3) w = words[i];
+  return w;
+}
+
+/* Quran Foundation's word times for one ayah's file, flat as in wordAt. */
+export function fileTimes(segments: [number, number, number, number][] | null | undefined): number[] {
+  return (segments ?? []).flatMap(([, w, from, to]) => [w, from, to]);
+}
+/* Those times, if their words are the ones on the page: in four ayahs Quran Foundation writes two words as one, so the count is off. */
+export function timesFor(times: number[] | null | undefined, words: number): number[] {
+  let top = 0;
+  for (let i = 0; i < (times?.length ?? 0); i += 3) top = Math.max(top, times![i]);
+  return top === words ? times! : [];
+}
+
 function set(next: Recitation | null) {
   state = next;
+  if (!next) word = undefined;
   for (const f of listeners) f();
 }
 
@@ -55,7 +104,7 @@ export function useRecitation(): Recitation | null {
 }
 
 /* A whole surah as one recording: where each ayah starts in it, in milliseconds, and whether it can be started part way. */
-export type WholeSurah = { url: string; starts: number[]; seek: boolean };
+export type WholeSurah = { url: string; starts: number[]; seek: boolean; words?: number[][] };
 
 export type RecitationExtras = {
   /* Played once before the first ayah: the basmala before a surah's ayah 1 (owner, 16 Dec). Skipped if it cannot be had. */
@@ -67,6 +116,8 @@ export type RecitationExtras = {
     stops coming (offline), it goes on ayah by ayah from where it is.
   */
   whole?: () => Promise<WholeSurah | null>;
+  /* Each word's times in an ayah's own file, flat as in wordAt; ayah 0 is the basmala. */
+  words?: (ayah: number) => number[] | null | undefined;
 };
 
 /* Turn back just before the next ayah is heard, and how long a turn may take before it is asked for again. */
@@ -84,11 +135,14 @@ const WHOLE_WAIT_MS = 2500;
   recording, so it does not cut between its ayahs.
 */
 export function playRecitation(mode: Recitation["mode"], surah: number, from: number, last: number, source: AyahSource, extras: RecitationExtras = {}) {
-  const { intro, whole } = extras;
+  const { intro, whole, words } = extras;
   const my = ++run;
   pending = null;
+  /* The first word is lit while the sound is on its way. */
+  word = 1;
   set({ mode, surah, ayah: intro ? 0 : from, from, last, playing: true });
-  const around = mode === "loop" && last > from;
+  const loop = mode === "loop";
+  const around = loop && last > from;
   const end = () => {
     if (my !== run) return;
     run++;
@@ -120,10 +174,16 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     if (state && !state.playing) set({ ...state, ayah });
     whenPlaying(() => begin(ayah, url));
   };
+  /* Follows the words of an ayah's own file. */
+  const follow = (ayah: number) => {
+    const times = words?.(ayah);
+    setWord(wordAt(times, 0));
+    return times?.length ? { onTime: (ms: number) => void (my === run && state?.ayah === ayah && setWord(wordAt(times, ms))) } : {};
+  };
   const begin = (ayah: number, url: string) => {
     if (my !== run) return;
     at(ayah);
-    const ok = playThen(url, () => (my !== run ? undefined : ayah < last ? void step(ayah + 1) : around ? void step(from) : end()), owner, mode === "loop" && !around ? { loop: true } : undefined);
+    const ok = playThen(url, () => (my !== run ? undefined : ayah < last ? void step(ayah + 1) : around ? void step(from) : end()), owner, { ...(loop && !around ? { loop: true } : {}), ...follow(ayah) });
     if (!ok) return end();
     /* The next ayah loads while this one plays. */
     if (ayah < last || around)
@@ -135,23 +195,35 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   const playWhole = (w: WholeSurah) => {
     if (my !== run) return;
     at(from);
-    /* Where a repeated run ends: the next ayah's start, or the end of the recording. */
-    const until = around && last < w.starts.length ? w.starts[last] - TURN_EARLY_MS : Infinity;
+    setWord(wordAt(w.words?.[from - 1], 0));
+    /* Where to stop or go back: the next ayah's start, or the end of the recording. */
+    const until = last < w.starts.length ? w.starts[last] - TURN_EARLY_MS : Infinity;
     /* When it last went back; the old place can still be reported for a moment after. */
     let turned = 0;
-    const ok = playThen(w.url, () => (around && my === run ? playWhole(w) : end()), owner, {
+    const ok = playThen(w.url, () => (loop && my === run ? playWhole(w) : end()), owner, {
       fromMs: w.starts[from - 1] || undefined,
       onTime: (ms) => {
         if (my !== run || !state) return;
-        if (ms >= until) {
+        if (ms < until) turned = 0;
+        else {
+          if (!loop) {
+            /* Only this much was asked for. */
+            end();
+            return stopAudio();
+          }
           if (Date.now() - turned < TURN_WAIT_MS) return;
           turned = Date.now();
+          setWord(wordAt(w.words?.[from - 1], 0));
           set({ ...state, ayah: from });
           return seekAudio(w.starts[from - 1] ?? 0);
         }
         let a = state.ayah;
         while (a < last && ms >= w.starts[a]) a++;
-        if (a !== state.ayah) set({ ...state, ayah: a });
+        const said = wordAt(w.words?.[a - 1], ms);
+        if (a !== state.ayah) {
+          word = said;
+          set({ ...state, ayah: a });
+        } else setWord(said);
       },
       onStall: () => {
         if (my === run) void step(state?.ayah || from);
@@ -176,7 +248,7 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     };
     if (!introUrl) return void main();
     whenPlaying(() => {
-      if (!playThen(introUrl, () => void main(), owner)) return end();
+      if (!playThen(introUrl, () => void main(), owner, follow(0))) return end();
       /* What follows the basmala loads while it plays. */
       void wholeSoon
         .then((w) => w?.url ?? source(from))

@@ -12,6 +12,7 @@ import {
   useRecitationDownloads,
 } from "@/quran/offlineAudio";
 import { quranApiConfigured } from "@/quran/remote";
+import { SURAHS } from "@/quran/tanzil";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
 
@@ -40,7 +41,7 @@ export function OfflineRecitation() {
   const mb = Math.round(sum.bytes / 1_000_000);
   return (
     <Group title="Offline recitation" footer={recitationCredit(reciterId)}>
-      <Field label="Keep it on this phone" hint="Downloads in the background, plays without a connection">
+      <Field label="Keep it on this phone" hint="About 1.7 GB. Downloads while the app is open, plays without a connection">
         <Switch
           value={on}
           onValueChange={(next) => {
@@ -68,7 +69,7 @@ export function OfflineRecitation() {
         /* Two lines always, so the progress text never changes the page's height mid scroll. */
         <Text variant="label" color="inkSoft" numberOfLines={2} style={{ paddingVertical: space(1.5), minHeight: 2 * 18 + space(3) }}>
           {sum.active
-            ? `Downloading surah ${sum.active.surah}, ayah ${sum.active.done} of ${sum.active.total}. ${sum.surahs} of 114 started, ${mb} MB so far.`
+            ? `Downloading ${SURAHS[sum.active.surah - 1].en}. ${sum.surahs} of 114 surahs on this phone, ${mb} MB so far.`
             : `${sum.surahs} of 114 surahs on this phone, ${mb} MB.`}
         </Text>
       ) : null}

@@ -137,7 +137,7 @@ export default function Quiz() {
     return (
       <Screen>
         <BackBar label="Done" fallback="/map" />
-        <ScrollView contentContainerStyle={s.body}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
           <Text variant="numeral" style={{ fontSize: 44, lineHeight: 52 }}>{`${score.right}/${score.asked}`}</Text>
           <Text color="inkSoft" style={s.center}>
             {missed.length === 0 ? "Every one right. Well done." : "Worth another look, and they come first next time:"}

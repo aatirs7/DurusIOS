@@ -7,6 +7,8 @@
 
 const mockFiles = new Map<string, string>();
 const mockDownloads: string[] = [];
+/* Something the learner does while a file is arriving. */
+let mockDuring: (() => void) | null = null;
 
 jest.mock("expo-file-system", () => {
   const join = (parts: unknown[]) => parts.map((p) => (typeof p === "string" ? p : (p as { uri: string }).uri)).join("/");
@@ -48,6 +50,9 @@ jest.mock("expo-file-system", () => {
     }
     static async downloadFileAsync(url: string, dest: File) {
       mockDownloads.push(url);
+      const during = mockDuring;
+      mockDuring = null;
+      during?.();
       mockFiles.set(dest.uri, `audio:${url}`);
       return dest;
     }
@@ -63,9 +68,14 @@ const chapter = (urls: (string | null)[]): Ch => ({
   ayahs: urls.map((u, i) => ({ key: `112:${i + 1}`, audio: u ? { url: u, segments: [[0, 1, 0, 500]] } : null })),
 });
 let mockChapter = chapter(["u1", "u2", "u3", "u4"]);
+/* What the server says about surah 112's recording; null when it has none to trust. */
+type Rec = { url: string; starts: number[]; seek: boolean; words: number[][] } | null;
+const rec = (url: string, seek = true): Rec => ({ url, seek, starts: [0, 10, 20, 30], words: [[1, 0, 5, 2, 5, 9], [1, 10, 19], [1, 20, 29], [1, 30, 39]] });
+let mockRec: Rec = null;
 let mockRefreshed: ((c: Ch) => void) | null = null;
 jest.mock("./remote", () => ({
   chapterFromDisk: async () => mockChapter,
+  fetchSurahAudio: async () => mockRec,
   onChapterRefreshed: (f: (c: Ch) => void) => {
     mockRefreshed = f;
   },
@@ -73,7 +83,7 @@ jest.mock("./remote", () => ({
 
 /* Required after the stand-ins above, so the module registers its hook with them. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { downloadSurahs, localAudio, removeAllRecitations, removeSurahRecitation, surahDownload } = require("./offlineAudio") as typeof import("./offlineAudio");
+const { downloadSurahs, downloadSummary, localAudio, localSurah, localWord, removeAllRecitations, removeSurahRecitation, surahDownload } = require("./offlineAudio") as typeof import("./offlineAudio");
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 async function idle() {
@@ -84,6 +94,8 @@ beforeEach(() => {
   removeAllRecitations();
   mockFiles.clear();
   mockDownloads.length = 0;
+  mockRec = null;
+  mockDuring = null;
   mockChapter = chapter(["u1", "u2", "u3", "u4"]);
 });
 
@@ -122,5 +134,79 @@ describe("offline recitation", () => {
     removeSurahRecitation(112, 7);
     expect(surahDownload(112, 7, 4).state).toBe("none");
     expect([...mockFiles.keys()].some((k) => k.endsWith(".mp3"))).toBe(false);
+  });
+});
+
+describe("whole recordings", () => {
+  const get = async () => {
+    downloadSurahs([112], 20, 7);
+    await idle();
+  };
+  const mp3s = () => [...mockFiles.keys()].filter((k) => k.endsWith(".mp3")).map((k) => k.split("/").pop());
+
+  it("a surah is its one recording, with its ayahs and words inside it", async () => {
+    mockRec = rec("w1");
+    await get();
+    expect(mockDownloads).toEqual(["w1"]);
+    expect(surahDownload(112, 7, 4).state).toBe("done");
+    expect(downloadSummary(7).surahs).toBe(1);
+    expect(localSurah(7, 112)).toMatchObject({ seek: true, starts: [0, 10, 20, 30] });
+    expect(localSurah(7, 112)!.url).toMatch(/r7\/s112\.mp3$/);
+    expect(localWord(7, 112, 1, 2)).toMatchObject({ from: 5, to: 9 });
+    expect(localWord(7, 112, 1, 3)).toBeNull();
+  });
+
+  it("ayah files from before stay until the recording is in, then go", async () => {
+    await get();
+    /* As saved before recordings: ayah files and nothing about a recording. */
+    expect(mp3s()).toHaveLength(4);
+    mockRec = rec("w1");
+    let during: (string | undefined)[] = [];
+    mockDuring = () => void (during = mp3s());
+    await get();
+    expect(during).toHaveLength(4);
+    expect(mp3s()).toEqual(["s112.mp3"]);
+  });
+
+  it("one that cannot be started part way keeps its ayah files too", async () => {
+    mockRec = rec("w1", false);
+    await get();
+    expect(mp3s().sort()).toEqual(["112001.mp3", "112002.mp3", "112003.mp3", "112004.mp3", "s112.mp3"]);
+    expect(localWord(7, 112, 1, 1)).toBeNull();
+    expect(surahDownload(112, 7, 4).state).toBe("done");
+  });
+
+  it("a changed recording is replaced, an unchanged one is not downloaded again", async () => {
+    mockRec = rec("w1");
+    await get();
+    await get();
+    expect(mockDownloads).toEqual(["w1"]);
+    mockRec = rec("w2");
+    await get();
+    expect(mockDownloads).toEqual(["w1", "w2"]);
+    expect(mp3s()).toEqual(["s112.mp3"]);
+  });
+
+  it("turned off while one is arriving, nothing is kept; on again, it downloads", async () => {
+    mockRec = rec("w1");
+    mockDuring = removeAllRecitations;
+    await get();
+    expect(mp3s()).toEqual([]);
+    expect(localSurah(7, 112)).toBeNull();
+    expect(surahDownload(112, 7, 4).state).toBe("none");
+    mockDuring = () => {
+      removeAllRecitations();
+      downloadSurahs([112], 20, 7);
+    };
+    await get();
+    expect(mp3s()).toEqual(["s112.mp3"]);
+  });
+
+  it("deleted with the surah", async () => {
+    mockRec = rec("w1");
+    await get();
+    removeSurahRecitation(112, 7);
+    expect(mp3s()).toEqual([]);
+    expect(localSurah(7, 112)).toBeNull();
   });
 });

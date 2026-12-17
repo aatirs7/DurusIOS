@@ -1,13 +1,20 @@
 import { Directory, File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 
-import type { QfAyah, QfChapter } from "./qf";
+import { RESYNC_MS, type QfAyah, type QfChapter } from "./qf";
 import { SURAHS } from "./tanzil";
-import { chapterFromDisk, onChapterRefreshed } from "./remote";
+import { chapterFromDisk, fetchSurahAudio, onChapterRefreshed, type SurahAudio } from "./remote";
 
 /*
-  Recitation for offline listening: verse files the learner chooses to
+  Recitation for offline listening: recordings the learner chooses to
   download, kept on the phone with no time limit.
+
+  Each surah is its whole recording (owner, 17 Dec: "download full
+  recordings"; the single-ayah files end mid-echo, so they are heard as
+  cuts), with the times of its ayahs and words beside it. Single-ayah files
+  are kept only where the recording cannot be started part way (1, 37, 59,
+  78) or has none that can be trusted (82). A surah downloaded before this
+  keeps its ayah files until its recording has arrived.
 
   Quran Foundation's conditions (their email of 2026-11-20, 11:40, and the
   FAQ "Can my app let users download recitations for offline listening"):
@@ -28,17 +35,23 @@ import { chapterFromDisk, onChapterRefreshed } from "./remote";
   Word clips are cut from these files at play time with the timing segments
   (playClip), never saved separately.
 
-  Layout: Documents/recitations/r<reciter>/<sss><aaa>.mp3, plus index.json
-  recording which URL each file came from and which surahs were chosen.
+  Layout: Documents/recitations/r<reciter>/s<sss>.mp3 and s<sss>.json for a
+  surah, <sss><aaa>.mp3 for an ayah, plus index.json recording which URL each
+  file came from and which surahs were chosen.
 */
 
-type Index = { surahs: number[]; files: Record<string, string> };
+/* A surah's recording: where it came from ("" when it has none to use), when that was last checked, and whether its ayah files are needed too. */
+type Whole = { url: string; at: number; ayahs: boolean };
+type Index = { surahs: number[]; files: Record<string, string>; whole?: Record<string, Whole> };
 type Progress = { surah: number; done: number; total: number } | null;
 
 const indexes = new Map<number, Index>();
 let progress: Progress = null;
-let queue: { surahs: number[]; translationId: number | null; reciterId: number } | null = null;
+type Queue = { surahs: number[]; translationId: number | null; reciterId: number };
+let queue: Queue | null = null;
 let cancelled = false;
+/* Asked for while a stopped run was still ending: started once it has. */
+let after: Queue | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 /*
@@ -142,15 +155,114 @@ async function fetchAyah(reciterId: number, a: QfAyah): Promise<void> {
     addBytes(reciterId, -sizeOf(target));
     target.delete();
   }
+  const before = removals(Number(a.key.split(":")[0]));
   await File.downloadFileAsync(url, target, { idempotent: true });
+  if (removals(Number(a.key.split(":")[0])) !== before) {
+    if (target.exists) target.delete();
+    throw new Error("removed");
+  }
   addBytes(reciterId, sizeOf(target));
   ix.files[a.key] = url;
 }
 
+const pad = (n: number) => String(n).padStart(3, "0");
+const wholeFile = (reciterId: number, surah: number) => new File(dir(reciterId), `s${pad(surah)}.mp3`);
+const timesFile = (reciterId: number, surah: number) => new File(dir(reciterId), `s${pad(surah)}.json`);
+const wholes = new Map<string, SurahAudio>();
+/* Moves when the learner removes a surah, or everything, so a recording still arriving then is not kept. */
+let removedAll = 0;
+const removed = new Map<number, number>();
+const removals = (surah: number) => removedAll + (removed.get(surah) ?? 0);
+
+function removeWhole(reciterId: number, surah: number) {
+  wholes.delete(`${reciterId}/${surah}`);
+  for (const f of [wholeFile(reciterId, surah), timesFile(reciterId, surah)]) {
+    try {
+      if (f.exists) {
+        addBytes(reciterId, -sizeOf(f));
+        f.delete();
+      }
+    } catch {
+      /* Already gone. */
+    }
+  }
+  delete index(reciterId).whole?.[surah];
+}
+
+/* The surah's recording and its times; false when its ayah files are needed (too). */
+async function fetchWhole(reciterId: number, surah: number): Promise<boolean> {
+  const ix = index(reciterId);
+  const all = (ix.whole ??= {});
+  const before = removals(surah);
+  const rec = await fetchSurahAudio(surah, reciterId);
+  if (removals(surah) !== before) throw new Error("removed");
+  const had = all[surah];
+  if (!rec) {
+    if (had?.url) removeWhole(reciterId, surah);
+    all[surah] = { url: "", at: Date.now(), ayahs: true };
+    return false;
+  }
+  const file = wholeFile(reciterId, surah);
+  if (had?.url !== rec.url || !file.exists) {
+    removeWhole(reciterId, surah);
+    await File.downloadFileAsync(rec.url, file, { idempotent: true });
+    if (removals(surah) !== before) {
+      if (file.exists) file.delete();
+      throw new Error("removed");
+    }
+    addBytes(reciterId, sizeOf(file));
+  }
+  timesFile(reciterId, surah).write(JSON.stringify(rec));
+  wholes.delete(`${reciterId}/${surah}`);
+  all[surah] = { url: rec.url, at: Date.now(), ayahs: !rec.seek };
+  save(reciterId);
+  return rec.seek;
+}
+
+/* The downloaded recording of a surah, if there is one. */
+export function localSurah(reciterId: number, surah: number): SurahAudio | null {
+  if (!index(reciterId).whole?.[surah]?.url) return null;
+  const k = `${reciterId}/${surah}`;
+  try {
+    const file = wholeFile(reciterId, surah);
+    if (!file.exists) return null;
+    const hit = wholes.get(k) ?? (JSON.parse(timesFile(reciterId, surah).textSync()) as SurahAudio);
+    wholes.set(k, hit);
+    /* The app's folder can move between updates, so the place is asked for each time. */
+    return { ...hit, url: file.uri };
+  } catch {
+    return null;
+  }
+}
+
+/* One word inside a downloaded recording, the first time it is said. */
+export function localWord(reciterId: number, surah: number, ayah: number, word: number): { uri: string; from: number; to: number } | null {
+  const rec = localSurah(reciterId, surah);
+  const w = rec?.seek ? rec.words?.[ayah - 1] : undefined;
+  if (!rec || !w) return null;
+  for (let i = 0; i < w.length; i += 3) if (w[i] === word) return { uri: rec.url, from: w[i + 1], to: w[i + 2] };
+  return null;
+}
+
+const ayahsHeld = (ix: Index, surah: number) => Object.keys(ix.files).filter((k) => k.startsWith(`${surah}:`)).length;
+/* Everything this surah needs is on the phone. */
+function complete(ix: Index, surah: number, ayahs: number): boolean {
+  const w = ix.whole?.[surah];
+  return !!w && (!w.ayahs || ayahsHeld(ix, surah) >= ayahs);
+}
+
 async function downloadOne(surah: number, translationId: number | null, reciterId: number) {
-  const ch = await chapterFromDisk(surah, translationId, reciterId);
   const ix = index(reciterId);
   if (!ix.surahs.includes(surah)) ix.surahs.push(surah);
+  progress = { surah, done: 0, total: 1 };
+  emit();
+  if (await fetchWhole(reciterId, surah)) {
+    /* The recording does everything the ayah files did. */
+    for (const key of Object.keys(ix.files)) if (key.startsWith(`${surah}:`)) remove(reciterId, key);
+    save(reciterId);
+    return;
+  }
+  const ch = await chapterFromDisk(surah, translationId, reciterId);
   const total = ch.ayahs.length;
   progress = { surah, done: 0, total };
   emit();
@@ -167,24 +279,34 @@ async function downloadOne(surah: number, translationId: number | null, reciterI
 }
 
 async function run() {
+  /* One that fails (a long one cut off when the app closed) does not hold up the rest; two in a row is no connection. */
+  let failed = 0;
   while (queue && queue.surahs.length > 0 && !cancelled) {
     const n = queue.surahs[0];
     try {
       await downloadOne(n, queue.translationId, queue.reciterId);
+      failed = 0;
     } catch {
-      /* Offline or a failed file: stop; the learner can tap again. */
-      break;
+      /* Asked for again on the next open. */
+      if (++failed >= 2) break;
     }
     queue?.surahs.shift();
   }
   queue = null;
   progress = null;
   cancelled = false;
+  const go = after as Queue | null;
+  after = null;
   emit();
+  if (go) downloadSurahs(go.surahs, go.translationId, go.reciterId);
 }
 
 /* Download one surah's recitation, or add it to the running queue. */
 export function downloadSurahs(surahs: number[], translationId: number | null, reciterId: number) {
+  if (queue && cancelled) {
+    after = { surahs: [...new Set([...(after?.surahs ?? []), ...surahs])], translationId, reciterId };
+    return;
+  }
   if (queue) {
     for (const n of surahs) if (!queue.surahs.includes(n)) queue.surahs.push(n);
     emit();
@@ -197,6 +319,7 @@ export function downloadSurahs(surahs: number[], translationId: number | null, r
 }
 
 export function cancelDownloads() {
+  after = null;
   if (!queue) return;
   cancelled = true;
   queue.surahs = queue.surahs.slice(0, 1);
@@ -205,8 +328,10 @@ export function cancelDownloads() {
 
 /* Delete a surah's files (the learner removed them). */
 export function removeSurahRecitation(surah: number, reciterId: number) {
+  removed.set(surah, (removed.get(surah) ?? 0) + 1);
   const ix = index(reciterId);
   for (const key of Object.keys(ix.files)) if (key.startsWith(`${surah}:`)) remove(reciterId, key);
+  removeWhole(reciterId, surah);
   ix.surahs = ix.surahs.filter((n) => n !== surah);
   if (queue) queue.surahs = queue.surahs.filter((n, i) => i === 0 || n !== surah);
   save(reciterId);
@@ -215,6 +340,7 @@ export function removeSurahRecitation(surah: number, reciterId: number) {
 
 /* Delete every downloaded recitation, for every reciter. */
 export function removeAllRecitations() {
+  removedAll += 1;
   if (queue) cancelDownloads();
   try {
     const d = new Directory(Paths.document, "recitations");
@@ -223,6 +349,7 @@ export function removeAllRecitations() {
     /* Nothing stored. */
   }
   indexes.clear();
+  wholes.clear();
   bytesOnDisk.clear();
   emit();
 }
@@ -234,11 +361,11 @@ export function surahDownload(surah: number, reciterId: number, ayahs: number): 
   if (queue && queue.reciterId === reciterId && queue.surahs.includes(surah)) return { state: "queued", done: 0, total: ayahs };
   const ix = index(reciterId);
   if (!ix.surahs.includes(surah)) return { state: "none", done: 0, total: ayahs };
-  const have = Object.keys(ix.files).filter((k) => k.startsWith(`${surah}:`)).length;
-  return { state: have >= ayahs ? "done" : "none", done: have, total: ayahs };
+  const have = ayahsHeld(ix, surah);
+  return { state: complete(ix, surah, ayahs) || have >= ayahs ? "done" : "none", done: have, total: ayahs };
 }
 
-/* How many surahs are fully downloaded, and the space they take. */
+/* How many surahs are on the phone, and the space they take. */
 export function downloadSummary(reciterId: number): { surahs: number; bytes: number; active: Progress; queued: number } {
   const ix = index(reciterId);
   let bytes = bytesOnDisk.get(reciterId);
@@ -255,7 +382,7 @@ export function downloadSummary(reciterId: number): { surahs: number; bytes: num
     }
     bytesOnDisk.set(reciterId, bytes);
   }
-  return { surahs: ix.surahs.length, bytes, active: progress, queued: queue?.surahs.length ?? 0 };
+  return { surahs: SURAHS.filter((m) => complete(ix, m.n, m.ayahs) || ayahsHeld(ix, m.n) >= m.ayahs).length, bytes, active: progress, queued: queue?.surahs.length ?? 0 };
 }
 
 /* Re-renders when downloads change. */
@@ -295,7 +422,7 @@ function reconcile(ch: QfChapter) {
 onChapterRefreshed(reconcile);
 
 /*
-  A Quranic Words word from a downloaded verse file, if its ayah has been
+  A Quranic Words word from a downloaded recording, if its surah has been
   downloaded: "wbw/002_023_017.mp3" is word 17 of 2:23. Cut with the timing
   segments; false when not downloaded, so the caller streams instead.
 */
@@ -304,6 +431,10 @@ export async function playWordFromDownload(wbwPath: string | null, reciterId: nu
   if (!m) return false;
   const [s, a, w] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const key = `${s}:${a}`;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { playClip } = require("@/lib/wordAudio") as typeof import("@/lib/wordAudio");
+  const inSurah = localWord(reciterId, s, a, w);
+  if (inSurah) return playClip(inSurah.uri, inSurah.from, inSurah.to);
   if (!index(reciterId).files[key]) return false;
   try {
     const ch = await chapterFromDisk(s, translationId, reciterId);
@@ -311,8 +442,6 @@ export async function playWordFromDownload(wbwPath: string | null, reciterId: nu
     const uri = localAudio(reciterId, key, ayah?.audio?.url);
     const seg = ayah?.audio?.segments.find((x) => x[1] === w);
     if (!uri || !seg) return false;
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { playClip } = require("@/lib/wordAudio") as typeof import("@/lib/wordAudio");
     return playClip(uri, seg[2], seg[3]);
   } catch {
     return false;
@@ -320,17 +449,15 @@ export async function playWordFromDownload(wbwPath: string | null, reciterId: nu
 }
 
 /*
-  With offline recitation on: queue every surah not fully downloaded. Called
-  on each app open after the records sync, and when the learner turns it on.
-  Already-downloaded files are skipped, so this is cheap once complete.
+  With offline recitation on: queue every surah not fully downloaded, and any
+  whose recording was last checked over a week ago (only downloaded again if
+  it has changed). Called on each app open after the records sync, and when
+  the learner turns it on. Shortest first, so most surahs are ready early.
 */
 export function syncOfflineRecitation(translationId: number | null, reciterId: number) {
   const ix = index(reciterId);
-  const have = new Map<number, number>();
-  for (const k of Object.keys(ix.files)) {
-    const n = Number(k.split(":")[0]);
-    have.set(n, (have.get(n) ?? 0) + 1);
-  }
-  const todo = SURAHS.filter((m) => (have.get(m.n) ?? 0) < m.ayahs).map((m) => m.n);
+  const todo = SURAHS.filter((m) => !complete(ix, m.n, m.ayahs) || Date.now() - (ix.whole?.[m.n]?.at ?? 0) > RESYNC_MS)
+    .sort((a, b) => a.ayahs - b.ayahs)
+    .map((m) => m.n);
   if (todo.length > 0) downloadSurahs(todo, translationId, reciterId);
 }

@@ -5,6 +5,8 @@ import { stopRecitation } from "@/lib/recitation";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 
 import raw from "./__fixtures__/qf-verses-1.json";
+import { rowDraws } from "@/components/ReaderRow";
+import { surahForDisplay } from "./text";
 import { normalizeVerse, type QfChapter, type RawVerse } from "./qf";
 
 /*
@@ -129,10 +131,10 @@ it("the repeating pill opens a choice of ayahs, and repeats the run round and ro
   await fireEvent.press(screen.getByLabelText("Repeat ayah 2"));
   await flush();
   await fireEvent.press(screen.getByLabelText("Choose the ayahs to repeat"));
-  expect(screen.getByText("Repeat ayah 2")).toBeTruthy();
+  expect(screen.getByTestId("wheel-From")).toBeTruthy();
   /* Turned past each other: the smaller is the start. */
   await fireEvent.scroll(screen.getByTestId("wheel-To"), { nativeEvent: { contentOffset: { x: 0, y: 0 }, contentSize: { width: 100, height: 500 }, layoutMeasurement: { width: 100, height: 220 } } });
-  await fireEvent.press(screen.getByText("Repeat ayahs 1 to 2"));
+  await fireEvent.press(screen.getByLabelText("Repeat ayahs 1 to 2"));
   await flush();
   expect(screen.getByText("Repeating, 1:1-2")).toBeTruthy();
   expect(mockSound.played.at(-1)).toBe("https://verses.test/1:1.mp3");
@@ -145,6 +147,25 @@ it("the repeating pill opens a choice of ayahs, and repeats the run round and ro
   /* Any ayah of the run stops it. */
   await fireEvent.press(screen.getByLabelText("Stop repeating ayah 2"));
   expect(screen.queryByText(/^Repeating, /)).toBeNull();
+});
+
+it("lights only the word being recited, and draws no row again for it", async () => {
+  const audio = mockChapter.ayahs[1].audio!;
+  const was = audio.segments;
+  audio.segments = mockChapter.ayahs[1].words.map((_, i) => [i, i + 1, i * 500, (i + 1) * 500]);
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Repeat ayah 2"));
+  await flush();
+  const { onTime } = wordAudio.playThen.mock.calls.at(-1)![3];
+  const words = surahForDisplay(1).ayahs[1].split(" ");
+  expect(screen.getByTestId("heard-word")).toHaveTextContent(words[0]);
+  rowDraws.n = 0;
+  await act(async () => onTime(600));
+  expect(screen.getAllByTestId("heard-word")).toHaveLength(1);
+  expect(screen.getByTestId("heard-word")).toHaveTextContent(words[1]);
+  expect(rowDraws.n).toBe(0);
+  audio.segments = was;
 });
 
 it("stops when the reader closes", async () => {
