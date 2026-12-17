@@ -848,7 +848,8 @@ export default function ProgressTab() {
   });
   const go = (i: number) => {
     setPage(i);
-    pager.current?.scrollTo({ x: i * area.w, animated: true });
+    /* Picked on the row, the page simply changes, as the tab bar's do (owner, 17 Dec); only a swipe slides. */
+    pager.current?.scrollTo({ x: i * area.w, animated: false });
   };
   const onArea = (e: LayoutChangeEvent) =>
     setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
