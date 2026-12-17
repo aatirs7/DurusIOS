@@ -115,23 +115,26 @@ export default function Recite() {
           <ReciteModel />
         ) : (
           <>
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityLabel="Hide the words"
-              accessibilityState={{ checked: hide }}
-              hitSlop={6}
-              onPress={() => {
-                haptics.select();
-                along.toggleHide();
-              }}
-            >
-              <Glass interactive style={s.pill}>
-                <Svg width={17} height={17} viewBox="0 0 24 24">
-                  <Path d={hide ? EYE_OFF : EYE} stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                </Svg>
-                <Text variant="label">{hide ? "Words hidden" : "Words showing"}</Text>
-              </Glass>
-            </Pressable>
+            {/* Once it ends the words all show, and how it went takes the button's place. */}
+            {ended ? null : (
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityLabel="Hide the words"
+                accessibilityState={{ checked: hide }}
+                hitSlop={6}
+                onPress={() => {
+                  haptics.select();
+                  along.toggleHide();
+                }}
+              >
+                <Glass interactive style={s.pill}>
+                  <Svg width={17} height={17} viewBox="0 0 24 24">
+                    <Path d={hide ? EYE_OFF : EYE} stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                  </Svg>
+                  <Text variant="label">{hide ? "Words hidden" : "Words showing"}</Text>
+                </Glass>
+              </Pressable>
+            )}
 
             {ended ? (
               <View style={{ alignItems: "center", gap: 2 }}>
