@@ -17,13 +17,13 @@ import { SURAHS } from "@/quran/tanzil";
   sentence, then three sets of cards to swipe through (AboutDeck.tsx). Quran
   Foundation's words, with the tafsir they are adapted from named.
 */
-type Colors = { ink: string; soft: string; rule: string; accent: string };
+type Colors = { page: string; ink: string; soft: string; rule: string; accent: string; dark: boolean };
 
 export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }: { surah: number; colors: Colors; wash: string; last: number; open: boolean; onToggle: () => void; onAyah: (ayah: number) => void }) {
   const still = useReducedMotion();
   const [about, setAbout] = useState<SurahAbout | null>(null);
   const [failed, setFailed] = useState(false);
-  const [picked, setPicked] = useState(STORY);
+  const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     let on = true;
@@ -37,9 +37,10 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
     };
   }, [open, surah]);
   const view = useMemo(() => (about?.surah === surah ? viewAbout(about, last) : null), [about, surah, last]);
-  const tabs = view ? [...(view.story.length ? [STORY] : []), ...(view.inside.length ? [INSIDE] : []), ...(view.name.length ? [NAME] : [])] : [];
+  const tabs = view ? [...(view.name.length ? [NAME] : []), ...(view.story.length ? [STORY] : []), ...(view.inside.length ? [INSIDE] : [])] : [];
   const cards = useMemo<Record<string, AboutCard[]>>(() => (view ? aboutCards(view, SURAHS[surah - 1]) : {}), [view, surah]);
-  const tab = tabs.includes(picked) ? picked : tabs[0];
+  /* Its name, then the story, then what is inside (owner, 17 Dec). */
+  const tab = picked && tabs.includes(picked) ? picked : tabs[0];
   return (
     <View style={{ alignSelf: "stretch", alignItems: "center", paddingTop: space(1.25) }}>
       <Pressable
@@ -67,13 +68,16 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
         </Text>
       ) : null}
       {open && view ? (
-        <Animated.View entering={still ? undefined : FadeIn.duration(220)} style={{ alignSelf: "stretch", paddingTop: space(2.5), gap: space(2.5) }}>
+        /* The cards are glass, which is never faded: only what is above them fades in. */
+        <View style={{ alignSelf: "stretch", paddingTop: space(2.5), gap: space(2.5) }}>
           {view.lead ? (
-            <Text selectable style={{ color: colors.ink, fontSize: 18, lineHeight: 27, textAlign: "center" }}>
-              {view.lead}
-            </Text>
+            <Animated.View entering={still ? undefined : FadeIn.duration(220)}>
+              <Text selectable style={{ color: colors.ink, fontSize: 18, lineHeight: 27, textAlign: "center" }}>
+                {view.lead}
+              </Text>
+            </Animated.View>
           ) : null}
-          <View style={{ flexDirection: "row", justifyContent: "center", gap: space(0.5) }}>
+          <Animated.View entering={still ? undefined : FadeIn.duration(220)} style={{ flexDirection: "row", justifyContent: "center", gap: space(0.5) }}>
             {tabs.map((t) => (
               <Pressable
                 key={t}
@@ -91,15 +95,13 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
                 </Text>
               </Pressable>
             ))}
-          </View>
-          <Animated.View key={tab} entering={still ? undefined : FadeIn.duration(180)}>
-            <AboutDeck cards={cards[tab] ?? []} last={last} colors={colors} wash={wash} onAyah={onAyah} />
           </Animated.View>
+          <AboutDeck key={tab} cards={cards[tab] ?? []} last={last} colors={colors} onAyah={onAyah} />
           <Text variant="label" style={{ color: colors.soft, opacity: 0.7, textAlign: "center" }}>
             {`${about?.source ? `${about.source}. ` : ""}Provided by Quran Foundation.`}
           </Text>
           <View style={{ height: 1, backgroundColor: colors.rule }} />
-        </Animated.View>
+        </View>
       ) : null}
     </View>
   );

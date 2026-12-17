@@ -144,7 +144,7 @@ export function AyahZoom(p: Props) {
   const alone = !!p.plain && asked.length === 0;
   const hearAyah = () => {
     const url = p.layer?.audio?.url;
-    if (!url && !cut) return;
+    if (!p.layer) return;
     if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
     if (!url) return listenToAyah(surah, ayahNo, reciterId);
     playRecitation("ayah", surah, ayahNo, ayahNo, async () => local ?? url, {
@@ -198,7 +198,7 @@ export function AyahZoom(p: Props) {
                     </Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: space(2.5) }}>
                       {/* The whole ayah, recited (Quran Foundation, the chosen reciter). */}
-                      {canHear && (p.layer?.audio || cut) ? (
+                      {canHear && p.layer ? (
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}

@@ -134,6 +134,24 @@ export function GlassLens({ on, rest, style }: { on: boolean; rest: string; styl
   );
 }
 
+/*
+  A card of glass with words on it, the one exception to "glass is for
+  controls": the cards of About this surah (owner, 17 Dec: "glass it if
+  possible"). It needs colour behind it to show as glass (AboutDeck's Bloom).
+  `dark` is the page's, which can differ from the app's in the reader.
+*/
+export function GlassCard({ dark, fill, edge, style, children }: { dark: boolean; /* Without Liquid Glass. */ fill: string; edge: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  const reduce = useReduceTransparency();
+  const m = reduce ? null : loadGlass();
+  if (!m) return <View style={[style, { backgroundColor: fill, borderWidth: 1, borderColor: edge }]}>{children}</View>;
+  const { GlassView } = m;
+  return (
+    <GlassView style={style} glassEffectStyle="regular" colorScheme={dark ? "dark" : "light"}>
+      {children}
+    </GlassView>
+  );
+}
+
 /* A full width glass button. `primary` is the screen's one lapis action. */
 export function GlassButton({
   label,

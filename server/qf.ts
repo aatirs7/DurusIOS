@@ -55,6 +55,36 @@ const LATE: Readonly<Record<number, readonly number[]>> = {
 };
 const lateBy = (reciterId: number, surah: number) => LATE[reciterId]?.[surah - 2] ?? 0;
 
+/* Ayahs whose own file is not there, though Quran Foundation gives a link to it (all 6,236 asked for in each voice, 17 Dec). The app then plays the ayah out of the surah's recording. */
+const NO_FILE: Readonly<Record<number, readonly string[]>> = { 3: ["2:11"] };
+
+/*
+  Reciters Quran Foundation does not have, from mp3quran.net's public API
+  (docs.mp3quran.net: no key, made for players), by ids of our own well above
+  Quran Foundation's. Whole surahs with each word's times. Badr al-Turki, 17
+  Dec: all 114 checked, the words the same as ours in all but 5 ayahs. An ayah
+  he says twice is listed twice; its first start is the one that counts.
+  `files`: the surahs whose main file has a wrong length written in it, so a
+  jump lands elsewhere, and the copy to use instead.
+*/
+const MP3QURAN: Readonly<Record<number, { code: string; files: Readonly<Record<number, string>> }>> = {
+  10254: { code: "badr-turki/r1", files: { 24: "024-64k.mp3" } },
+};
+async function mp3quranAudio(surah: number, r: { code: string; files: Readonly<Record<number, string>> }, f: typeof fetch) {
+  const at = async (what: string) => {
+    const res = await f(`https://api.mp3quran.net/v4/recitations/${r.code}/surahs/${surah}/${what}`);
+    if (!res.ok) throw new Error(`mp3quran ${what} ${surah}: ${res.status}`);
+    return ((await res.json()) as { data: { ayahs?: number[][]; words?: number[][] } }).data;
+  };
+  const [a, w] = await Promise.all([at("ayah-timings"), at("word-timings")]);
+  const starts: number[] = [];
+  for (const [ayah, from] of a.ayahs ?? []) if (ayah === starts.length + 1) starts.push(from);
+  if (starts.length === 0 || starts.some((x, i) => i > 0 && x <= starts[i - 1])) return null;
+  const words: number[][] = starts.map(() => []);
+  for (const [ayah, n, from, to] of w.words ?? []) words[ayah - 1]?.push(n, from, to);
+  return { url: `https://cdn.mp3quran.net/audio/${r.code}/${r.files[surah] ?? `${String(surah).padStart(3, "0")}.mp3`}`, starts, seek: true, words };
+}
+
 export type QfConfig = { clientId: string; clientSecret: string; env: Env; fetch?: typeof fetch };
 
 export function configFromEnv(env: Record<string, string | undefined> = process.env): QfConfig {
@@ -173,6 +203,7 @@ export class QfClient {
 
   /* One ayah's recitation by one reciter, for the play button on search results. Relative to the verse audio host. */
   async ayahAudio(key: string, reciterId: number): Promise<string | null> {
+    if (MP3QURAN[reciterId] || NO_FILE[reciterId]?.includes(key)) return null;
     const j = await this.get<{ verse: RawVerse }>(`verses/by_key/${key}?words=false&audio=${reciterId}`);
     return j.verse.audio?.url ?? null;
   }
@@ -187,6 +218,7 @@ export class QfClient {
     (milliseconds into the recording), and again for a phrase he goes back to.
   */
   async surahAudio(surah: number, reciterId: number): Promise<{ url: string; starts: number[]; seek: boolean; words: number[][] } | null> {
+    if (MP3QURAN[reciterId]) return mp3quranAudio(surah, MP3QURAN[reciterId], this.cfg.fetch ?? fetch);
     const known = RECORDED[reciterId];
     if (!known || known.off.includes(surah)) return null;
     const j = await this.get<{ audio_file: { audio_url: string; timestamps: { verse_key: string; timestamp_from: number; segments?: number[][] }[] } }>(
@@ -254,7 +286,7 @@ export class QfClient {
       const q = new URLSearchParams({ language: "en", words: "true", per_page: "50", page: String(page) });
       q.set("word_fields", "text_uthmani");
       if (opts.translationId !== null) q.set("translations", String(opts.translationId));
-      if (opts.reciterId !== null) q.set("audio", String(opts.reciterId));
+      if (opts.reciterId !== null && !MP3QURAN[opts.reciterId]) q.set("audio", String(opts.reciterId));
       return this.get<Page>(`verses/by_chapter/${surah}?${q}`);
     };
     const first = await pageOf(1);
@@ -271,6 +303,7 @@ export class QfClient {
       }
     }
     const ayahs = raw.map((v) => normalizeVerse(v, opts.translationId));
+    for (const a of ayahs) if (opts.reciterId !== null && NO_FILE[opts.reciterId]?.includes(a.key)) a.audio = null;
     const ids = [...new Set(ayahs.flatMap((a) => footnoteIds(a.translation)))];
     const footnotes: Record<number, string> = {};
     /* Eight at a time, so a surah with a hundred footnotes does not hit the rate limit all at once. */

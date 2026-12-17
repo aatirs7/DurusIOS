@@ -25,7 +25,7 @@ import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
 import { reportSearchTiming } from "@/lib/searchTiming";
 import { askKey, askMore, askQuran, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
-import { ayahCut } from "@/quran/listen";
+import { ayahCut, standIn } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
@@ -576,26 +576,39 @@ export default function Home() {
     const surah = item.kind === "passage" ? item.surah : refOf(item.index).surah;
     let ayah = item.kind === "passage" ? item.from : refOf(item.index).ayah;
     const last = item.kind === "passage" ? item.to : ayah;
+    const next = () => {
+      if (run !== playRun.current) return;
+      if (ayah < last) {
+        ayah++;
+        void step();
+      } else setPlaying(null);
+    };
     const step = async () => {
-      /* A voice kept only as whole surahs: these ayahs, out of the recording. */
-      if (isCut(reciterId)) {
-        const [a, b] = await Promise.all([ayahCut(surah, ayah, reciterId), ayahCut(surah, last, reciterId)]);
-        if (run !== playRun.current) return;
-        const over = () => run === playRun.current && (playRun.current++, setPlaying(null));
-        if (!a || !b || !playThen(a.url, over, undefined, { fromMs: a.fromMs || undefined, onTime: (ms) => void (ms >= b.toMs && run === playRun.current && (stopAudio(), over())) })) setPlaying(null);
-        return;
-      }
       const key = `${surah}:${ayah}`;
-      const url = await ayahAudioUrl(key, reciterId);
+      const cut = isCut(reciterId);
+      const own = cut ? null : await ayahAudioUrl(key, reciterId);
+      if (run !== playRun.current) return;
+      if (!own) {
+        /* A voice, or an ayah, with no file of its own: out of the surah's recording. */
+        const to = cut ? last : ayah;
+        const [a, b] = await Promise.all([ayahCut(surah, ayah, reciterId), ayahCut(surah, to, reciterId)]);
+        if (run !== playRun.current) return;
+        if (a && b) {
+          let heard = false;
+          const over = () => {
+            if (heard || run !== playRun.current) return;
+            heard = true;
+            stopAudio();
+            ayah = to;
+            next();
+          };
+          if (!playThen(a.url, over, undefined, { fromMs: a.fromMs || undefined, onTime: (ms) => void (ms >= b.toMs && over()) })) setPlaying(null);
+          return;
+        }
+      }
+      const url = own ?? (await standIn(key, reciterId));
       if (run !== playRun.current) return;
       if (!url) return setPlaying(null);
-      const next = () => {
-        if (run !== playRun.current) return;
-        if (ayah < last) {
-          ayah++;
-          void step();
-        } else setPlaying(null);
-      };
       if (!playThen(localAudio(reciterId, key, url) ?? url, next)) return setPlaying(null);
       /* Ready the next ayah while this one plays, so there is no gap. */
       if (ayah < last) void ayahAudioUrl(`${surah}:${ayah + 1}`, reciterId);

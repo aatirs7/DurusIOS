@@ -1,3 +1,5 @@
+import { NAME, STORY, INSIDE, aboutCards } from "@/components/AboutDeck";
+
 import { cityOf, thoughts, viewAbout, type SurahAbout } from "./about";
 
 /* Made up lines in the shape of the source: never Quran Foundation's own. */
@@ -40,4 +42,8 @@ it("lights a city only where the source settles on one", () => {
   expect(cityOf("Makkan by consensus, though one ayah is later, in Madinah.")).toBe("makkah");
   expect(cityOf("Madinan.")).toBe("madinah");
   expect(cityOf("It contains both Makkan and Madinan ayahs.")).toBeNull();
+});
+it("deals the cards in the owner's order: its name, the story, what is inside", () => {
+  const v = viewAbout(about([{ title: "Context of Revelation", items: [{ label: "Era", text: "Early." }] }, { title: "Name and Ayah Count", items: [{ label: "Name", text: "A name." }] }]), 7);
+  expect(Object.keys(aboutCards(v, { ar: "x", ayahs: 7 }))).toEqual([NAME, STORY, INSIDE]);
 });

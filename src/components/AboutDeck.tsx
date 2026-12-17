@@ -1,25 +1,30 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
-import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
+import { GlassCard } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { cityOf, thoughts, type AboutPart, type AboutStep, type AboutView } from "@/quran/about";
 import { MARGIN, space } from "@/theme/layout";
+import { withAlpha, type Hex } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
+import { useTheme } from "@/theme/useTheme";
 
 /*
   About a surah as cards to swipe through, one thought on each, with a
   picture of what it says (owner, 17 Dec: "a visual way", not a document):
   Makkah and Madinah for where, the 114 in the order they came for when, the
   surah as a ribbon for what is inside, its name written large. The words are
-  Quran Foundation's, parted between cards and never changed.
+  Quran Foundation's, parted between cards and never changed. The cards are
+  glass over a soft bloom of colour, the picture in the same place on each.
 */
 export const STORY = "The story";
 export const INSIDE = "What's inside";
 export const NAME = "Its name";
 
-type Colors = { ink: string; soft: string; rule: string; accent: string };
+type Colors = { page: string; ink: string; soft: string; rule: string; accent: string; dark: boolean };
 type Look = { kind: "where"; city: ReturnType<typeof cityOf> } | { kind: "when"; order: number | null } | { kind: "count"; n: number } | { kind: "name"; ar: string } | { kind: "step"; step: AboutStep } | { kind: "icon"; d: string };
 export type AboutCard = { look: Look; label: string | null; text: string };
 
@@ -40,17 +45,19 @@ export function aboutCards(view: AboutView, meta: { ar: string; ayahs: number })
             ? { kind: "name", ar: meta.ar }
             : { kind: "icon", d: p.label === "Virtue" ? STAR : ASK };
   return {
+    [NAME]: view.name.flatMap((p) => deal(lookOf(p), p.label, p.text)),
     [STORY]: [...view.story.flatMap((p) => deal(p.label === null ? { kind: "icon", d: BOOK } : lookOf(p), p.label, p.text)), ...(view.rest ? deal({ kind: "icon", d: BOOK }, "What it is about", view.rest) : [])],
     [INSIDE]: view.inside.map((x) => ({ look: { kind: "step", step: x }, label: x.head, text: x.text })),
-    [NAME]: view.name.flatMap((p) => deal(lookOf(p), p.label, p.text)),
   };
 }
 
+const fade = (c: string, alpha: number) => withAlpha(c as Hex, alpha);
 const GAP = 10;
+const PAD = 22;
 /* How much of the next card shows at the side, so it is plain there is one. */
 const PEEK = 26;
 
-export function AboutDeck({ cards, last, colors, wash, onAyah }: { cards: AboutCard[]; last: number; colors: Colors; wash: string; onAyah: (ayah: number) => void }) {
+export function AboutDeck({ cards, last, colors, onAyah }: { cards: AboutCard[]; last: number; colors: Colors; onAyah: (ayah: number) => void }) {
   const { width } = useWindowDimensions();
   const room = width - MARGIN * 2;
   const one = cards.length > 1 ? room - PEEK - GAP : room;
@@ -62,59 +69,69 @@ export function AboutDeck({ cards, last, colors, wash, onAyah }: { cards: AboutC
     setAt(i);
     list.current?.scrollTo({ x: i * step, animated: true });
   };
+  /* A set of cards springs in from the side: moved, never faded, as glass has to be. */
+  const still = useReducedMotion();
+  const from = useSharedValue(still ? 0 : 36);
+  useEffect(() => {
+    from.value = withSpring(0, { damping: 18, stiffness: 170 });
+  }, [from]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: from.value }] }));
   const steps = cards.flatMap((c) => (c.look.kind === "step" ? [c.look.step] : []));
   return (
     <View style={{ gap: space(1.5) }}>
       {steps.some((x) => x.spans.length > 0) ? <Ribbon steps={steps} at={at} last={last} colors={colors} onStep={go} /> : null}
-      {/* As tall as its tallest card, so nothing under it moves while swiping. */}
-      <ScrollView
-        ref={list}
-        horizontal
-        testID="about-deck"
-        showsHorizontalScrollIndicator={false}
-        decelerationRate="fast"
-        snapToInterval={step}
-        snapToAlignment="start"
-        disableIntervalMomentum
-        scrollEventThrottle={32}
-        onScroll={(e) => {
-          const i = Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
-          if (i !== at) setAt(i);
-        }}
-        style={{ marginHorizontal: -MARGIN, flexGrow: 0 }}
-        contentContainerStyle={{ paddingHorizontal: MARGIN, gap: GAP }}
-      >
-        {cards.map((c, i) => (
-          <View key={i} style={{ width: one, minHeight: 232, borderRadius: 26, backgroundColor: wash, paddingVertical: space(2.5), paddingHorizontal: space(2.5), alignItems: "center", justifyContent: "center", gap: space(1.5) }}>
-            <Picture look={c.look} colors={colors} width={one - space(5)} />
-            <View style={{ alignItems: "center", gap: 5 }}>
-              {c.label ? (
-                <Text style={{ color: colors.accent, fontFamily: FONTS.uiMedium, fontSize: c.look.kind === "step" ? 17 : 13, lineHeight: c.look.kind === "step" ? 23 : 18, textAlign: "center" }}>{c.label}</Text>
-              ) : null}
-              <Text maxFontSizeMultiplier={1.3} style={{ color: colors.ink, fontSize: c.text.length > 200 ? 15 : 17, lineHeight: c.text.length > 200 ? 22 : 25, textAlign: "center" }}>
-                {c.text}
-              </Text>
-            </View>
-            {c.look.kind === "step" && c.look.step.from ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Go to ayah ${c.look.step.from}`}
-                hitSlop={10}
-                onPress={() => {
-                  haptics.select();
-                  if (c.look.kind === "step" && c.look.step.from) onAyah(c.look.step.from);
-                }}
-                style={{ flexDirection: "row", alignItems: "center", gap: 4 }}
-              >
-                <Text variant="label" style={{ color: colors.accent }}>{`Go to ayah ${c.look.step.from}`}</Text>
-                <Svg width={12} height={12} viewBox="0 0 24 24">
-                  <Path d="M5 12h14M13 6l6 6-6 6" stroke={colors.accent} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                </Svg>
-              </Pressable>
-            ) : null}
-          </View>
-        ))}
-      </ScrollView>
+      <View>
+        <Bloom colors={colors} width={width} />
+        {/* As tall as its tallest card, so nothing under it moves while swiping. */}
+        <Animated.View style={slide}>
+          <ScrollView
+            ref={list}
+            horizontal
+            testID="about-deck"
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={step}
+            snapToAlignment="start"
+            disableIntervalMomentum
+            scrollEventThrottle={32}
+            onScroll={(e) => {
+              const i = Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / step)));
+              if (i !== at) setAt(i);
+            }}
+            style={{ marginHorizontal: -MARGIN, flexGrow: 0, overflow: "visible" }}
+            contentContainerStyle={{ paddingHorizontal: MARGIN, gap: GAP }}
+          >
+            {cards.map((c, i) => (
+              <GlassCard key={i} dark={colors.dark} fill={fade(colors.dark ? colors.ink : colors.page, colors.dark ? 0.07 : 0.62)} edge={fade(colors.dark ? colors.ink : colors.accent, 0.14)} style={{ width: one, borderRadius: 30, padding: PAD, gap: space(2) }}>
+                <Stage look={c.look} colors={colors} width={one - PAD * 2} />
+                <View style={{ flex: 1, gap: 6 }}>
+                  {c.label ? <Text style={{ color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 19, lineHeight: 25 }}>{c.label}</Text> : null}
+                  <Text maxFontSizeMultiplier={1.3} style={{ color: colors.ink, opacity: 0.86, fontSize: 16, lineHeight: 24 }}>
+                    {c.text}
+                  </Text>
+                </View>
+                {c.look.kind === "step" && c.look.step.from ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Go to ayah ${c.look.step.from}`}
+                    hitSlop={8}
+                    onPress={() => {
+                      haptics.select();
+                      if (c.look.kind === "step" && c.look.step.from) onAyah(c.look.step.from);
+                    }}
+                    style={{ alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, backgroundColor: fade(colors.accent, 0.12), paddingVertical: 8, paddingHorizontal: 14 }}
+                  >
+                    <Text variant="label" style={{ color: colors.accent }}>{`Go to ayah ${c.look.step.from}`}</Text>
+                    <Svg width={12} height={12} viewBox="0 0 24 24">
+                      <Path d="M5 12h14M13 6l6 6-6 6" stroke={colors.accent} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                    </Svg>
+                  </Pressable>
+                ) : null}
+              </GlassCard>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      </View>
       {cards.length > 1 ? (
         <View accessible accessibilityLabel={`Card ${at + 1} of ${cards.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: 5 }}>
           {cards.map((_, i) => (
@@ -155,9 +172,6 @@ function Ribbon({ steps, at, last, colors, onStep }: { steps: AboutStep[]; at: n
         <Text variant="label" style={{ color: colors.soft }}>
           1
         </Text>
-        <Text variant="label" style={{ color: colors.accent }}>
-          {steps[at]?.ayahs ? `Ayah ${steps[at].ayahs}` : " "}
-        </Text>
         <Text variant="label" style={{ color: colors.soft }}>
           {String(last)}
         </Text>
@@ -166,20 +180,71 @@ function Ribbon({ steps, at, last, colors, onStep }: { steps: AboutStep[]; at: n
   );
 }
 
+/* Soft colour behind the cards, for the glass to bend: the page's blue and a little gold, gone before its edges. */
+function Bloom({ colors, width }: { colors: Colors; width: number }) {
+  const gold = useTheme().colors.saffron;
+  const k = colors.dark ? 0.5 : 0.34;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", top: -36, bottom: -36, left: -MARGIN, width }}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id="bloomA" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={colors.accent} stopOpacity={k} />
+            <Stop offset="0.55" stopColor={colors.accent} stopOpacity={k * 0.35} />
+            <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="bloomB" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={gold} stopOpacity={k * 0.8} />
+            <Stop offset="0.55" stopColor={gold} stopOpacity={k * 0.28} />
+            <Stop offset="1" stopColor={gold} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={-10} y={0} width={85} height={72} fill="url(#bloomA)" />
+        <Rect x={42} y={38} width={66} height={62} fill="url(#bloomB)" />
+      </Svg>
+    </View>
+  );
+}
+
+/* The top of a card: its picture, the same height on every card of a kind, so what is under it starts on one line. */
+function Stage({ look, colors, width }: { look: Look; colors: Colors; width: number }) {
+  if (look.kind === "step") {
+    if (!look.step.ayahs) return null;
+    const one = /^\d+$/.test(look.step.ayahs);
+    return (
+      <View accessible accessibilityLabel={`Ayah ${look.step.ayahs}`} style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1, color: colors.accent, fontFamily: FONTS.uiMedium, fontSize: 36, lineHeight: 44 }}>
+          {look.step.ayahs.replace(/(\d)-(\d)/g, "$1 to $2")}
+        </Text>
+        <Text variant="label" style={{ color: colors.soft }}>
+          {one ? "ayah" : "ayahs"}
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={{ height: 124, alignItems: "center", justifyContent: "center" }}>
+      <Picture look={look} colors={colors} width={width} />
+    </View>
+  );
+}
+
 function Picture({ look, colors, width }: { look: Look; colors: Colors; width: number }) {
   if (look.kind === "step") return null;
   if (look.kind === "name")
     return (
-      <Text selectable={false} maxFontSizeMultiplier={1.2} style={{ color: colors.accent, fontFamily: FONTS.arabicRegular, fontSize: 44, lineHeight: 78, textAlign: "center", writingDirection: "rtl" }}>
+      <Text selectable={false} maxFontSizeMultiplier={1.2} style={{ color: colors.accent, fontFamily: FONTS.arabicRegular, fontSize: 60, lineHeight: 112, textAlign: "center", writingDirection: "rtl" }}>
         {look.ar}
       </Text>
     );
-  if (look.kind === "count") return <Text style={{ color: colors.accent, fontFamily: FONTS.uiMedium, fontSize: 52, lineHeight: 60 }}>{String(look.n)}</Text>;
+  if (look.kind === "count") return <Text style={{ color: colors.accent, fontFamily: FONTS.uiMedium, fontSize: 72, lineHeight: 84 }}>{String(look.n)}</Text>;
   if (look.kind === "icon")
     return (
-      <Svg width={40} height={40} viewBox="0 0 24 24">
-        <Path d={look.d} stroke={colors.accent} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      </Svg>
+      <View style={{ width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", backgroundColor: fade(colors.accent, 0.12) }}>
+        <Svg width={40} height={40} viewBox="0 0 24 24">
+          <Path d={look.d} stroke={colors.accent} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      </View>
     );
   if (look.kind === "when") return <When order={look.order} colors={colors} width={width} />;
   const inMakkah = look.city === "makkah";

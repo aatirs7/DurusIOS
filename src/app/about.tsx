@@ -170,7 +170,9 @@ export default function About() {
               API. Each translation is the work of its translator, named where
               you choose it: Saheeh International, Abdel Haleem, Pickthall,
               Yusuf Ali, Hilali and Khan, and Taqi Usmani. Recitation by{" "}
-              {RECITERS.map((x) => x.name).join(", ")}.
+              {RECITERS.filter((x) => !x.mp3quran).map((x) => x.name).join(", ")}.
+              Recitation by {RECITERS.filter((x) => x.mp3quran).map((x) => x.name).join(", ")} is
+              from mp3quran.net, whose word times are made automatically.
             </Text>
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://quran.com")}>
               <Text color="lapis">quran.com</Text>
