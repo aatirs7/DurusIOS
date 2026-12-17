@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, View, type ViewToken } from "react-native";
@@ -25,6 +25,7 @@ import { translationName, type QfChapter } from "@/quran/qf";
 import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
 import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
+import { takeMushafReturn } from "@/quran/mushafReturn";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { surahForDisplay } from "@/quran/text";
@@ -535,6 +536,22 @@ export default function SurahReader() {
     scrollRow(rowOf(followAyah), { viewPosition: 0.25, animated: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followAyah]);
+
+  /* Back from the mushaf pages: go to where they were left (src/app/mushaf.tsx). */
+  useFocusEffect(
+    useCallback(() => {
+      const to = takeMushafReturn();
+      if (!to) return;
+      if (to.surah !== n) {
+        router.replace(`/surah/${to.surah}?ayah=${to.ayah}`);
+        return;
+      }
+      setHighlight(to.ayah);
+      setTimeout(() => scrollRowRef.current(rowOfRef.current(to.ayah), { viewPosition: 0.2, animated: false }), 60);
+      setTimeout(() => setHighlight(null), 4000);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [n]),
+  );
 
   const surahActions = useCallback(() => {
     let mAll = true;
@@ -1166,7 +1183,14 @@ export default function SurahReader() {
       ) : null}
 
       <NavigateSheet visible={navOpen} onClose={() => setNavOpen(false)} current={{ surah: n, juz }} onGo={go} onDismiss={afterSheet} />
-      <ViewSheet visible={viewOpen} onClose={() => setViewOpen(false)} />
+      <ViewSheet
+        visible={viewOpen}
+        onClose={() => setViewOpen(false)}
+        onMushaf={() => {
+          setViewOpen(false);
+          router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
+        }}
+      />
     </View>
   );
 }

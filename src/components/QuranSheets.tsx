@@ -267,7 +267,7 @@ function Pick({ label, line, on, disabled, onPress }: { label: string; line?: st
   );
 }
 
-export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function ViewSheet({ visible, onClose, onMushaf }: { visible: boolean; onClose: () => void; onMushaf?: () => void }) {
   const s = useStyles();
   /* The font choices show each face: load the reader-only ones while this is open. */
   useFontsReady(visible ? LAZY_FAMILIES : []);
@@ -402,6 +402,14 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
               onChange={(layout) => setReader({ layout })}
             />
           </BlockRow>
+          {onMushaf ? (
+            <Pressable accessibilityRole="button" onPress={onMushaf} style={s.toggleRow}>
+              <Text>Mushaf pages</Text>
+              <Text variant="label" color="lapis">
+                Open
+              </Text>
+            </Pressable>
+          ) : null}
           <BlockRow label="Alignment">
             <Seg
               options={[
