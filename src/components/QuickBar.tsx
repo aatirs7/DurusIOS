@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, View, useWindowDimensions } from "react-native";
+import { ActionSheetIOS, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
@@ -37,13 +37,21 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
   );
 }
 
-/* One tap each, in this order, then back to Arabic alone. */
-const LAYERS: { key: ReaderView; label: string }[] = [
-  { key: "arabic", label: "Translate" },
-  { key: "translation", label: "Translation" },
-  { key: "wordTranslation", label: "Word by word" },
-  { key: "wordTransliteration", label: "Transliteration" },
+/* The layers, in this order. The button opens them as a list by name (owner,
+   16 Dec: word by word was hard to find behind a button that stepped through). */
+const LAYERS: { key: ReaderView; label: string; choice: string }[] = [
+  { key: "arabic", label: "Translate", choice: "Arabic only" },
+  { key: "translation", label: "Translation", choice: "Translation" },
+  { key: "wordTranslation", label: "Word by word", choice: "Word by word: meaning under each word" },
+  { key: "wordTransliteration", label: "Transliteration", choice: "Word by word: how each word sounds" },
 ];
+function pickLayer(view: ReaderView, onView: (v: ReaderView) => void) {
+  if (Platform.OS !== "ios") return onView(nextLayer(view));
+  const options = [...LAYERS.map((l) => (l.key === view ? `${l.choice}  ✓` : l.choice)), "Cancel"];
+  ActionSheetIOS.showActionSheetWithOptions({ title: "Show with the Arabic", options, cancelButtonIndex: LAYERS.length }, (i) => {
+    if (i < LAYERS.length && LAYERS[i].key !== view) onView(LAYERS[i].key);
+  });
+}
 export function nextLayer(v: ReaderView): ReaderView {
   const i = LAYERS.findIndex((l) => l.key === v);
   return LAYERS[(i + 1) % LAYERS.length].key;
@@ -157,10 +165,10 @@ export function QuickBar({
               return (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${on ? at.label : "Arabic only"}. Tap for the next layer`}
+                  accessibilityLabel={`${on ? at.label : "Arabic only"}. Choose translation or word by word`}
                   onPress={() => {
                     haptics.select();
-                    onView(nextLayer(view));
+                    pickLayer(view, onView);
                   }}
                   style={[tool, { width: LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
                 >
