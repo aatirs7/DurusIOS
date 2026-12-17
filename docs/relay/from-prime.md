@@ -3,7 +3,15 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec): the list below is live, nothing is half done. Next: the owner tries it on the phone, and says yes or no to the Tilawa contribution text (docs/upstream-tilawa.md).
+- Where Prime stopped (17 Dec): the list below is live, nothing is half done. Next: the owner tries it on the phone, says what may be deleted on the PC, and yes or no to the Tilawa contribution text (docs/upstream-tilawa.md).
+- 17 Dec, the owner's seventh list (OTA d0702bbf, DurusIOS cc16d17, durus-web main). 818 tests pass; looks checked in a browser at iPhone size. Not seen or heard on a phone by Prime.
+  - IndoPak script (a cousin's request): Aa, Script, IndoPak. Text and typeface are Quran Foundation's, credited in About. The text is fetched, not in the app, so it needs the internet the first time; then it is kept on the phone and refreshed weekly. It is in the reader, word by word, listening, reciting and the long press card. The mushaf page stays the Madani print, and the shared card stays Uthmani.
+  - All 6,236 ayahs were checked: word for word in line with the Uthmani text. Quran Foundation's ayah text leaves a kasra out of 10:27; their word list has it, so the app uses the word list. Worth telling them; not sent.
+  - In IndoPak each ayah shows that print's own number, not ours beside it. In Al-Faatiha those run one lower, as that print does not number the basmala.
+  - The reciter can be chosen in Aa as well as in Settings. Choosing while listening carries on from the same ayah.
+  - English highlight: up to three words left between two lit parts light too ("and spend out of what").
+  - A shared durus.space link has a full width picture. Links already sent may keep the old square.
+  - "Al-hamda" for "al-hamdu" (a post on X says v5 catches it): it can. On a computer with six reciters: in 1:2, 6 of 24 caught; over all al-hamdu ayahs, 20 of 54. No false notes in 90 correct ones. docs/tilawa-v5.md.
 - 17 Dec, the owner's sixth list (OTA f7cba302, DurusIOS 87d10f3, durus-web d02c57a). 810 tests pass; looks checked in a browser at iPhone size. Not seen or heard on a phone by Prime.
   - Recitation hears a wrong letter, such as fa for waw. A gold hint, such as "Waw, heard as fa"; it never costs an ayah its mark and is not in the memorization test. On a computer, with studio reciters and words swapped on purpose: waw and fa 98 of 144 caught (3 of 144 before), another letter that makes a different Quran word 55 of 144 (3 of 48 before). On whole ayahs recited correctly: no false letter notes in 4,287 words. Other wrong letters that make no Quran word are still missed. A learner's voice and a phone's microphone are not tested. Details in docs/tilawa-v5.md.
   - "About this surah" under a surah's title opens in place: when and why it was revealed, Makkah or Madinah, what it is about, its name. Quran Foundation's text, adapted from Tafsir Ibn Ashur, with the source named. It needs the internet the first time.
