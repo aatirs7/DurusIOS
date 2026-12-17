@@ -3,7 +3,12 @@
 Updated: 2026-12-17
 
 ## Now
-- Where Prime stopped (17 Dec): the list below is live, nothing is half done. Next: the owner tries it on the phone, says what may be deleted on the PC, and yes or no to the Tilawa contribution text (docs/upstream-tilawa.md).
+- Where Prime stopped (17 Dec): the eighth list is partly live (next line). In progress: a test of the recitation check (Tilawa v5) on about 24 kinds of mistake, then the list of weak spots and the plan; and the pull request to Tilawa, which the owner approved, written and committed on this PC, not sent yet.
+- 17 Dec, the owner's eighth list (OTA 288c21da, DurusIOS f6ab746, durus-web main). 820 tests pass; looks checked in a browser at iPhone size. Not seen on a phone by Prime.
+  - "About this surah" is laid out anew: one sentence first, where it falls in the order of revelation on a line of 114, then three tabs: The story, What's inside, Its name. A step in What's inside opens the page at its ayahs. Still Quran Foundation's own words, only split and sorted; all 114 surahs checked for lost text.
+  - Closing it made the page jump (the owner found this). The likely cause, from reading the iOS code, is fixed. A browser cannot show this bug, so it needs the owner's phone to confirm.
+  - The recitation line under the title follows the chosen reciter (checked with two). The About page names every reciter instead of only Mishari al-Afasy.
+  - Decided by the owner: no tafsir on each ayah for now; no more clean up of the PC.
 - 17 Dec, the owner's seventh list (OTA d0702bbf, DurusIOS cc16d17, durus-web main). 818 tests pass; looks checked in a browser at iPhone size. Not seen or heard on a phone by Prime.
   - IndoPak script (a cousin's request): Aa, Script, IndoPak. Text and typeface are Quran Foundation's, credited in About. The text is fetched, not in the app, so it needs the internet the first time; then it is kept on the phone and refreshed weekly. It is in the reader, word by word, listening, reciting and the long press card. The mushaf page stays the Madani print, and the shared card stays Uthmani.
   - All 6,236 ayahs were checked: word for word in line with the Uthmani text. Quran Foundation's ayah text leaves a kasra out of 10:27; their word list has it, so the app uses the word list. Worth telling them; not sent.
