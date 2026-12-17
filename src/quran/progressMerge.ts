@@ -12,15 +12,16 @@
     nothing, so an empty phone can never wipe a backup, and a pull can never
     clear local marks (only a later "not memorized" made on purpose can).
   - Passed tests: joined. Only ever added to.
-  - Bookmarks: joined, newest first. A bookmark removed on one phone can come
-    back from another; kept that way rather than risk losing one.
+  - Bookmarks: per ayah, the later add or remove wins (bookmarkAt holds when
+    each was last changed). One with no time on either side is kept, so an
+    empty phone still cannot remove anything.
 */
 
 export type ProgressEvent =
   | { type: "surah_status_set"; at: number; surah: number; memorized?: boolean; understood?: boolean }
   | { type: "ayah_status_set"; at: number; index: number; memorized?: boolean; understood?: boolean };
 
-export type Progress = { events: ProgressEvent[]; passed: number[]; bookmarks: number[] };
+export type Progress = { events: ProgressEvent[]; passed: number[]; bookmarks: number[]; bookmarkAt?: Record<number, number> };
 
 /* Ayahs per surah, in order (Tanzil). */
 const COUNTS = [
@@ -79,8 +80,20 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     events.push(e);
   }
   const passed = [...new Set([...a.passed, ...b.passed])].sort((x, y) => x - y);
-  const bookmarks = [...new Set([...a.bookmarks, ...b.bookmarks])];
-  return { events: compactEvents(events), passed, bookmarks };
+  const atA = a.bookmarkAt ?? {};
+  const atB = b.bookmarkAt ?? {};
+  const inA = new Set(a.bookmarks);
+  const inB = new Set(b.bookmarks);
+  const bookmarks: number[] = [];
+  const bookmarkAt: Record<number, number> = {};
+  for (const i of new Set([...a.bookmarks, ...b.bookmarks, ...Object.keys(atA).map(Number), ...Object.keys(atB).map(Number)])) {
+    const ta = atA[i] ?? 0;
+    const tb = atB[i] ?? 0;
+    const on = ta > tb ? inA.has(i) : tb > ta ? inB.has(i) : inA.has(i) || inB.has(i);
+    if (Math.max(ta, tb) > 0) bookmarkAt[i] = Math.max(ta, tb);
+    if (on) bookmarks.push(i);
+  }
+  return { events: compactEvents(events), passed, bookmarks, bookmarkAt };
 }
 
 const isIndex = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < AYAHS;
@@ -104,7 +117,15 @@ export function cleanProgress(body: unknown): Progress {
     }
   }
   const list = (x: unknown) => (Array.isArray(x) ? x.slice(0, AYAHS).filter(isIndex) : []);
-  return { events, passed: list(b.passed), bookmarks: list(b.bookmarks) };
+  const bookmarkAt: Record<number, number> = {};
+  const rawAt = (b as { bookmarkAt?: unknown }).bookmarkAt;
+  if (rawAt && typeof rawAt === "object" && !Array.isArray(rawAt)) {
+    for (const [k, t] of Object.entries(rawAt).slice(0, AYAHS)) {
+      const i = Number(k);
+      if (isIndex(i) && isTime(t)) bookmarkAt[i] = t;
+    }
+  }
+  return { events, passed: list(b.passed), bookmarks: list(b.bookmarks), bookmarkAt };
 }
 
 export function isEmptyProgress(p: Progress): boolean {

@@ -48,7 +48,8 @@ async function backupKey(): Promise<string | null> {
 
 function local(): Progress {
   const q = useQuranStatus.getState();
-  return { events: q.events, passed: q.passed, bookmarks: usePrefs.getState().bookmarks };
+  const p = usePrefs.getState();
+  return { events: q.events, passed: q.passed, bookmarks: p.bookmarks, bookmarkAt: p.bookmarkAt ?? {} };
 }
 
 /* Merge what came back into the phone, changing only what differs. */
@@ -59,7 +60,9 @@ export function applyRemote(remote: Progress): void {
   if (JSON.stringify(events) !== JSON.stringify(now.events) || merged.passed.length !== now.passed.length) {
     useQuranStatus.setState({ events, passed: merged.passed });
   }
-  if (merged.bookmarks.length !== now.bookmarks.length) usePrefs.setState({ bookmarks: merged.bookmarks });
+  if (JSON.stringify(merged.bookmarks) !== JSON.stringify(now.bookmarks) || JSON.stringify(merged.bookmarkAt) !== JSON.stringify(now.bookmarkAt ?? {})) {
+    usePrefs.setState({ bookmarks: merged.bookmarks, bookmarkAt: merged.bookmarkAt ?? {} });
+  }
 }
 
 /* When the last backup went through, for Settings. */
@@ -113,6 +116,8 @@ export function backupProgress(getToken?: () => Promise<string | null>): Promise
 export async function deleteBackup(getToken?: () => Promise<string | null>): Promise<boolean> {
   try {
     const [key, token] = await Promise.all([backupKey(), getToken ? getToken().catch(() => null) : Promise.resolve(null)]);
+    /* Signed in but no token: the account's copy would stay, so this is not a success. */
+    if (getToken && !token) return false;
     const res = await fetch(`${API.replace(/\/$/, "")}/api/v1/progress`, {
       method: "DELETE",
       headers: {

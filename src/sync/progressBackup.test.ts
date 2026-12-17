@@ -29,6 +29,20 @@ describe("applyRemote", () => {
   });
 });
 
+describe("removing a bookmark", () => {
+  it("is not undone by the backup coming back", () => {
+    usePrefs.setState({ bookmarks: [], bookmarkAt: {} });
+    const now = jest.spyOn(Date, "now").mockReturnValue(T + 1000);
+    usePrefs.getState().toggleBookmark(42);
+    const server = { events: [], passed: [], bookmarks: [42], bookmarkAt: { ...usePrefs.getState().bookmarkAt } };
+    now.mockReturnValue(T + 5000);
+    usePrefs.getState().toggleBookmark(42);
+    now.mockRestore();
+    applyRemote(server);
+    expect(usePrefs.getState().bookmarks).toEqual([]);
+  });
+});
+
 describe("backupProgress", () => {
   it("posts to the API's progress route with the phone's copy", async () => {
     process.env.EXPO_PUBLIC_DURUS_API = "https://durus.space";

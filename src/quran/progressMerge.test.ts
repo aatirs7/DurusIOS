@@ -14,8 +14,20 @@ const phone: Progress = {
 
 describe("mergeProgress", () => {
   it("an empty copy never wipes the other, either way round", () => {
-    expect(mergeProgress(empty, phone)).toEqual(phone);
-    expect(mergeProgress(phone, empty)).toEqual(phone);
+    expect(mergeProgress(empty, phone)).toEqual({ ...phone, bookmarkAt: {} });
+    expect(mergeProgress(phone, empty)).toEqual({ ...phone, bookmarkAt: {} });
+  });
+
+  it("a bookmark removed on the phone stays removed, and one added later elsewhere comes back", () => {
+    const server: Progress = { ...empty, bookmarks: [300, 10], bookmarkAt: { 300: T, 10: T } };
+    const removed: Progress = { ...empty, bookmarks: [10], bookmarkAt: { 300: T + 50, 10: T } };
+    const m = mergeProgress(removed, server);
+    expect(m.bookmarks).toEqual([10]);
+    expect(mergeProgress(m, server).bookmarks).toEqual([10]);
+    /* An older copy with no times never brings it back either. */
+    expect(mergeProgress(m, { ...empty, bookmarks: [300] }).bookmarks).toEqual([10]);
+    const readded: Progress = { ...empty, bookmarks: [300], bookmarkAt: { 300: T + 90 } };
+    expect(mergeProgress(m, readded).bookmarks.sort()).toEqual([10, 300]);
   });
 
   it("joins two phones, and the later mark wins for an ayah", () => {
@@ -54,7 +66,7 @@ describe("cleanProgress", () => {
       passed: [1, -1, "x", 7000],
       bookmarks: "nope",
     });
-    expect(p).toEqual({ events: [{ type: "ayah_status_set", at: T, index: 3, memorized: true }], passed: [1], bookmarks: [] });
+    expect(p).toEqual({ events: [{ type: "ayah_status_set", at: T, index: 3, memorized: true }], passed: [1], bookmarks: [], bookmarkAt: {} });
     expect(isEmptyProgress(cleanProgress(null))).toBe(true);
   });
 });

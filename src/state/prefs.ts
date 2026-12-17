@@ -81,6 +81,8 @@ type PrefsState = Hydratable & {
   clearSearches: () => void;
   /* Bookmarked ayahs, by global index, newest first. */
   bookmarks: number[];
+  /** When each bookmark was last added or removed, so a backup merge keeps a removal (src/quran/progressMerge.ts). */
+  bookmarkAt: Record<number, number>;
   toggleBookmark: (index: number) => void;
   /* What an ayah share carries, as last picked in the share sheet. */
   shareParts: ShareParts;
@@ -167,9 +169,11 @@ export const usePrefs = create<PrefsState>()(
           return { readLog: Object.fromEntries(keep.map((k) => [k, next[k]])) };
         }),
       bookmarks: [],
+      bookmarkAt: {},
       toggleBookmark: (index) =>
         set((st) => ({
           bookmarks: st.bookmarks.includes(index) ? st.bookmarks.filter((b) => b !== index) : [index, ...st.bookmarks],
+          bookmarkAt: { ...st.bookmarkAt, [index]: Date.now() },
         })),
       shareParts: DEFAULT_SHARE_PARTS,
       setShareParts: (shareParts) => set({ shareParts }),
