@@ -1,4 +1,4 @@
-import { viewAbout, type SurahAbout } from "./about";
+import { cityOf, thoughts, viewAbout, type SurahAbout } from "./about";
 
 /* Made up lines in the shape of the source: never Quran Foundation's own. */
 const about = (sections: SurahAbout["sections"]): SurahAbout => ({ surah: 2, source: "", sections });
@@ -16,9 +16,9 @@ it("puts one sentence first and sorts the rest", () => {
   expect(v.story.map((x) => x.label)).toEqual(["Where", "Why", "When"]);
   expect(v.name.map((x) => x.label)).toEqual([null, "Virtue", "Virtue"]);
   expect(v.inside).toEqual([
-    { head: "Opening", text: "what comes first.", ayahs: "1, 23", from: 1 },
-    { head: null, text: "Many places.", ayahs: "18-19, 74, 153, 189", from: 18 },
-    { head: null, text: "No place given.", ayahs: null, from: null },
+    { head: "Opening", text: "what comes first.", ayahs: "1, 23", from: 1, spans: [[1, 1], [23, 23]] },
+    { head: null, text: "Many places.", ayahs: "18-19, 74, 153, 189", from: 18, spans: [[18, 19]] },
+    { head: null, text: "No place given.", ayahs: null, from: null, spans: [] },
   ]);
 });
 it("opens headings run into the paragraph before, and reads the order in words", () => {
@@ -26,5 +26,18 @@ it("opens headings run into the paragraph before, and reads the order in words",
   expect(v.lead).toBe("One.");
   expect(v.order).toBe(7);
   /* An ayah the surah does not have is shown, not opened. */
-  expect(v.inside).toEqual([{ head: null, text: "A step.", ayahs: "99", from: null }]);
+  expect(v.inside).toEqual([{ head: null, text: "A step.", ayahs: "99", from: null, spans: [] }]);
+});
+it("parts a passage into short cards and loses nothing", () => {
+  const long = `${"One thing, then another; ".repeat(20)}and the end. Short. ${"A sentence of some length here. ".repeat(12)}`.trim();
+  const cards = thoughts(long);
+  expect(cards.length).toBeGreaterThan(3);
+  expect(Math.max(...cards.map((x) => x.length))).toBeLessThanOrEqual(257);
+  expect(cards.join(" ")).toBe(long);
+  expect(thoughts("")).toEqual([]);
+});
+it("lights a city only where the source settles on one", () => {
+  expect(cityOf("Makkan by consensus, though one ayah is later, in Madinah.")).toBe("makkah");
+  expect(cityOf("Madinan.")).toBe("madinah");
+  expect(cityOf("It contains both Makkan and Madinan ayahs.")).toBeNull();
 });

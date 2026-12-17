@@ -62,7 +62,7 @@ export function PageTip({ id }: { id: TipId }) {
 }
 
 /* Plays a page's guide again: a flat "?" for the top bar, or a glass round one for the reader's header. */
-export function GuideButton({ id, round = false }: { id: TipId; round?: boolean }) {
+export function GuideButton({ id, round = false, size = 44 }: { id: TipId; round?: boolean; size?: number }) {
   const theme = useTheme();
   const play = () => {
     haptics.select();
@@ -79,8 +79,8 @@ export function GuideButton({ id, round = false }: { id: TipId; round?: boolean 
   );
   if (round) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel="How this page works" onPress={play}>
-        <Glass interactive style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="How this page works" hitSlop={(44 - size) / 2} onPress={play}>
+        <Glass interactive style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
           {glyph}
         </Glass>
       </Pressable>

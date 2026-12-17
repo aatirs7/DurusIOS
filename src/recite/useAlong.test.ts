@@ -7,7 +7,7 @@ import { ayahForDisplay } from "@/quran/text";
 import { useQuranStatus } from "@/state/quranStatus";
 
 import { saidTo, takeBack, type Mark } from "./marks";
-import { useAlong } from "./useAlong";
+import { nextToShow, useAlong } from "./useAlong";
 
 /* Reciting along: only what is said fills in, and what was said with the page hidden counts as memorized (owner, 17 Dec). */
 
@@ -88,6 +88,18 @@ describe("useAlong", () => {
     expect(result.current.line).toBe("Ayahs 6 to 7 memorized");
     expect(result.current.on).toBe(false);
   });
+  it("stuck: Next ayah shows one ayah, and that one never counts", async () => {
+    const { result } = await begin(true);
+    await act(async () => say(2, 6, words(2, 6)));
+    await act(async () => result.current.peek());
+    expect(result.current.seen["2:7"]).toBe(999);
+    expect(result.current.seen["2:8"]).toBeUndefined();
+    expect(result.current.looking).toEqual({ surah: 2, ayah: 7 });
+    expect(result.current.hide).toBe(true);
+    await act(async () => [7, 8].forEach((a) => say(2, a, words(2, a))));
+    await act(async () => result.current.stop());
+    expect([6, 7, 8].map((a) => memorized(2, a))).toEqual([1, 0, 1]);
+  });
   it("a slip the engine settles only as it stops still counts against the ayah", async () => {
     const { result } = await begin(true);
     await act(async () => [6, 7].forEach((a) => say(2, a, words(2, a))));
@@ -130,5 +142,17 @@ describe("useAlong", () => {
     expect(result.current.r.shownMarks).toEqual([]);
     await act(async () => result.current.stop());
     expect(result.current.result).toMatchObject({ toCheck: 0, credited: [6], unseen: true });
+  });
+});
+
+describe("nextToShow", () => {
+  it("shows the ayah you are part way through, else the one after, and then further on", () => {
+    expect(nextToShow(BAQARAH, {}, {})).toBe(1);
+    expect(nextToShow(BAQARAH, { "2:6": 2 }, {})).toBe(6);
+    expect(nextToShow(BAQARAH, { "2:6": 999 }, {})).toBe(7);
+    expect(nextToShow(BAQARAH, { "2:6": 999 }, { "2:7": true })).toBe(8);
+  });
+  it("has nothing after the last ayah", () => {
+    expect(nextToShow({ surah: 112, fromAyah: 1, toAyah: 4 }, { "112:4": 999 }, {})).toBeNull();
   });
 });

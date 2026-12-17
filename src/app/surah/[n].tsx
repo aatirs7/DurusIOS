@@ -99,9 +99,10 @@ const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣�
 
 const useStyles = makeStyles((t) => ({
   page: { flex: 1, backgroundColor: t.colors.paper },
-  topBar: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: MARGIN },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  pill: { height: 44, borderRadius: 22, paddingHorizontal: space(2.25), alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  topBar: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: MARGIN },
+  topSide: { flexGrow: 1, flexBasis: 2 * TOP_BUTTON + 6 },
+  round: { width: TOP_BUTTON, height: TOP_BUTTON, borderRadius: TOP_BUTTON / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  pill: { height: 40, borderRadius: 20, paddingHorizontal: space(1.75), alignItems: "center", justifyContent: "center", overflow: "hidden" },
   toolbar: { flexDirection: "row", alignItems: "center", alignSelf: "center", borderRadius: RADIUS.pill, padding: 4, gap: 2, overflow: "hidden" },
   toolLabel: { paddingHorizontal: space(1.25) },
   bottomBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
@@ -168,6 +169,8 @@ const TOP_BAR = 44;
 const TIGHT = space(4) + 16 + space(7.5);
 /* So few ayahs that the list always holds them all. */
 const FEW = 10;
+/* The round buttons at the top. */
+const TOP_BUTTON = 38;
 /* How many ayahs are above one that opens in the middle. */
 const ABOVE = 3;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
@@ -1243,25 +1246,30 @@ export default function SurahReader() {
 
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace("/read"))}
-        >
-          <Glass interactive style={s.round}>
-            <Icon d="M15 6l-6 6 6 6" color={theme.colors.ink} size={20} />
-          </Glass>
-        </Pressable>
-        <Pressable ref={spot("reader.nav")} accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
-          <Glass interactive style={s.pill}>
-            <Text variant="label">{`${meta.en}, Juz ${juz}`}</Text>
-          </Glass>
-        </Pressable>
-        <View style={{ flexDirection: "row", gap: space(1) }}>
-          <GuideButton id="reader" round />
-          <Pressable ref={spot("reader.view")} accessibilityRole="button" accessibilityLabel="Reading view" onPress={() => setViewOpen(true)}>
+        {/* Both sides take the same room, so the name sits in the middle of the page, over the surah's own (owner, 17 Dec). */}
+        <View style={s.topSide} pointerEvents="box-none">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            hitSlop={6}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/read"))}
+            style={{ alignSelf: "flex-start" }}
+          >
             <Glass interactive style={s.round}>
-              <Text>Aa</Text>
+              <Icon d="M15 6l-6 6 6 6" color={theme.colors.ink} size={19} />
+            </Glass>
+          </Pressable>
+        </View>
+        <Pressable ref={spot("reader.nav")} style={{ flexShrink: 1 }} accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
+          <Glass interactive style={s.pill}>
+            <Text variant="label" numberOfLines={1}>{`${meta.en}, Juz ${juz}`}</Text>
+          </Glass>
+        </Pressable>
+        <View style={[s.topSide, { flexDirection: "row", justifyContent: "flex-end", gap: 6 }]} pointerEvents="box-none">
+          <GuideButton id="reader" round size={TOP_BUTTON} />
+          <Pressable ref={spot("reader.view")} accessibilityRole="button" accessibilityLabel="Reading view" hitSlop={6} onPress={() => setViewOpen(true)}>
+            <Glass interactive style={s.round}>
+              <Text style={{ fontSize: 15, lineHeight: 20 }}>Aa</Text>
             </Glass>
           </Pressable>
         </View>

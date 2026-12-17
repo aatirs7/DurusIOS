@@ -50,7 +50,7 @@ export function parseAbout(html: string): AboutSection[] {
   ayah, and the name. Only split and sorted; nothing is reworded.
 */
 export type AboutPart = { label: string | null; text: string };
-export type AboutStep = { head: string | null; text: string; ayahs: string | null; from: number | null };
+export type AboutStep = { head: string | null; text: string; ayahs: string | null; from: number | null; /* Its places in the surah, first and last ayah of each. */ spans: [number, number][] };
 export type AboutView = { order: number | null; lead: string; rest: string; story: AboutPart[]; inside: AboutStep[]; name: AboutPart[] };
 
 const WORDS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"];
@@ -75,7 +75,53 @@ function step(text: string, last: number): AboutStep {
     text: head ? said.slice(head[0].length) : said,
     ayahs: parts.length ? parts.join(", ") : null,
     from: from >= 1 && from <= last ? from : null,
+    spans: parts.flatMap((x): [number, number][] => {
+      const [a, b] = x.split("-").map(Number);
+      return a >= 1 && a <= last ? [[a, Math.min(last, b >= a ? b : a)]] : [];
+    }),
   };
+}
+
+/*
+  A passage as thoughts short enough for a card each (owner, 17 Dec: not
+  "going down like a document"): whole sentences together up to `room`
+  letters; a longer sentence is parted at a semicolon or comma. Joined with
+  spaces they are the passage again, word for word.
+*/
+export function thoughts(text: string, room = 190): string[] {
+  const out: string[] = [];
+  let left = text.trim();
+  let card = "";
+  const push = (x: string) => {
+    if (card && card.length + 1 + x.length <= room) card = `${card} ${x}`;
+    else {
+      if (card) out.push(card);
+      card = x;
+    }
+  };
+  while (left) {
+    const at = firstSentence(left);
+    let one = left.slice(0, at).trim();
+    left = left.slice(at).trim();
+    while (one.length > room * 1.35) {
+      const part = one.slice(0, room);
+      const cut = Math.max(part.lastIndexOf("; "), part.lastIndexOf(", "), part.lastIndexOf(": "));
+      const k = cut > room * 0.35 ? cut + 1 : part.lastIndexOf(" ");
+      if (k <= 0) break;
+      push(one.slice(0, k).trim());
+      one = one.slice(k).trim();
+    }
+    push(one);
+  }
+  if (card) out.push(card);
+  return out;
+}
+
+/* Which city a surah's own "where" names first; null when it says the scholars differ or that it is of both. */
+export function cityOf(text: string): "makkah" | "madinah" | null {
+  if (/\beither\b|difference of opinion|different opinions|\bboth\b|between Makkah|in its beginning|beginning is Makkan/i.test(text)) return null;
+  const m = /\b(Makk|Mecc|Madin|Medin)/i.exec(text);
+  return m ? (/^m[ae]d/i.test(m[1]) ? "madinah" : "makkah") : null;
 }
 
 export function viewAbout(about: SurahAbout, last: number): AboutView {

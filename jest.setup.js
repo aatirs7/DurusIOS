@@ -71,6 +71,7 @@ jest.mock('react-native-reanimated', () => {
     },
     useDerivedValue: (fn) => ({ value: fn() }),
     useAnimatedRef: () => ({ current: null }),
+    useAnimatedReaction: () => {},
     useAnimatedScrollHandler: () => () => {},
     useAnimatedProps: (fn) => {
       try {
