@@ -3,6 +3,11 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, the owner's tenth list (OTA 1f86da62, DurusIOS 8c3805c, durus-web main). 835 tests pass; cards checked in a browser at iPhone size. The glass, and the new voice, not seen or heard on a phone by Prime.
+  - About this surah opens on Its name, then The story, then What's inside. The cards are glass over a soft blue and gold glow, the picture in the same place on each.
+  - Badr al-Turki is added. Quran Foundation does not have him, so he comes from mp3quran.net, whose public API is made for players and needs no key. It states no licence terms. He is credited in the reciter list and in About. All 114 surahs are there; words light up in all but one or so ayahs. 91 ayahs in 85 surahs checked with speech to text: all the right ayah.
+  - Every recording of every reciter was asked for. One is missing: as-Sudais 2:11 on its own. It now plays out of his recording of the surah.
+  - If a recording is missing and cannot be had in the chosen voice, al-Afasy says that ayah (al-Minshawi when al-Afasy is the chosen one). Nothing needs this today.
 - 17 Dec, the owner's ninth list (OTA 49cd5b6c, DurusIOS 028bec6, durus-web d3d872f). 830 tests pass; looks checked in a browser at iPhone size. Not seen or heard on a phone by Prime.
   - Progress: the highlight on the top switcher moves with the swipe as clear glass. The moving glass cannot be seen in a browser, so it needs the owner's phone.
   - About this surah is picture cards to swipe through, not a page of text: Makkah or Madinah drawn, its place in the 114 as dots, what is inside as a ribbon. Same words from Quran Foundation, all kept. The tabs are centred.
@@ -13,7 +18,7 @@ Updated: 2026-12-17
   - Mushaf: holding an ayah opens its Arabic alone, large.
   - Tajweed colours are those of the printed Tajweed Quran (Dar Al-Maarifah), taken from the key on its own shop page. Its dark blue, for heavy letters, is not there: Quran Foundation's text does not mark those.
   - The tajweed dots are on the flowing page too, left of the page button; not on the main page. Not with IndoPak.
-  - Two more reciters: Maher al-Muaiqly and Yasser al-Dosari. Quran Foundation times al-Dosari late in surahs 2 to 78 (3 to 7.5 seconds); our server corrects it. Badr al-Turki is not offered by Quran Foundation.
+  - Two more reciters: Maher al-Muaiqly and Yasser al-Dosari. Quran Foundation times al-Dosari late in surahs 2 to 78 (3 to 7.5 seconds); our server corrects it.
 - 17 Dec, recitation: the weak spots of Tilawa v5 with numbers, and a plan of six steps, are in docs/tilawa-v5.md (last section). Nothing from the plan is built.
 - 17 Dec, the pull request to Tilawa is open in the owner's name: https://github.com/yazinsai/tilawa/pull/81. Waiting on them.
 - How the owner positions Durus in anything written about it: search is the main focus; the one Quran app with the cleanest, easiest interface, to replace the others; no ads, no paywalls.
