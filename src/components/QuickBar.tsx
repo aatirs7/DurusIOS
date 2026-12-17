@@ -67,8 +67,8 @@ export function QuickBar({
   together?: ReaderLayer[];
   onView: (v: ReaderView) => void;
   showViews: boolean;
-  /* null when the page layout cannot be used (a layer is showing). */
-  flow: boolean | null;
+  /* The flowing page is showing. The button works whatever layer is on (owner, 17 Dec): it opens the mushaf. */
+  flow: boolean;
   onFlow: () => void;
   onRecite?: () => void;
   onReveal?: () => void;
@@ -180,17 +180,15 @@ export function QuickBar({
               );
             })()
           : null}
-        {/* Always there, so the bar never changes size; faded while a layer needs one ayah per row. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={flow ? "Flowing page. Tap for ayah by ayah" : "Page view. Tap for the mushaf pages"}
-          accessibilityState={{ checked: flow === true, disabled: flow === null }}
-          disabled={flow === null}
+          accessibilityState={{ checked: flow }}
           onPress={() => {
             haptics.select();
             onFlow();
           }}
-          style={[tool, { width: BUBBLE, opacity: flow === null ? 0.35 : 1 }, flow === true && { backgroundColor: theme.colors.lapisWash }]}
+          style={[tool, { width: BUBBLE }, flow && { backgroundColor: theme.colors.lapisWash }]}
         >
           <Icon d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h4" color={theme.colors.lapis} />
         </Pressable>

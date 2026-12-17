@@ -20,6 +20,14 @@ const HOSTS: Record<Env, { auth: string; api: string }> = {
 
 const SCOPES = "content.quran.read content.translations.read content.audio.read content.sync.read content.tafsirs.read";
 
+/*
+  Alafasy's whole-surah files, all 114 measured on 17 Dec: 82 runs 130 s but
+  its timings end at 112 s (another recording); 1, 37, 59 and 78 are variable
+  bit rate, where a jump part way can be seconds off.
+*/
+const MISTIMED: ReadonlySet<number> = new Set([82]);
+const VARIABLE_RATE: ReadonlySet<number> = new Set([1, 37, 59, 78]);
+
 export type QfConfig = { clientId: string; clientSecret: string; env: Env; fetch?: typeof fetch };
 
 export function configFromEnv(env: Record<string, string | undefined> = process.env): QfConfig {
@@ -117,6 +125,23 @@ export class QfClient {
   async ayahAudio(key: string, reciterId: number): Promise<string | null> {
     const j = await this.get<{ verse: RawVerse }>(`verses/by_key/${key}?words=false&audio=${reciterId}`);
     return j.verse.audio?.url ?? null;
+  }
+
+  /*
+    A whole surah as one recording, with where each ayah starts in it
+    (milliseconds). The single-ayah files are cut off mid-echo, so playing them
+    one after another sounds chopped (owner, 17 Dec). null when there is no
+    recording whose timings can be trusted; the app then plays ayah by ayah.
+    `seek`: false when starting part way would land in the wrong place.
+  */
+  async surahAudio(surah: number, reciterId: number): Promise<{ url: string; starts: number[]; seek: boolean } | null> {
+    if (reciterId !== 7 || MISTIMED.has(surah)) return null;
+    const j = await this.get<{ audio_file: { audio_url: string; timestamps: { verse_key: string; timestamp_from: number }[] } }>(
+      `chapter_recitations/${reciterId}/${surah}?segments=true`,
+    );
+    const t = j.audio_file.timestamps;
+    const ok = t.length > 0 && t.every((x, i) => x.verse_key === `${surah}:${i + 1}` && (i === 0 || x.timestamp_from > t[i - 1].timestamp_from));
+    return ok ? { url: j.audio_file.audio_url, starts: t.map((x) => x.timestamp_from), seek: !VARIABLE_RATE.has(surah) } : null;
   }
 
   /*

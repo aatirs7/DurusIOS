@@ -9,6 +9,7 @@
     GET /quran/verses?keys=13:28,94:5&translation=20
     GET /quran/words?keys=2:255,1:2   English word meanings, by ayah
     GET /quran/audio?key=2:255&reciter=7   one ayah's recitation
+    GET /quran/recitation/:n?reciter=7   a whole surah as one recording, with ayah start times
     GET /quran/ask?q=i feel hopeless   free AI picks, refs checked (ask.ts)
     GET /quran/ask/flag?q=..&ref=65:2 a reader flags a place; the answer is checked again
 
@@ -156,6 +157,12 @@ export async function handle(req: Request, env: Record<string, string | undefine
       const r = url.searchParams.get("reciter") ?? "7";
       if (!/^\d{1,3}:\d{1,3}$/.test(key) || !/^\d{1,4}$/.test(r)) return json({ error: "key" }, 400, "no-store");
       return json({ url: await qf(env).ayahAudio(key, Number(r)) }, 200, "public, max-age=86400, s-maxage=604800");
+    }
+    if (route[0] === "recitation" && /^\d{1,3}$/.test(route[1] ?? "")) {
+      const n = Number(route[1]);
+      const r = url.searchParams.get("reciter") ?? "7";
+      if (n < 1 || n > 114 || !/^\d{1,4}$/.test(r)) return json({ error: "surah" }, 400, "no-store");
+      return json({ audio: await qf(env).surahAudio(n, Number(r)) }, 200, "public, max-age=86400, s-maxage=604800");
     }
     if (route[0] === "words") {
       /* Up to 60 ayah keys like 2:255: each ayah's English word meanings, in word order. */

@@ -10,6 +10,13 @@ describe("QuickBar layers", () => {
     expect(onView).toHaveBeenCalledWith("wordTranslation");
   });
 
+  it("the page button works with a layer on (owner, 17 Dec)", async () => {
+    const onFlow = jest.fn();
+    await render(<QuickBar view="translation" onView={() => {}} showViews flow={false} onFlow={onFlow} folded={false} onFold={() => {}} />);
+    await fireEvent.press(screen.getByLabelText("Page view. Tap for the mushaf pages"));
+    expect(onFlow).toHaveBeenCalled();
+  });
+
   it("with layers ticked together, the button turns them all on and off", async () => {
     const onView = jest.fn();
     const bar = (view: "arabic" | "wordTranslation") => (

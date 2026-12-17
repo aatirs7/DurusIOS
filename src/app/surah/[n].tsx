@@ -23,7 +23,7 @@ import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
 import { translationName, type QfChapter } from "@/quran/qf";
 import { localAudio, recitationCredit, surahDownload, useRecitationDownloads } from "@/quran/offlineAudio";
-import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured } from "@/quran/remote";
+import { ayahAudioUrl, loadChapter, loadVerseTranslations, prefetchChapters, quranApiConfigured, surahAudio } from "@/quran/remote";
 import { foldStatus } from "@/quran/status";
 import { takeMushafReturn } from "@/quran/mushafReturn";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
@@ -109,6 +109,7 @@ const useStyles = makeStyles((t) => ({
   chip: { flexDirection: "row", alignItems: "center", gap: 3 },
   chipText: { fontSize: 10.5, lineHeight: 14, letterSpacing: 0.2 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
+  loop: { position: "absolute", left: 0, width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   marker: {
     position: "absolute",
     right: 0,
@@ -140,6 +141,9 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
     </Svg>
   );
 }
+
+/* Two arrows chasing each other: repeat. */
+const LOOP = "M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13";
 
 const TOP_BAR = 44;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
@@ -277,10 +281,30 @@ export default function SurahReader() {
   /* Listening: the surah recited from an ayah to the end. */
   const canListen = canPlayWordAudio() && quranApiConfigured();
   const rec = useRecitation();
-  const listening = rec?.mode === "surah" && rec.surah === n ? rec : null;
+  const listening = rec && rec.mode !== "ayah" && rec.surah === n ? rec : null;
+  /* 0 is the basmala before ayah 1, which is lit in the header. */
   const listenAyah = listening?.ayah ?? null;
+  const loopAyah = listening?.mode === "loop" ? listening.ayah : null;
+  const listenAt = listening ? (listening.ayah === 0 ? "Basmala" : `${n}:${listening.ayah}`) : "";
   const qfRef = useRef(qf);
   qfRef.current = qf;
+  const ayahSource = async (a: number) => {
+    const key = `${n}:${a}`;
+    const c = qfRef.current;
+    const url = (c?.surah === n ? c.ayahs[a - 1]?.audio?.url : null) ?? (await ayahAudioUrl(key, reciterId));
+    return url ? (localAudio(reciterId, key, url) ?? url) : null;
+  };
+  /* Where each ayah is in the surah's one recording, asked for on opening so Listen starts at once. */
+  useEffect(() => {
+    if (canListen) void surahAudio(n, reciterId);
+  }, [canListen, n, reciterId]);
+  /* One ayah over and over (owner, 17 Dec: a loop button on each ayah); the same button stops it. */
+  const loopOne = (ayah: number) => {
+    haptics.select();
+    if (loopAyah === ayah) return stopRecitation();
+    count("reader:loop");
+    playRecitation("loop", n, ayah, ayah, ayahSource);
+  };
   const listenFrom = (ayah: number) => {
     haptics.select();
     setSelected(null);
@@ -292,24 +316,13 @@ export default function SurahReader() {
             return url ? (localAudio(reciterId, "1:1", url) ?? url) : null;
           }
         : undefined;
-    playRecitation(
-      "surah",
-      n,
-      ayah,
-      meta.ayahs,
-      async (a) => {
-        const key = `${n}:${a}`;
-        const c = qfRef.current;
-        const url = (c?.surah === n ? c.ayahs[a - 1]?.audio?.url : null) ?? (await ayahAudioUrl(key, reciterId));
-        return url ? (localAudio(reciterId, key, url) ?? url) : null;
-      },
-      basmala,
-    );
+    playRecitation("surah", n, ayah, meta.ayahs, ayahSource, { intro: basmala, whole: () => surahAudio(n, reciterId) });
   };
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
     () => () => {
-      if (getRecitation()?.mode === "surah") stopRecitation();
+      const mode = getRecitation()?.mode;
+      if (mode && mode !== "ayah") stopRecitation();
     },
     [n],
   );
@@ -546,11 +559,15 @@ export default function SurahReader() {
   }, [n, visibleAyah, setLastRead, logRead, meta.start]);
 
   /* Listening: keep the ayah being recited in view, moving only when its row changes. */
-  const listenRow = listenAyah === null ? null : rowOf(listenAyah);
+  const listenRow = listenAyah === null ? null : listenAyah === 0 ? -1 : rowOf(listenAyah);
+  const looping = loopAyah !== null;
   useEffect(() => {
-    if (listenRow === null) return;
+    /* An ayah put on repeat is already in front of you. */
+    if (listenRow === null || looping) return;
+    /* The basmala sits in the header, above the first row. */
+    if (listenRow < 0) return void (fromRef.current === 0 && list.current?.scrollToOffset({ offset: 0, animated: true }));
     scrollRowRef.current(listenRow, { viewPosition: 0.25, animated: true });
-  }, [listenRow]);
+  }, [listenRow, looping]);
 
   /* Following: keep the ayah being recited in view. */
   useEffect(() => {
@@ -677,7 +694,7 @@ export default function SurahReader() {
         </Text>
       ) : null}
       {basmala ? (
-        <Text selectable={false} style={[quran, s.basmala, { textAlign: "center" }]}>
+        <Text selectable={false} style={[quran, s.basmala, { textAlign: "center" }, listenAyah === 0 && heard]}>
           {basmala}
         </Text>
       ) : null}
@@ -704,9 +721,10 @@ export default function SurahReader() {
   );
 
   /* Rows call handlers through this, so a row skipped by its memo (ReaderRow) never holds a stale one. */
-  const act = useRef({ cycle, select: (_: number) => {}, zoom: (_: number) => {} });
+  const act = useRef({ cycle, loop: loopOne, select: (_: number) => {}, zoom: (_: number) => {} });
   act.current = {
     cycle,
+    loop: loopOne,
     select: (ayah: number) => setSelected(selected === ayah ? null : ayah),
     zoom: (ayah: number) => {
       haptics.hold();
@@ -785,8 +803,20 @@ export default function SurahReader() {
           ) : null
         ) : null}
         {shown >= 2 && !has("transliteration") && layer ? <TransliterationLine ayah={layer} colors={colors} /> : null}
-        {look.numbers || m || u || aw || bookmarks.includes(g) ? (
+        {look.numbers || m || u || aw || canListen || bookmarks.includes(g) ? (
           <View style={s.meta}>
+            {canListen ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={loopAyah === ayah ? `Stop repeating ayah ${ayah}` : `Repeat ayah ${ayah}`}
+                accessibilityState={{ selected: loopAyah === ayah }}
+                onPress={() => act.current.loop(ayah)}
+                hitSlop={10}
+                style={[s.loop, loopAyah === ayah && { backgroundColor: theme.colors.lapisWash }]}
+              >
+                <Icon d={LOOP} color={loopAyah === ayah ? theme.colors.lapis : colors.soft} size={15} />
+              </Pressable>
+            ) : null}
             <View style={s.chips}>
               {m ? (
                 <View style={s.chip}>
@@ -893,7 +923,7 @@ export default function SurahReader() {
       const { words: _words, ...rest } = recitedProps(ayah);
       rec = JSON.stringify(rest);
     }
-    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, bookmarks.includes(g), reveal[ayah] ?? 0, ayah === visibleAyah, rec].join("|");
+    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, loopAyah === ayah, bookmarks.includes(g), reveal[ayah] ?? 0, ayah === visibleAyah, rec].join("|");
   };
   const draw = (item: RowItem) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item));
 
@@ -966,10 +996,11 @@ export default function SurahReader() {
             together={together}
             onView={setReaderView}
             showViews={quranApiConfigured()}
-            flow={wantsLayers ? null : flow}
+            flow={flow}
             onFlow={() => {
               /* The page button cycles (owner, 17 Dec): ayah by ayah, then the mushaf pages
-                 (whose own button comes back here as the flowing page), then ayah by ayah again. */
+                 (whose own button comes back here as the flowing page), then ayah by ayah again.
+                 With a layer on it goes to the mushaf and back, the layer kept. */
               if (flow) setReader({ layout: "ayah" });
               else router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
             }}
@@ -1040,12 +1071,12 @@ export default function SurahReader() {
           <Glass interactive style={s.toolbar}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Go to ayah ${listening.ayah}`}
-              onPress={() => scrollRow(rowOf(listening.ayah), { viewPosition: 0.25, animated: true })}
+              accessibilityLabel={listening.ayah === 0 ? "Go to the basmala" : `Go to ayah ${listening.ayah}`}
+              onPress={() => scrollRow(rowOf(Math.max(1, listening.ayah)), { viewPosition: 0.25, animated: true })}
               style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }]}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: listening.playing ? 1 : 0.35 }} />
-              <Text variant="label">{`${listening.playing ? "Listening" : "Paused"}, ${n}:${listening.ayah}`}</Text>
+              <Text variant="label">{`${!listening.playing ? "Paused" : loopAyah !== null ? "Repeating" : "Listening"}, ${listenAt}`}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -1195,6 +1226,8 @@ export default function SurahReader() {
           }}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
+          looping={loopAyah === zoom}
+          onLoop={canListen ? () => loopOne(zoom) : undefined}
           onListenFrom={
             canListen
               ? () => {

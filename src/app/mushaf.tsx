@@ -160,7 +160,8 @@ export default function Mushaf() {
   /* The same page button as the reader's bar, in the same place: the next tap is the flowing page (owner, 17 Dec). */
   const toFlow = () => {
     haptics.select();
-    setReader({ layout: "flow" });
+    /* A translation or word layer needs one ayah per row: with one on, this goes back to it as it was. */
+    if (usePrefs.getState().readerView === "arabic") setReader({ layout: "flow" });
     const { surah, ayah } = refOf(pageRange(pageRef.current)[0]);
     if (router.canGoBack()) {
       /* Not turned a page: the reader keeps the ayah it was on. */

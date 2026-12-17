@@ -57,6 +57,9 @@ type Props = {
   onRecite?: () => void;
   /* Listen to the surah from this ayah to its end (the reader's Listen). */
   onListenFrom?: () => void;
+  /* Repeat this ayah until stopped (owner, 17 Dec). It goes on after the zoom closes; the reader's small player stops it. */
+  onLoop?: () => void;
+  looping?: boolean;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -86,7 +89,8 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
 }
 
 function stopOwnSound() {
-  if (getRecitation()?.mode !== "surah") stopRecitation();
+  const mode = getRecitation()?.mode;
+  if (mode !== "surah" && mode !== "loop") stopRecitation();
 }
 
 export function AyahZoom(p: Props) {
@@ -170,6 +174,18 @@ export function AyahZoom(p: Props) {
                           <Icon d={sounding ? PAUSE : PLAY} color={theme.colors.lapis} size={18} />
                         </Pressable>
                       ) : null}
+                      {canHear && p.onLoop ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={p.looping ? "Stop repeating the ayah" : "Repeat the ayah"}
+                          accessibilityState={{ selected: !!p.looping }}
+                          onPress={p.onLoop}
+                          hitSlop={10}
+                          style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginVertical: -7, backgroundColor: p.looping ? theme.colors.lapisWash : "transparent" }}
+                        >
+                          <Icon d="M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13" color={theme.colors.lapis} size={17} />
+                        </Pressable>
+                      ) : null}
                       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={p.onClose} hitSlop={10}>
                         <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
                       </Pressable>
@@ -207,7 +223,7 @@ export function AyahZoom(p: Props) {
                           <Pressable key={w.position} accessibilityRole="button" accessibilityLabel={w.meaning ?? `Word ${w.position}`} onPress={() => {
                               setFocus(w);
                               /* Tapping a word says it, unless the surah is playing on (it would cut it off). */
-                              if (canHear && !(getRecitation()?.mode === "surah" && getRecitation()?.playing)) hearWord(w);
+                              if (canHear && !(getRecitation()?.mode !== "ayah" && getRecitation()?.playing)) hearWord(w);
                             }} style={s.word}>
                             <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }]}>
                               {w.text}

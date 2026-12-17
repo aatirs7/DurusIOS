@@ -1,6 +1,6 @@
 import type { Mark } from "@/recite/marks";
 
-import { ayahList, cleanAyahs, countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordText } from "./memoTest";
+import { ayahList, cleanAyahs, countStrikes, failed, givesPartialCredit, offTrack, partWords, slipsLine, strikeLimit, testParts, wordText } from "./memoTest";
 import { SURAHS } from "./tanzil";
 
 const at = (ayah: number, word: number) => ({ surah: 67, ayah, word });
@@ -123,6 +123,11 @@ describe("cleanAyahs: partial credit when a test ends early", () => {
 
   it("counts nothing at or after a skipped passage", () => {
     expect(cleanAyahs(67, ayahs, { ...heard, "67:4": 999 }, [mark("s", "skipped", at(2, 1))], [])).toEqual([1]);
+  });
+
+  it("is for surahs of 15 ayahs or more, or longer than about a page (owner, 17 Dec)", () => {
+    const without = Array.from({ length: 114 }, (_, i) => i + 1).filter((n) => !givesPartialCredit(n));
+    expect(without).toEqual([1, 93, 94, 95, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114]);
   });
 
   it("names the ayahs plainly", () => {

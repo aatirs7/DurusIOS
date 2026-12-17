@@ -133,6 +133,20 @@ export function cleanAyahs(
   return ayahs.filter((a) => a.n < skipFrom && !bad.has(a.n) && (heard[`${surah}:${a.n}`] ?? 0) >= a.words).map((a) => a.n);
 }
 
+/*
+  Which surahs give partial credit (owner, 17 Dec: none for short surahs, 15
+  ayahs or more gets it). Also a surah of fewer ayahs that runs past about a
+  page (60 to 63, 65 and 66: 175 to 350 words; every other one is under 100).
+  By the surah, never by the part being tested, since a long surah is tested
+  in parts of ten ayahs.
+*/
+const CREDIT_AYAHS = 15;
+const CREDIT_WORDS = 150;
+export function givesPartialCredit(surah: number): boolean {
+  const { ayahs } = SURAHS[surah - 1];
+  return ayahs >= CREDIT_AYAHS || partWords({ surah, from: 1, to: ayahs }) > CREDIT_WORDS;
+}
+
 /* "ayah 3", "ayahs 1 to 6", "ayahs 1 to 3 and 5". */
 export function ayahList(ns: number[]): string {
   const runs: string[] = [];

@@ -12,7 +12,7 @@ import { ReciteModel } from "@/components/ReciteModel";
 import { useFollowScroll } from "@/components/useFollowScroll";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, offTrack, partWords, slipsLine, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
+import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, givesPartialCredit, offTrack, partWords, slipsLine, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
@@ -50,7 +50,7 @@ const OFF_MS = 2500;
 const useStyles = makeStyles((t) => ({
   wrap: { flex: 1 },
   body: { paddingHorizontal: MARGIN, gap: space(2.5), paddingBottom: space(3) },
-  ayah: { fontFamily: FONTS.quran, fontSize: 26, lineHeight: 56, color: t.colors.ink, textAlign: "right", writingDirection: "rtl" },
+  ayah: { fontFamily: FONTS.quran, fontSize: 26, lineHeight: 56, color: t.colors.ink, textAlign: "right", writingDirection: "rtl", paddingBottom: 10 },
   rule: { height: 1, backgroundColor: t.colors.rule },
   foot: { alignItems: "center", gap: space(1), paddingTop: space(1.5), paddingHorizontal: MARGIN },
   mic: { width: 68, height: 68, borderRadius: 34, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
@@ -222,7 +222,7 @@ export function MemorizeTest({
 
   /* Ended early or stopped: the ayahs said cleanly are kept and marked. */
   useEffect(() => {
-    if ((result !== "failed" && result !== "stopped") || !part) return;
+    if ((result !== "failed" && result !== "stopped") || !part || !givesPartialCredit(surah)) return;
     const clean = cleanAyahs(
       surah,
       ayahs.map((a) => ({ n: a.n, words: a.words.length })),
@@ -281,7 +281,10 @@ export function MemorizeTest({
 
   const ready = r.available && r.model.kind === "ready";
   const lastPart = partIndex === parts.length - 1;
-  const label = part.from === part.to ? `Ayah ${part.from}` : `Ayahs ${part.from} to ${part.to}`;
+  /* Named by what it marks: Al-Faatiha's is ayahs 1 to 7, though its basmala is only shown (owner, 17 Dec: it said 2 to 7). */
+  const first = basmalaShown && part.from === 2 ? 1 : part.from;
+  const label = first === part.to ? `Ayah ${first}` : `Ayahs ${first} to ${part.to}`;
+  const whole = first === 1 && part.to === meta.ayahs;
   const slips = slipsLine(strikes, limit);
   const status =
     r.phase === "denied"
@@ -293,7 +296,7 @@ export function MemorizeTest({
             ? `That is not ayah ${nextWord()?.ayah ?? part.from}. Go back to where you were. ${slips}.`
             : r.tracker === "locked"
               ? `Following you. ${slips}.`
-              : `Listening. Start from ayah ${part.from}.`
+              : `Listening. Start from ayah ${first}.`
           : result === null
             ? "Tap the microphone and recite from memory."
             : "";
@@ -348,7 +351,7 @@ export function MemorizeTest({
               {lastPart ? "Passed" : `Part ${partIndex + 1} passed`}
             </Text>
             <Text color="inkSoft" style={{ textAlign: "center" }}>
-              {lastPart ? `${label} marked memorized. Well done.` : `${label} marked memorized. ${parts.length - partIndex - 1} more to go.`}
+              {lastPart ? `${whole ? `All of ${meta.en}` : label} marked memorized. Well done.` : `${label} marked memorized. ${parts.length - partIndex - 1} more to go.`}
             </Text>
             {lastPart ? <Button label="Done" onPress={onDone} /> : <Button label="Next part" onPress={nextPart} />}
             {!lastPart ? <Button label="Finish later" variant="quiet" onPress={onDone} /> : null}
@@ -361,6 +364,10 @@ export function MemorizeTest({
             {credited.length > 0 ? (
               <Text color="lapis" style={{ textAlign: "center" }}>
                 {`${credited.length} of ${ayahs.length} ayahs said cleanly: ${ayahList(credited)} marked memorized.`}
+              </Text>
+            ) : !givesPartialCredit(surah) ? (
+              <Text color="inkSoft" style={{ textAlign: "center" }}>
+                A short surah is marked once the whole of it is passed.
               </Text>
             ) : null}
             {r.shownMarks

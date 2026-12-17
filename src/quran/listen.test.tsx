@@ -35,6 +35,7 @@ jest.mock("@/lib/wordAudio", () => ({
   playAudio: jest.fn(() => true),
   playWordAudio: jest.fn(() => true),
   playClip: jest.fn(() => true),
+  prepareSound: jest.fn(),
   playThen: jest.fn((url: string, onEnd: () => void) => {
     mockSound.played.push(url);
     mockSound.onEnd = onEnd;
@@ -52,6 +53,7 @@ jest.mock("@/quran/remote", () => ({
   prefetchChapters: jest.fn(async () => undefined),
   chapterFromDisk: jest.fn(async () => mockChapter),
   onChapterRefreshed: jest.fn(),
+  surahAudio: jest.fn(async () => null),
   ayahAudioUrl: jest.fn(async (key: string) => `https://streamed.test/${key}.mp3`),
 }));
 jest.mock("expo-router", () => ({
@@ -106,6 +108,18 @@ it("plays the surah ayah after ayah, with a small player to pause and stop", asy
   await fireEvent.press(screen.getAllByLabelText("Stop listening").at(-1)!);
   expect(screen.queryByText(/^Listening, /)).toBeNull();
   expect(screen.getByLabelText("Listen to the surah")).toBeTruthy();
+});
+
+it("a loop button on each ayah repeats it, and stops it", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Repeat ayah 2"));
+  await flush();
+  expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
+  expect(wordAudio.playThen.mock.calls.at(-1)?.[3]).toEqual({ loop: true });
+  expect(screen.getByText("Repeating, 1:2")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Stop repeating ayah 2"));
+  expect(screen.queryByText(/^Repeating, /)).toBeNull();
 });
 
 it("stops when the reader closes", async () => {

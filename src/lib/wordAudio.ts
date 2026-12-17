@@ -68,7 +68,7 @@ export function canPlayWordAudio(): boolean {
 type Sub = { remove(): void };
 type Player = {
   replace(src: string): void;
-  seekTo(s: number): Promise<void>;
+  seekTo(s: number, toleranceBeforeMs?: number, toleranceAfterMs?: number): Promise<void>;
   play(): void;
   pause(): void;
   addListener(e: "playbackStatusUpdate", f: (s: { didJustFinish?: boolean }) => void): Sub;
@@ -76,6 +76,9 @@ type Player = {
   currentTime?: number;
   duration?: number;
   playing?: boolean;
+  isLoaded?: boolean;
+  isBuffering?: boolean;
+  loop?: boolean;
 };
 type Audio = typeof import("expo-audio");
 
@@ -92,6 +95,9 @@ function lib(): Audio | null {
 }
 
 let player: Player | null = null;
+/* A second player holding the sound due next, already loading, so it starts the moment this one ends
+   (owner, 17 Dec: the recitation was cutting from ayah to ayah). It never plays until it takes over. */
+let spare: { player: Player; url: string } | null = null;
 /* Bumped by every new sound and every stop; a step that finds it moved on does nothing. */
 let gen = 0;
 let clipTimer: ReturnType<typeof setTimeout> | null = null;
@@ -99,6 +105,9 @@ let endSub: Sub | null = null;
 /* A second way to notice a sound has ended (owner, 16 Dec: Listen stopped after the basmala with the
    button still on pause): the finish event does not always arrive, so the position is checked too. */
 let endWatch: ReturnType<typeof setInterval> | null = null;
+/* Follows where a long recording is (onTime), and notices one that never arrives (onStall). */
+let timeWatch: ReturnType<typeof setInterval> | null = null;
+const TIME_MS = 100;
 /* Who started what is playing, and what to tell them when something else takes over. */
 let owner: { id: string; onLost?: () => void } | null = null;
 let micOpen = false;
@@ -123,6 +132,8 @@ function halt(next: string | null, replacing: boolean) {
   endSub = null;
   if (endWatch) clearInterval(endWatch);
   endWatch = null;
+  if (timeWatch) clearInterval(timeWatch);
+  timeWatch = null;
   if (!replacing) {
     try {
       player?.pause();
@@ -139,11 +150,34 @@ type Start = {
   /* Start here and stop there, in milliseconds: a word cut from a verse file. */
   fromMs?: number;
   toMs?: number;
+  /* Over and over until stopped. */
+  loop?: boolean;
+  /* Where the sound is, in milliseconds, ten times a second while it plays. */
+  onTime?: (ms: number) => void;
+  /* Nothing has come for a while (offline, or the link is dead). Not called for a pause or a phone call. */
+  onStall?: () => void;
   /* Called when the sound finishes on its own (not when it is stopped or replaced). */
   onEnd?: () => void;
   /* A player of a sequence (the surah player): told when another sound or a stop takes over. */
   owner?: { id: string; onLost?: () => void };
 };
+
+const STALL_MS = 7000;
+const LOAD_CHECK_MS = 50;
+
+/* Load the sound due next on the spare player. */
+export function prepareSound(url: string) {
+  const audio = lib();
+  if (!audio || micOpen || spare?.url === url) return;
+  try {
+    if (spare) {
+      spare.player.replace(url);
+      spare.url = url;
+    } else spare = { player: audio.createAudioPlayer(url, { keepAudioSessionActive: true }) as unknown as Player, url };
+  } catch {
+    /* It loads when its turn comes. */
+  }
+}
 
 /* Start a sound. False when this build has no audio module, or a microphone is open. */
 /* Whether any recitation has played since launch (the offline question asks after it). */
@@ -162,9 +196,22 @@ export function startSound(url: string, o: Start = {}): boolean {
   const go = () => {
     if (my !== gen) return;
     try {
-      if (!player) player = audio.createAudioPlayer(url, { keepAudioSessionActive: true }) as unknown as Player;
-      else player.replace(url);
+      if (spare && spare.url === url && player) {
+        /* Already loaded on the spare: the two change places. */
+        const old = player;
+        player = spare.player;
+        spare = { player: old, url: "" };
+        old.pause();
+      } else if (!player) player = audio.createAudioPlayer(url, { keepAudioSessionActive: true }) as unknown as Player;
+      else {
+        /* Starting part way: a playing player would start the new sound at its top by itself. */
+        if (o.fromMs) player.pause();
+        player.replace(url);
+      }
       const p = player;
+      /* Shared, so a loop left on would play the next sound for ever. */
+      if (p.loop || o.loop) p.loop = o.loop === true;
+      let started = false;
       const onEnd = o.onEnd;
       if (onEnd) {
         let done = false;
@@ -196,7 +243,7 @@ export function startSound(url: string, o: Start = {}): boolean {
           if (my !== gen) return;
           const d = p.duration;
           const t = p.currentTime;
-          if (held || typeof d !== "number" || typeof t !== "number" || d <= 0 || p.playing) {
+          if (held || !started || typeof d !== "number" || typeof t !== "number" || d <= 0 || p.playing) {
             atEnd = 0;
             notStarted = 0;
             return;
@@ -216,8 +263,28 @@ export function startSound(url: string, o: Start = {}): boolean {
           if (atEnd >= 2) finish();
         }, 700);
       }
+      if (o.onTime || o.onStall) {
+        let idle = 0;
+        timeWatch = setInterval(() => {
+          if (my !== gen) return;
+          if (held) idle = 0;
+          else if (p.playing) {
+            idle = 0;
+            if (started && typeof p.currentTime === "number") o.onTime?.(p.currentTime * 1000);
+          } else if (!started || p.isBuffering || p.isLoaded === false) {
+            idle += TIME_MS;
+            if (idle >= STALL_MS && o.onStall) {
+              if (timeWatch) clearInterval(timeWatch);
+              timeWatch = null;
+              o.onStall();
+            }
+          }
+        }, TIME_MS);
+      }
       const begin = () => {
-        if (my !== gen || held) return;
+        if (my !== gen) return;
+        started = true;
+        if (held) return;
         p.play();
         played = true;
         if (o.toMs !== undefined) {
@@ -235,8 +302,20 @@ export function startSound(url: string, o: Start = {}): boolean {
         }
       };
       /* A replaced sound starts at its beginning; only a clip needs a seek. */
-      if (o.fromMs) void p.seekTo(o.fromMs / 1000).catch(() => undefined).then(begin);
-      else begin();
+      if (o.fromMs) {
+        const at = o.fromMs / 1000;
+        const jump = () => void p.seekTo(at, 0, 0).catch(() => undefined).then(begin);
+        if (p.isLoaded !== false) jump();
+        else {
+          /* A streamed sound can only be moved once it has loaded. */
+          const wait = setInterval(() => {
+            if (my !== gen) return clearInterval(wait);
+            if (p.isLoaded === false) return;
+            clearInterval(wait);
+            jump();
+          }, LOAD_CHECK_MS);
+        }
+      } else begin();
     } catch {
       /* The sound could not load; nothing plays. */
     }
@@ -261,8 +340,8 @@ export const playAudio = playWordAudio;
   Play a recording and hear back when it finishes on its own (not when it is
   stopped or replaced), so a list can move to the next ayah or reset its icon.
 */
-export function playThen(url: string, onEnd: () => void, owner?: Start["owner"]): boolean {
-  return startSound(url, { onEnd, owner });
+export function playThen(url: string, onEnd: () => void, owner?: Start["owner"], more?: Pick<Start, "fromMs" | "loop" | "onTime" | "onStall">): boolean {
+  return startSound(url, { ...more, onEnd, owner });
 }
 
 /* Stop whatever is playing, for example when the reader's zoom closes. */

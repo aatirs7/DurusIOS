@@ -300,6 +300,30 @@ export async function ayahAudioUrl(key: string, reciterId: number): Promise<stri
   }
 }
 
+/*
+  A whole surah as one recording and where each ayah starts in it, for
+  listening without a cut between ayahs (server/qf.ts surahAudio). Streamed,
+  never stored. null when there is none or the phone is offline; the reader
+  then plays ayah by ayah. A failed try is not remembered.
+*/
+export type SurahAudio = { url: string; starts: number[]; seek: boolean };
+const surahAudios = new Map<string, SurahAudio | null>();
+export async function surahAudio(surah: number, reciterId: number): Promise<SurahAudio | null> {
+  const k = `${reciterId}/${surah}`;
+  const hit = surahAudios.get(k);
+  if (hit !== undefined) return hit;
+  if (!quranApiConfigured()) return null;
+  try {
+    const res = await fetch(`${API.replace(/\/$/, "")}/quran/recitation/${surah}?reciter=${reciterId}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    if (!res.ok) return null;
+    const { audio } = (await res.json()) as { audio: SurahAudio | null };
+    surahAudios.set(k, audio);
+    return audio;
+  } catch {
+    return null;
+  }
+}
+
 /* `settled`: an empty answer that is final (a word no ayah uses). `english`: each place's first ayah in
    English, sent with the answer when asked for (en=), so the list needs no second trip. */
 export type AskAnswer = { line: string; results: { ref: string; reason: string }[]; vetted?: boolean; settled?: boolean; english?: Record<string, string> };

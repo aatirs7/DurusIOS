@@ -35,6 +35,7 @@ jest.mock("@/quran/remote", () => ({
   loadVerseTranslations: jest.fn(async () => ({})),
   prefetchChapters: jest.fn(async () => undefined),
   chapterFromDisk: jest.fn(async () => mockChapter),
+  surahAudio: jest.fn(async () => null),
   onChapterRefreshed: jest.fn(),
 }));
 jest.mock("expo-router", () => ({

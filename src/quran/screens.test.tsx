@@ -145,8 +145,8 @@ describe("progress surah sheet", () => {
       });
       await fireEvent.press(screen.getByLabelText("Ayah 3"));
       expect(screen.getByText("Memorization test")).toBeTruthy();
-      /* Al-Faatiha's basmala is shown, never tested. */
-      expect(screen.getByText("Ayahs 2 to 3")).toBeTruthy();
+      /* Named by what it marks, the basmala with it, though that is shown and never tested. */
+      expect(screen.getByText("Ayahs 1 to 3")).toBeTruthy();
       expect(mockPush).not.toHaveBeenCalled();
       expect(useQuranStatus.getState().events).toEqual([]);
       expect(screen.queryByText("Mark without a test")).toBeNull();
