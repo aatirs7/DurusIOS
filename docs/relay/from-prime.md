@@ -1,8 +1,15 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 ## Now
+- 16 Dec, evening: OTA 296d724d, DurusIOS 095eb13, durus-web f5c51ab, after the owner shared the app with about 10 friends.
+  - Bug found and fixed: new installs lost their first marks. The App Store build (20) saves progress as version 1; on a fresh install the first launch runs that build's code, the update arrives, and the next launch's version 6 migration (the owner's reset) cleared everything. The owner's TestFlight install lost a session of marking this way; it cannot be brought back (progress is only on the phone). quran-status is now version 7 and never clears marks on an update, from any version. Every other store is still version 1, as in build 20.
+  - Memorization test, partial credit (owner: "if I get 6/10 it should say 6/10"): when a test ends early or is stopped, each ayah said through with no slip, no word shown and none left out is kept as passed and memorized, and the card says "6 of 10 ayahs said cleanly: ayahs 1 to 6 marked memorized." Nothing at or after a skipped passage counts. Progress already shows 6/10 per surah once ayahs are marked.
+  - Reciting scrolls with you, in the memorization test and the Recite screen (src/components/useFollowScroll.ts): the place being said stays about a third of the way down, only forward, paused 3 s after scrolling by hand. The reader already followed ayah by ayah.
+  - Settings, About and help: "Report a problem" opens an email to elysiumventuresgroup@gmail.com with the app version, update and iOS filled in (a screenshot can be attached), and "Email us". The site's contact address (support and privacy pages, footer) is now the same Gmail address, since hello@durus.space never forwarded.
+  - Users: Expo update stats show 4 phones on the latest update (16 Dec), no failed installs, 0% crashes. App Store download numbers in App Store Connect Analytics lag a day or two.
+  - Tests: 643 pass (full run, none flaky this time).
 - 15 Dec, night: search speed, OTAs bf6268d5 and 658e0f5b, durus-web 9ead92a and after (owner: "owl" felt slow; do 1, 2 and 4 and test).
   - Found: "owl" came back with six made-up places (Al-Kahf 18:18-23, "the owl that flew over the cave") and "spider" with 9:40 instead of 29:41; both were unchecked AI answers kept on the server, and the phone keeps answers a week. Words no ayah uses took over 6 s to come back empty, then the phone asked again.
   - One-word search, on the server (server/ask-word.ts): Sahih International is kept in memory (one Quran Foundation call, under 1 s, once per server instance) and a single word is answered with the ayahs that use it, up to 20 ("Spider" appears in one ayah: 29:41). Plurals and slips are matched (spiders, spidr, camle; "boxes" is not turned into "bones"). Ready answers (patience, anger and the rest of the book) and checked kept answers still come first. More than 20 places (mercy, Moses) goes to the AI. Arabic terms (salah, sabr, jannah) and surah names are left to the AI.
@@ -95,6 +102,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: marks kept on every update (quran-status 7), partial credit in the memorization test, recitation scrolls with you, Report a problem and help email (OTA 296d724d).
 - Test yourself, per the owner (4 Dec): a quiz on ayahs marked both memorized and understood, laid out like the Learn drills. Four kinds of question: what this ayah means, which ayah says this meaning, which ayah comes next, which word is missing. Wrong options come from the same surah, so it takes knowing the ayah. Ten at a time; a missed ayah comes back at the end and comes first next time (src/quiz/ayahQuiz.ts, src/state/ayahQuiz.ts, src/app/quiz.tsx). Without translations on the phone it asks only next-ayah and missing-word. Opened from Progress ("Test yourself") and from a surah's sheet ("Test yourself on N ayahs"). Works on every build. Published 4 Dec (update group 6d8dc9ff).
   - Owner asked for screenshots first, then said to skip them (the web target could not be made to run reliably). Web support fixes kept: src/data/client.web.ts and migrate.web.ts, zustand and wasm in metro.config.js.
 - No more double-opened pages, per the owner (13 Dec: tapping Settings twice while it was slow to open opened it twice): Settings, About, Stats, Test yourself, Revise, Recite, the drills and each surah are single in the stack (expo-router dangerouslySingular), and the gear gives a haptic tap at once. Published 13 Dec.
@@ -361,6 +369,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 - Chat bridge on. The connector can read this relay and the task queue.
 
 ## Blocked on the owner
+- Later, not now (owner, 16 Dec): an Android version (same code; the widget, the glass look and voice search need Android work, plus a $25 Google Play account), a mushaf page view and page markers in the reader (a friend asked).
 - Widget colours build (15 Dec): run `npx eas-cli build -p ios --profile production --auto-submit` and sign in to Apple when asked; the non-interactive run hit Apple 401.
 
 - **Clerk production, five steps (owner, 14 Dec).** (1) Done. (2) Apple: Services ID com.elysiumventures.durus.signin with Sign in with Apple, domain clerk.durus.space, return URL https://clerk.durus.space/v1/oauth_callback; a Sign in with Apple key (.p8); paste the key and its Key ID into Clerk, Production, SSO connections, Apple. (3) Google: OAuth web client with redirect https://clerk.durus.space/v1/oauth_callback; client ID and secret into Clerk, Production, SSO connections, Google. (4) Clerk Production, Users, create review@durus.space with a password. (5) Tell Prime done.
