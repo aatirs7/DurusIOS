@@ -1,27 +1,107 @@
-import { useState, type Ref } from "react";
-import { Pressable, StyleSheet, View, type LayoutChangeEvent, type ScrollView } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { Easing, interpolate, interpolateColor, runOnJS, scrollTo, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type AnimatedRef, type SharedValue } from "react-native-reanimated";
+import { requireOptionalNativeModule } from "expo-modules-core";
+import { Component, useState, type ReactNode, type Ref } from "react";
+import { Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import Animated, { interpolate, interpolateColor, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, type SharedValue } from "react-native-reanimated";
 
-import { Glass, GlassLens } from "@/components/Glass";
+import { Glass } from "@/components/Glass";
 import { RADIUS, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
-  A small row of tabs whose highlight moves like the system tab bar's (owner,
-  17 Dec: "the same liquid glass animation" on Progress). It follows `at`, the
-  place in the pager: 1.5 is half way from the second to the third. At rest it
-  is a plain tint under the name. Touched, or on the way anywhere, a drop of
-  clear glass rises over the names and bends them as it passes, then settles
-  back into the tint. The highlight can be dragged too, and takes the pages
-  with it.
+  The row of tabs at the top of Progress. On an iPhone it is the system's own
+  segmented control, drawn by SwiftUI (@expo/ui, in the app since the prayer
+  widgets), so its glass is the same as the tab bar's at the bottom: the
+  owner, 17 Dec, of two hand made tries at that glass: "the top one is
+  horrible. Why can't you just take the same thing from the bottom". It
+  moves to the page being swiped to as soon as that page is the nearer one.
 
-  All of it runs on the UI thread. Before, the glass was switched on from JS
-  as it set off, and was seen only on the longest trip (owner, 17 Dec). Now it
-  is always glass, waiting out of sight, and only moves by transform: glass is
-  never faded (src/components/Glass.tsx).
+  Where SwiftUI is not there (the web, tests, or if it ever fails to draw),
+  a plain row whose tint glides with the pages.
 */
+
+type Props = { labels: readonly string[]; page: number; at: SharedValue<number>; onPress: (i: number) => void; barRef?: Ref<View> };
+
+type Ui = { swift: typeof import("@expo/ui/swift-ui"); mod: typeof import("@expo/ui/swift-ui/modifiers") };
+let ui: Ui | null | undefined;
+function loadUi(): Ui | null {
+  if (ui !== undefined) return ui;
+  try {
+    ui =
+      Platform.OS === "ios" && requireOptionalNativeModule("ExpoUI")
+        ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+          { swift: require("@expo/ui/swift-ui"), mod: require("@expo/ui/swift-ui/modifiers") }
+        : null;
+  } catch {
+    ui = null;
+  }
+  return ui;
+}
+
+class Safely extends Component<{ or: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.or : this.props.children;
+  }
+}
+
+export function GlideTabs(props: Props) {
+  const m = loadUi();
+  const plain = <PlainTabs {...props} />;
+  return m ? (
+    <Safely or={plain}>
+      <SystemTabs {...props} ui={m} />
+    </Safely>
+  ) : (
+    plain
+  );
+}
+
+/* Wide enough for five short names, never wider than the page. */
+const WIDE = 340;
+
+function SystemTabs({ labels, page, at, onPress, barRef, ui: { swift, mod } }: Props & { ui: Ui }) {
+  const theme = useTheme();
+  /* The page nearest the finger while swiping; the pager's own page once it rests. */
+  const [near, setNear] = useState(page);
+  const [was, setWas] = useState(page);
+  if (was !== page) {
+    setWas(page);
+    setNear(page);
+  }
+  useAnimatedReaction(
+    () => Math.round(at.value),
+    (now, before) => {
+      if (before !== null && now !== before) runOnJS(setNear)(now);
+    },
+  );
+  const { Host, Picker, Text } = swift;
+  return (
+    <View ref={barRef} collapsable={false} style={{ alignSelf: "center", width: WIDE, maxWidth: "100%" }}>
+      {/* A set height: one measured from SwiftUI could come back as none, and the row would be gone. */}
+      <Host colorScheme={theme.dark ? "dark" : "light"} style={{ width: "100%", height: 40 }}>
+        <Picker
+          label="Progress views"
+          selection={near}
+          onSelectionChange={(i: number) => {
+            setNear(i);
+            onPress(i);
+          }}
+          modifiers={[mod.pickerStyle("segmented")]}
+        >
+          {labels.map((label, i) => (
+            <Text key={label} modifiers={[mod.tag(i)]}>
+              {label}
+            </Text>
+          ))}
+        </Picker>
+      </Host>
+    </View>
+  );
+}
 
 const useStyles = makeStyles(() => ({
   wrap: { alignSelf: "center" },
@@ -31,137 +111,34 @@ const useStyles = makeStyles(() => ({
   pill: { position: "absolute", left: 0, top: 3, bottom: 3, borderRadius: RADIUS.pill },
 }));
 
-/* Where the drop waits: far enough to be off any screen. */
-const AWAY = 4000;
-
-export function GlideTabs({
-  labels,
-  page,
-  at,
-  onPress,
-  pager,
-  pageW,
-  onPage,
-  barRef,
-}: {
-  labels: readonly string[];
-  page: number;
-  at: SharedValue<number>;
-  onPress: (i: number) => void;
-  /* The pages the highlight takes with it when dragged, and how wide one is. */
-  pager: AnimatedRef<ScrollView>;
-  pageW: SharedValue<number>;
-  onPage: (i: number) => void;
-  barRef?: Ref<View>;
-}) {
+function PlainTabs({ labels, page, at, onPress, barRef }: Props) {
   const s = useStyles();
   const theme = useTheme();
-  const still = useReducedMotion();
   /* Each name's place, measured; zeros until then. */
   const xs = useSharedValue<number[]>(labels.map(() => 0));
   const ws = useSharedValue<number[]>(labels.map(() => 0));
-  /* Glass first laid out with no width may never draw: it is put in once the names are measured. */
-  const [seen, setSeen] = useState(0);
   const steps = labels.map((_, i) => i);
-  const last = labels.length - 1;
   const measure = (i: number) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     xs.value = xs.value.map((v, k) => (k === i ? x : v));
     ws.value = ws.value.map((v, k) => (k === i ? width : v));
-    setSeen((n) => n | (1 << i));
   };
-  const measured = seen === (1 << labels.length) - 1;
-
-  /* A finger on the row, and how far the drop has risen: 0 at rest, 1 up. */
-  const pressed = useSharedValue(false);
-  /* Apart from a press: a drag that begins ends the press under it. */
-  const dragged = useSharedValue(false);
-  /* When a drag last moved or ended: letting go is not a tap on the name it began on. */
-  const draggedAt = useSharedValue(0);
-  const lift = useSharedValue(0);
-  useAnimatedReaction(
-    () => pressed.value || dragged.value || Math.abs(at.value - Math.round(at.value)) > 0.01,
-    (up, was) => {
-      if (up === was || still) return;
-      /* Up at once; down a moment after it arrives, so a short trip is seen and a tab passed on the way does not set it down. */
-      lift.value = up ? withTiming(1, { duration: 140, easing: Easing.out(Easing.quad) }) : withDelay(160, withTiming(0, { duration: 260, easing: Easing.inOut(Easing.quad) }));
-    },
-  );
-
-  const from = useSharedValue(0);
-  const drag = Gesture.Pan()
-    .activeOffsetX([-6, 6])
-    .failOffsetY([-24, 24])
-    .onStart(() => {
-      "worklet";
-      dragged.value = true;
-      from.value = at.value;
-    })
-    .onUpdate((e) => {
-      "worklet";
-      const centres = xs.value.map((x, i) => x + ws.value[i] / 2);
-      const x = interpolate(from.value, steps, centres, "clamp") + e.translationX;
-      scrollTo(pager, interpolate(x, centres, steps, "clamp") * pageW.value, 0, false);
-    })
-    .onFinalize((e, done) => {
-      "worklet";
-      if (dragged.value) draggedAt.value = Date.now();
-      dragged.value = false;
-      if (!done) return;
-      const to = Math.max(0, Math.min(last, Math.round(at.value + Math.max(-0.4, Math.min(0.4, e.velocityX / 1500)))));
-      scrollTo(pager, to * pageW.value, 0, true);
-      runOnJS(onPage)(to);
-    });
-
   const place = useAnimatedStyle(() => ({
     width: interpolate(at.value, steps, ws.value, "clamp"),
     transform: [{ translateX: interpolate(at.value, steps, xs.value, "clamp") }],
   }));
-  const tint = useAnimatedStyle(() => ({ opacity: 1 - lift.value }));
-  const drop = useAnimatedStyle(() => {
-    /* 0 on a name, 1 half way between two: drawn out along the way. */
-    const off = Math.sin(Math.PI * Math.abs(at.value - Math.floor(at.value)));
-    const up = lift.value;
-    return { transform: [{ translateY: up > 0.02 ? 0 : AWAY }, { scaleX: 0.7 + up * (0.42 + 0.1 * off) }, { scaleY: 0.7 + 0.6 * up }] };
-  });
   return (
-    <GestureDetector gesture={drag}>
-      <View ref={barRef} collapsable={false} style={s.wrap}>
-        <Glass style={s.bar} />
-        <Animated.View pointerEvents="none" style={[s.pill, place]}>
-          <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: RADIUS.pill, backgroundColor: theme.colors.lapisWash }, tint]} />
-        </Animated.View>
-        <View style={s.row}>
-          {labels.map((label, i) => (
-            <Pressable
-              key={label}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: page === i }}
-              onPressIn={() => {
-                pressed.value = true;
-              }}
-              onPressOut={() => {
-                pressed.value = false;
-              }}
-              onPress={() => {
-                if (!dragged.value && Date.now() - draggedAt.value > 300) onPress(i);
-              }}
-              onLayout={measure(i)}
-              style={s.item}
-            >
-              <Name label={label} i={i} at={at} on={theme.colors.lapis} off={theme.colors.inkSoft} />
-            </Pressable>
-          ))}
-        </View>
-        {measured && !still ? (
-          <Animated.View pointerEvents="none" style={[s.pill, place]}>
-            <Animated.View style={[StyleSheet.absoluteFill, drop]}>
-              <GlassLens style={[StyleSheet.absoluteFill, { borderRadius: RADIUS.pill }]} />
-            </Animated.View>
-          </Animated.View>
-        ) : null}
+    <View ref={barRef} collapsable={false} style={s.wrap}>
+      <Glass style={s.bar} />
+      <Animated.View pointerEvents="none" style={[s.pill, { backgroundColor: theme.colors.lapisWash }, place]} />
+      <View style={s.row}>
+        {labels.map((label, i) => (
+          <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: page === i }} onPress={() => onPress(i)} onLayout={measure(i)} style={s.item}>
+            <Name label={label} i={i} at={at} on={theme.colors.lapis} off={theme.colors.inkSoft} />
+          </Pressable>
+        ))}
       </View>
-    </GestureDetector>
+    </View>
   );
 }
 

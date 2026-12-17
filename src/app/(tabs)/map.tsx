@@ -905,7 +905,7 @@ export default function ProgressTab() {
       />
 
       <View style={{ marginVertical: space(1.5) }}>
-        <GlideTabs labels={PAGES} page={page} at={at} onPress={go} pager={pager} pageW={pageW} onPage={setPage} barRef={spot("progress.views")} />
+        <GlideTabs labels={PAGES} page={page} at={at} onPress={go} barRef={spot("progress.views")} />
       </View>
 
       <ReviseAgain maps={maps} list={again} />
