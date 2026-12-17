@@ -4,16 +4,22 @@
   stand-in; time is moved by hand.
 */
 type More = { fromMs?: number; loop?: boolean; onTime?: (ms: number) => void };
-const mockP = { url: "", more: {} as More, end: () => {}, stopped: 0, seeks: [] as number[] };
+const mockP = { url: "", more: {} as More, end: () => {}, stopped: 0, seeks: [] as number[], lost: undefined as (() => void) | undefined };
 jest.mock("./wordAudio", () => ({
-  playThen: (url: string, end: () => void, _o: unknown, more: More) => {
-    Object.assign(mockP, { url, end, more: more ?? {} });
+  playThen: (url: string, end: () => void, owner: { onLost?: () => void }, more: More) => {
+    Object.assign(mockP, { url, end, more: more ?? {}, lost: owner?.onLost });
     return true;
   },
   prepareSound: jest.fn(),
   pauseAudio: jest.fn(),
   resumeAudio: () => true,
-  stopAudio: () => void (mockP.stopped += 1),
+  /* As the real one does: whoever had the player is told it is gone. */
+  stopAudio: () => {
+    mockP.stopped += 1;
+    const lost = mockP.lost;
+    mockP.lost = undefined;
+    lost?.();
+  },
   seekAudio: (ms: number) => void mockP.seeks.push(ms),
 }));
 
@@ -98,4 +104,22 @@ it("without word times there is no word, so the whole ayah is lit", async () => 
   await ready();
   expect(mockP.url).toBe("file1");
   expect(result.current).toBeUndefined();
+});
+
+it("a basmala cut from a recording stops where it ends, then the surah begins; a voice with no ayah files waits for its recording", async () => {
+  let give: (w: typeof whole) => void = () => {};
+  playRecitation("surah", 112, 1, 4, async () => null, { only: true, intro: async () => ({ url: "fatiha", fromMs: 0, toMs: 5000 }), words: () => [1, 0, 900, 2, 900, 5000], whole: () => new Promise((r) => (give = r)) });
+  await ready();
+  expect(mockP.url).toBe("fatiha");
+  const intro = mockP.more;
+  expect(getRecitation()?.ayah).toBe(0);
+  await at(5000);
+  /* Told twice, as a player may: it still goes on once. */
+  await act(async () => intro.onTime?.(5100));
+  expect(mockP.stopped).toBe(0);
+  expect(getRecitation()).not.toBeNull();
+  give(whole);
+  await ready();
+  expect(mockP.url).toBe("whole");
+  expect(getRecitation()?.ayah).toBe(1);
 });

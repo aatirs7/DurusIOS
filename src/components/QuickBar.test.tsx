@@ -5,11 +5,10 @@ import { nextStep } from "@/state/prefs";
 import { QuickBar } from "./QuickBar";
 
 describe("QuickBar", () => {
-  it("the button steps translation, transliteration by word, meaning by word, and round", () => {
+  it("the button steps translation, transliteration by word, meaning by word, Arabic alone, and round", () => {
     expect(nextStep("translation")).toBe("transliteration");
     expect(nextStep("transliteration")).toBe("words");
-    expect(nextStep("words")).toBe("translation");
-    /* A phone left on Arabic alone. */
+    expect(nextStep("words")).toBe("arabic");
     expect(nextStep("arabic")).toBe("translation");
   });
 

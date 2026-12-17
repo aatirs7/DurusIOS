@@ -13,6 +13,8 @@ import { haptics } from "@/lib/haptics";
 import { fileTimes, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation, useRecitedWord } from "@/lib/recitation";
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
 import { localAudio, localSurah, localWord } from "@/quran/offlineAudio";
+import { listenToAyah } from "@/quran/listen";
+import { isCut } from "@/quran/reciters";
 import { usePrefs, type CardLayer } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
 import { RADIUS, space } from "@/theme/layout";
@@ -123,6 +125,7 @@ export function AyahZoom(p: Props) {
   /* Downloaded for offline listening: the verse file on the phone, or the surah's recording. */
   const local = p.layer ? localAudio(reciterId, p.layer.key, p.layer.audio?.url) : null;
   const [surah, ayahNo] = (p.layer?.key ?? "0:0").split(":").map(Number);
+  const cut = isCut(reciterId) && !!p.layer;
   const rec = useRecitation();
   /* The app's recitation is on this very ayah (just this ayah, or the surah passing through it). */
   const onThis = !!rec && rec.surah === surah && rec.ayah === ayahNo;
@@ -141,8 +144,9 @@ export function AyahZoom(p: Props) {
   const alone = !!p.plain && asked.length === 0;
   const hearAyah = () => {
     const url = p.layer?.audio?.url;
-    if (!url) return;
+    if (!url && !cut) return;
     if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
+    if (!url) return listenToAyah(surah, ayahNo, reciterId);
     playRecitation("ayah", surah, ayahNo, ayahNo, async () => local ?? url, {
       words: () => fileTimes(p.layer?.audio?.segments),
       ...(inSurah ? { whole: async () => inSurah } : {}),
@@ -168,7 +172,7 @@ export function AyahZoom(p: Props) {
     if (!p.visible) {
       setFocus(null);
       setSharing(false);
-      setAsked([]);
+      setAsked((x) => (x.length > 0 ? [] : x));
       stopOwnSound();
       scale.value = still ? 1 : 0.88;
       return;
@@ -194,7 +198,7 @@ export function AyahZoom(p: Props) {
                     </Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: space(2.5) }}>
                       {/* The whole ayah, recited (Quran Foundation, the chosen reciter). */}
-                      {canHear && p.layer?.audio ? (
+                      {canHear && (p.layer?.audio || cut) ? (
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}
@@ -259,7 +263,7 @@ export function AyahZoom(p: Props) {
                           </Text>
                         ) : null}
                         {focus.meaning ? <Text style={{ fontSize: 18, textAlign: "center" }}>{focus.meaning}</Text> : null}
-                        {canHear && (focus.audio || local || inSurah) ? (
+                        {canHear && (focus.audio || local || inSurah || cut) ? (
                           <Pressable accessibilityRole="button" accessibilityLabel="Listen" onPress={() => hearWord(focus)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingTop: space(1) }}>
                             <Icon d={PLAY} color={theme.colors.lapis} size={16} />
                             <Text variant="label" color="lapis">

@@ -36,7 +36,24 @@ const RECORDED: Readonly<Record<number, { off: readonly number[]; whole: readonl
   6: { off: [52], whole: [6, 26] },
   9: { off: [], whole: [13] },
   10: { off: [], whole: [] },
+  /* Only as whole surahs, with no files ayah by ayah (17 Dec). */
+  159: { off: [], whole: [] },
+  174: { off: [], whole: [] },
 };
+
+/*
+  Yasser al-Dosari's recordings of surahs 2 to 78 had their opening cut off
+  after they were timed, so every time is late by a fixed amount, different in
+  each surah (17 Dec). In milliseconds, found where the pauses between ayahs
+  really are: both halves of every surah gave the same number, and speech to
+  text heard the right ayahs after it. Surahs 1 and 79 on are right as they are.
+*/
+const LATE: Readonly<Record<number, readonly number[]>> = {
+  174: [
+    3200, 3150, 3350, 3250, 3350, 7100, 7250, 3700, 7200, 3450, 7400, 3600, 3550, 7200, 3400, 3350, 7400, 3350, 3350, 7250, 3500, 3550, 7550, 3700, 3700, 7400, 3350, 3250, 7350, 3750, 3000, 3500, 3500, 7450, 3450, 3550, 3600, 3250, 3400, 3450, 7450, 3500, 3200, 3700, 7500, 3200, 3400, 3200, 3250, 7150, 3150, 3100, 3150, 3300, 3100, 3100, 7150, 3200, 3200, 3150, 3250, 3200, 3300, 3300, 3200, 7350, 3050, 3300, 3200, 3050, 3100, 3050, 3200, 3100, 3250, 3150, 7050,
+  ],
+};
+const lateBy = (reciterId: number, surah: number) => LATE[reciterId]?.[surah - 2] ?? 0;
 
 export type QfConfig = { clientId: string; clientSecret: string; env: Env; fetch?: typeof fetch };
 
@@ -178,8 +195,10 @@ export class QfClient {
     const t = j.audio_file.timestamps;
     const ok = t.length > 0 && t.every((x, i) => x.verse_key === `${surah}:${i + 1}` && (i === 0 || x.timestamp_from > t[i - 1].timestamp_from));
     if (!ok) return null;
-    const words = t.map((x) => (x.segments ?? []).filter((g) => g.length === 3).flat().map(Number));
-    return { url: j.audio_file.audio_url, starts: t.map((x) => x.timestamp_from), seek: !known.whole.includes(surah), words };
+    const late = lateBy(reciterId, surah);
+    const on = (ms: number) => Math.max(0, ms - late);
+    const words = t.map((x) => (x.segments ?? []).filter((g) => g.length === 3).flatMap(([w, a, b]) => [Number(w), on(Number(a)), on(Number(b))]));
+    return { url: j.audio_file.audio_url, starts: t.map((x, i) => (late && i === 0 ? 0 : on(x.timestamp_from))), seek: !known.whole.includes(surah), words };
   }
 
   /*

@@ -25,6 +25,8 @@ import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
 import { reportSearchTiming } from "@/lib/searchTiming";
 import { askKey, askMore, askQuran, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { ayahCut } from "@/quran/listen";
+import { isCut } from "@/quran/reciters";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
@@ -575,6 +577,14 @@ export default function Home() {
     let ayah = item.kind === "passage" ? item.from : refOf(item.index).ayah;
     const last = item.kind === "passage" ? item.to : ayah;
     const step = async () => {
+      /* A voice kept only as whole surahs: these ayahs, out of the recording. */
+      if (isCut(reciterId)) {
+        const [a, b] = await Promise.all([ayahCut(surah, ayah, reciterId), ayahCut(surah, last, reciterId)]);
+        if (run !== playRun.current) return;
+        const over = () => run === playRun.current && (playRun.current++, setPlaying(null));
+        if (!a || !b || !playThen(a.url, over, undefined, { fromMs: a.fromMs || undefined, onTime: (ms) => void (ms >= b.toMs && run === playRun.current && (stopAudio(), over())) })) setPlaying(null);
+        return;
+      }
       const key = `${surah}:${ayah}`;
       const url = await ayahAudioUrl(key, reciterId);
       if (run !== playRun.current) return;

@@ -13,7 +13,7 @@ import { usePrefs } from "@/state/prefs";
 import { MARGIN, space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
 
-import { canListen } from "@/quran/listen";
+import { canListen, listenToAyah } from "@/quran/listen";
 
 /*
   Whose recitation plays (owner, 17 Dec). Choosing one streams it from then on;
@@ -87,7 +87,8 @@ export function ReciterPicker({ onPick }: { onPick?: () => void }) {
                 haptics.select();
                 if (playing === r.id) return stopRecitation();
                 setSample(r.id);
-                playRecitation("ayah", 1, 2, 2, () => ayahAudioUrl("1:2", r.id));
+                if (r.cut) listenToAyah(1, 2, r.id);
+                else playRecitation("ayah", 1, 2, 2, () => ayahAudioUrl("1:2", r.id));
               }}
               style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
             >

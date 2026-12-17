@@ -1,8 +1,9 @@
-import { playRecitation, fileTimes, timesFor, type RecitationExtras, type WholeSurah } from "@/lib/recitation";
+import { playRecitation, fileTimes, timesFor, type Cut, type RecitationExtras, type WholeSurah } from "@/lib/recitation";
 import { canPlayWordAudio } from "@/lib/wordAudio";
 
 import { localAudio, localSurah } from "./offlineAudio";
 import type { QfChapter } from "./qf";
+import { isCut } from "./reciters";
 import { ayahAudioUrl, loadChapter, quranApiConfigured, surahAudio } from "./remote";
 import { SURAHS } from "./tanzil";
 import { ayahForDisplay } from "./text";
@@ -37,8 +38,31 @@ async function recordsOf(surah: number, translationId: number, reciterId: number
 export function prepareListen(surah: number, translationId: number, reciterId: number): void {
   if (!canListen()) return;
   if (!localSurah(reciterId, surah)) void surahAudio(surah, reciterId);
+  if (opens(surah) && isCut(reciterId)) {
+    if (!localSurah(reciterId, 1)) void surahAudio(1, reciterId);
+    return;
+  }
   void recordsOf(surah, translationId, reciterId);
   if (opens(surah)) void recordsOf(1, translationId, reciterId);
+}
+
+const recordingOf = async (surah: number, reciterId: number) => localSurah(reciterId, surah) ?? (await surahAudio(surah, reciterId));
+
+/* One ayah in a voice that has no files ayah by ayah: its part of the surah's recording. */
+export async function ayahCut(surah: number, ayah: number, reciterId: number): Promise<(Cut & { words: number[] }) | null> {
+  const w = await recordingOf(surah, reciterId);
+  if (!w || ayah > w.starts.length) return null;
+  return { url: w.url, fromMs: w.starts[ayah - 1], toMs: ayah < w.starts.length ? w.starts[ayah] - 80 : Infinity, words: w.words?.[ayah - 1] ?? [] };
+}
+export function listenToAyah(surah: number, ayah: number, reciterId: number): void {
+  const words = ayahForDisplay(SURAHS[surah - 1].start + ayah - 1).split(" ").length;
+  playRecitation("ayah", surah, ayah, ayah, async () => null, {
+    only: true,
+    whole: async () => {
+      const w = await recordingOf(surah, reciterId);
+      return w && { ...w, words: w.words?.map((t, i) => (i === ayah - 1 ? timesFor(t, words) : t)) };
+    },
+  });
 }
 
 /*
@@ -59,14 +83,25 @@ export function listen(mode: "surah" | "loop", surah: number, from: number, to: 
   /* How many words an ayah has on the page, to match the recitation's. */
   const count = (a: number) => ayahForDisplay(a === 0 ? 0 : start + a - 1).split(" ").length;
   const whole = async (): Promise<WholeSurah | null> => {
-    const w = localSurah(reciterId, surah) ?? (await surahAudio(surah, reciterId));
+    const w = await recordingOf(surah, reciterId);
     return w && { ...w, words: w.words?.map((t, i) => timesFor(t, count(i + 1))) };
   };
+  const cut = isCut(reciterId);
+  let basmala: number[] = [];
   const extras: RecitationExtras = {
-    words: (a) => timesFor(fileTimes((a === 0 ? audioOf(1, 1) : audioOf(surah, a))?.segments), count(a)),
+    only: cut,
+    words: (a) => (cut ? (a === 0 ? timesFor(basmala, count(0)) : []) : timesFor(fileTimes((a === 0 ? audioOf(1, 1) : audioOf(surah, a))?.segments), count(a))),
     onDone,
-    ...(mode === "surah" || to > from || localSurah(reciterId, surah)?.seek ? { whole } : {}),
-    ...(mode === "surah" && from === 1 && opens(surah) ? { intro: () => fileOf(1, 1) } : {}),
+    ...(cut || mode === "surah" || to > from || localSurah(reciterId, surah)?.seek ? { whole } : {}),
+    ...(mode === "surah" && from === 1 && opens(surah) ? {
+          intro: async () => {
+            if (!cut) return fileOf(1, 1);
+            const c = await ayahCut(1, 1, reciterId);
+            basmala = c?.words ?? [];
+            return c;
+          },
+        }
+      : {}),
   };
-  playRecitation(mode, surah, from, to, (a) => fileOf(surah, a), extras);
+  playRecitation(mode, surah, from, to, (a) => (cut ? Promise.resolve(null) : fileOf(surah, a)), extras);
 }

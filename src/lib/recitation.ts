@@ -117,9 +117,12 @@ export function useRecitation(): Recitation | null {
 /* A whole surah as one recording: where each ayah starts in it, in milliseconds, and whether it can be started part way. */
 export type WholeSurah = { url: string; starts: number[]; seek: boolean; words?: number[][] };
 
+/* A part of a longer recording. */
+export type Cut = { url: string; fromMs: number; toMs: number };
+
 export type RecitationExtras = {
   /* Played once before the first ayah: the basmala before a surah's ayah 1 (owner, 16 Dec). Skipped if it cannot be had. */
-  intro?: () => Promise<string | null>;
+  intro?: () => Promise<string | Cut | null>;
   /*
     The surah as one recording (owner, 17 Dec: it was cutting from ayah to
     ayah). The single-ayah files end mid-echo, so however fast they follow one
@@ -127,6 +130,8 @@ export type RecitationExtras = {
     stops coming (offline), it goes on ayah by ayah from where it is.
   */
   whole?: () => Promise<WholeSurah | null>;
+  /* There are no files ayah by ayah in this voice: the recording is waited for, however long it takes. */
+  only?: boolean;
   /* Each word's times in an ayah's own file, flat as in wordAt; ayah 0 is the basmala. */
   words?: (ayah: number) => number[] | null | undefined;
   /* Came to its end by itself: not stopped, not interrupted, not failed. */
@@ -148,7 +153,7 @@ const WHOLE_WAIT_MS = 2500;
   recording, so it does not cut between its ayahs.
 */
 export function playRecitation(mode: Recitation["mode"], surah: number, from: number, last: number, source: AyahSource, extras: RecitationExtras = {}) {
-  const { intro, whole, words, onDone } = extras;
+  const { intro, whole, only, words, onDone } = extras;
   const my = ++run;
   pending = null;
   /* The first word is lit while the sound is on its way. */
@@ -252,11 +257,11 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
 
   const start = async () => {
     const wholeSoon = whole
-      ? Promise.race([whole().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), WHOLE_WAIT_MS))]).then((w) =>
+      ? (only ? whole().catch(() => null) : Promise.race([whole().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), WHOLE_WAIT_MS))])).then((w) =>
           w && w.starts.length >= last && (from === 1 || w.seek) ? w : null,
         )
       : Promise.resolve(null);
-    const introUrl = intro ? await intro().catch(() => null) : null;
+    const opening = intro ? await intro().catch(() => null) : null;
     if (my !== run) return;
     const main = async () => {
       const w = await wholeSoon;
@@ -264,9 +269,23 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
       if (w) whenPlaying(() => playWhole(w));
       else void step(from);
     };
-    if (!introUrl) return void main();
+    if (!opening) return void main();
     whenPlaying(() => {
-      if (!playThen(introUrl, () => void main(), owner, follow(0))) return end();
+      const lit = follow(0);
+      if (typeof opening === "string") {
+        if (!playThen(opening, () => void main(), owner, lit)) return end();
+      } else {
+        /* Its part of the recording is over once; what is still reported after that is let go. */
+        let over = false;
+        const go = () => {
+          if (over || my !== run) return;
+          over = true;
+          /* Held, not stopped: stopping gives up the player, and this run with it. */
+          pauseAudio();
+          void main();
+        };
+        if (!playThen(opening.url, go, owner, { fromMs: opening.fromMs || undefined, onTime: (ms) => (ms >= opening.toMs ? go() : over ? undefined : lit.onTime?.(ms)) })) return end();
+      }
       /* What follows the basmala loads while it plays. */
       void wholeSoon
         .then((w) => w?.url ?? source(from))
