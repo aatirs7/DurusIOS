@@ -28,3 +28,23 @@ describe("applyRemote", () => {
     expect(usePrefs.getState().bookmarks).toEqual([4]);
   });
 });
+
+describe("backupProgress", () => {
+  it("posts to the API's progress route with the phone's copy", async () => {
+    process.env.EXPO_PUBLIC_DURUS_API = "https://durus.space";
+    const calls: { url: string; body: string }[] = [];
+    const fetchMock = jest.fn(async (url: string, init: { body: string }) => {
+      calls.push({ url, body: init.body });
+      return { ok: true, json: async () => ({ progress: { events: [], passed: [], bookmarks: [] } }) };
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    let run!: typeof import("./progressBackup").backupProgress;
+    jest.isolateModules(() => {
+      run = require("./progressBackup").backupProgress;
+      require("@/state/quranStatus").useQuranStatus.setState({ _hydrated: true });
+      require("@/state/prefs").usePrefs.setState({ _hydrated: true });
+    });
+    await run(async () => "token");
+    expect(calls[0]?.url).toBe("https://durus.space/api/v1/progress");
+  });
+});

@@ -84,7 +84,7 @@ export function backupProgress(getToken?: () => Promise<string | null>): Promise
       if (!API || !useQuranStatus.getState()._hydrated || !usePrefs.getState()._hydrated) return false;
       const [key, token] = await Promise.all([backupKey(), getToken ? getToken().catch(() => null) : Promise.resolve(null)]);
       if (!key && !token) return false;
-      const res = await fetch(`${API.replace(/\/$/, "")}/progress`, {
+      const res = await fetch(`${API.replace(/\/$/, "")}/api/v1/progress`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -113,7 +113,7 @@ export function backupProgress(getToken?: () => Promise<string | null>): Promise
 export async function deleteBackup(getToken?: () => Promise<string | null>): Promise<boolean> {
   try {
     const [key, token] = await Promise.all([backupKey(), getToken ? getToken().catch(() => null) : Promise.resolve(null)]);
-    const res = await fetch(`${API.replace(/\/$/, "")}/progress`, {
+    const res = await fetch(`${API.replace(/\/$/, "")}/api/v1/progress`, {
       method: "DELETE",
       headers: {
         ...(APP_KEY ? { "x-durus-key": APP_KEY } : {}),
