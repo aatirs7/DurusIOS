@@ -17,8 +17,13 @@ import { surahForDisplay } from "./text";
   lighting, reciting along and word meanings work the same.
 */
 
-/* An ayah's words. Pause signs stand after a space here and belong to the word before; U+F61F is a letter (a small nun before an alif). */
-const BETWEEN = /[ ](?![\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\ue000-\uf61e\uf620-\uf8ff])/;
+/*
+  An ayah's words. Pause signs stand after a space here and belong to the word
+  before. Four of the typeface's own characters are letters, not signs: a small
+  nun (U+F61F, U+F65E) and two whole words drawn as one (18:19, 73:20). In
+  72:16 two written words are one in the Uthmani text.
+*/
+const BETWEEN = /[ ](?![\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\ue000-\uf61e\uf620-\uf657\uf659-\uf65d\uf65f-\uf665\uf667-\uf8ff]|\u0644\u0651\u064e\u0648\u0650(?: |$))/;
 export const wordsIn = (text: string): string[] => text.split(BETWEEN);
 
 /* Quran Foundation's word list for an ayah, in this script. In four ayahs it counts two words as one. */
@@ -39,6 +44,8 @@ function scriptOf(surah: number, get: (n: number) => string[] | null): Script | 
   const ayahs = get(surah);
   const opening = get(1);
   if (!ayahs || !opening) return null;
+  /* Shown only if its words are the Uthmani text's, one to one: marks and lighting go by them. */
+  if (!surahForDisplay(surah).ayahs.every((t, i) => t.split(" ").length === wordsIn(ayahs[i]).length)) return null;
   /* The basmala over a surah is 1:1 without the sign that ends it. */
   return { basmala: surahForDisplay(surah).basmala ? opening[0].replace(/ \u06df.*$/, "") : null, ayahs };
 }

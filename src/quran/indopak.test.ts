@@ -9,6 +9,9 @@ const layer = (n: number): QfAyah => ({ key: "1:1", translation: null, audio: nu
 it("keeps a pause sign with its word, and a small nun with the next", () => {
   expect(wordsIn("با تا \u06da جا \u06df\u06d9")).toEqual(["با", "تا \u06da", "جا \u06df\u06d9"]);
   expect(wordsIn("با \uf61fلتا")).toEqual(["با", "\uf61fلتا"]);
+  /* A whole word drawn as one character, and the two that count as one (72:16). */
+  expect(wordsIn("با \uf658 تا")).toEqual(["با", "\uf658", "تا"]);
+  expect(wordsIn("با لَّوِ تا")).toEqual(["با لَّوِ", "تا"]);
 });
 it("splits the Uthmani text exactly as before", () => {
   expect(quranText().every((t) => wordsIn(t).join("|") === t.split(" ").join("|"))).toBe(true);

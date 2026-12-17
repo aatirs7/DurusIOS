@@ -165,6 +165,15 @@ export async function loadIndopak(surah: number): Promise<string[]> {
   if (indopakDue(surah)) fetchIndopak(surah).catch(() => undefined);
   return a;
 }
+/* Another script is in use: their text is not kept past the week it is good for. */
+export function dropIndopak(): void {
+  indopak.clear();
+  try {
+    for (const f of dir().list()) if (f instanceof File && f.name.startsWith("indopak-")) f.delete();
+  } catch {
+    /* Tried again on the next open. */
+  }
+}
 /* All of it (about 1.5 MB), once the script is chosen, so it reads offline. Stops when offline; carries on at the next open. */
 let indopakSync = false;
 export async function syncIndopak(): Promise<void> {

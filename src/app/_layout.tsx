@@ -42,7 +42,7 @@ import { syncWordGlosses } from "@/data/wordGlosses";
 import { keptReciters, syncChosenSurahs, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { refreshPlace } from "@/prayer/location";
 import { syncMushaf } from "@/quran/mushafText";
-import { dropOtherReciters, syncAllChapters, syncIndopak } from "@/quran/remote";
+import { dropIndopak, dropOtherReciters, syncAllChapters, syncIndopak } from "@/quran/remote";
 import { syncModel } from "@/recite/model";
 
 import { usePrefs } from "@/state/prefs";
@@ -225,6 +225,7 @@ export default function RootLayout() {
         const both = all && (kept === st.reciterId || (await syncAllChapters(st.translationId, kept)));
         if (both && st.reciterId === usePrefs.getState().reciterId) dropOtherReciters([st.reciterId, kept, ...keptReciters()]);
         if (st.reader?.font === "indopak") void syncIndopak();
+        else dropIndopak();
         if (st.offlineAudio) syncOfflineRecitation(st.translationId, st.offlineReciter ?? 7);
         else syncChosenSurahs(st.translationId, st.reciterId ?? 7);
         /* The recitation model (33 MB, once), so reciting just works (src/recite/model.ts). */
