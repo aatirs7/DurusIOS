@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
+import { Confetti } from "@/components/Confetti";
 import { Glass } from "@/components/Glass";
 import { LevelRing } from "@/components/LevelRing";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
@@ -205,6 +206,15 @@ export function MemorizeTest({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reachedEnd, phase, result, part]);
 
+  /* Any result: back to the top, where it is shown (owner, 16 Dec); a pass gets confetti. */
+  const [party, setParty] = useState(0);
+  useEffect(() => {
+    if (result === null) return;
+    follow.ref.current?.scrollTo({ y: 0, animated: true });
+    if (result === "passed") setParty((n) => n + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
+
   /* Ended early or stopped: the ayahs said cleanly are kept and marked. */
   useEffect(() => {
     if ((result !== "failed" && result !== "stopped") || !part) return;
@@ -328,8 +338,11 @@ export function MemorizeTest({
 
         {result === "passed" ? (
           <View style={s.card}>
-            <Text color="lapis" style={{ textAlign: "center" }}>
-              {lastPart ? "Passed. Marked memorized." : `Part ${partIndex + 1} passed and marked memorized.`}
+            <Text variant="pageTitle" color="lapis" style={{ textAlign: "center" }}>
+              {lastPart ? "Passed" : `Part ${partIndex + 1} passed`}
+            </Text>
+            <Text color="inkSoft" style={{ textAlign: "center" }}>
+              {lastPart ? `${label} marked memorized. Well done.` : `${label} marked memorized. ${parts.length - partIndex - 1} more to go.`}
             </Text>
             {lastPart ? <Button label="Done" onPress={onDone} /> : <Button label="Next part" onPress={nextPart} />}
             {!lastPart ? <Button label="Finish later" variant="quiet" onPress={onDone} /> : null}
@@ -424,6 +437,7 @@ export function MemorizeTest({
           </>
         ) : null}
       </View>
+      <Confetti run={party} />
     </View>
   );
 }
