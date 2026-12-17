@@ -20,9 +20,11 @@ export function askKeepSurah(surah: number) {
   ]);
 }
 
-export function askRemoveSurah(surah: number) {
-  Alert.alert(`Remove ${SURAHS[surah - 1].en}?`, "Its recitation is removed from this phone. Listening will need a connection.", [
-    { text: "Cancel", style: "cancel" },
-    { text: "Remove", style: "destructive", onPress: () => removeSurahRecitation(surah, usePrefs.getState().reciterId ?? 7) },
+/* `arriving`: still downloading, so this stops it. */
+export function askRemoveSurah(surah: number, arriving: boolean) {
+  const name = SURAHS[surah - 1].en;
+  Alert.alert(arriving ? `Stop downloading ${name}?` : `Remove ${name}?`, arriving ? "Nothing of it is kept." : "Its recitation is removed from this phone. Listening will need a connection.", [
+    { text: arriving ? "Keep going" : "Cancel", style: "cancel" },
+    { text: arriving ? "Stop" : "Remove", style: "destructive", onPress: () => removeSurahRecitation(surah, usePrefs.getState().reciterId ?? 7) },
   ]);
 }

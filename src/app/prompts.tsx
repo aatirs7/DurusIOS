@@ -8,6 +8,7 @@ import { OfflineCard } from "@/components/OfflinePrompt";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { sendTestReminder } from "@/lib/notifications";
 import { MARGIN, space } from "@/theme/layout";
 import { makeStyles } from "@/theme/useTheme";
 
@@ -81,6 +82,9 @@ export default function Prompts() {
           variant="quiet"
           onPress={() => Alert.alert("Voice search", "Allow the microphone and speech recognition for Durus in Settings to search by voice.")}
         />
+
+        <Head title="Morning adhkar reminder" where="Every day at 6, if turned on. Tapping it opens the adhkar. This one comes in five seconds: close the app after pressing." />
+        <Button label="Send it" variant="quiet" onPress={() => void sendTestReminder("adhkar")} />
 
         <Head title="Apple's questions" where="Apple draws these and asks each only once. Only the sentence under the title is ours, and changing it needs a new build." />
         {APPLE.map(([name, line]) => (

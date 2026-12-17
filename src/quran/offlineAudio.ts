@@ -253,7 +253,11 @@ function complete(ix: Index, surah: number, ayahs: number): boolean {
 
 async function downloadOne(surah: number, translationId: number | null, reciterId: number) {
   const ix = index(reciterId);
-  if (!ix.surahs.includes(surah)) ix.surahs.push(surah);
+  if (!ix.surahs.includes(surah)) {
+    ix.surahs.push(surah);
+    /* Before the file arrives: a long one cut off by the app closing is finished on the next open. */
+    save(reciterId);
+  }
   progress = { surah, done: 0, total: 1 };
   emit();
   if (await fetchWhole(reciterId, surah)) {
@@ -310,7 +314,9 @@ export function downloadSurahs(surahs: number[], translationId: number | null, r
     return;
   }
   if (queue) {
-    for (const n of surahs) if (!queue.surahs.includes(n)) queue.surahs.push(n);
+    /* The first is arriving now; removed meanwhile, it will not be kept, so asked for again it queues again. */
+    const live = queue.surahs.filter((n, i) => i > 0 || index(reciterId).surahs.includes(n));
+    for (const n of surahs) if (!live.includes(n)) queue.surahs.push(n);
     emit();
     return;
   }
@@ -375,10 +381,11 @@ export function removeAllRecitations() {
 export type SurahDownload = { state: "none" | "queued" | "downloading" | "done"; done: number; total: number };
 
 export function surahDownload(surah: number, reciterId: number, ayahs: number): SurahDownload {
-  if (progress && progress.surah === surah && queue?.reciterId === reciterId) return { state: "downloading", done: progress.done, total: progress.total };
-  if (queue && queue.reciterId === reciterId && queue.surahs.includes(surah)) return { state: "queued", done: 0, total: ayahs };
+  const chosen = index(reciterId).surahs.includes(surah);
+  if (chosen && progress && progress.surah === surah && queue?.reciterId === reciterId) return { state: "downloading", done: progress.done, total: progress.total };
+  if (queue && queue.reciterId === reciterId && queue.surahs.includes(surah, chosen ? 0 : 1)) return { state: "queued", done: 0, total: ayahs };
   const ix = index(reciterId);
-  if (!ix.surahs.includes(surah)) return { state: "none", done: 0, total: ayahs };
+  if (!chosen) return { state: "none", done: 0, total: ayahs };
   const have = ayahsHeld(ix, surah);
   return { state: complete(ix, surah, ayahs) || have >= ayahs ? "done" : "none", done: have, total: ayahs };
 }

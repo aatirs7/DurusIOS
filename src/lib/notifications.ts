@@ -279,14 +279,16 @@ export async function cancelAllReminders(): Promise<void> {
   thumb is still on the button is easy to miss, and the delay also demonstrates
   that these are scheduled rather than sent.
 */
-export async function sendTestReminder(): Promise<boolean> {
+export async function sendTestReminder(kind?: "adhkar"): Promise<boolean> {
   const N = load();
   if (!N) return false;
   if (!(await requestPermission())) return false;
   try {
     await ensureChannel(N);
     await N.scheduleNotificationAsync({
-      content: { title: "Durus", body: "This is what a reminder looks like.", sound: false },
+      /* The adhkar one (Preview prompts) opens the adhkar when tapped, as the morning one does. */
+      ...(kind ? { identifier: `${PREFIX}${kind}-test` } : {}),
+      content: { title: "Durus", body: kind ? "Morning adhkar." : "This is what a reminder looks like.", sound: false },
       trigger: {
         type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: 5,

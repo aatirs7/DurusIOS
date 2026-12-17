@@ -232,6 +232,37 @@ describe("surahs kept one by one", () => {
     expect(downloadSummary(7).surahs).toBe(1);
   });
 
+  it("is remembered before its file arrives, so one cut off by the app closing is finished later", async () => {
+    mockRec = rec("w1");
+    let saved = "";
+    mockDuring = () => void (saved = [...mockFiles].find(([k]) => k.endsWith("r7/index.json"))?.[1] ?? "");
+    downloadSurahs([112], 20, 7);
+    await idle();
+    expect(JSON.parse(saved).surahs).toEqual([112]);
+  });
+
+  it("stopped while arriving is not kept; asked for again at once, it is", async () => {
+    mockRec = rec("w1");
+    let state = "";
+    mockDuring = () => {
+      removeSurahRecitation(112, 7);
+      state = surahDownload(112, 7, 4).state;
+    };
+    downloadSurahs([112], 20, 7);
+    await idle();
+    expect(state).toBe("none");
+    expect(localSurah(7, 112)).toBeNull();
+    mockDuring = () => {
+      removeSurahRecitation(112, 7);
+      downloadSurahs([112], 20, 7);
+      state = surahDownload(112, 7, 4).state;
+    };
+    downloadSurahs([112], 20, 7);
+    await idle();
+    expect(state).toBe("queued");
+    expect(localSurah(7, 112)).not.toBeNull();
+  });
+
   it("keeps surahs in two voices, until the whole Quran is kept in one", async () => {
     mockRec = rec("w1");
     downloadSurahs([112], 20, 7);

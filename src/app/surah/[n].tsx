@@ -724,9 +724,8 @@ export default function SurahReader() {
         {listens && !following && !keepsAll ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={dl.state === "done" ? "Downloaded. Remove from this phone" : dl.state === "none" ? "Download the recitation of this surah" : "Downloading"}
-            disabled={dl.state === "queued" || dl.state === "downloading"}
-            onPress={() => (dl.state === "done" ? askRemoveSurah(n) : askKeepSurah(n))}
+            accessibilityLabel={dl.state === "done" ? "Downloaded. Remove from this phone" : dl.state === "none" ? "Download the recitation of this surah" : "Downloading. Stop"}
+            onPress={() => (dl.state === "none" ? askKeepSurah(n) : askRemoveSurah(n, dl.state !== "done"))}
             hitSlop={8}
             style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
           >
