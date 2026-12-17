@@ -1,10 +1,11 @@
-import { useRef } from "react";
+import { Fragment, useMemo, useRef } from "react";
 import { Pressable, ScrollView, View, type TextStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import { useRecitedWord } from "@/lib/recitation";
+import { englishWords, followOf, litFor } from "@/quran/follow";
 import type { QfAyah, TranslationPart } from "@/quran/qf";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, space } from "@/theme/layout";
@@ -18,10 +19,56 @@ import { MARGIN, space } from "@/theme/layout";
 
 type Colors = { ink: string; soft: string; rule: string; accent: string };
 
-export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; colors: Colors; onFootnote: (note: FootnoteRef) => void }) {
+export function TranslationLine(p: LineProps & { heard?: Heard | null }) {
+  if (!p.ayah.translation) return null;
+  return p.heard ? <HeardTranslation {...p} heard={p.heard} /> : <Line {...p} />;
+}
+
+/* Being recited: whose words to light, how, and (the basmala) which ayah's recitation to follow when not its own. */
+type Heard = { translationId: number; lit: TextStyle; at?: [surah: number, ayah: number] };
+type LineProps = { ayah: QfAyah; colors: Colors; onFootnote: (note: FootnoteRef) => void; centred?: boolean };
+
+/* The line while its ayah is recited: the English of the word being said is lit with it (src/quran/follow.ts). Only this line is drawn again at each word. */
+function HeardTranslation({ heard, ...p }: LineProps & { heard: Heard }) {
+  const [surah, n] = p.ayah.key.split(":").map(Number);
+  const said = useRecitedWord(...(heard.at ?? ([surah, n] as [number, number])));
+  const follow = useMemo(
+    () => followOf(heard.translationId, surah, n, (p.ayah.translation ?? []).reduce((k, x) => k + ("text" in x ? englishWords(x.text).length : 0), 0)),
+    [heard.translationId, surah, n, p.ayah.translation],
+  );
+  const on = follow && said ? litFor(follow, said) : 0;
+  return <Line {...p} lit={on ? { style: heard.lit, is: (i) => follow![i] === on } : undefined} />;
+}
+
+function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { style: TextStyle; is: (word: number) => boolean } }) {
   if (!ayah.translation) return null;
+  /* English words counted across the pieces, as follow.ts counts them. */
+  let word = 0;
+  const said = (text: string) => {
+    const first = word;
+    word += englishWords(text).length;
+    if (!lit) return text;
+    const runs: { text: string; on: boolean }[] = [];
+    let i = first;
+    for (const bit of text.match(/\s+|\S+/g) ?? []) {
+      const space = !bit.trim();
+      const on = space ? i > first && lit.is(i - 1) && i < word && lit.is(i) : lit.is(i++);
+      const last = runs[runs.length - 1];
+      if (last?.on === on) last.text += bit;
+      else runs.push({ text: bit, on });
+    }
+    return runs.map((r, k) =>
+      r.on ? (
+        <Text key={k} testID="heard-english" style={lit.style}>
+          {r.text}
+        </Text>
+      ) : (
+        <Fragment key={k}>{r.text}</Fragment>
+      ),
+    );
+  };
   return (
-    <Text style={{ color: colors.ink, fontSize: 16, lineHeight: 25, paddingTop: space(1) }}>
+    <Text style={{ color: colors.ink, fontSize: 16, lineHeight: 25, paddingTop: space(1), textAlign: centred ? "center" : undefined }}>
       {footnoted(ayah.translation).map((p, i) =>
         "note" in p ? (
           <Text
@@ -32,12 +79,12 @@ export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; co
             onPress={() => onFootnote({ id: p.note, mark: p.mark, key: ayah.key })}
             style={{ color: colors.accent }}
           >
-            <Text style={{ color: colors.accent, textDecorationLine: "underline", textDecorationStyle: "dotted", textDecorationColor: colors.accent }}>{p.text}</Text>
+            {said(p.text)}
             <Text style={{ color: colors.accent, fontFamily: FONTS.uiMedium }}>{superscript(p.mark)}</Text>
           </Text>
         ) : (
           <Text key={i} style={{ color: colors.ink }}>
-            {p.text}
+            {said(p.text)}
           </Text>
         ),
       )}
@@ -48,7 +95,8 @@ export function TranslationLine({ ayah, colors, onFootnote }: { ayah: QfAyah; co
 /*
   A footnote's number sits raised against the word it belongs to, and the word
   itself is the button (owner, 17 Dec: a loose number broke up the sentence
-  and was too small to tap). The word is at least five letters of text, so
+  and was too small to tap), in the accent colour and nothing more (owner,
+  17 Dec: no dotted line). The word is at least five letters of text, so
   "We" takes the word before it along. The words are never changed.
 */
 type Noted = { text: string } | { text: string; note: number; mark: string };

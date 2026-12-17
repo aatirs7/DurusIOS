@@ -6,7 +6,9 @@ import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
 import { ShareSheet } from "@/components/ShareSheet";
+import { TranslationLine } from "@/components/QuranLayers";
 import { Text } from "@/components/Text";
+import { heardLook } from "@/theme/heardLook";
 import { haptics } from "@/lib/haptics";
 import { fileTimes, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation, useRecitedWord } from "@/lib/recitation";
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
@@ -124,6 +126,8 @@ export function AyahZoom(p: Props) {
   const onThis = !!rec && rec.surah === surah && rec.ayah === ayahNo;
   const sounding = onThis && rec.playing;
   const saying = useRecitedWord(surah, ayahNo);
+  const translationId = usePrefs((st) => st.translationId) ?? 20;
+  const lit = heardLook(theme.dark);
   const downloaded = surah ? localSurah(reciterId, surah) : null;
   const inSurah = downloaded?.seek ? downloaded : null;
   /* What the card shows around the ayah; the choice is kept. */
@@ -270,7 +274,7 @@ export function AyahZoom(p: Props) {
                               /* Tapping a word says it, unless the surah is playing on (it would cut it off). */
                               if (canHear && !(getRecitation()?.mode !== "ayah" && getRecitation()?.playing)) hearWord(w);
                             }} style={s.word}>
-                            <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }, saying === w.position && { color: theme.colors.lapis }]}>
+                            <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }, saying === w.position && lit]}>
                               {w.text}
                             </Text>
                             {shows("transliteration") && w.translit ? (
@@ -297,7 +301,14 @@ export function AyahZoom(p: Props) {
                         <Text variant="eyebrow" color="inkSoft">
                           {p.translationName ?? "Translation"}
                         </Text>
-                        <Text style={{ lineHeight: 24, textAlign: "center" }}>{p.layer.translation.map((x) => ("text" in x ? x.text : "")).join("")}</Text>
+                        {/* No footnote marks on the card; the words being recited are lit here too. */}
+                        <TranslationLine
+                          ayah={{ ...p.layer, translation: p.layer.translation.filter((x) => "text" in x) }}
+                          colors={{ ink: theme.colors.ink, soft: theme.colors.inkSoft, rule: theme.colors.rule, accent: theme.colors.lapis }}
+                          onFootnote={() => {}}
+                          centred
+                          heard={onThis ? { translationId, lit } : null}
+                        />
                       </View>
                     ) : null}
 

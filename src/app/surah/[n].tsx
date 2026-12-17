@@ -276,6 +276,18 @@ export default function SurahReader() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reveal, qf, n, translationId]);
+  const [openings, setOpening] = useState<{ id: number; text: string } | null>(null);
+  const opening = openings?.id === translationId ? openings : null;
+  useEffect(() => {
+    if (!basmala || !wantsLayers) return;
+    let alive = true;
+    void loadVerseTranslations(["1:1"], translationId).then((c) => {
+      if (alive && c["1:1"]) setOpening({ id: translationId, text: c["1:1"] });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [basmala, wantsLayers, translationId]);
   const needLayers = quranApiConfigured();
   useEffect(() => {
     if (!needLayers) return;
@@ -750,6 +762,18 @@ export default function SurahReader() {
           </Text>
         )
       ) : null}
+      {/* The basmala in English with the translation on (owner, 17 Dec): Al-Faatiha's first ayah, from the same translator. */}
+      {basmala && wantsLayers && opening ? (
+        <View style={{ alignSelf: "stretch" }}>
+          <TranslationLine
+            ayah={{ key: "1:1", words: [], translation: [{ text: opening.text }], audio: null }}
+            colors={colors}
+            onFootnote={setFootnote}
+            centred
+            heard={listenAyah === 0 ? { translationId, lit: heard, at: [n, 0] } : null}
+          />
+        </View>
+      ) : null}
       {/* No loading line here: it pushed the page down. The Arabic stays until the layer arrives, then fades over. */}
       {wantsLayers && qfState === "error" ? (
         <Text variant="label" style={{ color: colors.soft, paddingTop: space(1.5), textAlign: "center" }}>
@@ -853,7 +877,7 @@ export default function SurahReader() {
         )}
         {step === "translation" || step === "transliteration" || (step === "words" && !layer) ? (
           layer ? (
-            <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} />
+            <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} heard={listenAyah === ayah ? { translationId, lit: heard } : null} />
           ) : quick[`${n}:${ayah}`] ? (
             <TranslationLine
               ayah={{ key: `${n}:${ayah}`, words: [], translation: [{ text: quick[`${n}:${ayah}`] }], audio: null }}

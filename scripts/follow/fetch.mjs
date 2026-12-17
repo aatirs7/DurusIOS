@@ -1,0 +1,4 @@
+import {readFileSync,writeFileSync,existsSync} from "node:fs";
+const key=(readFileSync("C:/Users/aatir/Projects/DurusIOS/server/.env.local","utf8").match(/^DURUS_APP_KEY=(.*)$/m)?.[1]??"").trim().replace(/^"|"$/g,"");
+const ids=process.argv.slice(2).map(Number);const jobs=[];for(const t of ids)for(let n=1;n<=114;n++)jobs.push([t,n]);
+let bad=0;await Promise.all(Array.from({length:4},async()=>{for(let j;j=jobs.shift();){const [t,n]=j;const f=`tr/${t}-${n}.json`;if(existsSync(f))continue;for(let k=0;k<4;k++){const r=await fetch(`https://durus.space/api/v1/quran/chapter/${n}?translation=${t}&reciter=7`,{headers:{"x-durus-key":key}});if(r.ok){const c=await r.json();writeFileSync(f,JSON.stringify(c.ayahs.map(a=>({k:a.key,w:a.words.map(w=>[w.text,w.meaning]),t:a.translation?.filter(p=>"text" in p).map(p=>p.text)??[]}))));break}if(k===3){bad++;console.log("bad",t,n,r.status)}await new Promise(r=>setTimeout(r,2000))}}}));console.log("done",bad);
