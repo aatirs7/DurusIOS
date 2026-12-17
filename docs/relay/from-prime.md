@@ -132,6 +132,7 @@ INCIDENT, 2026-11-18. The app crashed on launch with tonight's updates.
 
 ## Shipped
 
+- 16 Dec: flowing page highlight is the ayah's text in lapis, not grey boxes (owner: blocky, glitchy).
 - 16 Dec: Translate menu removed; the button steps through the layers again (owner: the menu broke the minimal look). Item 5 now rests on the page tip only.
 - 16 Dec: Listen from the top of a surah recites the basmala first (owner found it missing); offline it is skipped unless Al-Faatiha is downloaded.
 - 16 Dec: Settings account line reads "Progress saved to your account." (owner did not know what "Everything here has been sent" meant) (OTA b12609ce).
