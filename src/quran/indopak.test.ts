@@ -11,7 +11,7 @@ it("keeps a pause sign with its word, and a small nun with the next", () => {
   expect(wordsIn("با \uf61fلتا")).toEqual(["با", "\uf61fلتا"]);
   /* A whole word drawn as one character, and the two that count as one (72:16). */
   expect(wordsIn("با \uf658 تا")).toEqual(["با", "\uf658", "تا"]);
-  expect(wordsIn("با لَّوِ تا")).toEqual(["با لَّوِ", "تا"]);
+  expect(wordsIn("با \u0644\u0651\u064e\u0648\u0650 تا")).toEqual(["با \u0644\u0651\u064e\u0648\u0650", "تا"]);
 });
 it("splits the Uthmani text exactly as before", () => {
   expect(quranText().every((t) => wordsIn(t).join("|") === t.split(" ").join("|"))).toBe(true);
