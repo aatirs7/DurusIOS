@@ -1,7 +1,9 @@
+import { FlatList } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import SurahReader from "@/app/surah/[n]";
 import { rowDraws } from "@/components/ReaderRow";
+import { usePrefs } from "@/state/prefs";
 import { useQuranStatus } from "@/state/quranStatus";
 
 /* The reader draws a row again only when that row changes (src/components/ReaderRow.tsx). */
@@ -35,5 +37,23 @@ describe("reader rows", () => {
       useQuranStatus.getState().setAyah(6223, "memorized", true); // 112:3
     });
     expect(rowDraws.n).toBe(1);
+  });
+
+  it("changing between the rows and the flowing page starts the new list at the ayah, with nothing scrolled", async () => {
+    Object.assign(params, { n: "2", ayah: "150" });
+    const scrolls = jest.spyOn(FlatList.prototype, "scrollToIndex").mockImplementation(() => {});
+    const settle = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+    const first = () => screen.getAllByLabelText(/^Ayah \d+$/)[0].props.accessibilityLabel;
+    await render(<SurahReader />);
+    await settle(200);
+    scrolls.mockClear();
+    await act(async () => usePrefs.getState().setReader({ layout: "flow" }));
+    await settle(300);
+    expect(screen.queryByLabelText("Ayah 150")).toBeNull();
+    await act(async () => usePrefs.getState().setReader({ layout: "ayah" }));
+    await settle(300);
+    expect(first()).toBe("Ayah 150");
+    expect(scrolls).not.toHaveBeenCalled();
+    scrolls.mockRestore();
   });
 });
