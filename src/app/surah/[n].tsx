@@ -842,7 +842,7 @@ export default function SurahReader() {
               selectable={false}
               onPress={() => act.current.select(ayah)}
               onLongPress={() => act.current.zoom(ayah)}
-              style={[quran, lit && { backgroundColor: selColor }]}
+              style={[quran, lit && { color: theme.colors.lapis }]}
             >
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? <RecitedAyah style={quran} {...recitedProps(ayah)} /> : ayahs[index]}
