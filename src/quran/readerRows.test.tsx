@@ -56,4 +56,16 @@ describe("reader rows", () => {
     expect(scrolls).not.toHaveBeenCalled();
     scrolls.mockRestore();
   });
+
+  it("a surah that fits the screen stays still; a longer one scrolls (owner, 17 Dec)", async () => {
+    Object.assign(params, { n: "1", ayah: undefined });
+    await render(<SurahReader />);
+    const list = () => screen.getByTestId("reader-list");
+    const size = (h: number) => fireEvent(list(), "contentSizeChange", 393, h);
+    expect(list().props.scrollEnabled).toBe(true);
+    await size(600);
+    expect(list().props.scrollEnabled).toBe(false);
+    await size(4000);
+    expect(list().props.scrollEnabled).toBe(true);
+  });
 });

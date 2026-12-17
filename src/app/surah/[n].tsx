@@ -99,9 +99,9 @@ const useStyles = makeStyles((t) => ({
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
   head: { alignItems: "center", gap: space(0.5), paddingTop: space(1), paddingBottom: space(3) },
   surahAr: { fontFamily: FONTS.quran, fontSize: 40, lineHeight: 76, color: t.colors.ink, textAlign: "center" },
-  headTight: { paddingBottom: space(1) },
+  headTight: { paddingTop: 0, paddingBottom: 0 },
   surahTight: { lineHeight: 60 },
-  footTight: { paddingTop: space(1.5), paddingBottom: space(1) },
+  footTight: { paddingVertical: 0, paddingTop: space(1), gap: space(1) },
   basmala: { paddingTop: space(2) },
   ayah: {
     paddingVertical: space(2),
@@ -153,7 +153,7 @@ const LOOP = "M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 
 
 const TOP_BAR = 44;
 /* What a short surah's page gives up in empty space to fit the screen (headTight, surahTight, footTight). */
-const TIGHT = space(2) + 16 + space(2.5) + space(3);
+const TIGHT = space(4) + 16 + space(7.5);
 /* So few ayahs that the list always holds them all. */
 const FEW = 10;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
@@ -424,7 +424,7 @@ export default function SurahReader() {
   const [measured, setMeasured] = useState({ n: 0, core: Infinity });
   const core = measured.n === n ? measured.core : Infinity;
   const [footH, setFootH] = useState(0);
-  const clear = insets.bottom + space(1.5) + BAR_H + space(1);
+  const clear = insets.bottom + space(1.5) + BAR_H;
   const room = screenH - clear;
   const tight = core > room && core - TIGHT <= room;
   const shownCore = tight ? core - TIGHT : core;
@@ -1063,6 +1063,7 @@ export default function SurahReader() {
         initialNumToRender={jump > 0 ? 12 : Math.max(12, (startAyah ? rowOf(startAyah) - fromRow : 0) + 4)}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: top + TOP_BAR + space(1), paddingHorizontal: MARGIN, paddingBottom: bottomPad }}
+        testID="reader-list"
         scrollEnabled={!still}
         onContentSizeChange={(_, h) => setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) })}
         extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, listenAyah, review]}

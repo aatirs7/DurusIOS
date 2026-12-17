@@ -12,6 +12,8 @@ Updated: 2026-12-17
   - From the flowing page, Translate ran down from the top to your place. The new list now begins at your ayah, with nothing scrolled. Checked by a test, not on a phone.
   - No scroll bars on any page. While the basmala plays, the pill just says Listening.
   - Open: on the Recite page the hint "Recite along and Durus follows you." sits on top of the ayahs. Asked the owner whether to drop it.
+- 17 Dec (OTA OTAID): a surah that fits the screen (Al-Faatiha and other short ones on the flowing page) does not scroll; its empty space is tightened a little when that is what it takes. With translations under the ayahs it is longer than the screen and still scrolls. The surah titles on the mushaf pages were cut off at the bottom; fixed, to be checked on the phone.
+- Asked the owner: a small card explaining the tajweed colours, opened by holding the tajweed button, and once by itself the first time the colours are turned on. Not built until they say yes.
 - Next: the owner explains the special experience for one person without an account.
 - 17 Dec, later (OTA 4e5f523c): the owner's second list, after trying the older version.
   - Mushaf pages turn sideways again and stay still (this replaces the up and down scrolling of OTA 8dae9314; the flowing page is the one that scrolls). A page fits the screen exactly. Zoomed in it moves freely, pages do not turn, nothing rebounds, no scroll bars.
