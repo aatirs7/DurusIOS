@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 
+import { GlassCard } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { SURAHS, TOTAL_AYAHS } from "@/quran/tanzil";
@@ -20,7 +21,11 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   The week with the Quran (owner, 17 Dec: the old page was "very bland with
   nothing useful"): time reading, listening and reciting, day by day; tap a
   day to see just that one. Under it, where in the Quran you read, and what
-  came of it. No cards: the numbers on the page itself.
+  came of it.
+
+  One screen, never scrolled (owner, 17 Dec): the bars take whatever height is
+  left. The lower numbers sit on a pane of glass, which blurs the Flower
+  theme's flowers behind them; over the flowers they were hard to read.
 */
 const NO_LOG: Record<string, number[]> = {};
 const KINDS: { key: SpentOn; label: string }[] = [
@@ -33,7 +38,9 @@ const weekday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 const many = (n: number, one: string) => `${n.toLocaleString("en-US")} ${one}${n === 1 ? "" : "s"}`;
 
 const useStyles = makeStyles((t) => ({
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: space(1.5), borderTopWidth: 1, borderTopColor: t.colors.rule, gap: space(2) },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: space(1.25), gap: space(2) },
+  line: { borderTopWidth: 1, borderTopColor: t.colors.rule },
+  pane: { borderRadius: 22, paddingHorizontal: space(2), paddingVertical: space(0.75), overflow: "hidden" },
   dot: { width: 9, height: 9, borderRadius: 5 },
 }));
 
@@ -64,7 +71,10 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
 
   const at = day ?? { ayahs: week.ayahs, read: 0, listen: 0, recite: 0, ...Object.fromEntries(KINDS.map(({ key }) => [key, week.days.reduce((n, d) => n + d[key], 0)])) };
   const name = day ? (day.day === today ? "Today" : NAMES[weekday(day.day)]) : "With the Quran this week";
-  const chart = Math.max(96, Math.min(190, height - 430));
+  /* The room left for the bars, measured; a fair guess until then. */
+  const [room, setRoom] = useState(Math.max(60, height - 470));
+  const chart = Math.max(40, Math.min(220, room - 24));
+  const inside = width - space(4);
   const runs = useMemo(() => runsOf(week.places, TOTAL_AYAHS), [week.places]);
   const gap = week.ayahs - week.before;
 
@@ -76,7 +86,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
   ];
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} style={{ width, height }} contentContainerStyle={{ gap: space(2.5), paddingBottom: space(2) }}>
+    <View style={{ width, height, gap: space(2), paddingBottom: space(1), overflow: "hidden" }}>
       <View style={{ alignItems: "center", gap: 2 }}>
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 38, lineHeight: 46 }}>
           {timed ? spell(secondsOf(at)) : many(at.ayahs, "ayah")}
@@ -86,7 +96,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
         </Text>
       </View>
 
-      <View style={{ flexDirection: "row", gap: space(1) }}>
+      <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", gap: space(1) }} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
         {week.days.map((d) => {
           const on = picked === d.day;
           const tall = (size(d) / most) * chart;
@@ -138,35 +148,32 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
         </Text>
       ) : null}
 
-      {week.mostly ? (
-        <View style={{ gap: space(1) }} accessible accessibilityLabel={`Where you read: mostly ${SURAHS[week.mostly.surah - 1].en}`}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text variant="label" color="inkSoft">
-              Where you read
-            </Text>
-            <Text variant="label" color="inkSoft">{`Mostly ${SURAHS[week.mostly.surah - 1].en}`}</Text>
+      <GlassCard dark={theme.dark} fill={theme.colors.surface} edge={theme.colors.rule} style={s.pane}>
+        {week.mostly ? (
+          <View style={{ gap: space(1), paddingVertical: space(1.25) }} accessible accessibilityLabel={`Where you read: mostly ${SURAHS[week.mostly.surah - 1].en}`}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Text variant="label" color="inkSoft">
+                Where you read
+              </Text>
+              <Text variant="label" color="inkSoft">{`Mostly ${SURAHS[week.mostly.surah - 1].en}`}</Text>
+            </View>
+            {/* The whole Quran, from Al-Faatiha on the right to An-Naas on the left, as a mushaf runs. */}
+            <Svg width={inside} height={14}>
+              <Rect x={0} y={4} width={inside} height={6} rx={3} fill={theme.colors.rule} />
+              {runs.map((r) => {
+                const w = Math.max(4, (r.to - r.from) * inside);
+                return <Rect key={r.from} x={Math.max(0, Math.min(inside - w, inside * (1 - r.to)))} y={0} width={w} height={14} rx={2} fill={theme.colors.lapis} />;
+              })}
+            </Svg>
           </View>
-          {/* The whole Quran, from Al-Faatiha on the right to An-Naas on the left, as a mushaf runs. */}
-          <Svg width={width} height={14}>
-            <Rect x={0} y={4} width={width} height={6} rx={3} fill={theme.colors.rule} />
-            {runs.map((r) => {
-              const w = Math.max(4, (r.to - r.from) * width);
-              return <Rect key={r.from} x={Math.max(0, Math.min(width - w, width * (1 - r.to)))} y={0} width={w} height={14} rx={2} fill={theme.colors.lapis} />;
-            })}
-          </Svg>
-        </View>
-      ) : null}
-
-      <View>
-        {rows.map(([label, value]) => (
-          <View key={label} style={s.row}>
+        ) : null}
+        {rows.map(([label, value], i) => (
+          <View key={label} style={[s.row, i > 0 || week.mostly ? s.line : null]}>
             <Text>{label}</Text>
-            <Text color="inkSoft" style={{ flexShrink: 1, textAlign: "right" }}>
-              {value}
-            </Text>
+            <Text style={{ flexShrink: 1, textAlign: "right" }}>{value}</Text>
           </View>
         ))}
-      </View>
-    </ScrollView>
+      </GlassCard>
+    </View>
   );
 }
