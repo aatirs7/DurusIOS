@@ -1,5 +1,6 @@
 import type { EngineEvent, WordRef } from "@tilawa/core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSharedValue } from "react-native-reanimated";
 
 import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
@@ -33,7 +34,21 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
   const model = useModelState();
   const [phase, setPhase] = useState<RecitePhase>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [level, setLevel] = useState(0);
+  /* The microphone level: a shared value for the rings (LevelRing), and only whether someone is speaking as state, for the off track check. */
+  const level = useSharedValue(0);
+  const [speaking, setSpeaking] = useState(false);
+  const speakingRef = useRef(false);
+  const setLevel = useCallback(
+    (l: number) => {
+      level.value = l;
+      const sp = l > 0.05;
+      if (sp !== speakingRef.current) {
+        speakingRef.current = sp;
+        setSpeaking(sp);
+      }
+    },
+    [level],
+  );
   const [tracker, setTracker] = useState<string>("acquiring");
   const [word, setWord] = useState<WordRef | null>(null);
   /* Where the engine hears the reciter, anywhere in the Quran, even outside the passage (the memorization test's off track check). */
@@ -92,7 +107,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
       setError(e instanceof Error ? e.message : "Listening did not start.");
       setPhase("error");
     }
-  }, [model.kind, onEvent]);
+  }, [model.kind, onEvent, setLevel]);
 
   const stop = useCallback(async () => {
     const l = live.current;
@@ -107,7 +122,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
     live.current = null;
     setLevel(0);
     setPhase("idle");
-  }, []);
+  }, [setLevel]);
 
   /* Leaving the screen stops the microphone. */
   useEffect(
@@ -125,6 +140,7 @@ export function useRecite(passage: Passage | null, opts: { tajweed?: boolean } =
     phase,
     error,
     level,
+    speaking,
     tracker,
     word,
     place,

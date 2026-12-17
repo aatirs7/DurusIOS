@@ -213,20 +213,19 @@ export default function About() {
           </View>
         </View>
 
-        <View style={s.group}>
+        {/* Hold anywhere on Version to show or hide the developer rows in Settings (owner, 16 Dec: holding the number alone was too fiddly). */}
+        <Pressable
+          style={s.group}
+          delayLongPress={800}
+          onLongPress={() => {
+            setDevTools(!devTools);
+            Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, This phone.");
+          }}
+        >
           <Text variant="eyebrow" color="inkSoft">
             Version
           </Text>
-          {/* Hold to show or hide the developer rows in Settings. */}
-          <Pressable
-            delayLongPress={1500}
-            onLongPress={() => {
-              setDevTools(!devTools);
-              Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, This phone.");
-            }}
-          >
-            <Text style={s.mono}>{`${version} (${build})`}</Text>
-          </Pressable>
+          <Text style={s.mono}>{`${version} (${build})`}</Text>
           <Text style={s.mono}>{`Update ${updateLabel()}`}</Text>
           {FONTS_ARE_PLACEHOLDERS ? (
             <Text variant="label" color="clay">
@@ -234,7 +233,7 @@ export default function About() {
               yet set in Amiri.
             </Text>
           ) : null}
-        </View>
+        </Pressable>
 
         <View style={s.group}>
           <Text variant="eyebrow" color="inkSoft">

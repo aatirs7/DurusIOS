@@ -2,10 +2,11 @@ import { NavigationContext } from "@react-navigation/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { AiNotice, AiOff } from "@/components/AiNotice";
+import { LevelRing } from "@/components/LevelRing";
 import { Arabic } from "@/components/Arabic";
 import { Breath } from "@/components/Breath";
 import { Rustle } from "@/components/FlowerGround";
@@ -112,14 +113,11 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /* The mic in the search bar: speak a search (voice search, December 2026 build). */
-function MicButton({ on, level, color, onPress }: { on: boolean; level: number; color: string; onPress: () => void }) {
+function MicButton({ on, level, color, onPress }: { on: boolean; level: SharedValue<number>; color: string; onPress: () => void }) {
   return (
     <Pressable ref={spot("search.mic")} accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Search by voice"} onPress={onPress} hitSlop={8} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}>
       {on ? (
-        <View
-          pointerEvents="none"
-          style={{ position: "absolute", width: 34, height: 34, borderRadius: 17, backgroundColor: color, opacity: 0.14 + level * 0.3, transform: [{ scale: 0.8 + level * 0.35 }] }}
-        />
+        <LevelRing level={level} style={{ position: "absolute", width: 34, height: 34, borderRadius: 17, backgroundColor: color }} base={0.14} gain={0.3} from={0.8} grow={0.35} />
       ) : null}
       <Svg width={20} height={20} viewBox="0 0 24 24">
         <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z" stroke={color} strokeWidth={1.8} fill={on ? color : "none"} />
@@ -223,7 +221,8 @@ export default function Home() {
   const speakable = canSpeak();
   const [finding, setFinding] = useState(false);
   const [listening, setListening] = useState(false);
-  const [voiceLevel, setVoiceLevel] = useState(0);
+  /* The voice level is read only by the mic ring (LevelRing), so Search is not redrawn ten times a second. */
+  const voiceLevel = useSharedValue(0);
   const voice = useRef<Voice | null>(null);
   const input = useRef<TextInput>(null);
   const toggleVoice = async () => {
@@ -232,11 +231,13 @@ export default function Home() {
     setListening(true);
     voice.current = await startVoice({
       onText: (text) => text && setQuery(text),
-      onLevel: setVoiceLevel,
+      onLevel: (l) => {
+        voiceLevel.value = l;
+      },
       onEnd: (error) => {
         voice.current = null;
         setListening(false);
-        setVoiceLevel(0);
+        voiceLevel.value = 0;
         if (error === "permission") Alert.alert("Voice search", "Allow the microphone and speech recognition for Durus in Settings to search by voice.");
       },
     }).catch(() => null);
@@ -538,6 +539,14 @@ export default function Home() {
   }, []);
   useEffect(() => stopPlaying, [query, stopPlaying]);
   useFocusEffect(useCallback(() => stopPlaying, [stopPlaying]));
+  /* Search stays mounted under the other tabs and the reader: the placeholder stops typing while it is out of sight. */
+  const [onScreen, setOnScreen] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setOnScreen(true);
+      return () => setOnScreen(false);
+    }, []),
+  );
   const play = (item: Item) => {
     if (item.kind === "surah") return;
     const id = itemId(item);
@@ -770,7 +779,7 @@ export default function Home() {
                       Listening…
                     </Text>
                   ) : (
-                    <Typewriter style={{ fontSize: 17 }} />
+                    <Typewriter style={{ fontSize: 17 }} paused={!onScreen} />
                   )}
                 </View>
               </View>

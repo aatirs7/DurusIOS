@@ -5,6 +5,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
+import { LevelRing } from "@/components/LevelRing";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
 import { useFollowScroll } from "@/components/useFollowScroll";
@@ -141,7 +142,7 @@ export function MemorizeTest({
     for (let k = 1; k <= 2 && a && w.word + k <= a.words.length; k++) out.push({ ...w, word: w.word + k });
     return out;
   })();
-  const isOff = on && !!part && offTrack(part, { begun, tracker: r.tracker, place: r.place, level: r.level, next: due });
+  const isOff = on && !!part && offTrack(part, { begun, tracker: r.tracker, place: r.place, level: r.speaking ? 1 : 0, next: due });
   const [offWord, setOffWord] = useState<{ surah: number; ayah: number; word: number } | null>(null);
   const offCounted = useRef(false);
   useEffect(() => {
@@ -406,7 +407,7 @@ export function MemorizeTest({
               </Text>
             ) : null}
             <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop" : "Start the test"} onPress={on ? () => void end() : begin} disabled={r.phase === "stopping"}>
-              {on ? <View pointerEvents="none" style={[s.ring, { opacity: 0.12 + r.level * 0.25, transform: [{ scale: 1.08 + r.level * 0.4 }] }]} /> : null}
+              {on ? <LevelRing level={r.level} style={s.ring} base={0.12} gain={0.25} from={1.08} grow={0.4} /> : null}
               <View style={s.mic}>
                 <Svg width={28} height={28} viewBox="0 0 24 24">
                   {on ? (

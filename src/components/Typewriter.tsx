@@ -76,7 +76,7 @@ const TYPE_MS = 55;
 const ERASE_MS = 28;
 const HOLD_MS = 1500;
 
-export function Typewriter({ style }: { style?: object }) {
+export function Typewriter({ style, paused = false }: { style?: object; paused?: boolean }) {
   const still = useReducedMotion();
   const [i, setI] = useState(0);
   const [n, setN] = useState(0);
@@ -93,7 +93,7 @@ export function Typewriter({ style }: { style?: object }) {
   }, []);
 
   useEffect(() => {
-    if (still) return;
+    if (still || paused) return;
     const text = order[i];
     let id: ReturnType<typeof setTimeout>;
     if (!erasing && n < text.length) id = setTimeout(() => setN(n + 1), TYPE_MS);
@@ -105,7 +105,7 @@ export function Typewriter({ style }: { style?: object }) {
         setI((i + 1) % order.length);
       }, 300);
     return () => clearTimeout(id);
-  }, [still, i, n, erasing, order]);
+  }, [still, paused, i, n, erasing, order]);
 
   return (
     <Text numberOfLines={1} color="inkFaint" style={style}>

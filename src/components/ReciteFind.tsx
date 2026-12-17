@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
+import { LevelRing } from "@/components/LevelRing";
 import { RecitedAyah } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Sheet } from "@/components/Sheet";
@@ -80,7 +81,7 @@ export function ReciteFind({ visible, onClose, onOpen }: { visible: boolean; onC
     <View style={s.head}>
       {ready ? (
         <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Start listening"} onPress={on ? () => void stop() : () => void start()} hitSlop={6}>
-          {on ? <View pointerEvents="none" style={[s.ring, { opacity: 0.14 + r.level * 0.26, transform: [{ scale: 1.12 + r.level * 0.4 }] }]} /> : null}
+          {on ? <LevelRing level={r.level} style={s.ring} base={0.14} gain={0.26} from={1.12} grow={0.4} /> : null}
           <View style={s.mic}>
             <Svg width={22} height={22} viewBox="0 0 24 24">
               {on ? (

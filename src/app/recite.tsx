@@ -6,6 +6,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
+import { LevelRing } from "@/components/LevelRing";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
 import { useFollowScroll } from "@/components/useFollowScroll";
 import { ReciteModel } from "@/components/ReciteModel";
@@ -206,7 +207,7 @@ export default function Recite() {
             </Text>
           ) : null}
           <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop" : "Start reciting"} onPress={on ? () => void end() : begin} disabled={r.phase === "stopping"}>
-            {on ? <View pointerEvents="none" style={[s.ring, { opacity: 0.12 + r.level * 0.25, transform: [{ scale: 1.08 + r.level * 0.4 }] }]} /> : null}
+            {on ? <LevelRing level={r.level} style={s.ring} base={0.12} gain={0.25} from={1.08} grow={0.4} /> : null}
             <View style={s.mic}>
               <Svg width={30} height={30} viewBox="0 0 24 24">
                 {on ? (

@@ -10,6 +10,7 @@ import { RecitedAyah } from "@/components/RecitedAyah";
 import { ShareSheet } from "@/components/ShareSheet";
 import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
+import { LevelRing } from "@/components/LevelRing";
 import { QuickBar } from "@/components/QuickBar";
 import { FootnoteSheet, TranslationLine, TransliterationLine, WordGrid, type FootnoteRef } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
@@ -815,7 +816,7 @@ export default function SurahReader() {
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
           <Glass interactive style={s.toolbar}>
             <View style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: 0.35 + follow.level * 0.65 }} />
+              <LevelRing level={follow.level} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis }} base={0.35} gain={0.65} />
               <Text variant="label">
                 {followPhase === "starting"
                   ? "Starting…"

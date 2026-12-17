@@ -7,7 +7,7 @@ const mockRecite = {
   model: { kind: "ready" },
   phase: "idle",
   error: null as string | null,
-  level: 0,
+  level: { value: 0 },
   tracker: "acquiring",
   word: null as null | { surah: number; ayah: number; word: number },
   start: jest.fn(async () => undefined),

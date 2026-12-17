@@ -13,7 +13,7 @@ const mockFollow = {
   model: { kind: "ready" },
   phase: "idle",
   error: null,
-  level: 0,
+  level: { value: 0 },
   tracker: "locked",
   word: { surah: 1, ayah: 2, word: 3 },
   heard: { "1:1": 999, "1:2": 3 },
