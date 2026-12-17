@@ -42,8 +42,7 @@ const LAYERS: { key: ReaderStep; label: string; says: string }[] = [
   { key: "translation", label: "Translation", says: "Translation" },
   { key: "transliteration", label: "Transliteration", says: "Transliteration under each word, with the translation" },
   { key: "words", label: "Word by word", says: "Meaning under each word" },
-  /* The flowing page, or a phone left on Arabic alone. */
-  { key: "arabic", label: "Translate", says: "Arabic only" },
+  { key: "arabic", label: "Arabic", says: "Arabic only" },
 ];
 
 export function QuickBar({
@@ -163,7 +162,7 @@ export function QuickBar({
           >
             <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
             <Text variant="label" color={on ? "paper" : "ink"}>
-              {now.label}
+              {flow ? "Translate" : now.label}
             </Text>
           </Pressable>
         ) : null}

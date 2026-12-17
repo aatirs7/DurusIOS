@@ -67,7 +67,28 @@ export function NextAyahLabel() {
   );
 }
 
-export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
+/* Arabic with its translation, or Arabic alone: all there is to choose while reciting (owner, 17 Dec). */
+function TranslationSwitch({ on, onPress, style }: { on: boolean; onPress: () => void; style: StyleProp<ViewStyle> }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel="Translation"
+      accessibilityState={{ checked: on }}
+      onPress={() => {
+        haptics.select();
+        onPress();
+      }}
+      style={[style, on && { backgroundColor: theme.colors.lapis }]}
+    >
+      <Svg width={17} height={17} viewBox="0 0 24 24">
+        <Path d="M4 6h10M9 6v12M14 12h6M17 12v6" stroke={on ? theme.colors.paper : theme.colors.lapis} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </Pressable>
+  );
+}
+
+export function AlongBar({ along, translation, onTranslation }: { along: ReturnType<typeof useAlong>; /* Given where the page has a translation to show. */ translation?: boolean; onTranslation?: () => void }) {
   const s = useStyles();
   const theme = useTheme();
   const { r, passage } = along;
@@ -80,6 +101,7 @@ export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
           <View style={[s.dot, { backgroundColor: slips > 0 ? theme.colors.clay : theme.colors.saffron }]} />
           <Text variant="label" style={{ flexShrink: 1 }}>{along.line}</Text>
         </View>
+        {translation !== undefined && onTranslation ? <TranslationSwitch on={translation} onPress={onTranslation} style={s.tool} /> : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Done checking" onPress={along.clear} style={s.tool}>
           <Text variant="label" color="lapis">
             Done
@@ -95,6 +117,7 @@ export function AlongBar({ along }: { along: ReturnType<typeof useAlong> }) {
         <Text variant="label">{along.ending ? "Checking" : r.phase === "starting" ? "Starting" : at ? (along.hide ? `${passage.surah}:${at}` : `Following you, ${passage.surah}:${at}`) : "Start reciting"}</Text>
         {slips > 0 ? <Text variant="label" color="clay">{`${slips} to check`}</Text> : null}
       </View>
+      {translation !== undefined && onTranslation ? <TranslationSwitch on={translation} onPress={onTranslation} style={s.tool} /> : null}
       {along.hide ? (
         <NextAyah onPress={along.peek} onLongPress={along.toggleHide} style={[s.tool, { flexDirection: "row", gap: 6, backgroundColor: theme.colors.lapisWash }]}>
           <NextAyahLabel />

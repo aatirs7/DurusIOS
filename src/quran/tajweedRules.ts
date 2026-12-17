@@ -6,7 +6,8 @@ import { surahAudio } from "./remote";
   The tajweed rules the mushaf colours, each under its own name (owner, 17
   Dec: the name of the rule, in its colour, and tapping it explains it with an
   example to hear). Several rules share a colour, as in printed coloured
-  mushafs: every nasal sound is green, every silent letter grey.
+  mushafs: every nasal sound is green, every silent letter grey. The colours are the
+  printed Tajweed Quran's (TAJWEED in src/theme/tokens.ts).
 
   `text` is the example as the mushaf writes it, only this rule's letters
   marked ({g...}, see mushafPage runs). It is heard from the reciter's own
@@ -102,7 +103,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     color: "g",
     what: "A word ends in noon with a sukoon, or tanween, and the next begins with one of these letters. The noon merges into that letter, with a hum held for two counts.",
     letters: "ي ن م و",
-    example: { surah: 99, ayah: 7, from: 1, to: 2, text: "فَمَ{gن} {gيَ}عۡمَلۡ", note: "The noon merges into the yaa of the next word." },
+    example: { surah: 99, ayah: 7, from: 1, to: 2, text: "فَمَ{sن} {gيَ}عۡمَلۡ", note: "The noon merges into the yaa of the next word." },
   },
   {
     name: "Ikhfaa shafawi",
@@ -123,10 +124,10 @@ export const TAJWEED_RULES: RuleCard[] = [
   {
     name: "Idghaam without ghunnah",
     ar: "إِدْغَام بِغَيْرِ غُنَّة",
-    color: "w",
+    color: "s",
     what: "A word ends in noon with a sukoon, or tanween, and the next begins with laam or raa. The noon disappears into that letter, with no hum.",
     letters: "ل ر",
-    example: { surah: 112, ayah: 4, from: 2, to: 3, text: "يَكُ{wن} {wلَّ}هُۥ", note: "The noon is not heard: yakul-lahu." },
+    example: { surah: 112, ayah: 4, from: 2, to: 3, text: "يَكُ{sن} لَّهُۥ", note: "The noon is not heard: yakul-lahu." },
   },
   {
     name: "Laam shamsiyyah",

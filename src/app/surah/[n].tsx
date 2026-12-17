@@ -304,16 +304,20 @@ export default function SurahReader() {
      page, until it is back to what the page shows. The layers are
      loaded with the surah, whatever the view, so a tap never waits, and the
      next surah is fetched behind it. */
+  const reciting = useRef(false);
   const [reveal, setReveal] = useState<Record<number, ReaderStep>>({});
-  const cycle = (ayah: number) =>
+  const cycle = (ayah: number) => {
+    /* Reciting: the page is Arabic, or Arabic and translation, from the bar alone. */
+    if (reciting.current) return;
     setReveal((r) => {
       const next = { ...r };
       const page = view === "flow" ? "arabic" : view;
-      const to = r[ayah] === "words" && page === "arabic" ? page : nextStep(r[ayah] ?? page);
+      const to = nextStep(r[ayah] ?? page);
       if (to === page) delete next[ayah];
       else next[ayah] = to;
       return next;
     });
+  };
   useEffect(() => setReveal({}), [n, view]);
   /* A tapped ayah's translation on its own, fetched at once while the whole
      surah (words, transliteration, audio) is still on its way. A long surah
@@ -553,6 +557,13 @@ export default function SurahReader() {
   const reciteReady = canRecite();
   const along = useAlong();
   const { r: follow, on: following, review, hide: followHide, start: startAlong, leave: leaveAlong } = along;
+  reciting.current = following || review;
+  /* While reciting, and checking it after: with the translation or without (owner, 17 Dec). It starts as the page was. */
+  const [withTranslation, setWithTranslation] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!following && !review) setWithTranslation(null);
+  }, [following, review]);
+  const translated = withTranslation ?? view !== "arabic";
   const followFrom = along.passage?.fromAyah ?? null;
   const toggleFollow = (hide = false) => {
     if (following) return void along.stop();
@@ -966,7 +977,9 @@ export default function SurahReader() {
     const u = look.marks && maps.understood[g] === 1;
     const isSel = selected === ayah;
     const layer = qf ? qf.ayahs[index] : undefined;
-    const step = reveal[ayah] ?? (view === "flow" ? "arabic" : view);
+    const step = following || review ? (translated ? "translation" : "arabic") : (reveal[ayah] ?? (view === "flow" ? "arabic" : view));
+    /* With the page hidden, an ayah's translation comes with the ayah: it would give it away. Its room is kept, so nothing moves. */
+    const veiled = recited(ayah) && following && followHide && (along.seen[`${n}:${ayah}`] ?? 0) === 0;
     const under = step === "transliteration" ? "translit" : step === "words" ? "meaning" : null;
     const aw = ayahWords?.[index] ?? null;
     return (
@@ -1024,6 +1037,7 @@ export default function SurahReader() {
               : ayahs[index]}
           </Text>
         )}
+        <View style={veiled && { opacity: 0 }} accessibilityElementsHidden={veiled} pointerEvents={veiled ? "none" : "auto"}>
         {step === "translation" || step === "transliteration" || (step === "words" && !layer) ? (
           layer ? (
             <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} heard={listenAyah === ayah ? { translationId, lit: heard } : null} />
@@ -1039,6 +1053,7 @@ export default function SurahReader() {
             </Text>
           ) : null
         ) : null}
+        </View>
         {numbered || m || u || aw || listens || bookmarks.includes(g) ? (
           <View style={s.meta}>
             {listens ? (
@@ -1158,7 +1173,7 @@ export default function SurahReader() {
   const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
   const verDeps = [qf, ayahWords, quick, ayahs];
   if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
-  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
+  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, qfState, wantsLayers, theme.colors, verRef.current.n, n, following || review ? translated : null]);
   const ayahSig = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
@@ -1222,7 +1237,7 @@ export default function SurahReader() {
           centre();
           setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
         }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review]}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review, translated]}
         renderItem={({ item }) => {
           const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
           return centred && item === targetAyah! - 1 ? (
@@ -1325,7 +1340,11 @@ export default function SurahReader() {
       {/* While reciting along: where you are, what to check, and Stop. Mounted plainly, never faded. */}
       {following || review ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
-          <AlongBar along={along} />
+          <AlongBar
+            along={along}
+            translation={view !== "flow" && quranApiConfigured() ? translated : undefined}
+            onTranslation={() => setWithTranslation(!translated)}
+          />
         </View>
       ) : null}
 

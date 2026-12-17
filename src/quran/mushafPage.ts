@@ -30,7 +30,8 @@ export const BASMALA = "\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\
 /* What comes before a surah's first ayah: its title, then the basmala, which Al-Faatiha has as an ayah and At-Tawbah not at all. */
 const opening = (surah: number): MushafRow[] => (surah === 1 || surah === 9 ? [{ kind: "title", surah }] : [{ kind: "title", surah }, { kind: "basmala", surah }]);
 
-export function mushafRows(page: number, lines: string[]): MushafRow[] {
+export function mushafRows(page: number, raw: string[]): MushafRow[] {
+  const lines = greyMerged(raw);
   const [from, to] = pageRange(page);
   let ayah = from;
   const rows: MushafRow[] = [];
@@ -70,13 +71,24 @@ export function mushafRows(page: number, lines: string[]): MushafRow[] {
 }
 
 /* Tajweed colours, by the letter the server marks them with (server/mushaf.ts). */
-export type TajweedRule = "s" | "n" | "p" | "o" | "l" | "g" | "w" | "q";
+export type TajweedRule = "s" | "n" | "p" | "o" | "l" | "g" | "q";
 export type Run = { text: string; rule: TajweedRule | null };
 
-/* A word cut where its colour changes. */
+/*
+  A word cut where its colour changes. "w" (a noon merged with no hum) is
+  coloured as the printed Tajweed Quran does it: the noon that is not heard is
+  grey, and the laam or raa it goes into, which is heard, stays plain.
+*/
 export function runs(text: string): Run[] {
   const out: Run[] = [];
-  for (const m of text.matchAll(/\{([a-z])([^}]*)\}|([^{}]+)/g)) out.push(m[1] ? { text: m[2], rule: m[1] as TajweedRule } : { text: m[3], rule: null });
+  for (const m of text.matchAll(/\{([a-z])([^}]*)\}|([^{}]+)/g)) {
+    const rule = !m[1] ? null : m[1] !== "w" ? (m[1] as TajweedRule) : /^\u0646\u0652?$/.test(m[2]) ? "s" : null;
+    out.push({ text: m[1] ? m[2] : m[3], rule });
+  }
   return out;
+}
+/* The same print greys a noon merged with a hum too, and greens the letter it goes into: the next word's, which may be on the next line. */
+export function greyMerged(lines: readonly string[]): string[] {
+  return lines.map((line, i) => `${line}~${lines[i + 1] ?? ""}`.replace(/\{g\u0646\}(?=[|~]\{g[\u064A\u0645\u0646\u0648])/g, "{s\u0646}").split("~")[0]);
 }
 export const plain = (text: string) => text.replace(/\{[a-z]|\}/g, "");

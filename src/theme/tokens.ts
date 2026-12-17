@@ -146,13 +146,17 @@ export const READER_TONES: Readonly<Record<Exclude<ReaderTone, "app">, ToneColor
 };
 
 /*
-  Tajweed colours in the mushaf, following the usual printed colour mushafs:
-  grey for what is not pronounced, gold to red as the lengthening grows,
-  green for ghunnah, blue for qalqalah. Keys: server/mushaf.ts.
+  Tajweed colours in the mushaf: the printed Tajweed Quran's own (owner, 17
+  Dec), read off the colour key its publisher, Dar Al-Maarifah, shows. Grey
+  for what is not pronounced, yellow to dark red as the lengthening grows,
+  green for ghunnah, light blue for qalqalah. On a dark page the same hues, a
+  little lighter where the print's would sink. Its dark blue, for heavy
+  letters, is not here: Quran Foundation's text does not mark them. Keys:
+  server/mushaf.ts.
 */
-export const TAJWEED: Readonly<Record<"light" | "dark", Readonly<Record<"s" | "n" | "p" | "o" | "l" | "g" | "w" | "q", Hex>>>> = {
-  light: { s: "#9a9ca8", n: "#a8761a", p: "#cf6a14", o: "#c93a34", l: "#8c1230", g: "#23864c", w: "#1f8593", q: "#3560d0" },
-  dark: { s: "#777d8c", n: "#dcb35f", p: "#f0964e", o: "#f07a72", l: "#f0567f", g: "#6fca8e", w: "#62c3cf", q: "#86a8f8" },
+export const TAJWEED: Readonly<Record<"light" | "dark", Readonly<Record<"s" | "n" | "p" | "o" | "l" | "g" | "q", Hex>>>> = {
+  light: { s: "#a5a3a4", n: "#ffb608", p: "#f47d05", o: "#ee007d", l: "#b50062", g: "#019b3e", q: "#04a5de" },
+  dark: { s: "#7f7d7e", n: "#ffb608", p: "#f47d05", o: "#ff5cae", l: "#d81b80", g: "#1fbd5c", q: "#04a5de" },
 };
 
 /* The word being recited, on a light page and on a dark one (src/theme/heardLook.ts). */

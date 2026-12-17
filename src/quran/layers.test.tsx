@@ -77,7 +77,12 @@ it("the Translate button: translation, transliteration by word, meaning by word,
   expect(screen.getByText(word.meaning!)).toBeTruthy();
   /* Saved in words the App Store build knows. */
   expect(usePrefs.getState()).toMatchObject({ readerView: "translation", readerWords: true });
-  await fireEvent.press(screen.getByLabelText("Meaning under each word. Tap for translation"));
+  /* Arabic alone is back at the end (owner, later that day). */
+  await fireEvent.press(screen.getByLabelText("Meaning under each word. Tap for arabic only"));
+  await settle();
+  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.queryByText(word.meaning!)).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
   await settle();
   expect(screen.getByText(LINE)).toBeTruthy();
   expect(screen.queryByText(word.meaning!)).toBeNull();
@@ -178,8 +183,10 @@ it("with the translation showing, taps go on from it and come back to it", async
   await tap();
   expect(screen.getByText(word.meaning!)).toBeTruthy();
   await tap();
-  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.queryByText(LINE)).toBeNull();
   expect(screen.queryByText(word.meaning!)).toBeNull();
+  await tap();
+  expect(screen.getByText(LINE)).toBeTruthy();
 });
 
 it("the long-press card shows or hides each layer, and keeps the choice", async () => {

@@ -63,6 +63,8 @@ type Props = {
   /* Repeat this ayah until stopped (owner, 17 Dec). It goes on after the zoom closes; the reader's small player stops it. */
   onLoop?: () => void;
   looping?: boolean;
+  /* Opens as the Arabic alone, large, every time; its names are switched on for that one look (owner, 17 Dec: on the mushaf it is a zoom). */
+  plain?: boolean;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -132,8 +134,11 @@ export function AyahZoom(p: Props) {
   const inSurah = downloaded?.seek ? downloaded : null;
   /* What the card shows around the ayah; the choice is kept. */
   const hidden = usePrefs((st) => st.cardHidden) ?? [];
-  const toggleCard = usePrefs((st) => st.toggleCard);
-  const shows = (layer: CardLayer) => !hidden.includes(layer);
+  const toggleKept = usePrefs((st) => st.toggleCard);
+  const [asked, setAsked] = useState<CardLayer[]>([]);
+  const shows = (layer: CardLayer) => (p.plain ? asked.includes(layer) : !hidden.includes(layer));
+  const toggleCard = (layer: CardLayer) => (p.plain ? setAsked((x) => (x.includes(layer) ? x.filter((y) => y !== layer) : [...x, layer])) : toggleKept(layer));
+  const alone = !!p.plain && asked.length === 0;
   const hearAyah = () => {
     const url = p.layer?.audio?.url;
     if (!url) return;
@@ -163,6 +168,7 @@ export function AyahZoom(p: Props) {
     if (!p.visible) {
       setFocus(null);
       setSharing(false);
+      setAsked([]);
       stopOwnSound();
       scale.value = still ? 1 : 0.88;
       return;
@@ -274,7 +280,7 @@ export function AyahZoom(p: Props) {
                               /* Tapping a word says it, unless the surah is playing on (it would cut it off). */
                               if (canHear && !(getRecitation()?.mode !== "ayah" && getRecitation()?.playing)) hearWord(w);
                             }} style={s.word}>
-                            <Text selectable={false} style={[big, { fontSize: 34, lineHeight: 64 }, saying === w.position && lit]}>
+                            <Text selectable={false} style={[big, alone ? { fontSize: 44, lineHeight: 84 } : { fontSize: 34, lineHeight: 64 }, saying === w.position && lit]}>
                               {w.text}
                             </Text>
                             {shows("transliteration") && w.translit ? (
@@ -291,7 +297,7 @@ export function AyahZoom(p: Props) {
                         ))}
                       </View>
                     ) : (
-                      <Text selectable={false} style={[big, { fontSize: 36, lineHeight: 76 }]}>
+                      <Text selectable={false} style={[big, p.plain ? { fontSize: 44, lineHeight: 90 } : { fontSize: 36, lineHeight: 76 }]}>
                         {p.arabic}
                       </Text>
                     )}
@@ -327,7 +333,7 @@ export function AyahZoom(p: Props) {
                       </Pressable>
                     ) : null}
 
-                    {p.layerState === "loading" ? (
+                    {p.layerState === "loading" && !p.plain ? (
                       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
                         Loading the words, transliteration and translation.
                       </Text>

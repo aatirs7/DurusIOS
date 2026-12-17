@@ -121,14 +121,14 @@ export const DEFAULT_LOOK: ReaderLook = { font: "amiriQuran", spacing: "normal",
 /*
   What the Translate button steps through (owner, 17 Dec): the translation;
   then the transliteration under each word, with the translation; then each
-  word's meaning under it. Arabic alone is the flowing page and the mushaf.
+  word's meaning under it; then the Arabic alone.
   "words" is saved as "translation" with readerWords beside it, because the
   App Store build knows only the three ReaderView words.
 */
 export type ReaderView = "arabic" | "translation" | "transliteration";
 export type ReaderStep = ReaderView | "words";
-export const READER_STEPS: ReaderStep[] = ["translation", "transliteration", "words"];
-/* The step after this one; from Arabic alone, the first. */
+export const READER_STEPS: ReaderStep[] = ["translation", "transliteration", "words", "arabic"];
+/* The step after this one. */
 export function nextStep(v: ReaderStep): ReaderStep {
   return READER_STEPS[(READER_STEPS.indexOf(v) + 1) % READER_STEPS.length];
 }

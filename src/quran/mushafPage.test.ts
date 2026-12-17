@@ -1,5 +1,5 @@
 import { lineFont, pageSize } from "./mushafFit";
-import { BASMALA, mushafRows, plain, runs } from "./mushafPage";
+import { BASMALA, greyMerged, mushafRows, plain, runs } from "./mushafPage";
 import { pageLines, withRules, type RawMushafWord } from "../../server/mushaf";
 
 import fixture from "./__fixtures__/mushaf-pages.json";
@@ -76,4 +76,15 @@ describe("tajweed marks", () => {
     expect(lines).toHaveLength(15);
     expect(lines.slice(0, 4)).toEqual(["", "", "الٓمٓ|١", "ٱللَّهُ"]);
   });
+});
+
+it("colours a merged noon as the printed Tajweed Quran does: grey, and the words never change", () => {
+  /* Into a yaa, on the same line and over the end of one; not before a letter that only hides it. */
+  const lines = ["\u0641\u0645{g\u0646}|{g\u064A}\u0639", "\u0645{g\u0646}", "{g\u0648}\u0627|\u0645{g\u0646}|{g\u0641}"];
+  const out = greyMerged(lines);
+  expect(out).toEqual(["\u0641\u0645{s\u0646}|{g\u064A}\u0639", "\u0645{s\u0646}", lines[2]]);
+  expect(out.map(plain)).toEqual(lines.map(plain));
+  /* With no hum: the noon is grey, the laam is heard and stays plain. */
+  expect(runs("{w\u0646}")[0].rule).toBe("s");
+  expect(runs("{w\u0644\u0651\u064E}")[0].rule).toBeNull();
 });

@@ -15,7 +15,12 @@ it.each(TAJWEED_RULES.map((r) => [r.name, r] as const))("%s: its example is thos
   const words = ayahForDisplay(SURAHS[surah - 1].start + ayah - 1).split(" ").slice(from - 1, to);
   expect(text.split(" ")).toHaveLength(words.length);
   expect(bones(runs(text).map((x) => x.text).join("")).replace(/[\u0622]/g, "\u0627")).toBe(bones(words.join("")).replace(/[\u0622]/g, "\u0627"));
-  expect(new Set(runs(text).flatMap((x) => x.rule ?? []))).toEqual(new Set([r.color]));
+  /* Only its own colour; a merged noon is grey beside it. */
+  const used = new Set(runs(text).flatMap((x) => x.rule ?? []));
+  expect(used).toContain(r.color);
+  used.delete(r.color);
+  used.delete("s");
+  expect(used.size).toBe(0);
 });
 
 it("a footnote's number sits on its word, which is the button; the words never change", () => {

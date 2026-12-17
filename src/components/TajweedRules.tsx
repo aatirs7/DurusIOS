@@ -118,7 +118,7 @@ export function TajweedCard({ rule, palette, onClose }: { rule: RuleCard | null;
             <Text selectable={false} allowFontScaling={false} style={[s.arabic, { color: theme.colors.ink }]}>
               {runs(r.example.text).map((x, i) =>
                 x.rule ? (
-                  <Text key={i} selectable={false} allowFontScaling={false} style={[s.arabic, { color }]}>
+                  <Text key={i} selectable={false} allowFontScaling={false} style={[s.arabic, { color: palette[x.rule] }]}>
                     {x.text}
                   </Text>
                 ) : (
