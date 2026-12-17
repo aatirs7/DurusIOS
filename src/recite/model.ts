@@ -186,6 +186,11 @@ export function storedBytes(key: string): number | null {
   const f = fileFor(key);
   return want !== null && f.exists && f.size === want ? want : null;
 }
+/* Tilawa v5 is on the phone, for an engine started now to use. */
+export function verifierReady(): boolean {
+  const v = verifier();
+  return !!v && storedBytes(v.key) !== null;
+}
 export const pathFor = (key: string) => fileFor(key).uri.replace(/^file:\/\//, "");
 
 let running: Promise<void> | null = null;

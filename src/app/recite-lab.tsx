@@ -8,8 +8,9 @@ import { Group, LinkRow } from "@/components/Group";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TextField } from "@/components/TextField";
-import { loadEngine, listen, loadMs, type Listening } from "@/recite/engine";
+import { hearsVowels, loadEngine, listen, loadMs, type Listening } from "@/recite/engine";
 import { downloadMegabytes, downloadModel, removeModel, useModelState } from "@/recite/model";
+import { vowelNote } from "@/recite/marks";
 import { canRecite } from "@/recite/native";
 import { micPermission } from "@/recite/mic";
 import { SURAHS } from "@/quran/tanzil";
@@ -79,7 +80,8 @@ export default function ReciteLab() {
       if (e.state === "locked") setLockedAfter((t) => t ?? e.timeMs);
     } else if (e.type === "checker" && e.state === "confirmed") {
       const l = e.location as Word | undefined;
-      setMarks((m) => [...m, `${e.errorClass.replace(/_/g, " ")} at ${l ? `${l.surah}:${l.ayah} word ${l.word}` : "?"}`]);
+      const vowel = e.errorClass === "short_vowel" ? vowelNote(e.expected, e.observed) : null;
+      setMarks((m) => [...m, `${vowel ?? e.errorClass.replace(/_/g, " ")} at ${l ? `${l.surah}:${l.ayah} word ${l.word}` : "?"}`]);
     } else if (e.type === "capabilities") {
       note(`model ${e.modelVersion} (${e.tier}, ${e.backend})`);
     }
@@ -97,9 +99,10 @@ export default function ReciteLab() {
       setMarks([]);
       setState("starting");
       const p = mode === "check" ? { surah: Number(passage.surah), fromAyah: Number(passage.from), toAyah: Number(passage.to) } : null;
-      const l = await listen(p, onEvent, setLevel);
+      const l = await listen(p, onEvent, setLevel, { vowels: true });
       liveRef.current = l;
       setLive(l);
+      note(`vowels (Tilawa v5): ${hearsVowels() ? "on" : "not on this phone yet"}`);
       note(`listening (${mode})${loadMs !== null ? `, engine loaded in ${loadMs} ms` : ""}`);
     } catch (e) {
       note(`error: ${e instanceof Error ? e.message : String(e)}`);

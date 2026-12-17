@@ -24,3 +24,7 @@ Vowel notes on correct recitation in rounds 2 and 3: 8 in 5,477 words; in round 
 With every check on, round 1 also flagged 15 other things in 593 clean words by master reciters: heavy letters 8, ghunna 4, qalqalah 2, shadda 1. Those stay off. The letter pairs (sad and sin, and so on) caught nothing more here and added a few false notes: off too.
 
 Not tested: a learner's voice, a phone's microphone, speed on a phone, vowels inside a word.
+
+2.5 itself now marks some wrong endings as a wrong word (8 of 84 in round 1, none with 2.4). Those are red, and count as a slip like any other.
+
+To see whether it is running on a phone: Settings, Recitation test, Check a passage. The log says "vowels (Tilawa v5): on".

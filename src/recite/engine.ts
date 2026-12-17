@@ -1,7 +1,9 @@
 import type { EngineEvent, ReferenceAssetV3, Tilawa, TilawaSession } from "@tilawa/core";
 
+import { reportError } from "@/lib/errorReport";
+
 import { openMic, type Mic } from "./mic";
-import { modelPaths, pathFor, readReference, storedBytes } from "./model";
+import { modelPaths, pathFor, readReference, storedBytes, verifierReady } from "./model";
 
 /*
   The recitation engine: Tilawa (tilawa.dev), on the phone. One model is
@@ -14,9 +16,23 @@ import { modelPaths, pathFor, readReference, storedBytes } from "./model";
 let loading: Promise<Tilawa> | null = null;
 export let loadMs: number | null = null;
 
+/* Whether the loaded engine hears vowels (Tilawa v5), and how many sessions are using it. */
+let vowels = false;
+let tried = false;
+let inUse = 0;
+export const hearsVowels = () => vowels;
+
 export function loadEngine(): Promise<Tilawa> {
+  /* Loaded (not still loading) before v5 had arrived: start again with it, once, between sessions. */
+  if (loading && loadMs !== null && !vowels && !tried && inUse === 0 && verifierReady()) {
+    const old = loading;
+    loading = null;
+    loadMs = null;
+    void old.then((t) => t.dispose()).catch(() => undefined);
+  }
   loading ??= (async () => {
     const t0 = Date.now();
+    const had = verifierReady();
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const rn = require("@tilawa/core/react-native") as typeof import("@tilawa/core/react-native");
     const { key } = modelPaths();
@@ -37,6 +53,10 @@ export function loadEngine(): Promise<Tilawa> {
       telemetry: false,
     });
     loadMs = Date.now() - t0;
+    vowels = !!tilawa.model.wordVerifier;
+    tried = had;
+    /* The SDK goes on without it and says nothing. */
+    if (had && !vowels) reportError(new Error("Tilawa v5 did not load"), "recite");
     return tilawa;
   })().catch((e) => {
     loading = null;
@@ -60,7 +80,18 @@ export type Listening = {
   anywhere in the Quran; a passage checks it word by word.
 */
 export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void, opts: { vowels?: boolean } = {}): Promise<Listening> {
-  const tilawa = await loadEngine();
+  const engine = loadEngine();
+  /* Counted from here, so the engine is never swapped under a session about to start. */
+  inUse++;
+  try {
+    return await begin(await engine, passage, onEvent, onLevel, opts);
+  } catch (e) {
+    inUse--;
+    throw e;
+  }
+}
+
+async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel: ((level: number) => void) | undefined, opts: { vowels?: boolean }): Promise<Listening> {
   /* Vowels: Tilawa's Pronunciation Mode with the v5 verifier, only in a passage. Its other checks (ghunna, heavy letters,
      qalqalah) marked well known reciters wrong when tested, so they stay off (docs/tilawa-v5.md). */
   const session = passage
@@ -81,7 +112,8 @@ export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) 
         busyMs += now - Math.max(called, lastDone);
         lastDone = now;
       },
-      () => {
+      (e) => {
+        if (!failed) reportError(e, "recite");
         failed = true;
       },
     );
@@ -92,9 +124,13 @@ export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) 
     realTimeFactor: () => (audioMs > 0 ? busyMs / audioMs : 0),
     stop() {
       stopping ??= (async () => {
-        await mic.stop();
-        await session.end().catch(() => undefined);
-        unsubscribe();
+        try {
+          await mic.stop();
+          await session.end().catch(() => undefined);
+          unsubscribe();
+        } finally {
+          inUse--;
+        }
       })();
       return stopping;
     },
