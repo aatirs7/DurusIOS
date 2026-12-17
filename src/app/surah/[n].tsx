@@ -263,14 +263,16 @@ export default function SurahReader() {
   const [qf, setQf] = useState<QfChapter | null>(null);
   const [qfState, setQfState] = useState<"idle" | "loading" | "error">("idle");
   const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
-  /* About this surah, open in the header. The list lets go of the first ayah while it is, or it would scroll to keep it still. */
+  /* About this surah, open in the header. It closes behind a short fade. */
   const [aboutOf, setAbout] = useState<number | null>(null);
   const about = aboutOf === n;
-  const [loose, setLoose] = useState(false);
   const toggleAbout = () => {
-    setLoose(true);
-    setTimeout(() => setAbout(about ? null : n), 40);
-    if (about) setTimeout(() => setLoose(false), 200);
+    if (!about) return setAbout(n);
+    fade.value = withTiming(0, { duration: 120 });
+    setTimeout(() => {
+      setAbout(null);
+      fade.value = withDelay(60, withTiming(1, { duration: 240 }));
+    }, 130);
   };
   /* Where a note that only points elsewhere points to. */
   const [followed, setFollowed] = useState<Followed[] | undefined>();
@@ -1160,7 +1162,10 @@ export default function SurahReader() {
         ref={list}
         data={data}
         keyExtractor={(item) => (Array.isArray(item) ? `p${item[0]}` : String(item))}
-        maintainVisibleContentPosition={loose && fromRow === 0 ? undefined : { minIndexForVisible: 0 }}
+        /* -1 is the header: while any of it is in sight it is what stays still, so
+           what opens or closes inside it never moves the page. Never undefined: iOS
+           would come back to a place it remembered from before and jump (owner, 17 Dec). */
+        maintainVisibleContentPosition={{ minIndexForVisible: fromRow === 0 ? -1 : 0 }}
         ListHeaderComponent={fromRow === 0 ? header : null}
         onStartReached={earlier}
         onScrollBeginDrag={() => {

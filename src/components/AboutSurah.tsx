@@ -73,10 +73,10 @@ export function AboutSurah({ surah, colors, wash, last, open, onToggle, onAyah }
           {view.order ? <Order at={view.order} colors={colors} /> : null}
           {view.lead ? (
             <View style={{ gap: space(1) }}>
-              <Text selectable style={{ color: colors.ink, fontSize: 20, lineHeight: 29 }}>
+              <Text selectable style={{ color: colors.ink, fontSize: 18, lineHeight: 27 }}>
                 {view.lead}
               </Text>
-              {view.rest ? <Long text={view.rest} colors={colors} /> : null}
+              {view.rest ? <Long text={view.rest} colors={colors} tucked /> : null}
             </View>
           ) : null}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space(0.5), marginHorizontal: -space(0.5) }}>
@@ -140,10 +140,10 @@ function Order({ at, colors }: { at: number; colors: Colors }) {
   );
 }
 
-/* A long passage shows its first lines; a tap opens the rest. */
+/* A long passage shows its first lines (`tucked`: none of them); a tap opens the rest. */
 const FEW_LETTERS = 230;
-function Long({ text, colors }: { text: string; colors: Colors }) {
-  const [all, setAll] = useState(text.length <= FEW_LETTERS);
+function Long({ text, colors, tucked }: { text: string; colors: Colors; tucked?: boolean }) {
+  const [all, setAll] = useState(!tucked && text.length <= FEW_LETTERS);
   const body = { color: colors.ink, fontSize: 15, lineHeight: 24 };
   if (all) {
     return (
@@ -154,9 +154,11 @@ function Long({ text, colors }: { text: string; colors: Colors }) {
   }
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={text} onPress={() => setAll(true)} style={{ gap: 4 }}>
-      <Text numberOfLines={3} style={body}>
-        {text}
-      </Text>
+      {tucked ? null : (
+        <Text numberOfLines={3} style={body}>
+          {text}
+        </Text>
+      )}
       <Text variant="label" style={{ color: colors.accent }}>
         Read more
       </Text>
@@ -190,7 +192,7 @@ function Inside({ steps, colors, onAyah }: { steps: AboutStep[]; colors: Colors;
           <View style={{ flex: 1, paddingBottom: space(2) }}>
             {x.head || x.ayahs ? (
               <View style={{ flexDirection: "row", justifyContent: "space-between", gap: space(1) }}>
-                <Text style={{ flex: 1, color: colors.ink, fontFamily: FONTS.uiMedium, fontSize: 15, lineHeight: 23 }}>{x.head ?? x.text}</Text>
+                <Text style={{ flex: 1, color: colors.ink, ...(x.head ? { fontFamily: FONTS.uiMedium } : null), fontSize: 15, lineHeight: 23 }}>{x.head ?? x.text}</Text>
                 {x.ayahs ? (
                   <Text variant="label" style={{ color: colors.accent, lineHeight: 23 }}>
                     {x.ayahs}
