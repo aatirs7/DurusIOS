@@ -65,9 +65,41 @@ it("tries only words of the Quran one consonant away, never half of a letter hel
     let at = 0;
     return { phonemes: words.join(""), words: words.map((w) => ({ start: at, end: (at += w.length) })) } as never;
   };
-  expect(nearWords(of(["قال", "كال", "قيل", "مال"]), "قال").map((o) => [o.said, o.need])).toEqual([["كال", 9], ["مال", 9]]);
-  expect(nearWords(of(["وما", "فما"]), "وما").map((o) => o.need)).toEqual([5]);
+  expect(nearWords(of(["قال", "كال", "قيل", "مال"]), "قال").map((o) => [o.said, o.need])).toEqual([["كال", 12], ["مال", 12]]);
+  expect(nearWords(of(["وما", "فما"]), "وما").map((o) => o.need)).toEqual([7]);
   /* و and ف are tried whether or not the other is a word. */
   expect(nearWords(of(["ولم"]), "ولم").map((o) => o.said)).toEqual(["فلم"]);
   expect(nearWords(of(["مننا", "منبا"]), "مننا")).toEqual([]);
+});
+
+/* A friend's phone, 17 Dec: "it corrects mistakes that aren't there", on فى after من, twice. */
+it("never judges a word of two sounds, or the fa after a hidden noon", async () => {
+  const of = (words: string[]) => {
+    let at = 0;
+    return { phonemes: words.join(""), words: words.map((w) => ({ start: at, end: (at += w.length) })) };
+  };
+  const heard = async (words: string[], said: string) => {
+    const tokens = "|" + "اوفلمنں".padEnd(36, "x");
+    const at = (c: string) => [...tokens].indexOf(c) + 1;
+    const text = words[0] + said + words[2];
+    const data = new Float32Array(text.length * 2 * 38).fill(-9);
+    [...text].forEach((c, i) => ((data[i * 2 * 38 + at(c)] = -0.01), (data[(i * 2 + 1) * 38] = -0.01)));
+    const backend = { name: "t", run: async () => ({ log_probs: { data } }), release: async () => undefined };
+    const v = withLetters(((_: unknown, b: typeof backend) => ({ verifyWord: async () => (await b.run(), []), release: b.release })) as never, { tokens } as never, backend as never);
+    return (await v.verifyWord({ wi: 1, prevWi: 0, nextWi: 2, occurrence: 0, confidence: 0.9, isExactForm: () => false } as never, () => null, 0, of(words) as never, { classes: [LETTER] } as never)).length;
+  };
+  expect(await heard(["من", "فلم", "لا"], "ولم")).toBe(1);
+  expect(await heard(["مں", "فلم", "لا"], "ولم")).toBe(0);
+  expect(await heard(["من", "فل", "لا"], "ول")).toBe(0);
+});
+
+it("lets a vowel hint through only when it is sure and the word is long enough", async () => {
+  const state = async (wi: number, score: number) => {
+    const own = [{ judgment: { errorClass: "short_vowel", state: "confirmed", score } }];
+    const v = withLetters((() => ({ verifyWord: async () => own, release: async () => undefined })) as never, spec, { name: "t", run: async () => ({}), release: async () => undefined } as never);
+    return (await v.verifyWord(site(wi) as never, () => null, 0, index as never, { classes: ["short_vowel"] } as never))[0].judgment.state;
+  };
+  expect(await state(1, 12)).toBe("confirmed");
+  expect(await state(1, 8)).toBe("uncertain");
+  expect(await state(0, 12)).toBe("uncertain");
 });

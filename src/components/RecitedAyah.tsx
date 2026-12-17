@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import type { TextStyle } from "react-native";
+import { StyleSheet, type TextStyle } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 import { Text } from "@/components/Text";
@@ -133,6 +133,13 @@ export function RecitedAyah({
   );
 }
 
+/* On iOS the first letters set the height of the whole line: both parts have the Arabic's, or the tops are cut off (a friend's screenshot, 17 Dec). */
+const NOTE_LINE = 40;
+const s = StyleSheet.create({
+  note: { textAlign: "center", lineHeight: NOTE_LINE },
+  noteWord: { fontFamily: FONTS.quran, fontSize: 19, lineHeight: NOTE_LINE },
+});
+
 /* Under an ayah: each word whose vowel sounded wrong, with the one written and the one heard. A hint, so it says "heard as". */
 export function VowelNotes({ marks, words }: { marks: Mark[]; words: string[] }) {
   const theme = useTheme();
@@ -142,10 +149,10 @@ export function VowelNotes({ marks, words }: { marks: Mark[]; words: string[] })
   return (
     <>
       {notes.map((m) => (
-        <Text key={m.id} variant="label" color="saffron" style={{ textAlign: "center" }}>
+        <Text key={m.id} variant="label" color="saffron" style={s.note}>
           {/* English first, so the line reads left to right. */}
           {`${m.note![0].toUpperCase()}${m.note!.slice(1)}: `}
-          <Text style={{ fontFamily: FONTS.quran, fontSize: 19, lineHeight: 34, color: theme.colors.saffron }}>{words[m.at.word - 1]}</Text>
+          <Text style={[s.noteWord, { color: theme.colors.saffron }]}>{words[m.at.word - 1]}</Text>
         </Text>
       ))}
     </>

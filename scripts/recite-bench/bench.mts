@@ -11,6 +11,10 @@
 
   The work folder has its own packages, which the app has no use for:
     npm i @tilawa/core@2.5.0 onnxruntime-node
+  ROOM=20 (or 10) plays every clip as a phone in a room would hear it: quieter,
+  with an echo and that many decibels between the voice and the noise.
+  FILTER=atempo=1.5 (any ffmpeg audio filter) changes every clip first: faster,
+  muffled, higher. TAG names the results file.
   Needs ffmpeg, and DURUS_APP_KEY in server/.env.local for the ayah timings.
   Recordings stay in the work folder: they are not ours to put in git.
 */
@@ -71,7 +75,7 @@ const place = new Map(index.words.map((w, i) => [`${w.surah}:${w.ayah}:${w.word}
 const sounds = (i: number) => index.phonemes.slice(index.words[i].start, index.words[i].end);
 
 type Spot = { a: Ayah; i: number; word: string };
-type Clip = { r: number; kind: "wrong" | "control" | "clean"; swap?: "wafa" | "letter"; from?: string; to?: string; key: string; word: number; words: number; pcm: Float32Array };
+type Clip = { r: number; kind: "wrong" | "control" | "clean"; swap?: "wafa" | "letter" | "vowel"; from?: string; to?: string; key: string; word: number; words: number; pcm: Float32Array };
 const clips: Clip[] = [];
 for (const r of RECITERS) {
   const ayahs: Ayah[] = [];
@@ -112,7 +116,17 @@ for (const r of RECITERS) {
     }
     return out;
   };
-  const made = { wafa: 0, letter: 0 };
+  const made = { wafa: 0, letter: 0, vowel: 0 };
+  for (const t of shuffle(all)) {
+    if (made.vowel >= Number(swapText)) break;
+    const said = [...t.word].flatMap((c, i) => ("aiu".includes(c) ? [..."aiu"].filter((v) => v !== c).map((v) => t.word.slice(0, i) + v + t.word.slice(i + 1)) : [])).filter((w) => saying.has(w));
+    const same = saying.get(t.word)!.filter((d) => d !== t);
+    if (said.length === 0 || same.length === 0) continue;
+    made.vowel++;
+    const to = shuffle(said)[0];
+    const base = { r, swap: "vowel", from: t.word, to, key: t.a.key, word: t.i + 1, words: t.a.words.length } as const;
+    clips.push({ ...base, kind: "wrong", pcm: await splice(t, shuffle(saying.get(to)!)[0]) }, { ...base, kind: "control", pcm: await splice(t, shuffle(same)[0]) });
+  }
   for (const t of shuffle(all)) {
     const others = nearWords(index, t.word).filter((o) => saying.has(o.said));
     const same = saying.get(t.word)!.filter((d) => d !== t);
@@ -129,10 +143,47 @@ for (const r of RECITERS) {
 }
 console.log(`${clips.length} clips, ${clips.reduce((n, c) => n + (c.kind === "clean" ? c.words : 0), 0)} clean words`);
 
+/* A phone held at reading distance, roughly: the voice with the echo of a small room, hiss and hum under it, and a third as loud. */
+const ROOM = process.env.ROOM ? Number(process.env.ROOM) : null;
+function inRoom(pcm: Float32Array): Float32Array {
+  if (ROOM === null) return pcm;
+  const out = new Float32Array(pcm.length);
+  /* Sixty early and late reflections over 0.35 s, dying away. */
+  const taps = Array.from({ length: 60 }, () => {
+    const ms = 4 + random() * 350;
+    return { at: Math.round(ms * 16), k: (random() < 0.5 ? -1 : 1) * 0.16 * 10 ** (-ms / 130) };
+  });
+  for (let i = 0; i < pcm.length; i++) {
+    let v = pcm[i];
+    for (const t of taps) if (i >= t.at) v += pcm[i - t.at] * t.k;
+    out[i] = v;
+  }
+  const level = Math.sqrt(out.reduce((n, q) => n + q * q, 0) / out.length);
+  /* Half white, half low rumble. */
+  const noise = new Float32Array(pcm.length);
+  let low = 0;
+  for (let i = 0; i < noise.length; i++) {
+    const w = random() + random() + random() - 1.5;
+    low = low * 0.97 + w * 0.24;
+    noise[i] = w * 0.7 + low * 0.7;
+  }
+  const hiss = Math.sqrt(noise.reduce((n, q) => n + q * q, 0) / noise.length);
+  const k = (level / hiss) * 10 ** (-ROOM / 20);
+  for (let i = 0; i < out.length; i++) out[i] = (out[i] + noise[i] * k) * 0.33;
+  return out;
+}
+
+function filtered(pcm: Float32Array): Float32Array {
+  if (!process.env.FILTER) return pcm;
+  const b = execFileSync("ffmpeg", ["-loglevel", "quiet", "-f", "f32le", "-ar", "16000", "-ac", "1", "-i", "-", "-af", process.env.FILTER, "-ar", "16000", "-f", "f32le", "-"], { input: Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength), maxBuffer: 1 << 28 });
+  return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+}
+
 const spec = core.MODEL_REGISTRY.verifier!;
 const session = await ort.InferenceSession.create(`${homedir()}/.cache/tilawa/${spec.id}@${spec.version}/${spec.file}`, { logSeverityLevel: 3 });
 let lookMs = 0;
 let looks = 0;
+let scores: [string, number, string, string, number, number][] = [];
 const verifier = withLetters(core.createWordVerifier, spec, {
   name: "onnxruntime-node",
   async run(feeds) {
@@ -145,6 +196,10 @@ const verifier = withLetters(core.createWordVerifier, spec, {
 const timed = { ...verifier, verifyWord: async (...a: Parameters<typeof verifier.verifyWord>) => {
   const t = performance.now();
   const out = await verifier.verifyWord(...a);
+  for (const f of out) {
+    const j = f.judgment as unknown as { errorClass: string; score: number; expected: string; observed: string; confidence: number };
+    scores.push([j.errorClass, index.words[f.wi].word, j.expected, j.observed, +j.score.toFixed(1), +j.confidence.toFixed(2)]);
+  }
   lookMs += performance.now() - t;
   looks++;
   return out;
@@ -155,17 +210,19 @@ const out: object[] = [];
 for (const c of clips) {
   const [surah, ayah] = c.key.split(":").map(Number);
   const s = tilawa.startMemorization({ surah, fromAyah: ayah, toAyah: ayah }, { confirm: { after: "next-word" }, pronunciation: { classes: ["short_vowel", LETTER as "short_vowel"] } });
-  for (let i = 0; i < c.pcm.length; i += 1600) await s.pushAudio(c.pcm.subarray(i, i + 1600), 16000);
+  scores = [];
+  const pcm = inRoom(filtered(c.pcm));
+  for (let i = 0; i < pcm.length; i += 1600) await s.pushAudio(pcm.subarray(i, i + 1600), 16000);
   await s.pushAudio(new Float32Array(16000), 16000);
   await s.end();
   const notes = s.mistakes().filter((m) => m.state === "confirmed").map((m) => [m.errorClass as string, m.location.word, m.expected, m.observed, m.confidence]);
-  out.push({ ...c, pcm: undefined, notes });
+  out.push({ ...c, pcm: undefined, notes, scores });
 }
-writeFileSync(`${work}/bench-${seedText}.json`, JSON.stringify(out));
+writeFileSync(`${work}/bench-${seedText}${ROOM === null ? "" : `-room${ROOM}`}${process.env.TAG ? `-${process.env.TAG}` : ""}.json`, JSON.stringify(out));
 
 type Row = Clip & { notes: [string, number, string, string][] };
 const rows = out as Row[];
-for (const swap of ["wafa", "letter"] as const) {
+for (const swap of ["wafa", "letter", "vowel"] as const) {
   const of = (kind: string) => rows.filter((c) => c.kind === kind && c.swap === swap);
   const any = (kind: string, cls?: string) => of(kind).filter((c) => c.notes.some((n) => n[1] === c.word && (!cls || n[0] === cls))).length;
   console.log(`${swap}: heard by the letter check ${any("wrong", LETTER)}, marked at all ${any("wrong")}, of ${of("wrong").length}; control ${any("control", LETTER)} and ${any("control")} of ${of("control").length}`);

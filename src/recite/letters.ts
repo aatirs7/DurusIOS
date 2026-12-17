@@ -14,15 +14,24 @@ import type { InferenceBackend, WordVerifier, createWordVerifier } from "@tilawa
   the whole spelling is over every way of timing it (CTC forward), with the
   words either side, in natural logs.
 
-  The two limits were set on one set of recordings and then checked on
-  others; they are not to be moved to make a number look better
-  (docs/tilawa-v5.md). A letter is a hint, shown like a vowel to check; it
-  never counts against memory.
+  A hint that is wrong is worse than one not given (a friend, 17 Dec: "it
+  corrects mistakes that aren't there", on فى after من, twice). So Tilawa's
+  own vowel hints have to clear a limit here too, and a word of two sounds is
+  never judged: one faint consonant is all there is to go on. Nor is the ف
+  after a hidden noon, which is said through the nose into it.
+
+  The limits were set on one set of recordings, made faster, higher and
+  duller as well as plain, and then checked on others; they are not to be
+  moved to make a number look better (docs/tilawa-v5.md). A letter is a hint,
+  shown like a vowel to check; it never counts against memory.
 */
 export const LETTER = "letter";
 /* و and ف open so many words that the swap is the commonest slip, and the model tells them apart well. */
-const NEED_WA_FA = 5;
-const NEED = 9;
+const NEED_WA_FA = 7;
+const NEED = 12;
+const NEED_VOWEL = 10;
+const SHORTEST = 3;
+const HIDDEN_NOON = "ں";
 const CONSONANTS = [..."ءبتثجحخدذرزسشصضطظعغفقكلمنهوي"];
 const waFa = (i: number, a: string, b: string) => i === 0 && (a + b === "وف" || a + b === "فو");
 /* Tokens in the model's output, with 0 for silence. */
@@ -111,9 +120,14 @@ export function withLetters(create: typeof createWordVerifier, spec: WordVerifie
   const verifyWord: WordVerifier["verifyWord"] = (site, slice, total, index, cfg) => {
     const run = turn.then(async () => {
       heard = null;
-      const found = await base.verifyWord(site, slice, total, index, cfg);
+      const length = index.words[site.wi].end - index.words[site.wi].start;
+      const found = (await base.verifyWord(site, slice, total, index, cfg)).map((f) =>
+        f.judgment?.errorClass === "short_vowel" && f.judgment.state === "confirmed" && (length < SHORTEST || !((f.judgment.score ?? 0) >= NEED_VOWEL))
+          ? { ...f, judgment: { ...f.judgment, state: "uncertain" as const } }
+          : f,
+      );
       const h = heard as Heard | null;
-      if (!h || (cfg.classes && !(cfg.classes as readonly string[]).includes(LETTER))) return found;
+      if (!h || length < SHORTEST || (cfg.classes && !(cfg.classes as readonly string[]).includes(LETTER))) return found;
       try {
         const text = (wi: number | null) => (wi === null ? "" : index.phonemes.slice(index.words[wi].start, index.words[wi].end));
         const word = text(site.wi);
@@ -126,6 +140,7 @@ export function withLetters(create: typeof createWordVerifier, spec: WordVerifie
         let best: { said: string; score: number; over: number } | null = null;
         for (const o of others) {
           /* A spelling is never likelier than certain, nor than its new letter being heard at all: most words stop here. */
+          if (o.at === 0 && word[0] === "ف" && before.endsWith(HIDDEN_NOON)) continue;
           if (-written < o.need || ever(h, ids.get(o.letter) ?? 0) - written < o.need) continue;
           /* Not where another reading of the word has the other letter, or the word said on its own does (its edge unmerged). */
           if (site.isExactForm(o.said) || alone[o.at] === o.letter || alone[o.at - word.length + alone.length] === o.letter) continue;

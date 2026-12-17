@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react-native";
 
-import { RecitedAyah, markLine } from "./RecitedAyah";
+import { StyleSheet } from "react-native";
+
+import { RecitedAyah, VowelNotes, markLine } from "./RecitedAyah";
 import type { Mark } from "@/recite/useRecite";
 import { HEARD, THEMES } from "@/theme/tokens";
 
@@ -88,4 +90,14 @@ describe("RecitedAyah", () => {
     expect(markLine({ id: "a", kind: "skipped", at: { surah: 67, ayah: 3, word: 1 }, confirmed: true })).toBe("67:3: a passage may have been skipped");
     expect(markLine({ id: "b", kind: "wrong", at: { surah: 67, ayah: 3, word: 5 }, confirmed: true })).toBe("67:3, word 5: check this word");
   });
+});
+
+/* On iOS the first letters set the line's height for all of it: a shorter one cut the tops off (a friend's screenshot, 17 Dec). */
+it("gives the whole hint line the height its Arabic needs", async () => {
+  const mark: Mark = { id: "x", kind: "tajweed", at: { surah: 112, ayah: 1, word: 2 }, confirmed: true, note: "waw, heard as fa" };
+  await render(<VowelNotes marks={[mark]} words={words} />);
+  const inner = StyleSheet.flatten(screen.getByText(words[1]).props.style);
+  const outer = StyleSheet.flatten(screen.getByText(/^Waw, heard as fa/).props.style);
+  expect(outer.lineHeight).toBe(inner.lineHeight);
+  expect(outer.lineHeight).toBeGreaterThanOrEqual(2 * inner.fontSize);
 });
