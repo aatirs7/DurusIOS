@@ -730,7 +730,13 @@ export default function SurahReader() {
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
         accessibilityHint="Tap to show the translation, then the transliteration. Long press to zoom in, with its actions."
-        style={[s.ayah, (highlight === ayah || isSel || listenAyah === ayah) && { backgroundColor: selColor }]}
+        style={[
+          s.ayah,
+          (highlight === ayah || isSel) && { backgroundColor: selColor },
+          /* Listening (owner, 16 Dec: hard to see): the ayah being recited stands out with a lapis edge and a clearer tint; the rest step back. */
+          listenAyah === ayah && { backgroundColor: withAlpha(theme.colors.lapis, colors.dark ? 0.28 : 0.13), borderLeftWidth: 3, borderLeftColor: theme.colors.lapis },
+          listenAyah !== null && listenAyah !== ayah && { opacity: 0.4 },
+        ]}
       >
         {recited(ayah) ? (
           <>
@@ -836,13 +842,14 @@ export default function SurahReader() {
         const ayah = index + 1;
         const g = meta.start + index;
         const lit = selected === ayah || highlight === ayah || listenAyah === ayah;
+        const dim = listenAyah !== null && !lit;
         return (
           <Text key={index} selectable={false}>
             <Text
               selectable={false}
               onPress={() => act.current.select(ayah)}
               onLongPress={() => act.current.zoom(ayah)}
-              style={[quran, lit && { color: theme.colors.lapis }]}
+              style={[quran, lit && { color: theme.colors.lapis }, dim && { color: withAlpha(colors.ink as `#${string}`, 0.35) }]}
             >
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? <RecitedAyah style={quran} {...recitedProps(ayah)} /> : ayahs[index]}
@@ -870,7 +877,7 @@ export default function SurahReader() {
   const verRef = useRef<{ deps: unknown[]; n: number }>({ deps: [], n: 0 });
   const verDeps = [qf, ayahWords, quick, ayahs];
   if (verDeps.some((d, i) => d !== verRef.current.deps[i])) verRef.current = { deps: verDeps, n: verRef.current.n + 1 };
-  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, look.pages, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
+  const pageSig = JSON.stringify([quran, colors, selColor, view, look.marks, look.numbers, look.pages, listenAyah !== null, qfState, wantsLayers, theme.colors, verRef.current.n, n]);
   const ayahSig = (index: number) => {
     const ayah = index + 1;
     const g = meta.start + index;
