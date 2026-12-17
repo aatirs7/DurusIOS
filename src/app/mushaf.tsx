@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { FlatList, Pressable, ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -28,15 +28,16 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 /*
   The mushaf (owner, 16 and 17 Dec). The Madani print line for line: the same
   604 pages, each with its 15 lines, in the King Fahd Complex's own typeface.
-  Pages follow one another down the screen (owner, 17 Dec: "you can't scroll
-  down, you're stuck"), opening at the page the reader was on. Pinch to zoom;
-  it stays zoomed from page to page. The dots at the top turn the tajweed
-  colours on. Long press an ayah to open it in the reader.
+  Pages turn sideways like the book, the next one to the left; the flowing
+  page is the one that scrolls (owner, 17 Dec). A page fits the screen and
+  does not move at all until it is pinched; zoomed in, it moves freely, and
+  the pages do not turn until it is back to its own size. Nothing rebounds at
+  an edge. The dots at the top turn the tajweed colours on. Long press an
+  ayah to open it in the reader.
 
-  Every page is the same height, so the list knows where each one is without
-  drawing those before it. iOS will not stretch a single line of text, so a
-  line is a row of words with the space shared between them, sized from its
-  measured width (src/quran/mushafFit.ts) so it can never wrap.
+  iOS will not stretch a single line of text, so a line is a row of words
+  with the space shared between them, sized from its measured width
+  (src/quran/mushafFit.ts) so it can never wrap.
 
   The lines come from the phone (src/quran/mushafText.ts), all fetched soon
   after install. Until then, or offline before that, a page shows its ayahs in
@@ -166,7 +167,7 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
     else blocks.push({ kind: "text", ayahs: [p] });
   }
   return (
-    <ScrollView style={{ height: box }} contentContainerStyle={{ minHeight: box, justifyContent: "center" }} alwaysBounceVertical={false} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+    <ScrollView style={{ height: box }} contentContainerStyle={{ minHeight: box, justifyContent: "center" }} bounces={false} nestedScrollEnabled showsVerticalScrollIndicator={false}>
       {blocks.map((b, k) =>
         b.kind === "head" ? (
           <View key={`h${k}`}>
@@ -196,7 +197,11 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
   );
 }
 
-const Page = memo(function Page({ page, size, look, onHold }: { page: number; size: PageSize; look: Look; onHold: Hold }) {
+/* A pinch let go a hair above full size still counts as not zoomed, so the pages never seem stuck. */
+const ZOOMED = 1.04;
+type Frame = { width: number; height: number; top: number; bottom: number };
+
+const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { page: number; size: PageSize; frame: Frame; look: Look; onHold: Hold; onZoom: (page: number, zoomed: boolean) => void }) {
   const s = useStyles();
   const theme = useTheme();
   const events = useQuranStatus((st) => st.events);
@@ -217,8 +222,31 @@ const Page = memo(function Page({ page, size, look, onHold }: { page: number; si
   const printed = rows.length > 0 && fontReady;
   const waiting = !printed && !gaveUp && (lines === undefined || rows.length > 0);
 
+  const zoom = (e: NativeSyntheticEvent<NativeScrollEvent>) => onZoom(page, e.nativeEvent.zoomScale > ZOOMED);
+
   return (
-    <View accessibilityLabel={`Page ${page}`} style={{ width: size.width, height: size.height, alignItems: "center" }}>
+    <ScrollView
+      testID={`mushaf-page-${page}`}
+      accessibilityLabel={`Page ${page}`}
+      style={{ width: frame.width, height: frame.height }}
+      /* Exactly the screen, so there is nothing to scroll until it is zoomed. */
+      contentContainerStyle={{ width: frame.width, height: frame.height, paddingTop: frame.top, paddingBottom: frame.bottom, alignItems: "center", justifyContent: "center" }}
+      maximumZoomScale={3}
+      minimumZoomScale={1}
+      bouncesZoom={false}
+      bounces={false}
+      alwaysBounceVertical={false}
+      alwaysBounceHorizontal={false}
+      contentInsetAdjustmentBehavior="never"
+      scrollsToTop={false}
+      showsVerticalScrollIndicator={false}
+      showsHorizontalScrollIndicator={false}
+      /* iOS reports a pinch as a scroll, then as the end of a drag. */
+      onScroll={zoom}
+      onScrollEndDrag={zoom}
+      onMomentumScrollEnd={zoom}
+      scrollEventThrottle={16}
+    >
       <View style={{ width: size.text }}>
         <View style={s.head}>
           <Text variant="label" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: look.soft, fontSize: 12 }}>
@@ -241,7 +269,7 @@ const Page = memo(function Page({ page, size, look, onHold }: { page: number; si
           <View style={[s.rule, { backgroundColor: look.rule }]} />
         </View>
       </View>
-    </View>
+    </ScrollView>
   );
 });
 
@@ -264,11 +292,10 @@ export default function Mushaf() {
   const palette = TAJWEED[colors.dark ? "dark" : "light"];
   const look = useMemo<Look>(() => ({ ink: colors.ink, soft: colors.soft, rule: colors.rule, tajweed: tajweed ? palette : null }), [colors.ink, colors.soft, colors.rule, tajweed, palette]);
 
-  /* The same page button as the reader's bar, in the same place: the next tap is the flowing page (owner, 17 Dec). */
-  const toFlow = () => {
+  /* The same page button as the reader's bar, in the same place: the flowing page, then this, then ayah by ayah again (owner, 17 Dec). */
+  const toAyahs = () => {
     haptics.select();
-    /* A translation or word layer needs one ayah per row: with one on, this goes back to it as it was. */
-    if (usePrefs.getState().readerView === "arabic") setReader({ layout: "flow" });
+    setReader({ layout: "ayah" });
     const { surah, ayah } = refOf(pageRange(pageRef.current)[0]);
     if (router.canGoBack()) {
       /* Still on the page it opened at: the reader keeps the ayah it was on. */
@@ -298,21 +325,19 @@ export default function Mushaf() {
   /* Room for the page button, so it never covers the text. */
   const bottom = insets.bottom + space(1.5) + 44 + space(1);
   const size = useMemo(() => pageSize(width, height - top - bottom), [width, height, top, bottom]);
-  const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} size={size} look={look} onHold={onHold} />, [size, look, onHold]);
+  const frame = useMemo<Frame>(() => ({ width, height, top, bottom }), [width, height, top, bottom]);
+  /* The page zoomed in on, if any: the pages do not turn while there is one. */
+  const [zoomedPage, setZoomedPage] = useState<number | null>(null);
+  /* A new width draws the pages afresh, at their own size. */
+  useEffect(() => setZoomedPage(null), [width]);
+  const onZoom = useCallback((p: number, zoomed: boolean) => setZoomedPage((now) => (zoomed ? p : now === p ? null : now)), []);
+  const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} size={size} frame={frame} look={look} onHold={onHold} onZoom={onZoom} />, [size, frame, look, onHold, onZoom]);
+  const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {
+    const p = viewableItems[0]?.item;
+    if (typeof p === "number") setPage(p);
+  }).current;
 
-  const moved = useRef(false);
-  /* The page in the middle of the screen, zoomed or not. */
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, layoutMeasurement, zoomScale } = e.nativeEvent;
-    /* The list reports the very top once before it has moved to its page: not a place anyone scrolled to. */
-    if (contentOffset.y <= 0 && !moved.current) return;
-    moved.current = true;
-    const zoom = zoomScale > 0 ? zoomScale : 1;
-    const middle = (contentOffset.y + layoutMeasurement.height / 2) / zoom - top;
-    const at = Math.min(PAGES, Math.max(1, Math.floor(middle / size.height) + 1));
-    if (at !== pageRef.current) setPage(at);
-  };
-  /* Scrolled to another page and stayed: that is where reading is, and where the reader goes on coming back. */
+  /* Turned to another page and stayed: that is where reading is, and where the reader goes on coming back. */
   useEffect(() => {
     /* Back on the page it opened at: the reader keeps the ayah it was on. */
     if (page === start) return void takeMushafReturn();
@@ -324,25 +349,26 @@ export default function Mushaf() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
-      {/* A new page height (a turned or resized iPad) starts the list again at the page being read; kept, its place would point at another page. */}
+      {/* A new page width (a turned or resized iPad) starts the list again at the page being read; kept, its place would point at another page. */}
       <FlatList
-        key={size.height}
+        key={width}
         testID="mushaf-list"
         data={PAGE_LIST}
         keyExtractor={String}
+        horizontal
+        inverted
+        pagingEnabled
+        bounces={false}
+        scrollEnabled={zoomedPage === null}
         renderItem={renderItem}
-        getItemLayout={(_, i) => ({ length: size.height, offset: size.height * i, index: i })}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         initialScrollIndex={pageRef.current - 1}
-        initialNumToRender={2}
-        windowSize={5}
+        initialNumToRender={1}
+        windowSize={3}
         maxToRenderPerBatch={2}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: bottom }}
-        showsVerticalScrollIndicator={false}
-        maximumZoomScale={3}
-        minimumZoomScale={1}
-        bouncesZoom
-        onScroll={onScroll}
-        scrollEventThrottle={64}
+        showsHorizontalScrollIndicator={false}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
       />
       <View style={[s.topBar, { top: insets.top + space(1) }]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/read"))}>
@@ -375,7 +401,7 @@ export default function Mushaf() {
         </Pressable>
       </View>
       <View style={[s.bottomBtn, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel="Mushaf pages. Tap for the flowing page" onPress={toFlow}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Mushaf pages. Tap for ayah by ayah" onPress={toAyahs}>
           <Glass interactive style={s.round}>
             <View style={[s.lit, { backgroundColor: theme.colors.lapisWash }]}>
               <Svg width={18} height={18} viewBox="0 0 24 24">

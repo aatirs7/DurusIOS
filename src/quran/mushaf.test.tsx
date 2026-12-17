@@ -21,12 +21,12 @@ jest.mock("react-native-safe-area-context", () => {
 });
 
 describe("mushaf pages", () => {
-  it("the page button goes on to the flowing page", async () => {
-    usePrefs.setState({ reader: DEFAULT_LOOK });
+  it("the page button goes on to ayah by ayah", async () => {
+    usePrefs.setState({ reader: { ...DEFAULT_LOOK, layout: "flow" } });
     params.page = "3";
     await render(<Mushaf />);
-    await fireEvent.press(screen.getByLabelText("Mushaf pages. Tap for the flowing page"));
-    expect(usePrefs.getState().reader?.layout).toBe("flow");
+    await fireEvent.press(screen.getByLabelText("Mushaf pages. Tap for ayah by ayah"));
+    expect(usePrefs.getState().reader?.layout).toBe("ayah");
     usePrefs.setState({ reader: DEFAULT_LOOK });
   });
 
@@ -72,14 +72,18 @@ describe("mushaf pages", () => {
     usePrefs.setState({ mushafTajweed: false });
   });
 
-  it("does not take the list's first report of the top as a place someone scrolled to", async () => {
+  it("the pages do not turn while one is zoomed in, and do again after", async () => {
     params.page = "50";
     await render(<Mushaf />);
-    const list = screen.getByTestId("mushaf-list");
-    const at = (y: number) => ({ nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 390, height: 800 }, contentSize: { width: 390, height: 400000 }, zoomScale: 1 } });
-    await fireEvent.scroll(list, at(0));
-    expect(screen.getByText("Page 50 of 604")).toBeTruthy();
-    await fireEvent.scroll(list, at(40000));
-    expect(screen.queryByText("Page 50 of 604")).toBeNull();
+    const at = (zoomScale: number) => ({ nativeEvent: { contentOffset: { x: 0, y: 0 }, layoutMeasurement: { width: 390, height: 800 }, contentSize: { width: 390, height: 800 }, zoomScale } });
+    const page = () => screen.getByTestId("mushaf-page-50");
+    const turns = () => screen.getByTestId("mushaf-list").props.scrollEnabled;
+    expect(turns()).toBe(true);
+    await fireEvent.scroll(page(), at(2));
+    expect(turns()).toBe(false);
+    await fireEvent.scroll(page(), at(1));
+    expect(turns()).toBe(true);
+    /* Still and without rebound until zoomed. */
+    expect(page().props).toMatchObject({ bounces: false, bouncesZoom: false, showsHorizontalScrollIndicator: false });
   });
 });

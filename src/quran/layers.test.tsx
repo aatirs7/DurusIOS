@@ -38,10 +38,11 @@ jest.mock("@/quran/remote", () => ({
   surahAudio: jest.fn(async () => null),
   onChapterRefreshed: jest.fn(),
 }));
+const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useFocusEffect: () => {},
   useSegments: () => [],
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: (to: string) => mockPush(to), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => ({ n: "1" }),
   usePathname: () => "/surah/1",
 }));
@@ -50,32 +51,57 @@ jest.mock("react-native-safe-area-context", () => {
   return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 
-afterEach(() => usePrefs.setState({ readerView: "arabic", readerLayers: [], reader: DEFAULT_LOOK }));
+afterEach(() => usePrefs.setState({ readerView: "arabic", reader: DEFAULT_LOOK }));
 
-it("shows layers ticked together at once, and unticking goes back down to one, then none", async () => {
-  const { toggleReaderLayer } = usePrefs.getState();
-  toggleReaderLayer("translation");
-  toggleReaderLayer("wordTransliteration");
-  toggleReaderLayer("wordTranslation");
-  /* readerView always holds one plain view, which the App Store build also knows. */
-  expect(usePrefs.getState()).toMatchObject({ readerView: "wordTranslation", readerLayers: ["wordTranslation", "wordTransliteration", "translation"] });
+const LINE = "Praise belongs to God, Lord of the Worlds,";
+/* The page fades out for 150 ms before it changes. */
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 250))));
+
+it("the Translate button: translation, transliteration added, Arabic alone, and round again (owner, 17 Dec)", async () => {
+  usePrefs.setState({ readerView: "translation" });
   await render(<SurahReader />);
   await act(async () => {});
-  expect(screen.getByText("Praise belongs to God, Lord of the Worlds,")).toBeTruthy();
-  expect(screen.getByText(mockChapter.ayahs[1].words[0].meaning!)).toBeTruthy();
-  expect(screen.getByText("al-ḥamdu")).toBeTruthy();
-  /* Taking one away redraws the rows without it. */
-  await act(async () => {
-    toggleReaderLayer("translation");
-    await new Promise((r) => setTimeout(r, 250));
-  });
-  expect(screen.queryByText("Praise belongs to God, Lord of the Worlds,")).toBeNull();
-  expect(screen.getByText("al-ḥamdu")).toBeTruthy();
-  await act(async () => {
-    toggleReaderLayer("wordTransliteration");
-    toggleReaderLayer("wordTranslation");
-  });
-  expect(usePrefs.getState()).toMatchObject({ readerView: "arabic", readerLayers: [] });
+  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.queryByText("al-ḥamdu", { exact: false })).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Translation. Tap for translation and transliteration"));
+  await settle();
+  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.getByText("al-ḥamdu", { exact: false })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Translation and transliteration. Tap for Arabic only"));
+  await settle();
+  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.queryByText("al-ḥamdu", { exact: false })).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
+  await settle();
+  expect(screen.getByText(LINE)).toBeTruthy();
+});
+
+it("the page button: the flowing page first even with the translation on, then the mushaf; Translate leaves it", async () => {
+  usePrefs.setState({ readerView: "translation" });
+  mockPush.mockClear();
+  await render(<SurahReader />);
+  await act(async () => {});
+  await fireEvent.press(screen.getByLabelText("Ayah by ayah. Tap for the flowing page"));
+  await settle();
+  expect(usePrefs.getState().reader.layout).toBe("flow");
+  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.queryByLabelText("Ayah 2")).toBeNull();
+  expect(mockPush).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText("Flowing page. Tap for the mushaf pages"));
+  expect(mockPush).toHaveBeenCalledWith("/mushaf?page=1");
+  await fireEvent.press(screen.getByLabelText("Arabic only. Tap for translation"));
+  await settle();
+  expect(usePrefs.getState().reader.layout).toBe("ayah");
+  expect(screen.getByText(LINE)).toBeTruthy();
+});
+
+it("everyone starts on the translation once, then keeps what they choose", () => {
+  const merge = usePrefs.persist.getOptions().merge!;
+  const now = usePrefs.getState();
+  /* Saved by the App Store build, which opens on Arabic. */
+  expect(merge({ readerView: "arabic", name: "A" }, now)).toMatchObject({ readerView: "translation", translationFirst: true, name: "A" });
+  expect(merge({ readerView: "wordTranslation", readerLayers: ["wordTranslation", "translation"] }, now)).toMatchObject({ readerView: "translation" });
+  expect(merge({ readerView: "arabic", translationFirst: true }, now)).toMatchObject({ readerView: "arabic" });
 });
 
 it("shows the translation with a tappable footnote", async () => {
@@ -104,20 +130,6 @@ it("splits a footnote into paragraphs only where it already breaks, never changi
   expect(parts).toEqual(["First line. Still the first, i.e. one sentence.", "Second paragraph (2:255).", "Third."]);
   expect(parts.join("")).toBe(text.replace(/\n/g, ""));
   expect(footnoteParagraphs("One block, no breaks.")).toEqual(["One block, no breaks."]);
-});
-
-it("shows each word over its meaning, and over its reading", async () => {
-  usePrefs.setState({ readerView: "wordTranslation" });
-  await render(<SurahReader />);
-  await act(async () => {});
-  expect(screen.getByText(mockChapter.ayahs[1].words[0].meaning!)).toBeTruthy();
-
-  usePrefs.setState({ readerView: "wordTransliteration" });
-  /* The page fades out for 150 ms before the new layer is drawn. */
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 200));
-  });
-  expect(screen.getByText("al-ḥamdu")).toBeTruthy();
 });
 
 it("tap cycles translation then transliteration and back", async () => {

@@ -10,12 +10,10 @@ import { MARGIN, space } from "@/theme/layout";
 
 /*
   The layers Quran Foundation content adds to an ayah: a translation under it
-  (with footnote marks you can tap), a transliteration under it, or a word by
-  word grid that replaces the line with each word over its meaning or reading.
+  (with footnote marks you can tap) and a transliteration. Word by word is in
+  the long-press zoom (src/components/AyahZoom.tsx).
 
-  Text is rendered as delivered: never machine translated, never edited. The
-  word grid shows Quran Foundation's own word text, so each word sits exactly
-  over its own meaning.
+  Text is rendered as delivered: never machine translated, never edited.
 */
 
 type Colors = { ink: string; soft: string; rule: string; accent: string };
@@ -49,46 +47,6 @@ export function TransliterationLine({ ayah, colors }: { ayah: QfAyah; colors: Co
   const t = ayah.words.map((w) => w.translit).filter(Boolean).join(" ");
   if (!t) return null;
   return <Text style={{ color: colors.soft, fontSize: 15, lineHeight: 23, fontStyle: "italic", paddingTop: space(1) }}>{t}</Text>;
-}
-
-export function WordGrid({
-  ayah,
-  under,
-  colors,
-  quran,
-}: {
-  ayah: QfAyah;
-  /* The meaning, the reading, or both, the meaning first. */
-  under: ("meaning" | "translit")[];
-  colors: Colors;
-  quran: { fontFamily: string; fontSize: number; lineHeight: number };
-}) {
-  const size = Math.round(quran.fontSize * 0.92);
-  return (
-    <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", gap: space(1.25), rowGap: space(1.5) }}>
-      {ayah.words.map((w) => (
-        <View key={w.position} style={{ alignItems: "center", maxWidth: 140 }}>
-          <Text selectable={false} style={{ fontFamily: quran.fontFamily, fontSize: size, lineHeight: Math.round(size * 1.9), color: colors.ink }}>
-            {w.text}
-          </Text>
-          {under.map((u) => (
-            <Text
-              key={u}
-              style={{
-                color: colors.soft,
-                fontSize: 12,
-                lineHeight: 16,
-                textAlign: "center",
-                fontStyle: u === "translit" ? "italic" : "normal",
-              }}
-            >
-              {(u === "meaning" ? w.meaning : w.translit) ?? ""}
-            </Text>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
 }
 
 /*

@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import type { ReaderLayer, ReaderView } from "@/state/prefs";
+import type { ReaderView } from "@/state/prefs";
 import { RADIUS, space } from "@/theme/layout";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -15,8 +15,7 @@ import { count } from "@/lib/usage";
 /*
   The reader's quick options (the owner, 13 Dec 2026): the features first.
   Recite along, Reveal (recite with the page hidden; each ayah appears as you
-  say it), one button that steps through the layers (translation, word by
-  word, transliteration by word, then Arabic again), and page view.
+  say it), one button that steps through the translation, and the page button.
 
   Folding it (the owner, 13 Dec 2026) is one glass motion: the bar's right edge
   slides left until only its first bubble is left, and tapping that bubble
@@ -38,12 +37,11 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
   );
 }
 
-/* One tap each, in this order, then back to Arabic alone (owner, 16 Dec: kept as a single button, no menu). */
-const LAYERS: { key: ReaderView; label: string }[] = [
-  { key: "arabic", label: "Translate" },
-  { key: "translation", label: "Translation" },
-  { key: "wordTranslation", label: "Word by word" },
-  { key: "wordTransliteration", label: "Transliteration" },
+/* One tap each, in this order, and round again (owner, 17 Dec): the translation, the transliteration added, Arabic alone. */
+const LAYERS: { key: ReaderView; label: string; says: string }[] = [
+  { key: "translation", label: "Translation", says: "Translation" },
+  { key: "transliteration", label: "Transliteration", says: "Translation and transliteration" },
+  { key: "arabic", label: "Translate", says: "Arabic only" },
 ];
 export function nextLayer(v: ReaderView): ReaderView {
   const i = LAYERS.findIndex((l) => l.key === v);
@@ -52,7 +50,6 @@ export function nextLayer(v: ReaderView): ReaderView {
 
 export function QuickBar({
   view,
-  together,
   onView,
   showViews,
   flow,
@@ -63,11 +60,9 @@ export function QuickBar({
   onFold,
 }: {
   view: ReaderView;
-  /* Layers ticked together in Aa: with two or more, the button turns them on and off instead of stepping. */
-  together?: ReaderLayer[];
   onView: (v: ReaderView) => void;
   showViews: boolean;
-  /* The flowing page is showing. The button works whatever layer is on (owner, 17 Dec): it opens the mushaf. */
+  /* The flowing page is showing: Arabic alone, whatever the translation is set to. The page button goes to it, then the mushaf, then back. */
   flow: boolean;
   onFlow: () => void;
   onRecite?: () => void;
@@ -76,6 +71,8 @@ export function QuickBar({
   onFold: (folded: boolean) => void;
 }) {
   const theme = useTheme();
+  const now = LAYERS.find((l) => l.key === (flow ? "arabic" : view)) ?? LAYERS[0];
+  const on = now.key !== "arabic";
   const { width: screen } = useWindowDimensions();
   const [full, setFull] = useState(0);
   const closed = H;
@@ -154,35 +151,27 @@ export function QuickBar({
             <Text variant="label">Reveal</Text>
           </Pressable>
         ) : null}
-        {showViews
-          ? (() => {
-              const mix = together && together.length > 1 ? together : null;
-              const on = view !== "arabic";
-              /* The line under each ayah has no step of its own; it is named, then the next tap goes back to Arabic. */
-              const label = !on ? LAYERS[0].label : mix ? `${mix.length} layers` : (LAYERS.find((l) => l.key === view)?.label ?? "Transliteration");
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${on ? label : "Arabic only"}. Tap for ${mix ? (on ? "Arabic only" : `your ${mix.length} layers`) : "the next layer"}`}
-                  onPress={() => {
-                    haptics.select();
-                    const next = mix ? (on ? "arabic" : mix[0]) : nextLayer(view);
-                    count(`layer:${next}`.toLowerCase());
-                    onView(next);
-                  }}
-                  style={[tool, { width: LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
-                >
-                  <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
-                  <Text variant="label" color={on ? "paper" : "ink"}>
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })()
-          : null}
+        {showViews ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${now.says}. Tap for ${LAYERS.find((l) => l.key === nextLayer(now.key))!.says.toLowerCase().replace("arabic", "Arabic")}`}
+            onPress={() => {
+              haptics.select();
+              const next = nextLayer(now.key);
+              count(`layer:${next}`);
+              onView(next);
+            }}
+            style={[tool, { width: LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
+          >
+            <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
+            <Text variant="label" color={on ? "paper" : "ink"}>
+              {now.label}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={flow ? "Flowing page. Tap for ayah by ayah" : "Page view. Tap for the mushaf pages"}
+          accessibilityLabel={flow ? "Flowing page. Tap for the mushaf pages" : "Ayah by ayah. Tap for the flowing page"}
           accessibilityState={{ checked: flow }}
           onPress={() => {
             haptics.select();

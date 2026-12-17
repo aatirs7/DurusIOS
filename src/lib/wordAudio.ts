@@ -349,6 +349,15 @@ export function stopAudio() {
   halt(null, false);
 }
 
+/* Move within the sound that is playing. */
+export function seekAudio(ms: number) {
+  try {
+    void player?.seekTo(ms / 1000, 0, 0).catch(() => undefined);
+  } catch {
+    /* Nothing playing. */
+  }
+}
+
 /* Hold the current sound where it is, keeping its place and its end listener; a sound still loading waits. */
 export function pauseAudio() {
   held = true;

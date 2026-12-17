@@ -238,6 +238,27 @@ describe("recitation", () => {
       expect(getRecitation()).toMatchObject({ ayah: 2, playing: true });
     });
 
+    it("repeats a run of ayahs inside the one recording, with no new sound at the turn", async () => {
+      playRecitation("loop", 112, 2, 3, source, { whole });
+      await settle();
+      both({ currentTime: 5.6 });
+      jest.advanceTimersByTime(100);
+      expect(getRecitation()).toMatchObject({ ayah: 3, from: 2, last: 3 });
+      calls.length = 0;
+      fakePlayer.seekTo.mockClear();
+      fakeSpare.seekTo.mockClear();
+      const seeks = () => [...fakePlayer.seekTo.mock.calls, ...fakeSpare.seekTo.mock.calls];
+      /* Ayah 4 is about to begin: back to ayah 2, once, though the old place is still reported. */
+      both({ currentTime: 8.45 });
+      jest.advanceTimersByTime(300);
+      expect(seeks()).toEqual([[3, 0, 0]]);
+      expect(getRecitation()).toMatchObject({ ayah: 2 });
+      both({ currentTime: 3.1 });
+      jest.advanceTimersByTime(100);
+      expect(getRecitation()).toMatchObject({ ayah: 2, playing: true });
+      expect(calls).toEqual([]);
+    });
+
     it("repeats one ayah, and the loop does not stay on for the next sound", async () => {
       playRecitation("loop", 112, 2, 2, source);
       await settle();

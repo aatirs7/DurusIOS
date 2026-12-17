@@ -46,6 +46,16 @@ describe("the printed mushaf's rows", () => {
   });
 });
 
+it("a page fits the room between the bars on every phone, so it never has to scroll", () => {
+  /* Width, and the height left by the bars: iPhone SE, 13 mini, 16, 16 Pro Max. */
+  for (const [w, room] of [[375, 530], [375, 610], [393, 645], [440, 745]]) {
+    const z = pageSize(w, room);
+    expect(z.height).toBeLessThanOrEqual(room);
+    expect(z.text).toBeLessThanOrEqual(w);
+    expect(z.font).toBeGreaterThan(15);
+  }
+});
+
 describe("tajweed marks", () => {
   it("wrap letters and never change them", () => {
     const word = "وَلَقَدۡ";

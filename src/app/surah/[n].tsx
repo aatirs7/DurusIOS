@@ -12,7 +12,8 @@ import { GuideButton, PageTip } from "@/components/PageTip";
 import { Glass } from "@/components/Glass";
 import { LevelRing } from "@/components/LevelRing";
 import { QuickBar } from "@/components/QuickBar";
-import { FootnoteSheet, TranslationLine, TransliterationLine, WordGrid, type FootnoteRef } from "@/components/QuranLayers";
+import { RepeatSheet } from "@/components/RepeatSheet";
+import { FootnoteSheet, TranslationLine, TransliterationLine, type FootnoteRef } from "@/components/QuranLayers";
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { spot } from "@/lib/guide";
 import { ReaderRow, type RowItem } from "@/components/ReaderRow";
@@ -94,7 +95,7 @@ const useStyles = makeStyles((t) => ({
   toolbar: { flexDirection: "row", alignItems: "center", alignSelf: "center", borderRadius: RADIUS.pill, padding: 4, gap: 2, overflow: "hidden" },
   toolLabel: { paddingHorizontal: space(1.25) },
   bottomBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
-  tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.75), borderRadius: RADIUS.pill },
+  tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
   head: { alignItems: "center", gap: space(0.5), paddingTop: space(1), paddingBottom: space(3) },
   surahAr: { fontFamily: FONTS.quran, fontSize: 40, lineHeight: 76, color: t.colors.ink, textAlign: "center" },
   basmala: { paddingTop: space(2) },
@@ -204,9 +205,9 @@ export default function SurahReader() {
   const look = type.look;
   /* The bar shows the choice at once; the page follows after a short fade (see below). */
   const readerView = usePrefs((st) => st.readerView);
-  const together = usePrefs((st) => st.readerLayers);
-  /* The layers showing, as one string ("arabic", "translation", "wordTranslation+translation"). */
-  const chosenView: string = shownLayers(readerView, together).join("+") || "arabic";
+  /* What the page shows, as one string: "flow" (the flowing page, always Arabic alone), "arabic",
+     "translation" or "translation+transliteration". */
+  const chosenView: string = look.layout === "flow" ? "flow" : shownLayers(readerView).join("+") || "arabic";
   const [view, setShownView] = useState(chosenView);
   const layersOn = view.split("+");
   const has = (k: ReaderView) => layersOn.includes(k);
@@ -221,7 +222,7 @@ export default function SurahReader() {
   const dl = surahDownload(n, reciterId, meta.ayahs);
 
   /* Layers from Quran Foundation, loaded per surah and kept offline. */
-  const wantsLayers = view !== "arabic" && quranApiConfigured();
+  const wantsLayers = view !== "arabic" && view !== "flow" && quranApiConfigured();
   const [qf, setQf] = useState<QfChapter | null>(null);
   const [qfState, setQfState] = useState<"idle" | "loading" | "error">("idle");
   const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
@@ -285,8 +286,10 @@ export default function SurahReader() {
   const listening = rec && rec.mode !== "ayah" && rec.surah === n ? rec : null;
   /* 0 is the basmala before ayah 1, which is lit in the header. */
   const listenAyah = listening?.ayah ?? null;
-  const loopAyah = listening?.mode === "loop" ? listening.ayah : null;
-  const listenAt = listening ? (listening.ayah === 0 ? "Basmala" : `${n}:${listening.ayah}`) : "";
+  const repeat = listening?.mode === "loop" ? { from: listening.from, to: listening.last } : null;
+  const repeats = (ayah: number) => repeat !== null && ayah >= repeat.from && ayah <= repeat.to;
+  const [repeatOpen, setRepeatOpen] = useState(false);
+  const listenAt = listening ? (listening.ayah === 0 ? "Basmala" : repeat && repeat.to > repeat.from ? `${n}:${repeat.from}-${repeat.to}` : `${n}:${listening.ayah}`) : "";
   const qfRef = useRef(qf);
   qfRef.current = qf;
   const ayahSource = async (a: number) => {
@@ -299,12 +302,15 @@ export default function SurahReader() {
   useEffect(() => {
     if (canListen) void surahAudio(n, reciterId);
   }, [canListen, n, reciterId]);
-  /* One ayah over and over (owner, 17 Dec: a loop button on each ayah); the same button stops it. */
+  const repeatRange = (from: number, to: number) => {
+    count("reader:loop");
+    playRecitation("loop", n, from, to, ayahSource, to > from ? { whole: () => surahAudio(n, reciterId) } : {});
+  };
+  /* One ayah over and over (owner, 17 Dec: a loop button on each ayah); the same button stops it. The player's pill picks a longer run. */
   const loopOne = (ayah: number) => {
     haptics.select();
-    if (loopAyah === ayah) return stopRecitation();
-    count("reader:loop");
-    playRecitation("loop", n, ayah, ayah, ayahSource);
+    if (repeats(ayah)) return stopRecitation();
+    repeatRange(ayah, ayah);
   };
   const listenFrom = (ayah: number) => {
     haptics.select();
@@ -328,8 +334,7 @@ export default function SurahReader() {
     [n],
   );
 
-  /* Layers need one ayah per row, so they always use the ayah layout. */
-  const flow = look.layout === "flow" && !wantsLayers;
+  const flow = view === "flow";
 
   /* Flowing layout groups ayahs into paragraphs so a long surah stays one
      scrollable list rather than one enormous text node. */
@@ -514,7 +519,7 @@ export default function SurahReader() {
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   useEffect(() => {
     if (chosenView === view) return;
-    const needs = chosenView !== "arabic" && quranApiConfigured();
+    const needs = chosenView !== "arabic" && chosenView !== "flow" && quranApiConfigured();
     if (needs && !qf && qfState === "loading") return;
     fade.value = withTiming(0, { duration: 150 });
     const id = setTimeout(() => startTransition(() => setShownView(chosenView)), 150);
@@ -533,10 +538,13 @@ export default function SurahReader() {
   const scrollRowRef = useRef(scrollRow);
   scrollRowRef.current = scrollRow;
   const lastFlow = useRef(flow);
+  /* The ayah the mushaf pages were left on, while the list changes. */
+  const landing = useRef<number | null>(null);
   useEffect(() => {
     if (lastFlow.current === flow) return;
     lastFlow.current = flow;
-    const a = visibleRef.current;
+    const a = landing.current ?? visibleRef.current;
+    landing.current = null;
     const id = requestAnimationFrame(() =>
       requestAnimationFrame(() =>
         scrollRowRef.current(rowOfRef.current(a), {
@@ -563,7 +571,7 @@ export default function SurahReader() {
 
   /* Listening: keep the ayah being recited in view, moving only when its row changes. */
   const listenRow = listenAyah === null ? null : listenAyah === 0 ? -1 : rowOf(listenAyah);
-  const looping = loopAyah !== null;
+  const looping = repeat !== null && repeat.from === repeat.to;
   useEffect(() => {
     /* An ayah put on repeat is already in front of you. */
     if (listenRow === null || looping) return;
@@ -589,8 +597,13 @@ export default function SurahReader() {
         return;
       }
       setHighlight(to.ayah);
+      /* The flowing page may still be changing back to rows, which then open at this ayah. */
+      landing.current = to.ayah;
       setTimeout(() => scrollRowRef.current(rowOfRef.current(to.ayah), { viewPosition: 0.2, animated: false }), 60);
-      setTimeout(() => setHighlight(null), 4000);
+      setTimeout(() => {
+        setHighlight(null);
+        landing.current = null;
+      }, 4000);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [n]),
   );
@@ -768,8 +781,6 @@ export default function SurahReader() {
               </Text>
             ) : null}
           </>
-        ) : qa && (has("wordTranslation") || has("wordTransliteration")) ? (
-          <WordGrid ayah={qa} under={[...(has("wordTranslation") ? ["meaning" as const] : []), ...(has("wordTransliteration") ? ["translit" as const] : [])]} colors={colors} quran={quran} />
         ) : (
           <Text selectable={false} style={listenAyah === ayah ? [quran, heard] : quran}>
             {aw?.tokens
@@ -811,13 +822,13 @@ export default function SurahReader() {
             {canListen ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={loopAyah === ayah ? `Stop repeating ayah ${ayah}` : `Repeat ayah ${ayah}`}
-                accessibilityState={{ selected: loopAyah === ayah }}
+                accessibilityLabel={repeats(ayah) ? `Stop repeating ayah ${ayah}` : `Repeat ayah ${ayah}`}
+                accessibilityState={{ selected: repeats(ayah) }}
                 onPress={() => act.current.loop(ayah)}
                 hitSlop={10}
-                style={[s.loop, loopAyah === ayah && { backgroundColor: theme.colors.lapisWash }]}
+                style={[s.loop, repeats(ayah) && { backgroundColor: theme.colors.lapisWash }]}
               >
-                <Icon d={LOOP} color={loopAyah === ayah ? theme.colors.lapis : colors.soft} size={15} />
+                <Icon d={LOOP} color={repeats(ayah) ? theme.colors.lapis : colors.soft} size={15} />
               </Pressable>
             ) : null}
             <View style={s.chips}>
@@ -926,7 +937,7 @@ export default function SurahReader() {
       const { words: _words, ...rest } = recitedProps(ayah);
       rec = JSON.stringify(rest);
     }
-    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, loopAyah === ayah, bookmarks.includes(g), reveal[ayah] ?? 0, ayah === visibleAyah, rec].join("|");
+    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, repeats(ayah), bookmarks.includes(g), reveal[ayah] ?? 0, ayah === visibleAyah, rec].join("|");
   };
   const draw = (item: RowItem) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item));
 
@@ -939,7 +950,7 @@ export default function SurahReader() {
     <View style={[s.page, { backgroundColor: colors.page }]}>
       <Animated.View style={[{ flex: 1 }, fadeStyle]}>
       <FlatList<number | number[]>
-        key={look.layout}
+        key={flow ? "flow" : "ayah"}
         ref={list}
         data={data}
         keyExtractor={(item) => (Array.isArray(item) ? `p${item[0]}` : String(item))}
@@ -996,15 +1007,17 @@ export default function SurahReader() {
         <View ref={spot("reader.quick")} collapsable={false} style={[s.bottomBar, { bottom: insets.bottom + space(1.5), alignItems: "stretch", paddingHorizontal: 0 }]} pointerEvents="box-none">
           <QuickBar
             view={readerView}
-            together={together}
-            onView={setReaderView}
+            onView={(v) => {
+              /* From the flowing page, Translate goes back to one ayah per row. */
+              if (look.layout === "flow") setReader({ layout: "ayah" });
+              setReaderView(v);
+            }}
             showViews={quranApiConfigured()}
-            flow={flow}
+            flow={look.layout === "flow"}
             onFlow={() => {
-              /* The page button cycles (owner, 17 Dec): ayah by ayah, then the mushaf pages
-                 (whose own button comes back here as the flowing page), then ayah by ayah again.
-                 With a layer on it goes to the mushaf and back, the layer kept. */
-              if (flow) setReader({ layout: "ayah" });
+              /* The page button cycles (owner, 17 Dec): ayah by ayah, the flowing page, the mushaf
+                 pages (whose own button comes back here), then ayah by ayah again, as it was. */
+              if (look.layout !== "flow") setReader({ layout: "flow" });
               else router.push(`/mushaf?page=${pageOf(meta.start + visibleAyah - 1)}` as Href);
             }}
             onRecite={
@@ -1029,8 +1042,6 @@ export default function SurahReader() {
         </View>
       ) : null}
 
-      {/* The ayah bar: floats on glass at the bottom while an ayah is chosen.
-          Mounted plainly, never faded, so the glass always draws. */}
       {/* While reciting along: where you are, what to check, and Stop. Mounted plainly, never faded. */}
       {following ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
@@ -1074,12 +1085,17 @@ export default function SurahReader() {
           <Glass interactive style={s.toolbar}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={listening.ayah === 0 ? "Go to the basmala" : `Go to ayah ${listening.ayah}`}
-              onPress={() => scrollRow(rowOf(Math.max(1, listening.ayah)), { viewPosition: 0.25, animated: true })}
-              style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }]}
+              accessibilityLabel={repeat ? "Choose the ayahs to repeat" : listening.ayah === 0 ? "Go to the basmala" : `Go to ayah ${listening.ayah}`}
+              onPress={() => {
+                if (!repeat) return scrollRow(rowOf(Math.max(1, listening.ayah)), { viewPosition: 0.25, animated: true });
+                haptics.select();
+                setRepeatOpen(true);
+              }}
+              style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }, repeat && { borderRadius: RADIUS.pill, backgroundColor: theme.colors.lapisWash, marginRight: 4 }]}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: listening.playing ? 1 : 0.35 }} />
-              <Text variant="label">{`${!listening.playing ? "Paused" : loopAyah !== null ? "Repeating" : "Listening"}, ${listenAt}`}</Text>
+              <Text variant="label">{`${!listening.playing ? "Paused" : repeat ? "Repeating" : "Listening"}, ${listenAt}`}</Text>
+              {repeat ? <Icon d="M8 10l4 4 4-4" color={theme.colors.lapis} size={14} /> : null}
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -1113,6 +1129,8 @@ export default function SurahReader() {
         </View>
       ) : null}
 
+      {/* The ayah bar: floats on glass at the bottom while an ayah is chosen. Icons only: with two words
+          spelled out it was wider than the phone (owner, 17 Dec). Mounted plainly, never faded. */}
       {selected && sel !== null && !following && !review ? (
         <View style={[s.bottomBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">
           <Glass interactive style={s.toolbar}>
@@ -1121,17 +1139,16 @@ export default function SurahReader() {
             </View>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Memorized"
               accessibilityState={{ selected: selM }}
               onPress={() => (selM ? setAyah(sel, "memorized", false) : setTest(markMemorized(n, sel - meta.start + 1, sel - meta.start + 1)))}
               style={[s.tool, selM && { backgroundColor: theme.colors.saffron }]}
             >
               <Icon d="M5 12.5l4.5 4.5L19 7.5" color={selM ? theme.colors.paper : theme.colors.saffron} />
-              <Text variant="label" color={selM ? "paper" : "ink"}>
-                Memorized
-              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Understood"
               accessibilityState={{ selected: selU }}
               onPress={() => setAyah(sel, "understood", !selU)}
               style={[s.tool, selU && { backgroundColor: theme.colors.verdigris }]}
@@ -1140,9 +1157,6 @@ export default function SurahReader() {
                 d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 14.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"
                 color={selU ? theme.colors.paper : theme.colors.verdigris}
               />
-              <Text variant="label" color={selU ? "paper" : "ink"}>
-                Understood
-              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -1193,6 +1207,18 @@ export default function SurahReader() {
         colors={colors}
       />
 
+      <RepeatSheet
+        visible={repeatOpen}
+        name={meta.en}
+        ayahs={meta.ayahs}
+        range={repeat ?? { from: 1, to: 1 }}
+        onClose={() => setRepeatOpen(false)}
+        onRepeat={(r) => {
+          setRepeatOpen(false);
+          haptics.select();
+          repeatRange(r.from, r.to);
+        }}
+      />
       <MemorizeTestSheet range={test} onClose={() => setTest(null)} />
       <ShareSheet
         visible={sharing}
@@ -1229,7 +1255,7 @@ export default function SurahReader() {
           }}
           onUnderstood={() => setAyah(meta.start + zoom - 1, "understood", maps.understood[meta.start + zoom - 1] !== 1)}
           onBookmark={() => toggleBookmark(meta.start + zoom - 1)}
-          looping={loopAyah === zoom}
+          looping={repeats(zoom)}
           onLoop={canListen ? () => loopOne(zoom) : undefined}
           onListenFrom={
             canListen

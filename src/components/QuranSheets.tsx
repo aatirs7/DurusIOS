@@ -9,7 +9,7 @@ import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
 import { TRANSLATIONS } from "@/quran/qf";
 import { quranApiConfigured } from "@/quran/remote";
 import { quranText, refOf } from "@/quran/text";
-import { DEFAULT_LOOK, shownLayers, usePrefs, type ReaderView } from "@/state/prefs";
+import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 import { READER_TONES } from "@/theme/tokens";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -167,21 +167,6 @@ export function NavigateSheet({
   );
 }
 
-/*
-  How to read. Arabic works now. The four layers below it come from Quran
-  Foundation (translation, word by word, transliteration), so until that
-  connection exists they are listed, honestly marked, and not selectable.
-  Nothing here is machine transliterated: the app's transliterator was built
-  for vocabulary cards and does not know Quranic recitation rules.
-*/
-export const VIEWS: { key: ReaderView; label: string; line: string; available: boolean }[] = [
-  { key: "arabic", label: "Arabic", line: "The Uthmani text on its own", available: true },
-  { key: "translation", label: "Translation", line: "English under each ayah", available: false },
-  { key: "wordTranslation", label: "Word by word", line: "Meaning under each word", available: false },
-  { key: "transliteration", label: "Transliteration", line: "Reading under each ayah", available: false },
-  { key: "wordTransliteration", label: "Transliteration by word", line: "Reading under each word", available: false },
-];
-
 /* The colours the reader paints with, from the chosen tone. "app" follows the app's theme. */
 export function useReaderColors(): { page: string; ink: string; soft: string; rule: string; accent: string; dark: boolean } {
   const theme = useTheme();
@@ -238,14 +223,14 @@ function Seg<K extends string>({
   );
 }
 
-/* A row inside a group: label, optional line, a check when chosen. `many`: others can be ticked with it. */
-function Pick({ label, line, on, disabled, many, onPress }: { label: string; line?: string; on: boolean; disabled?: boolean; many?: boolean; onPress: () => void }) {
+/* A row inside a group: label, optional line, a check when chosen.*/
+function Pick({ label, line, on, disabled, onPress }: { label: string; line?: string; on: boolean; disabled?: boolean; onPress: () => void }) {
   const s = useStyles();
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole={many ? "checkbox" : "radio"}
-      accessibilityState={many ? { checked: on, disabled } : { selected: on, disabled }}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: on, disabled }}
       disabled={disabled}
       onPress={onPress}
       style={s.pick}
@@ -272,11 +257,6 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
   /* The font choices show each face: load the reader-only ones while this is open. */
   useFontsReady(visible ? LAZY_FAMILIES : []);
   const theme = useTheme();
-  const view = usePrefs((st) => st.readerView);
-  const setView = usePrefs((st) => st.setReaderView);
-  const together = usePrefs((st) => st.readerLayers);
-  const toggleLayer = usePrefs((st) => st.toggleReaderLayer);
-  const on = shownLayers(view, together);
   const size = usePrefs((st) => st.arabicSize);
   const setSize = usePrefs((st) => st.setArabicSize);
   const setReader = usePrefs((st) => st.setReader);
@@ -310,20 +290,6 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
             {`${quranText()[1]}${look.numbers ? " ﴿٢﴾" : ""}`}
           </Text>
         </View>
-
-        <Group title="Show" footer="Tick more than one to see them together.">
-          {VIEWS.map((base) => ({ ...base, available: base.available || quranApiConfigured() })).map((v) => (
-            <Pick
-              key={v.key}
-              label={v.label}
-              line={v.available ? v.line : `${v.line}. Needs a connection.`}
-              many={v.key !== "arabic"}
-              on={v.key === "arabic" ? on.length === 0 : on.includes(v.key)}
-              disabled={!v.available}
-              onPress={() => (v.key === "arabic" ? setView("arabic") : toggleLayer(v.key))}
-            />
-          ))}
-        </Group>
 
         <Group title="Text">
           <BlockRow label="Script">

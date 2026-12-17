@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { pauseAudio, playThen, prepareSound, resumeAudio, stopAudio } from "@/lib/wordAudio";
+import { pauseAudio, playThen, prepareSound, resumeAudio, seekAudio, stopAudio } from "@/lib/wordAudio";
 
 /*
   Listening to the Quran: one ayah (the speaker in the long-press zoom) or a
@@ -15,11 +15,12 @@ import { pauseAudio, playThen, prepareSound, resumeAudio, stopAudio } from "@/li
 */
 
 export type Recitation = {
-  /* "ayah" plays one ayah and stops; "surah" plays on to `last`; "loop" repeats one ayah until stopped. */
+  /* "ayah" plays one ayah and stops; "surah" plays on to `last`; "loop" repeats `from` to `last` until stopped. */
   mode: "ayah" | "surah" | "loop";
   surah: number;
   /* 0 while the basmala before ayah 1 plays. */
   ayah: number;
+  from: number;
   last: number;
   playing: boolean;
 };
@@ -68,19 +69,26 @@ export type RecitationExtras = {
   whole?: () => Promise<WholeSurah | null>;
 };
 
+/* Turn back just before the next ayah is heard, and how long a turn may take before it is asked for again. */
+const TURN_EARLY_MS = 80;
+const TURN_WAIT_MS = 1500;
+
 /* How long to wait for the whole surah's link before starting ayah by ayah. */
 const WHOLE_WAIT_MS = 2500;
 
 /*
   Play `from` to `last` of a surah. While the basmala before ayah 1 plays,
   the state's ayah is 0 (owner, 17 Dec: the basmala was heard with ayah 1 lit).
-  Mode "loop" plays the one ayah over and over until stopped.
+  Mode "loop" plays `from` to `last` over and over until stopped (owner, 17
+  Dec: one ayah, or any run of them); a run goes back inside the surah's one
+  recording, so it does not cut between its ayahs.
 */
 export function playRecitation(mode: Recitation["mode"], surah: number, from: number, last: number, source: AyahSource, extras: RecitationExtras = {}) {
   const { intro, whole } = extras;
   const my = ++run;
   pending = null;
-  set({ mode, surah, ayah: intro ? 0 : from, last, playing: true });
+  set({ mode, surah, ayah: intro ? 0 : from, from, last, playing: true });
+  const around = mode === "loop" && last > from;
   const end = () => {
     if (my !== run) return;
     run++;
@@ -115,11 +123,11 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   const begin = (ayah: number, url: string) => {
     if (my !== run) return;
     at(ayah);
-    const ok = playThen(url, () => (my === run && ayah < last ? void step(ayah + 1) : end()), owner, mode === "loop" ? { loop: true } : undefined);
+    const ok = playThen(url, () => (my !== run ? undefined : ayah < last ? void step(ayah + 1) : around ? void step(from) : end()), owner, mode === "loop" && !around ? { loop: true } : undefined);
     if (!ok) return end();
     /* The next ayah loads while this one plays. */
-    if (ayah < last)
-      void source(ayah + 1)
+    if (ayah < last || around)
+      void source(ayah < last ? ayah + 1 : from)
         .then((next) => (next && my === run ? prepareSound(next) : undefined))
         .catch(() => undefined);
   };
@@ -127,10 +135,20 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   const playWhole = (w: WholeSurah) => {
     if (my !== run) return;
     at(from);
-    const ok = playThen(w.url, end, owner, {
+    /* Where a repeated run ends: the next ayah's start, or the end of the recording. */
+    const until = around && last < w.starts.length ? w.starts[last] - TURN_EARLY_MS : Infinity;
+    /* When it last went back; the old place can still be reported for a moment after. */
+    let turned = 0;
+    const ok = playThen(w.url, () => (around && my === run ? playWhole(w) : end()), owner, {
       fromMs: w.starts[from - 1] || undefined,
       onTime: (ms) => {
         if (my !== run || !state) return;
+        if (ms >= until) {
+          if (Date.now() - turned < TURN_WAIT_MS) return;
+          turned = Date.now();
+          set({ ...state, ayah: from });
+          return seekAudio(w.starts[from - 1] ?? 0);
+        }
         let a = state.ayah;
         while (a < last && ms >= w.starts[a]) a++;
         if (a !== state.ayah) set({ ...state, ayah: a });

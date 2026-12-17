@@ -3,11 +3,19 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec, later: the owner's second list, after trying the older version.
+  - Mushaf pages turn sideways again and stay still (this replaces the up and down scrolling of OTA 8dae9314; the flowing page is the one that scrolls). A page fits the screen exactly. Zoomed in it moves freely, pages do not turn, nothing rebounds, no scroll bars.
+  - Page button: ayah by ayah, then the flowing page, then the mushaf, then ayah by ayah. It works with the translation on.
+  - Translate button: translation (the default, set once for everyone), then the transliteration added, then Arabic alone. The "Show" tick list in Aa is gone, and with it word by word under every ayah (Samir had asked for stacking); word by word stays in the long press.
+  - Repeat: tapping the "Repeating" pill picks a run of ayahs (two wheels, from and to). A run repeats inside the one recording, so it does not cut. Exceptions, ayah by ayah: surah 82, and runs not starting at ayah 1 in 1, 37, 59 and 78.
+  - The bar for a tapped ayah (flowing page) was wider than the phone; Memorized and Understood are now icons.
+  - Looked at in a browser at iPhone size; 707 tests pass. Zoom, the lock and the missing rebound can only be checked on a phone.
+  - Next, from the owner: ideas for making the app special for one person who has no account yet. They will explain more.
 - 17 Dec, the owner's seven items.
   - Listen (OTA 6ad7fa07, durus-web 813757f): the basmala is lit while it plays, not ayah 1. A surah plays as one continuous recording, so it no longer cuts between ayahs (surah 82 stays ayah by ayah: its timings do not match its recording). With no connection, the downloaded ayah files play, and the cuts are still there. A repeat button on each ayah.
   - Memorization test: all of Al-Faatiha now says ayahs 1 to 7. Partial credit only from 15 ayahs, or a surah of about a page or more (60, 61, 62, 63, 65, 66). Shorter ones count only when the whole surah is passed.
   - The page button works with Translate on.
-  - Mushaf rebuilt (OTA 8dae9314, durus-web 6e4607f): the printed Madani page line for line, all 604 pages, scrolling down from page to page and opening where you were. One 242 KB typeface (King Fahd Complex, UthmanicHafs1Ver18) comes with the update, and all the pages' text (about 0.4 MB) is fetched quietly after launch and kept offline, so no page waits for a download. Page fonts would have been about 45 MB. The three dots at the top turn tajweed colours on. Pinch to zoom.
+  - Mushaf rebuilt (OTA 8dae9314, durus-web 6e4607f): the printed Madani page line for line, all 604 pages, opening where you were. One 242 KB typeface (King Fahd Complex, UthmanicHafs1Ver18) comes with the update, and all the pages' text (about 0.4 MB) is fetched quietly after launch and kept offline, so no page waits for a download. Page fonts would have been about 45 MB. The three dots at the top turn tajweed colours on. Pinch to zoom.
   - How it was checked: every page laid out by the app's own code (114 titles in order, 112 basmalas, no page short); the screen looked at in a browser at iPhone size (pages 1, 2, 50, 76, 77, 604). Not seen on a phone. To look at there: zoom, letters still joining with tajweed colours on, no word cut off at a line's end.
 - Waiting on the owner: try the above on the phone; keep or drop the page line in the flowing page; whether offline downloads should become whole recordings too; ask Samir whether setup came back or only the marks were gone, and whether they returned later.
 - 17 Dec: a friend's list (Samir), and a data loss report ("the app froze and all my data reset as if I had a new install").

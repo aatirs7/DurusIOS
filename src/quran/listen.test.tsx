@@ -44,6 +44,7 @@ jest.mock("@/lib/wordAudio", () => ({
   pauseAudio: jest.fn(),
   resumeAudio: jest.fn(() => true),
   stopAudio: jest.fn(),
+  seekAudio: jest.fn(),
   setMicOpen: jest.fn(),
 }));
 jest.mock("@/quran/remote", () => ({
@@ -118,6 +119,30 @@ it("a loop button on each ayah repeats it, and stops it", async () => {
   expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
   expect(wordAudio.playThen.mock.calls.at(-1)?.[3]).toEqual({ loop: true });
   expect(screen.getByText("Repeating, 1:2")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Stop repeating ayah 2"));
+  expect(screen.queryByText(/^Repeating, /)).toBeNull();
+});
+
+it("the repeating pill opens a choice of ayahs, and repeats the run round and round", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Repeat ayah 2"));
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Choose the ayahs to repeat"));
+  expect(screen.getByText("Repeat ayah 2")).toBeTruthy();
+  /* Turned past each other: the smaller is the start. */
+  await fireEvent.scroll(screen.getByTestId("wheel-To"), { nativeEvent: { contentOffset: { x: 0, y: 0 }, contentSize: { width: 100, height: 500 }, layoutMeasurement: { width: 100, height: 220 } } });
+  await fireEvent.press(screen.getByText("Repeat ayahs 1 to 2"));
+  await flush();
+  expect(screen.getByText("Repeating, 1:1-2")).toBeTruthy();
+  expect(mockSound.played.at(-1)).toBe("https://verses.test/1:1.mp3");
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played.at(-1)).toBe("https://verses.test/1:2.mp3");
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played.at(-1)).toBe("https://verses.test/1:1.mp3");
+  /* Any ayah of the run stops it. */
   await fireEvent.press(screen.getByLabelText("Stop repeating ayah 2"));
   expect(screen.queryByText(/^Repeating, /)).toBeNull();
 });

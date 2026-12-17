@@ -36,12 +36,11 @@ const WIDEST = 620;
 
 export type PageSize = { width: number; text: number; font: number; line: number; height: number };
 
-/* A page fills the room between the bars when its lines are then neither cramped nor loose; a small phone scrolls a little. */
+/* A page always fits the room between the bars, since it stays still (owner, 17 Dec): full width, or a little smaller where the screen is short. */
 export function pageSize(width: number, room: number): PageSize {
-  const text = Math.min(width, WIDEST) - MARGIN * 1.25;
-  const font = text / EMS;
-  const line = Math.round(Math.min(font * 2.4, Math.max(font * 1.85, (room - HEAD - FOOT) / LINES)));
-  return { width, text, font, line, height: line * LINES + HEAD + FOOT };
+  const line = Math.floor(Math.min(((Math.min(width, WIDEST) - MARGIN * 1.25) / EMS) * 2.4, (room - HEAD - FOOT) / LINES));
+  const font = Math.min((Math.min(width, WIDEST) - MARGIN * 1.25) / EMS, line / 1.7);
+  return { width, text: font * EMS, font, line, height: line * LINES + HEAD + FOOT };
 }
 
 /* A crowded line's size, so its words and the least space between them fit the width. */
