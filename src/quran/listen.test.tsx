@@ -239,13 +239,18 @@ it("the zoom's speaker plays and pauses its ayah, and closing the zoom stops it"
   expect(wordAudio.stopAudio).toHaveBeenCalled();
 });
 
-it("listens on from a long-pressed ayah", async () => {
+it("plays a long-pressed ayah in its card, which stays open, with speed and repeat beside it", async () => {
   await render(<SurahReader />);
   await flush();
   await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
   await flush();
-  await fireEvent.press(screen.getByLabelText("Listen to the surah from this ayah"));
+  expect(screen.queryByLabelText("Listen to the surah from this ayah")).toBeNull();
+  expect(screen.getAllByLabelText(/Change the speed/).length).toBeGreaterThan(1);
+  expect(screen.getByLabelText("Repeat the ayah")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Play the ayah"));
   await flush();
   expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
-  expect(screen.getByText("Listening, 1:2")).toBeTruthy();
+  /* Still open: its own pause is there, and no surah run was started. */
+  expect(screen.getByLabelText("Pause the ayah")).toBeTruthy();
+  expect(screen.queryByText("Listening, 1:2")).toBeNull();
 });

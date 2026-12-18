@@ -47,6 +47,7 @@ import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { nextStep, readerStep, usePrefs, type ReaderStep } from "@/state/prefs";
 import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
+import { CelebrationReplay } from "@/components/ReplayCelebration";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { passedAndGood, useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
@@ -254,6 +255,7 @@ export default function SurahReader() {
   const markMemorized = useMarkMemorized();
   /* The memorization test, on its own sheet over the reader (owner, 15 Dec). */
   const [test, setTest] = useState<TestRange | null>(null);
+  const [replay, setReplay] = useState(false);
   const setLastRead = usePrefs((st) => st.setLastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
@@ -807,8 +809,8 @@ export default function SurahReader() {
     }
     ActionSheetIOS.showActionSheetWithOptions(
       {
-        options: [mAll ? "Unmark surah memorized" : "Mark whole surah memorized", uAll ? "Unmark surah understood" : "Mark whole surah understood", "Cancel"],
-        cancelButtonIndex: 2,
+        options: [mAll ? "Unmark surah memorized" : "Mark whole surah memorized", uAll ? "Unmark surah understood" : "Mark whole surah understood", ...(mAll ? ["Replay celebration"] : []), "Cancel"],
+        cancelButtonIndex: mAll ? 3 : 2,
         title: meta.en,
       },
       (i) => {
@@ -817,6 +819,7 @@ export default function SurahReader() {
           else setTest(markMemorized(n, 1, meta.ayahs));
         }
         if (i === 1) setSurah(n, "understood", !uAll);
+        if (i === 2 && mAll) setReplay(true);
       },
     );
   }, [maps, meta, n, setSurah, markMemorized]);
@@ -1537,6 +1540,7 @@ export default function SurahReader() {
       />
 
       <MemorizeTestSheet range={test} onClose={() => setTest(null)} />
+      {replay ? <CelebrationReplay surah={n} onClose={() => setReplay(false)} /> : null}
       <ShareSheet
         visible={sharing}
         onClose={() => setSharing(false)}

@@ -13,6 +13,7 @@ import { haptics } from "@/lib/haptics";
 import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation, useRecitedWord } from "@/lib/recitation";
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
 import { localAudio, localSurah, localWord } from "@/quran/offlineAudio";
+import { SpeedButton } from "@/components/SpeedButton";
 import { hearAyah as playAyah } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
 import { usePrefs, type CardLayer } from "@/state/prefs";
@@ -192,31 +193,6 @@ export function AyahZoom(p: Props) {
                       {p.title}
                     </Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: space(2.5) }}>
-                      {/* The whole ayah, recited (Quran Foundation, the chosen reciter). */}
-                      {canHear && p.layer ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}
-                          accessibilityState={{ selected: sounding }}
-                          onPress={hearAyah}
-                          hitSlop={10}
-                          style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginVertical: -7, backgroundColor: sounding ? theme.colors.lapisWash : "transparent" }}
-                        >
-                          <Icon d={sounding ? PAUSE : PLAY} color={theme.colors.lapis} size={18} />
-                        </Pressable>
-                      ) : null}
-                      {canHear && p.onLoop ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={p.looping ? "Stop repeating the ayah" : "Repeat the ayah"}
-                          accessibilityState={{ selected: !!p.looping }}
-                          onPress={p.onLoop}
-                          hitSlop={10}
-                          style={{ width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", marginVertical: -7, backgroundColor: p.looping ? theme.colors.lapisWash : "transparent" }}
-                        >
-                          <Icon d="M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13" color={theme.colors.lapis} size={17} />
-                        </Pressable>
-                      ) : null}
                       <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={p.onClose} hitSlop={10}>
                         <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
                       </Pressable>
@@ -317,19 +293,35 @@ export function AyahZoom(p: Props) {
                       </View>
                     ) : null}
 
-                    {p.onListenFrom && canHear && !focus ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Listen to the surah from this ayah"
-                        onPress={p.onListenFrom}
-                        hitSlop={8}
-                        style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}
-                      >
-                        <Icon d="M8 5.5v13l10.5-6.5z" color={theme.colors.lapis} size={14} />
-                        <Text variant="label" color="lapis">
-                          Listen from here
-                        </Text>
-                      </Pressable>
+                    {/* Listening, here in the card: this ayah alone, its speed, and on repeat. The card stays open. */}
+                    {canHear && p.layer && !focus ? (
+                      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(3) }}>
+                        <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={{ minWidth: 44, height: 36, justifyContent: "center" }} />
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}
+                          accessibilityState={{ selected: sounding }}
+                          onPress={hearAyah}
+                          hitSlop={10}
+                          style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.lapisWash }}
+                        >
+                          <Icon d={sounding ? PAUSE : "M8 5.5v13l10.5-6.5z"} color={theme.colors.lapis} size={20} />
+                        </Pressable>
+                        {p.onLoop ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={p.looping ? "Stop repeating the ayah" : "Repeat the ayah"}
+                            accessibilityState={{ selected: !!p.looping }}
+                            onPress={p.onLoop}
+                            hitSlop={10}
+                            style={{ width: 44, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: p.looping ? theme.colors.lapisWash : "transparent" }}
+                          >
+                            <Icon d="M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13" color={theme.colors.lapis} size={17} />
+                          </Pressable>
+                        ) : (
+                          <View style={{ width: 44 }} />
+                        )}
+                      </View>
                     ) : null}
 
                     {p.layerState === "loading" && !p.plain ? (

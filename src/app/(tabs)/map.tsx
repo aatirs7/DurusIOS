@@ -35,6 +35,7 @@ import { quranText } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { MemorizeTest, MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
+import { ReplayCelebration } from "@/components/ReplayCelebration";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
@@ -556,6 +557,8 @@ function SurahSheet({
             <Text color="lapis">{`Test yourself on ${both} ${both === 1 ? "ayah" : "ayahs"}`}</Text>
           </Pressable>
         ) : null}
+        {/* Memorized whole: the celebration can be seen again. Last, away from the marks. */}
+        <ReplayCelebration surah={x.n} />
       </ScrollView>
     </Sheet>
   );
