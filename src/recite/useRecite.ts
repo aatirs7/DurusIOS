@@ -6,7 +6,7 @@ import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
 import { useModelState } from "./model";
 import type { Mark, RecitePhase } from "./marks";
-import { applyChecker, heardTo, jumpsAhead, saidTo, takeBack } from "./marks";
+import { afterResaying, applyChecker, heardTo, jumpsAhead, saidTo, takeBack, wentBack } from "./marks";
 import { ayahWordCount } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { canRecite } from "./native";
@@ -42,6 +42,9 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean; wait?
   waitRef.current = !!opts.wait;
   /* Waiting after a jump, and the checker's marks raised meanwhile: they are about the jump, not the reciting, and are never shown or counted. */
   const held = useRef(false);
+  /* With `said`: the last place followed, and a second go at something already said (afterResaying, src/recite/marks.ts). */
+  const lastAt = useRef<WordRef | null>(null);
+  const again = useRef<{ from: WordRef; old: Set<string> } | null>(null);
   const dropped = useRef(new Set<string>());
   const model = useModelState();
   const [phase, setPhase] = useState<RecitePhase>("idle");
@@ -117,6 +120,19 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean; wait?
         return;
       }
       held.current = false;
+      if (saidRef.current && p) {
+        if (lastAt.current && wentBack(lastAt.current, w)) again.current = { from: w, old: new Set(now.current.marks.map((m) => m.id)) };
+        lastAt.current = w;
+        if (again.current) {
+          const left = afterResaying(now.current.marks, again.current.old, again.current.from, w);
+          if (left.length !== now.current.marks.length) {
+            /* Taken down for good: the engine settling the old one later does not bring it back. */
+            for (const m of now.current.marks) if (!left.includes(m)) dropped.current.add(m.id);
+            now.current.marks = left;
+            setMarks(left);
+          }
+        }
+      }
       setWord(w);
       /* Moving into a later ayah means the earlier ones were said through. */
       now.current.heard = saidRef.current && p ? saidTo(now.current.heard, w, p, wordsIn) : heardTo(now.current.heard, w, p);
@@ -143,6 +159,8 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean; wait?
     setWord(null);
     setPlace(null);
     held.current = false;
+    lastAt.current = null;
+    again.current = null;
     dropped.current = new Set();
     now.current = { heard: {}, marks: [] };
     setHeard({});

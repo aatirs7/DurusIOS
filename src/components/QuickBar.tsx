@@ -223,7 +223,7 @@ export function QuickBar({
         </Animated.View>
         <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: 2 }, ride]}>
         {flow && tajweed ? (
-          <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed.on }} onPress={tajweed.onPress} style={[tool, { width: BUBBLE }]}>
+          <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colors" accessibilityState={{ checked: tajweed.on }} onPress={tajweed.onPress} style={[tool, { width: BUBBLE }]}>
             <TajweedDots on={tajweed.on} palette={tajweed.palette} />
           </Pressable>
         ) : null}

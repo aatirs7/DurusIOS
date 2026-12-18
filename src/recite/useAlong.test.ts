@@ -203,6 +203,43 @@ describe("useAlong", () => {
     });
     expect(h.result.current.seen).toMatchObject({ "55:62": 1, "55:63": 999, "55:64": 999, "55:65": 1 });
   });
+  /* A friend's ask, 18 Dec: say the ayah again and the red goes. */
+  it("saying an ayah again takes down the marks passed over, and keeps the others", async () => {
+    const { result } = await begin(true);
+    const wrong = (id: string, ayah: number, word: number) => mockSend({ type: "checker", id, state: "confirmed", errorClass: "wrong_word", location: at(2, ayah, word) });
+    await act(async () => {
+      say(2, 6, 3);
+      wrong("a", 6, 2);
+      say(2, 6, words(2, 6));
+      say(2, 7, 4);
+      wrong("b", 7, 2);
+      wrong("c", 7, 4);
+    });
+    expect(result.current.r.shownMarks.map((m) => m.id)).toEqual(["a", "b", "c"]);
+    /* Back to the start of ayah 7, said up to its third word: only the mark passed again goes. */
+    await act(async () => {
+      say(2, 7, 1);
+      say(2, 7, 3);
+    });
+    expect(result.current.r.shownMarks.map((m) => m.id)).toEqual(["a", "c"]);
+    /* The engine settling the old mark later does not bring it back; a word wrong again is marked afresh. */
+    await act(async () => {
+      wrong("b", 7, 2);
+      wrong("d", 7, 3);
+      say(2, 7, words(2, 7));
+    });
+    expect(result.current.r.shownMarks.map((m) => m.id)).toEqual(["a", "d"]);
+  });
+  it("one word back is not a second go", async () => {
+    const { result } = await begin(true);
+    await act(async () => {
+      say(2, 6, 4);
+      mockSend({ type: "checker", id: "a", state: "confirmed", errorClass: "wrong_word", location: at(2, 6, 3) });
+      say(2, 6, 3);
+      say(2, 6, 5);
+    });
+    expect(result.current.r.shownMarks.map((m) => m.id)).toEqual(["a"]);
+  });
 });
 
 describe("nextToShow", () => {

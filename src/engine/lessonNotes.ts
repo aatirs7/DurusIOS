@@ -73,7 +73,7 @@ export const LESSON_NOTES: Record<number, LessonNote> = {
         example: { arabic: "ذٰلِكَ مَسْجِدٌ", gloss: "that is a mosque" },
       },
       {
-        title: "Both are spelt short and said long.",
+        title: "Both are spelled short and said long.",
         body: "You will hear a long “aa” in the middle of both, but no alif is written for it. A small vertical stroke stands in for it instead.",
       },
       {
@@ -99,7 +99,7 @@ export const LESSON_NOTES: Record<number, LessonNote> = {
       },
       {
         title: "The other half does not.",
-        body: "The other fourteen are Lunar, and before them the l is said exactly as written. There is no rule to work it out from - it is learnt by hearing it.",
+        body: "The other fourteen are Lunar, and before them the l is said exactly as written. There is no rule to work it out from - it is learned by hearing it.",
         example: { arabic: "القَمَرُ", gloss: "the moon, said al-qamaru" },
       },
     ],
@@ -380,7 +380,7 @@ export const LESSON_NOTES: Record<number, LessonNote> = {
   },
 
   19: {
-    summary: "Counting, and the rule that looks backwards.",
+    summary: "Counting, and the rule that looks backward.",
     points: [
       {
         title: "One and two come after the noun.",
@@ -409,7 +409,7 @@ export const LESSON_NOTES: Record<number, LessonNote> = {
       },
       {
         title: "One and two behave normally.",
-        body: "They follow the noun and agree with it the ordinary way: وَاحِدَةٌ and اِثْنَتَانِ with feminine words. The backwards rule is only for three to ten.",
+        body: "They follow the noun and agree with it the ordinary way: وَاحِدَةٌ and اِثْنَتَانِ with feminine words. The backward rule is only for three to ten.",
       },
       {
         title: "Eight is irregular.",
@@ -437,7 +437,7 @@ export const LESSON_NOTES: Record<number, LessonNote> = {
       },
       {
         title: "Mostly names and a few patterns.",
-        body: "Women's names, men's names ending in ة, foreign names, colours and certain adjective shapes, and several broken plural patterns.",
+        body: "Women's names, men's names ending in ة, foreign names, colors and certain adjective shapes, and several broken plural patterns.",
         example: { arabic: "مَسَاجِدُ", gloss: "mosques" },
       },
       {

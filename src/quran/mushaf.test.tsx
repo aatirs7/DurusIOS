@@ -64,7 +64,7 @@ describe("mushaf pages", () => {
     /* The first line's words, each on its own, with no marks left in them. */
     expect(screen.getAllByText("وَلَقَدۡ").length).toBeGreaterThan(0);
     expect(screen.queryByText(/[{}]/)).toBeNull();
-    const button = screen.getByLabelText("Tajweed colours");
+    const button = screen.getByLabelText("Tajweed colors");
     await fireEvent.press(button);
     expect(usePrefs.getState().mushafTajweed).toBe(true);
     expect(screen.getAllByText("دۡ").length).toBeGreaterThan(0);
@@ -92,17 +92,17 @@ describe("mushaf pages", () => {
     usePrefs.setState({ mushafTajweed: false });
     await render(<Mushaf />);
     expect(screen.queryByText("Qalqalah")).toBeNull();
-    await fireEvent.press(screen.getByLabelText("Tajweed colours"));
+    await fireEvent.press(screen.getByLabelText("Tajweed colors"));
     await fireEvent.press(screen.getByLabelText("Qalqalah, what it means"));
     expect(screen.getByText(/slight bounce/)).toBeTruthy();
     expect(screen.getByLabelText("Hear the example")).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText("Tajweed colours"));
+    await fireEvent.press(screen.getByLabelText("Tajweed colors"));
     expect(usePrefs.getState().mushafTajweed).toBe(false);
     /* They fold back into the dots first (TajweedUnfold), then are gone. */
     await waitFor(() => expect(screen.queryByText("Ghunnah")).toBeNull());
     /* Colours left on from last time: the first tap opens the names, and the colours stay. */
     await act(async () => usePrefs.setState({ mushafTajweed: true }));
-    await fireEvent.press(screen.getByLabelText("Tajweed colours"));
+    await fireEvent.press(screen.getByLabelText("Tajweed colors"));
     expect(usePrefs.getState().mushafTajweed).toBe(true);
     expect(screen.getByText("Ghunnah")).toBeTruthy();
     await act(async () => usePrefs.setState({ mushafTajweed: false }));

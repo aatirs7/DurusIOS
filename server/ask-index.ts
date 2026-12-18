@@ -39,7 +39,7 @@ Protection: 113, 114, 2:255, 16:98
 Doubt: 2:2, 10:57, 41:53
 Making a decision: 3:159, 2:216, 65:3
 Studying and exams: 20:114, 20:25-28, 96:1-5
-Travelling: 43:13-14, 11:41
+Traveling: 43:13-14, 11:41
 A new beginning: 1, 94, 65:2-3
 Parents: 17:23-24, 31:14, 46:15
 Marriage and spouses: 30:21, 25:74, 2:187
@@ -49,7 +49,7 @@ Hoping for a child: 21:89-90, 3:38, 19:2-6
 Family and kinship: 4:1, 4:36, 47:22
 Friends and company: 18:28, 43:67, 25:27-29
 Orphans and the needy: 93:9-10, 107, 76:8
-Neighbours and kindness: 4:36, 2:83
+Neighbors and kindness: 4:36, 2:83
 Prayer: 2:45, 29:45, 20:14, 23:1-2
 Night prayer: 73:1-6, 17:79, 32:16
 Making dua: 2:186, 40:60, 7:55
@@ -65,7 +65,7 @@ The oneness of Allah: 112, 2:255, 2:163
 Allah is near: 2:186, 50:16, 57:4
 The love of Allah: 3:31, 2:165, 5:54, 2:222
 Death and the next life: 3:185, 29:57, 21:35, 62:8
-The Day of Judgement: 99:6-8, 101:6-9, 21:47, 39:68-70, 18:47-49, 80:33-37, 82:17-19, 99, 101, 81, 82
+The Day of Judgment: 99:6-8, 101:6-9, 21:47, 39:68-70, 18:47-49, 80:33-37, 82:17-19, 99, 101, 81, 82
 Paradise: 55:46-78, 56:10-40, 76:5-22
 The Fire: 56:41-56, 67:6-11
 Angels: 35:1, 66:6, 2:285

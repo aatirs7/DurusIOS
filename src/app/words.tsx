@@ -251,7 +251,7 @@ function WordsSessionBody() {
             {steps.length === 0
               ? "Words you have met come back when they are due. You can keep going whenever you like."
               : session.practice
-                ? `${reviewed} practised. Practice does not move when words come back.`
+                ? `${reviewed} practiced. Practice does not move when words come back.`
                 : [learnt ? `${learnt} new ${learnt === 1 ? "word" : "words"}` : null, reviewed ? `${reviewed} reviewed` : null]
                     .filter(Boolean)
                     .join(", ") + "."}
@@ -267,7 +267,7 @@ function WordsSessionBody() {
           ) : (
             <GlassButton primary label={`Learn ${NEW_PER_DAY} more words`} onPress={() => router.replace("/words?mode=more")} />
           )}
-          {canPractice ? <GlassButton label="Practise words you have met" onPress={() => router.replace("/words?mode=practice")} /> : null}
+          {canPractice ? <GlassButton label="Practice words you have met" onPress={() => router.replace("/words?mode=practice")} /> : null}
           <Pressable accessibilityRole="button" onPress={finish} style={{ alignSelf: "center", paddingVertical: space(1) }}>
             <Text color="lapis">Back to Learn</Text>
           </Pressable>

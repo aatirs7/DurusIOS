@@ -713,7 +713,7 @@ export default function Mushaf() {
           </>
         )}
         </TajweedUnfold>
-        <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed }} onPress={tapTajweed}>
+        <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colors" accessibilityState={{ checked: tajweed }} onPress={tapTajweed}>
           <Glass interactive style={s.round}>
             <TajweedDots on={tajweed} palette={palette} />
           </Glass>

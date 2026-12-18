@@ -102,6 +102,24 @@ export function jumpsAhead(
   return false;
 }
 
+/*
+  Saying it again (a friend's ask, 18 Dec: "I can just say the verse again,
+  and it corrects it and removes the red"). Going back at least two words, or
+  to an earlier ayah, starts a second go from there. The marks that were up
+  when it started come down as the reciter passes each one again; a word
+  still wrong is marked afresh by the checker. One word back is not enough:
+  the engine's place can waver by a word.
+*/
+type Place = { surah: number; ayah: number; word: number };
+const before = (a: Place, b: Place) => a.ayah < b.ayah || (a.ayah === b.ayah && a.word < b.word);
+export function wentBack(last: Place, w: Place): boolean {
+  return w.surah === last.surah && (w.ayah < last.ayah || (w.ayah === last.ayah && w.word <= last.word - 2));
+}
+/* The marks left once the reciter has said again from `from` up to `to`. `old`: the ids up when the second go began. */
+export function afterResaying(marks: Mark[], old: ReadonlySet<string>, from: Place, to: Place): Mark[] {
+  return marks.filter((m) => !(old.has(m.id) && m.at.surah === from.surah && !before(m.at, from) && !before(to, m.at)));
+}
+
 /* Words the engine showed and takes back: the reciter turned out to have started at another ayah. Their ayahs go dark again. */
 export function takeBack(heard: Record<string, number>, words: WordRef[]): Record<string, number> {
   const next = { ...heard };

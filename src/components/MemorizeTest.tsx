@@ -383,11 +383,11 @@ export function MemorizeTest({
                 </Text>
               ))}
             <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
-              Practise it with the words showing, then try again whenever you are ready.
+              Practice it with the words showing, then try again whenever you are ready.
             </Text>
             <Button label="Try again" onPress={begin} />
             <Button
-              label="Practise this part"
+              label="Practice this part"
               variant="quiet"
               onPress={() => {
                 onDone();

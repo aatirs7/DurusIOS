@@ -87,7 +87,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
         ),
       },
       {
-        line: "A new word gives you four meanings to choose from. The right one is always marked afterwards, whichever you picked.",
+        line: "A new word gives you four meanings to choose from. The right one is always marked afterward, whichever you picked.",
         art: (t) => (
           <>
             <Row y={12} fill={t.colors.surfaceSunk} stroke={t.colors.rule} />

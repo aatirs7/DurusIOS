@@ -145,7 +145,7 @@ export default function About() {
             </Text>
             <Text variant="label" color="inkFaint" style={s.centred}>
               The Quran text in Durus is the Tanzil Uthmani text, copied
-              verbatim, under the Creative Commons Attribution 3.0 licence.
+              verbatim, under the Creative Commons Attribution 3.0 license.
               Surah names, ayah counts and juz are from Tanzil&apos;s metadata.
               The mushaf pages follow the Madani mushaf line by line, provided
               by Quran Foundation, in the KFGQPC Hafs Uthmanic Script typeface,
@@ -189,7 +189,7 @@ export default function About() {
             <Text>Tilawa (tilawa.dev)</Text>
             <Text variant="label" color="inkFaint" style={s.centred}>
               Following your recitation and marking what to check is done on
-              your phone by Tilawa. Code under the MIT licence, model under CC BY
+              your phone by Tilawa. Code under the MIT license, model under CC BY
               4.0. Nothing you recite leaves your phone.
             </Text>
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://tilawa.dev")}>
