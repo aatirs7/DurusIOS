@@ -31,9 +31,10 @@ import { count } from "@/lib/usage";
 
   The words start hidden and appear as they are said. A word the checker is
   unsure of stays a red blank, so you can try it again; a slip you correct
-  never counts. A slip left in shows the word in red and is a strike, so is
-  a word shown with "Show next word", and so is going off track (reciting
-  another surah or ayah for a moment): the word you should be on turns red.
+  never counts. A slip left in shows the word in red and is a strike, and so is going off
+  track (reciting another surah or ayah for a moment): the word you should
+  be on turns red. There are no hints (owner, 18 Dec: "Show next word" is
+  gone from the test; reciting with the words hidden has Next ayah).
   One past the limit for the part's length (src/quran/memoTest.ts) ends the
   test there. Each part passed is marked for a month (src/quran/credit.ts).
 
@@ -43,7 +44,6 @@ import { count } from "@/lib/usage";
 
 export type TestRange = { surah: number; from: number; to: number };
 
-const STUCK_MS = 8000;
 /* How long off track before it counts: long enough for a stray word, short enough to catch a switch. */
 const OFF_MS = 2500;
 
@@ -112,10 +112,8 @@ export function MemorizeTest({
   const passage = useMemo(() => (part ? { surah, fromAyah: part.from, toAyah: part.to } : null), [part, surah]);
   const r = useRecite(passage);
   const [result, setResult] = useState<Result>(null);
-  /* Words revealed with "Show next word", per ayah, and every word given that way or missed by going off track (each a strike for good). */
-  const [hints, setHints] = useState<Record<string, number>>({});
+  /* Every word missed by going off track (each a strike for good). */
   const [given, setGiven] = useState<string[]>([]);
-  const [stuck, setStuck] = useState(false);
   /* Ayahs kept from a test that ended early (partial credit). */
   const [credited, setCredited] = useState<number[]>([]);
   /* Ending, with the result on its way: the test stays as it is meanwhile (testView, src/quran/memoTest.ts). */
@@ -138,7 +136,7 @@ export function MemorizeTest({
   const view = testView({ result, phase: r.phase, closing: closing || !!r.stalled });
   const live = view === "live";
 
-  const shownTo = (key: string) => Math.max(r.heard[key] ?? 0, hints[key] ?? 0);
+  const shownTo = (key: string) => r.heard[key] ?? 0;
   /* The word the reciter should say next. */
   const nextWord = () => {
     const a = ayahs.find((x) => shownTo(`${surah}:${x.n}`) < x.words.length);
@@ -255,23 +253,6 @@ export function MemorizeTest({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
 
-  /* Quiet and on track for a while: offer the next word, as a strike. */
-  const progress = `${r.word ? wordKey(r.word) : ""}|${JSON.stringify(r.heard)}|${JSON.stringify(hints)}`;
-  useEffect(() => {
-    setStuck(false);
-    if (phase !== "listening" || result !== null) return;
-    const id = setTimeout(() => setStuck(true), STUCK_MS);
-    return () => clearTimeout(id);
-  }, [progress, phase, result]);
-  const showNext = () => {
-    const w = nextWord();
-    if (!w) return;
-    const key = `${surah}:${w.ayah}`;
-    haptics.select();
-    setHints((h) => ({ ...h, [key]: w.word }));
-    setGiven((g) => (g.includes(wordKey(w)) ? g : [...g, wordKey(w)]));
-  };
-
   /* Listening stopped by itself (a call, the car taking the audio, no sound arriving): the test ends as if stopped, and what was said cleanly is kept. Never a pass. */
   useEffect(() => {
     if (r.stalled && phase === "idle" && result === null && !closing) setResult("stopped");
@@ -283,7 +264,6 @@ export function MemorizeTest({
   const reset = () => {
     setClosing(false);
     setResult(null);
-    setHints({});
     setGiven([]);
     setOffWord(null);
     setCredited([]);
@@ -451,7 +431,6 @@ export function MemorizeTest({
       <View style={[s.foot, !padded && { paddingHorizontal: 0 }, { paddingBottom: bottomInset + space(1) }]}>
         {ready && result !== "passed" && result !== "failed" ? (
           <>
-            {stuck && on && !isOff ? <Button label="Show next word" variant="quiet" onPress={showNext} /> : null}
             {status ? (
               <Text variant="label" color={offWord || isOff ? "clay" : "inkSoft"} style={{ textAlign: "center" }}>
                 {status}

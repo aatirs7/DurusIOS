@@ -12,7 +12,8 @@ import { useRecite } from "./useRecite";
   Reciting along on a page of the Quran (the reader and the mushaf): the word
   you are on is lit, what to check stays marked until Done, and with the page
   hidden (Reveal) words appear as they are said. Start at any ayah after the
-  one it opened at; only what you say appears. Ayahs said with the page
+  one it opened at; only what you say appears, and skipping ahead is not
+  followed: it waits where you were (Next ayah shows what comes next). Ayahs said with the page
   hidden and no slip are marked memorized when it ends (owner, 17 Dec).
 */
 
@@ -75,7 +76,8 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
   const [ending, setEnding] = useState(false);
   const [line, setLine] = useState<string | null>(null);
   const [result, setResult] = useState<AlongResult | null>(null);
-  const raw = useRecite(passage, { said: true });
+  /* Hidden, it waits at the ayah owed instead of following a jump ahead. */
+  const raw = useRecite(passage, { said: true, wait: hide });
   const { phase, start: listen, stop: halt, latest } = raw;
   /* Kept after it ends, for the marks that stay on the page. */
   const [surah, setSurah] = useState(1);

@@ -83,7 +83,7 @@ const wordKey = (w: { surah: number; ayah: number; word: number }) => `${w.surah
 /*
   Strikes so far: memorization slips the checker has settled as mistakes
   (a slip the reciter corrects is taken back and never counts), plus each
-  word shown with "Show next word". Tajweed notes never count. A word still
+  word missed by going off track. Tajweed notes never count. A word still
   owed (left out, not yet settled) counts once the recitation is over.
   One word counts once. Skipping a passage ends the test on its own.
 */

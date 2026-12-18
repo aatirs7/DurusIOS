@@ -6,7 +6,7 @@ import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
 import { useModelState } from "./model";
 import type { Mark, RecitePhase } from "./marks";
-import { applyChecker, heardTo, saidTo, takeBack } from "./marks";
+import { applyChecker, heardTo, jumpsAhead, saidTo, takeBack } from "./marks";
 import { ayahWordCount } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { canRecite } from "./native";
@@ -31,10 +31,18 @@ export { ayahKey, type Mark, type RecitePhase } from "./marks";
 
 
 
-export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}) {
+const wordsIn = (surah: number, ayah: number) => ayahWordCount(SURAHS[surah - 1].start + ayah - 1);
+
+export function useRecite(passage: Passage | null, opts: { said?: boolean; wait?: boolean } = {}) {
   /* `said`: only ayahs actually said fill in (reciting along); otherwise everything before the place reached does (the test, which starts at its first ayah). */
   const saidRef = useRef(!!opts.said);
   saidRef.current = !!opts.said;
+  /* `wait`: with `said`, a jump ahead is not followed (jumpsAhead, src/recite/marks.ts). */
+  const waitRef = useRef(!!opts.wait);
+  waitRef.current = !!opts.wait;
+  /* Waiting after a jump, and the checker's marks raised meanwhile: they are about the jump, not the reciting, and are never shown or counted. */
+  const held = useRef(false);
+  const dropped = useRef(new Set<string>());
   const model = useModelState();
   const [phase, setPhase] = useState<RecitePhase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -95,12 +103,31 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
           : null
         : ((e.state === "locked" || e.state === "ambiguous" ? e.observed[0]?.word : null) ?? null);
       if (!w) return;
+      if (saidRef.current && waitRef.current && p && jumpsAhead(now.current.heard, w, p, wordsIn)) {
+        if (!held.current) {
+          held.current = true;
+          /* What the checker was only wondering about as the jump began goes with it. */
+          const open = now.current.marks.filter((m) => !m.final);
+          if (open.length > 0) {
+            for (const m of open) dropped.current.add(m.id);
+            now.current.marks = now.current.marks.filter((m) => m.final);
+            setMarks(now.current.marks);
+          }
+        }
+        return;
+      }
+      held.current = false;
       setWord(w);
       /* Moving into a later ayah means the earlier ones were said through. */
-      now.current.heard =
-        saidRef.current && p ? saidTo(now.current.heard, w, p, (surah, ayah) => ayahWordCount(SURAHS[surah - 1].start + ayah - 1)) : heardTo(now.current.heard, w, p);
+      now.current.heard = saidRef.current && p ? saidTo(now.current.heard, w, p, wordsIn) : heardTo(now.current.heard, w, p);
       setHeard(now.current.heard);
     } else if (e.type === "checker") {
+      if (dropped.current.has(e.id)) return;
+      const p = passageRef.current;
+      if (saidRef.current && waitRef.current && p && !now.current.marks.some((m) => m.id === e.id) && (held.current || jumpsAhead(now.current.heard, e.location, p, wordsIn))) {
+        dropped.current.add(e.id);
+        return;
+      }
       now.current.marks = applyChecker(now.current.marks, e);
       setMarks(now.current.marks);
     }
@@ -115,6 +142,8 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
     setStalled(null);
     setWord(null);
     setPlace(null);
+    held.current = false;
+    dropped.current = new Set();
     now.current = { heard: {}, marks: [] };
     setHeard({});
     setMarks([]);

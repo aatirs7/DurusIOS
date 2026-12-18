@@ -75,6 +75,33 @@ export function saidTo(
   return moved ? next : heard;
 }
 
+/*
+  Reciting with the words hidden waits for the ayah that is owed (a friend's
+  ask, 18 Dec: skipping from the first ayah to the fourth took him there and
+  called it a mistake). A place more than one ayah past the furthest one said
+  is a jump: it is not followed, nothing appears and nothing is marked, until
+  the reciter is back where they were. Going back is never a jump, nor is the
+  first ayah said (start anywhere). Ayahs short enough to pass between two
+  looks at the engine may lie in between, as in saidTo.
+*/
+export function jumpsAhead(
+  heard: Record<string, number>,
+  w: { surah: number; ayah: number },
+  passage: { surah: number },
+  wordsIn: (surah: number, ayah: number) => number,
+): boolean {
+  if (w.surah !== passage.surah) return false;
+  let last = 0;
+  for (const k of Object.keys(heard)) {
+    const [s, a] = k.split(":").map(Number);
+    if (s === w.surah && heard[k] > 0 && a > last) last = a;
+  }
+  if (last === 0 || w.ayah <= last + 1) return false;
+  if (w.ayah - last > 3) return true;
+  for (let a = last + 1; a < w.ayah; a++) if (wordsIn(w.surah, a) > 3) return true;
+  return false;
+}
+
 /* Words the engine showed and takes back: the reciter turned out to have started at another ayah. Their ayahs go dark again. */
 export function takeBack(heard: Record<string, number>, words: WordRef[]): Record<string, number> {
   const next = { ...heard };
