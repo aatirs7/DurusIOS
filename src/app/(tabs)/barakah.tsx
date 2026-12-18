@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from "react-native";
 import Animated, {
   Easing,
@@ -131,7 +132,8 @@ const useStyles = makeStyles((t) => ({
     flex: 1,
     flexDirection: "row",
     gap: space(1.25),
-    minHeight: 104,
+    /* Tall enough for the mark, the icon and both lines: shorter, and the line under the title was cut off (iPhone 15, 18 Dec). */
+    minHeight: 124,
     maxHeight: 160,
   },
   tile: {
@@ -464,6 +466,10 @@ export default function Barakah() {
 
   const hijri = hijriDate(localDate(day));
 
+  const { height: winH } = useWindowDimensions();
+  /* Less padding in the tiles where the screen is not tall. */
+  const snug = winH < 900;
+
   const tile = (p: Practice) => {
     const value = valueOn(values, day, p.id);
     const done = value >= 1;
@@ -522,7 +528,7 @@ export default function Barakah() {
         delayLongPress={350}
         style={{ flex: 1 }}
       >
-        <Glass interactive style={[s.tile, { flex: 1 }]}>
+        <Glass interactive style={[s.tile, { flex: 1 }, snug && { padding: space(1.25) }]}>
           <View style={s.tileTop}>
             <Pressable
               accessibilityRole="checkbox"
@@ -552,7 +558,7 @@ export default function Barakah() {
             ) : null}
           </View>
           <View style={{ alignItems: "center", gap: 2 }}>
-            <View style={{ paddingBottom: space(0.5) }}>
+            <View style={{ paddingBottom: snug ? 0 : space(0.5) }}>
               <PracticeIcon
                 id={p.id}
                 color={done ? theme.colors.verdigris : theme.colors.lapis}
@@ -592,8 +598,16 @@ export default function Barakah() {
 
   const rows: Practice[][] = [];
   for (let k = 0; k < due.length; k += 2) rows.push(due.slice(k, k + 2));
-  const roomy = rows.length <= 2;
-  const ringSize = rows.length <= 2 ? 148 : rows.length === 3 ? 120 : 100;
+  /*
+    The roomy header is for tall phones only. On a 6.1 inch phone (852pt, an
+    iPhone 15) it left the tiles too little room and their second line was
+    cut off, so there the header gives its space to the tiles, and a phone
+    shorter still may scroll them.
+  */
+  const tall = winH >= 900;
+  const roomy = rows.length <= 2 && tall;
+  const ringSize = roomy ? 148 : rows.length <= 2 ? (winH >= 800 ? 120 : 104) : rows.length === 3 ? 120 : 100;
+  const scrolls = rows.length > 2 || winH < 800;
 
   return (
     <TabSafe style={s.safe}>
@@ -760,8 +774,8 @@ export default function Barakah() {
           style={{ flex: 1 }}
           contentContainerStyle={s.grid}
           showsVerticalScrollIndicator={false}
-          scrollEnabled={rows.length > 2}
-          bounces={rows.length > 2}
+          scrollEnabled={scrolls}
+          bounces={scrolls}
         >
           {due.length === 0 ? (
             <Text
