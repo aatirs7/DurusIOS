@@ -11,8 +11,10 @@
   is dropped, so an invented ref cannot reach the screen.
 
   Gemini first (GEMINI_API_KEY, GEMINI_MODEL), Groq as the fallback
-  (GROQ_API_KEY). Both have free tiers. Answers are cached in memory per normalised query, and the
-  response is edge cached for a day, so a popular question costs one call.
+  (GROQ_API_KEY). Gemini is on prepaid credit since 14 Dec (an empty balance
+  answers 402); Groq is on its free tier. Answers are cached in memory per
+  normalised query, and the response is edge cached for a day, so a popular
+  question costs one call. When no model can answer, ask() throws AskBusy.
 */
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -20,7 +22,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { BOOK } from "./ask-book";
 import { ASK_INDEX } from "./ask-index";
 import { ayahText } from "./ask-text";
-import { buildIndex, lookup, MAX_PLACES, missingLine, nearLine, singleWord, wordLine, type WordAyah, type WordIndex } from "./ask-word";
+import { buildIndex, isSurahName, lookup, MAX_PLACES, missingLine, nearLine, singleWord, wordLine, type WordAyah, type WordIndex } from "./ask-word";
 
 /* Ayahs per surah, 1 to 114 (Tanzil). */
 export const AYAH_COUNTS = [
@@ -35,7 +37,20 @@ export type AskResult = { ref: string; reason: string; near?: boolean };
 /* `settled`: an empty answer that is final (a word no ayah uses), so it may be kept a while. */
 /* `sorted`: the checker has said which places are only close to the question (near), and they come last; `related`: what those are about. */
 /* `unchecked`: the checker failed (timed out, out of quota), as opposed to rejecting the places; never kept or cached as final. */
-export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean; unchecked?: boolean; sorted?: boolean; related?: string };
+/* `ayahsFirst`: made since ayahs lead and whole surahs follow (18 Dec); an older answer that is whole surahs only is asked again, once. */
+export type AskAnswer = { line: string; results: AskResult[]; vetted?: boolean; settled?: boolean; unchecked?: boolean; sorted?: boolean; related?: string; ayahsFirst?: boolean };
+
+/*
+  The models are out of their allowance, down or too slow, as opposed to
+  having nothing to say. The handler answers 503, never cached, and the app
+  says search is busy instead of "Nothing found" (owner, 18 Dec).
+*/
+export class AskBusy extends Error {
+  constructor(why = "ask_busy") {
+    super(why);
+    this.name = "AskBusy";
+  }
+}
 
 /* "I'm bored?" and "im bored" are the same question, so they share one answer. Keep in step with askKey in src/quran/remote.ts. */
 export function normalizeQuery(q: string): string {
@@ -103,6 +118,34 @@ export function overlaps(x: string, y: string): boolean {
   return !!a && !!b && a[0] === b[0] && a[1] <= b[2] && b[1] <= a[2];
 }
 
+/*
+  Ayahs before whole surahs (owner, 18 Dec: "what will happen to us on
+  judgment day" gave four whole surahs; "it should always prioritize
+  individual ayat"). A whole surah leads only when the search asks for a
+  surah: by the word, or by being a surah's name and nothing else.
+  Keep in step with src/quran/askOrder.ts.
+*/
+export function asksForSurah(q: string): boolean {
+  return /\b(?:surahs?|surat|suras?|soorah|chapters?|quls?)\b/.test(q) || isSurahName(q);
+}
+const wholeSurah = (ref: string) => !ref.includes(":");
+/* Two or more places, every one a whole surah. */
+export function surahsOnly(a: Pick<AskAnswer, "results">): boolean {
+  return a.results.length >= 2 && a.results.every((r) => wholeSurah(r.ref));
+}
+/* The same places, single ayahs and ranges first, whole surahs after (the other way round when a surah was asked for); the places only close to the search stay last. */
+export function ayahsFirst<T extends Pick<AskAnswer, "results">>(a: T, q: string): T {
+  if (!a.results.some((r) => wholeSurah(r.ref))) return a;
+  const surahLeads = asksForSurah(q);
+  const rank = (r: AskResult) => (r.near ? 2 : 0) + (wholeSurah(r.ref) === surahLeads ? 0 : 1);
+  const results = a.results.map((r, i) => ({ r, i })).sort((x, y) => rank(x.r) - rank(y.r) || x.i - y.i).map((x) => x.r);
+  return results.every((r, i) => r === a.results[i]) ? a : { ...a, results };
+}
+/* Kept from before ayahs led: whole surahs only, for a search that did not ask for a surah. */
+function needsAyahs(a: AskAnswer | null | undefined, q: string): a is AskAnswer {
+  return !!a && !a.ayahsFirst && surahsOnly(a) && !asksForSurah(q);
+}
+
 /* The `not` list for Show more: "2:255,94:5-6,36" cleaned, deduped, at most 60 refs. */
 export const MAX_NOT = 60;
 export function cleanNot(raw: string | string[]): string[] {
@@ -125,7 +168,8 @@ export function withoutShown(answer: AskAnswer, not: string[]): AskAnswer {
 const SYSTEM = `You help people find places in the Quran. The user types anything: a feeling, a topic, a story, a question, a half-remembered verse, a situation in their life.
 Reply with JSON only: {"line": string, "results": [{"ref": string, "reason": string}]}.
 - "ref" is a surah number ("18"), an ayah ("2:255"), or a short range ("94:5-6", at most 10 ayahs). Use the standard Hafs numbering.
-- Give 3 to 6 results, the best first. Only cite places you are certain are correct and relevant. Prefer specific ayahs over whole surahs, unless the user asks for a surah.
+- Give 3 to 6 results, the best first. Only cite places you are certain are correct and relevant.
+- Ayahs come first. For a topic, a feeling, a question or a situation, cite the single ayahs or short ranges that speak to it most directly, also when they sit inside a surah that is all about it: for what happens on the Day of Judgement give "99:6-8", "21:47", "39:68-70", not "99". A whole surah comes first only when the user asks for a surah (its name, or "a surah for ..."). Otherwise a whole surah may only follow the ayahs, as the last one or two results, when the whole surah is about what was asked. Never reply with whole surahs only unless a surah was asked for.
 - "reason" is one short plain sentence (under 16 words) on why this place answers them. Never quote or paraphrase the Quran's wording in it; describe it.
 - "line" is one short, warm sentence (under 14 words) introducing the results. It must read correctly on its own: keep every word of the request its meaning depends on. For "giving something up for the sake of Allah" write "giving something up for Allah's sake", never "giving up for Allah's sake", which means quitting.
 - The request may have been spoken and misheard by a phone. When a word makes no sense where it stands but sounds like a common Islamic word, answer for that word: "for the sake of a law" is "for the sake of Allah", "sober in hardship" is "sabr in hardship", "Coraline" or "whore Elaine" is "hur al ayn". Use the right word in "line".
@@ -139,7 +183,7 @@ Reply with JSON only: {"line": string, "results": [{"ref": string, "reason": str
    index too. Groq's free tier allows about 8,000 tokens a minute, which the
    index would spend in three questions, so Groq gets the plain prompt. */
 const SYSTEM_INDEXED = `${SYSTEM}
-- Below is a vetted index of well known places. When the request matches an entry, cite from that entry first, choosing the ayahs most on point. For anything else, cite only places you are certain of.
+- Below is a vetted index of well known places. When the request matches an entry, cite from that entry first, choosing the ayahs most on point. Where an entry names a whole surah, cite the ayahs inside it that answer the request, and the whole surah after them at most. For anything else, cite only places you are certain of.
 
 INDEX
 ${ASK_INDEX}`;
@@ -299,9 +343,10 @@ async function gemini(q: string, key: string, model: string): Promise<AskAnswer>
 let geminiRestUntil = 0;
 
 /*
-  A ceiling on Gemini calls per server instance per day (GEMINI_DAILY_CAP,
-  default 1000). On the free tier Google cannot charge anything; this is a
-  second guard in case billing is ever turned on. Past it, Groq answers.
+  A ceiling on calls to the main Gemini model per server instance per day
+  (GEMINI_DAILY_CAP, default 1000; a search is up to two calls). A guard on
+  spending now that the key is prepaid. Past it Groq and the backup Gemini
+  model answer; the backup model is not counted here.
 */
 let capDay = "";
 let capUsed = 0;
@@ -471,7 +516,7 @@ async function judge(prompt: string, env: Record<string, string | undefined>): P
   /* Fastest lately first; Groq leads until its allowance runs out or it slows down. */
   const tries = bySpeed(list, "vet").map((x) => () => timed(x.model, "vet", x.run));
   const parsed = (t: () => Promise<string>) => t().then((text) => JSON.parse(text) as unknown);
-  const r = await race(tries.map((t) => () => parsed(t)), 1200);
+  const r = await race(tries.map((t) => () => parsed(t)), 1200, undefined, VET_LIMIT_MS);
   if ("v" in r) return r.v;
   throw r.failed;
 }
@@ -483,19 +528,30 @@ async function judge(prompt: string, env: Record<string, string | undefined>): P
   timeout. The first result `accept` takes wins (owner, 14 Dec: as fast as
   possible). Null when every model failed or none was accepted.
 */
-async function race<T>(tries: (() => Promise<T>)[], ms: number, accept: (v: T) => boolean = () => true): Promise<{ v: T } | { failed: unknown; rejected: T[] }> {
+/*
+  `limit`: the whole race gives up after this long, whatever is still running,
+  so a search can never outlast the app's own wait (18 Dec). `failures` counts
+  the models that failed, to tell "busy" from "nothing to say".
+*/
+async function race<T>(tries: (() => Promise<T>)[], ms: number, accept: (v: T) => boolean = () => true, limit = 0): Promise<{ v: T } | { failed: unknown; rejected: T[]; failures: number }> {
   return new Promise((resolve) => {
     let next = 0;
     let running = 0;
     let over = false;
     let failed: unknown = new Error("no_tries");
+    let failures = 0;
     const rejected: T[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const end = limit > 0 ? setTimeout(() => finish(new Error("ask_timeout")), limit) : null;
+    const finish = (late?: Error) => {
+      if (over) return;
+      over = true;
+      if (timer) clearTimeout(timer);
+      if (end) clearTimeout(end);
+      resolve({ failed: late ?? failed, rejected, failures: failures + (late ? 1 : 0) });
+    };
     const finishIfDone = () => {
-      if (!over && running === 0 && next >= tries.length) {
-        over = true;
-        resolve({ failed, rejected });
-      }
+      if (!over && running === 0 && next >= tries.length) finish();
     };
     const start = () => {
       if (over || next >= tries.length) return finishIfDone();
@@ -511,6 +567,7 @@ async function race<T>(tries: (() => Promise<T>)[], ms: number, accept: (v: T) =
           if (accept(v)) {
             over = true;
             if (timer) clearTimeout(timer);
+            if (end) clearTimeout(end);
             resolve({ v });
           } else {
             rejected.push(v);
@@ -520,6 +577,7 @@ async function race<T>(tries: (() => Promise<T>)[], ms: number, accept: (v: T) =
         (e: unknown) => {
           running--;
           failed = e;
+          failures++;
           if (!over) start();
         },
       );
@@ -534,7 +592,9 @@ function vetPrompt(q: string, answer: AskAnswer, note?: string): string {
 }
 
 /* Checks an answer against the ayahs' own words. `note` is a reader's flag, passed on as a hint. On any failure the answer comes back unchanged and unmarked. */
-export async function vet(q: string, answer: AskAnswer, env: Record<string, string | undefined>, note?: string, more = false): Promise<AskAnswer> {
+export async function vet(q: string, raw: AskAnswer, env: Record<string, string | undefined>, note?: string, more = false): Promise<AskAnswer> {
+  /* A mark left by a check that failed earlier does not outlive this one. */
+  const { unchecked: _, ...answer } = raw;
   if (answer.results.length === 0) return answer;
   const prompt = vetPrompt(q, answer, note);
   try {
@@ -699,6 +759,8 @@ export async function sameQuestion(a: string, b: string, env: Record<string, str
 async function nearAnswer(q: string, vec: number[], store: AskStore, env: Record<string, string | undefined>): Promise<AskAnswer | null> {
   const m = await store.near!(vec).catch(() => null);
   if (!m || !m.answer?.results?.length || m.q === q) return null;
+  /* Never an answer the checker has not read, nor whole surahs only from before ayahs led. */
+  if (!m.answer.vetted || needsAyahs(m.answer, m.q) || needsAyahs(m.answer, q)) return null;
   if (PERSONAL.test(q) !== PERSONAL.test(m.q)) return null;
   if (m.sim >= REUSE) return m.answer;
   if (m.sim >= CHECK && (await sameQuestion(q, m.q, env))) return m.answer;
@@ -738,20 +800,39 @@ function models(prompt: string, env: Record<string, string | undefined>): (() =>
 /* The first answer with places, after `keep` has had its say. An empty answer is
    often the model being shy, not the question being unanswerable, so the next
    model is tried; empty comes back only when every model says so. */
-async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a, limit = Infinity): Promise<AskAnswer> {
-  const tries = models(prompt, env)
-    .slice(0, limit)
-    .map((t) => () => t().then(keep));
+/* `ayahsFor`: the search itself, when an answer of whole surahs only should send the next model looking for ayahs (not for Show more).
+   `emptyOk`: an empty answer stands even when another model failed (a word no ayah uses: empty is usually right). */
+async function firstAnswer(prompt: string, env: Record<string, string | undefined>, keep: (a: AskAnswer) => AskAnswer = (a) => a, limit = Infinity, ayahsFor?: string, emptyOk = false): Promise<AskAnswer> {
+  let list: (() => Promise<AskAnswer>)[];
+  try {
+    list = models(prompt, env);
+  } catch (e) {
+    throw new AskBusy(String((e as Error).message ?? e));
+  }
+  const tries = list.slice(0, limit).map((t) => () => t().then(keep));
+  const wantsAyahs = ayahsFor !== undefined && !asksForSurah(ayahsFor);
   /* If Gemini has not answered in HEDGE_MS, or as soon as one fails, the next model starts. */
-  const r = await race(tries, HEDGE_MS, (a) => a.results.length > 0);
+  const r = await race(tries, HEDGE_MS, (a) => a.results.length > 0 && !(wantsAyahs && surahsOnly(a)), FIRST_LIMIT_MS);
   if ("v" in r) return r.v;
-  /* Every model empty: the question may truly have no places. */
-  if (r.rejected.length > 0) return r.rejected[0];
-  throw r.failed instanceof Error ? r.failed : new Error("ask_failed");
+  /* Every model gave whole surahs only: the first of those is the answer. */
+  const some = r.rejected.find((a) => a.results.length > 0);
+  if (some) return some;
+  /* Every model empty: the question may truly have no places. When a model failed
+     and only one other said so, "nothing" may just mean the better one was out:
+     busy, not empty. Two that agree are believed. */
+  if (r.rejected.length > 0 && (r.failures === 0 || emptyOk || r.rejected.length >= 2)) return r.rejected[0];
+  throw new AskBusy(String((r.failed as Error)?.message ?? r.failed).slice(0, 120));
 }
 
 /* Gemini is often slow or busy (15 Dec: 1 to 5 s); past this the next model starts alongside it. */
 const HEDGE_MS = 1200;
+/*
+  The longest a search may wait on the models: the first answer, then its
+  check. With the 0.8 s meaning look up that is under 18 s, inside the app's
+  20 s wait, so the app hears "busy" from the server instead of giving up.
+*/
+const FIRST_LIMIT_MS = 11_000;
+const VET_LIMIT_MS = 6000;
 
 function remember(map: Map<string, AskAnswer>, k: string, a: AskAnswer) {
   if (map.size >= MAX_CACHE) map.delete(map.keys().next().value as string);
@@ -790,8 +871,28 @@ export function mendLine(a: AskAnswer): AskAnswer {
   return line === a.line ? a : { ...a, line };
 }
 
+/* Remaking an old whole-surah answer with ayahs: how long it may take, and how long this server leaves it alone after one fails. */
+const REMAKE_LIMIT_MS = 5000;
+const REMAKE_REST_MS = 5 * 60_000;
+let remakeRestUntil = 0;
+
+/*
+  The same search asked by many people at the same moment is answered once:
+  the others wait on the first one's models instead of each calling them
+  (owner, 18 Dec: many simultaneous searches expected).
+*/
+const flying = new Map<string, Promise<AskAnswer>>();
+
 export async function ask(raw: string, env: Record<string, string | undefined>, store?: AskStore, notRaw?: string | string[]): Promise<AskAnswer> {
-  return mendLine(await findAnswer(raw, env, store, notRaw));
+  const q = normalizeQuery(raw);
+  const k = `${q}|${notRaw ? cleanNot(notRaw).sort().join(",") : ""}`;
+  let p = flying.get(k);
+  if (p) tracePath("shared");
+  else {
+    p = findAnswer(raw, env, store, notRaw).finally(() => flying.delete(k));
+    flying.set(k, p);
+  }
+  return mendLine(ayahsFirst(await p, q));
 }
 
 async function findAnswer(raw: string, env: Record<string, string | undefined>, store?: AskStore, notRaw?: string | string[]): Promise<AskAnswer> {
@@ -814,6 +915,34 @@ async function findAnswer(raw: string, env: Record<string, string | undefined>, 
     : [null, null];
   const kept = asTyped && asTyped.results?.length > 0 ? asTyped : (asCanon ?? asTyped);
   const single = singleWord(canon);
+  const book = BOOK[q] ?? BOOK[canon] ?? BOOK[withOrWithoutThe(canon)];
+  /*
+    Kept or ready from before ayahs led, and whole surahs only: asked again,
+    once, for ayahs. The new answer is kept in its place; if the models are
+    out, the old one is shown as before and tried again another time.
+  */
+  const old = kept && kept.results?.length > 0 && kept.vetted ? kept : book && book.vetted ? book : null;
+  /* Only while Gemini is answering and nothing failed here lately, and never for long: this answer used to take no time at all. */
+  if (needsAyahs(old, q) && geminiAllowed(env) && Date.now() >= remakeRestUntil) {
+    const better = await Promise.race([
+      firstAnswer(q, env, undefined, Infinity, q)
+        .then((a) => (a.results.length > 0 ? vet(q, a, env) : a))
+        .catch(() => null),
+      new Promise<null>((r) => setTimeout(() => r(null), REMAKE_LIMIT_MS)),
+    ]);
+    if (!better) remakeRestUntil = Date.now() + REMAKE_REST_MS;
+    if (better && better.vetted && better.results.length > 0) {
+      tracePath("ai");
+      const answer: AskAnswer = { ...better, ayahsFirst: true };
+      remember(cache, q, answer);
+      if (store) await store.put(old === asTyped ? q : canon, answer).catch(() => {});
+      return answer;
+    }
+    tracePath(old === kept ? "kept" : "book");
+    /* The checker turned the new one down: the old one stands on this server. Models out: tried again next time. */
+    if (better) remember(cache, q, old);
+    return old;
+  }
   if (kept && kept.results?.length > 0 && kept.vetted) {
     tracePath("kept");
     /* Kept before places were told apart: sorted now, once, and kept so. Not a single word's: those all use the word. */
@@ -827,7 +956,6 @@ async function findAnswer(raw: string, env: Record<string, string | undefined>, 
   }
   /* Common questions are answered ahead of time (ask-book.ts): instant, and free.
      The book is checked offline by server/vet-book.ts. */
-  const book = BOOK[q] ?? BOOK[canon] ?? BOOK[withOrWithoutThe(canon)];
   if (book && book.vetted) {
     tracePath("book");
     remember(cache, q, book);
@@ -860,7 +988,7 @@ async function findAnswer(raw: string, env: Record<string, string | undefined>, 
        nearest in meaning is looked up. A true match answers in a fraction of a
        second; otherwise nothing is lost, the AI was already on its way. */
     /* A word no ayah uses: two models at most, not every one (an empty answer there is usually right, and each try cost seconds). */
-    const fresh = firstAnswer(q, env, undefined, absent ? 2 : Infinity);
+    const fresh = firstAnswer(q, env, undefined, absent ? 2 : Infinity, q, absent);
     fresh.catch(() => {});
     vec = await embedQuery(q, env);
     const near = vec ? await nearAnswer(q, vec, store, env) : null;
@@ -871,20 +999,21 @@ async function findAnswer(raw: string, env: Record<string, string | undefined>, 
       return near;
     }
     first = await fresh;
-  } else first = await firstAnswer(q, env, undefined, absent ? 2 : Infinity);
+  } else first = await firstAnswer(q, env, undefined, absent ? 2 : Infinity, q, absent);
   tracePath("ai");
   const missing: AskAnswer = { line: word ? missingLine(word) : "", results: [], settled: true };
   /* Never keep an empty answer. */
   if (first.results.length === 0) return absent ? missing : first;
   const checked = await vet(q, first, env);
-  /* The check failed rather than said no: an empty answer this time, not "No ayah uses", which would be kept for an hour (16 Dec). */
-  if (absent && checked.unchecked) return { line: "", results: [] };
+  /* The check failed rather than said no: busy this time, not "No ayah uses", which would be kept for an hour (16 Dec), and not "Nothing found" (18 Dec). */
+  if (word && checked.unchecked) throw new AskBusy("vet_failed");
   if (absent && !checked.vetted) return missing;
   /* A single word the translation could not settle (not loaded in time): only a checked answer is shown. */
   if (word && !checked.vetted) return { line: "", results: [] };
   /* The AI's own line may still claim the word is there ("verses that mention an owl"); it is not, so the line only says these are close. */
-  const answer = absent && word ? { ...checked, line: nearLine(word) } : checked;
-  remember(cache, q, answer);
+  const answer: AskAnswer = { ...(absent && word ? { ...checked, line: nearLine(word) } : checked), ayahsFirst: true };
+  /* An answer the checker could not read (it failed) is shown this once and never remembered here; the store's copy is read again by the checker before anyone else sees it. */
+  if (!answer.unchecked) remember(cache, q, answer);
   if (store && (answer.vetted || !kept)) await store.put(q, answer, vec ? { vec } : undefined).catch(() => {});
   return answer;
 }
@@ -905,5 +1034,5 @@ export async function flag(raw: string, ref: string, env: Record<string, string 
   if (!answer.vetted) return current;
   remember(cache, q, answer);
   if (store) await store.put(q, answer).catch(() => {});
-  return answer;
+  return ayahsFirst(answer, q);
 }

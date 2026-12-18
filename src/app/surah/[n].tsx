@@ -5,6 +5,7 @@ import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type Vi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { AyahPlay } from "@/components/AyahPlay";
 import { AyahZoom, BULB } from "@/components/AyahZoom";
 import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
 import { ShareSheet } from "@/components/ShareSheet";
@@ -24,6 +25,7 @@ import { FootnoteSheet, TranslationLine, WordGrid, type FootnoteRef } from "@/co
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { spot } from "@/lib/guide";
 import { ReaderRow, type RowItem } from "@/components/ReaderRow";
+import { SpeedButton } from "@/components/SpeedButton";
 import { haptics } from "@/lib/haptics";
 import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { Text } from "@/components/Text";
@@ -129,7 +131,7 @@ const useStyles = makeStyles((t) => ({
   },
   /* The status line sits centred, small and faint under the ayah; the number keeps the right edge (the owner, 13 Dec 2026). */
   meta: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 30 },
-  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.5, paddingHorizontal: 40 },
+  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.5, paddingHorizontal: 64 },
   chip: { flexDirection: "row", alignItems: "center", gap: 3 },
   chipText: { fontSize: 10.5, lineHeight: 14, letterSpacing: 0.2 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
@@ -381,6 +383,8 @@ export default function SurahReader() {
   const listening = rec && rec.mode !== "ayah" && rec.surah === n ? rec : null;
   /* 0 is the basmala before ayah 1, which is lit in the header. */
   const listenAyah = listening?.ayah ?? null;
+  /* The ayah lit: the one the surah is on, or one played alone from its own play button. */
+  const heardAyah = listenAyah ?? (rec && rec.mode === "ayah" && rec.surah === n ? rec.ayah : null);
   const repeat = listening?.mode === "loop" ? { from: listening.from, to: listening.last } : null;
   const repeats = (ayah: number) => repeat !== null && ayah >= repeat.from && ayah <= repeat.to;
   const [repeatOpen, setRepeatOpen] = useState(false);
@@ -414,8 +418,9 @@ export default function SurahReader() {
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
     () => () => {
-      const mode = getRecitation()?.mode;
-      if (mode && mode !== "ayah") stopRecitation();
+      const at = getRecitation();
+      /* An ayah played from this page stops with it too; one from elsewhere is not this page's to stop. */
+      if (at && (at.mode !== "ayah" || at.surah === n)) stopRecitation();
     },
     [n],
   );
@@ -924,6 +929,7 @@ export default function SurahReader() {
       {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} last={meta.ayahs} open={about} onToggle={toggleAbout} onAyah={goTo} /> : null}
       {/* Whoever is chosen, always named; a tap changes it (owner, 17 Dec: only a saved surah used to say). */}
       {listens ? (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1.5), paddingTop: space(1) }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Recitation by ${reciterName(reciterId)}. Change the reciter`}
@@ -932,13 +938,15 @@ export default function SurahReader() {
             haptics.select();
             setReciters(true);
           }}
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingTop: space(1) }}
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, flexShrink: 1 }}
         >
           <Text variant="label" numberOfLines={1} style={{ color: colors.soft, flexShrink: 1 }}>
             {`Recitation by ${reciterName(reciterId)}`}
           </Text>
           <Icon d="M6 9.5l6 6 6-6" color={colors.soft} size={12} />
         </Pressable>
+        <SpeedButton soft={colors.soft} on={colors.accent} />
+        </View>
       ) : null}
       {basmala ? (
         listenAyah === 0 ? (
@@ -1044,11 +1052,11 @@ export default function SurahReader() {
             quran={quran}
             soft={colors.soft}
             centred={look.align === "center"}
-            heard={listenAyah === ayah}
+            heard={heardAyah === ayah}
             lit={heard}
             known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)}
           />
-        ) : listenAyah === ayah ? (
+        ) : heardAyah === ayah ? (
           <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)} />
         ) : (
           <Text selectable={false} style={quran}>
@@ -1071,7 +1079,7 @@ export default function SurahReader() {
         <View style={veiled && { opacity: 0 }} accessibilityElementsHidden={veiled} pointerEvents={veiled ? "none" : "auto"}>
         {step === "translation" || step === "transliteration" || (step === "words" && !layer) ? (
           layer ? (
-            <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} heard={listenAyah === ayah ? { translationId, lit: heard } : null} />
+            <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} heard={heardAyah === ayah ? { translationId, lit: heard } : null} />
           ) : quick[`${n}:${ayah}`] ? (
             <TranslationLine
               ayah={{ key: `${n}:${ayah}`, words: [], translation: [{ text: quick[`${n}:${ayah}`] }], audio: null }}
@@ -1099,6 +1107,7 @@ export default function SurahReader() {
                 <Icon d={LOOP} color={repeats(ayah) ? theme.colors.lapis : colors.soft} size={15} />
               </Pressable>
             ) : null}
+            {listens ? <AyahPlay surah={n} ayah={ayah} audio={layer ? layer.audio : undefined} soft={colors.soft} style={[s.loop, { left: 32 }]} /> : null}
             <View style={s.chips}>
               {m ? (
                 <View style={s.chip}>
@@ -1176,7 +1185,7 @@ export default function SurahReader() {
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? (
                 <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
-              ) : coloured && listenAyah === ayah ? (
+              ) : coloured && heardAyah === ayah ? (
                 <HeardColouredAyah surah={n} ayah={ayah} words={coloured[index]} style={mushafText} palette={palette} lit={heard} />
               ) : coloured && !lit ? (
                 <ColouredAyah words={coloured[index]} style={mushafText} palette={palette} />
@@ -1184,7 +1193,7 @@ export default function SurahReader() {
                 <Text selectable={false} style={[mushafText, { color: theme.colors.lapis }]}>
                   {coloured[index].map(plain).join(" ")}
                 </Text>
-              ) : listenAyah === ayah ? (
+              ) : heardAyah === ayah ? (
                 <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} />
               ) : script ? (
                 <EndedAyah text={ayahs[index]} color={lit ? undefined : markColor(g)} />
@@ -1224,7 +1233,7 @@ export default function SurahReader() {
       const { words: _words, ...rest } = recitedProps(ayah);
       rec = JSON.stringify(rest);
     }
-    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, repeats(ayah), bookmarks.includes(g), reveal[ayah] ?? "", ayah === visibleAyah, rec].join("|");
+    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, heardAyah === ayah, repeats(ayah), bookmarks.includes(g), reveal[ayah] ?? "", ayah === visibleAyah, rec].join("|");
   };
   const draw = (item: RowItem) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item));
 
@@ -1279,7 +1288,7 @@ export default function SurahReader() {
           centre();
           setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
         }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review, translated, coloured]}
+        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, heardAyah, review, translated, coloured]}
         renderItem={({ item }) => {
           const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
           return centred && item === targetAyah! - 1 ? (
@@ -1436,6 +1445,7 @@ export default function SurahReader() {
             >
               <Icon d={listening.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z"} color={theme.colors.lapis} />
             </Pressable>
+            <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, { paddingHorizontal: space(0.75) }]} />
             <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" onPress={stopRecitation} style={s.tool}>
               <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
             </Pressable>

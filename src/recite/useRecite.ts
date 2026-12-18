@@ -10,6 +10,7 @@ import { applyChecker, heardTo, saidTo, takeBack } from "./marks";
 import { ayahWordCount } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { canRecite } from "./native";
+import { STALL_LINE } from "./watchdog";
 
 /*
   One hook for every recitation feature: recite to find, follow along,
@@ -37,6 +38,12 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
   const model = useModelState();
   const [phase, setPhase] = useState<RecitePhase>("idle");
   const [error, setError] = useState<string | null>(null);
+  /* Listening ended by itself (a call, the car taking the audio, no sound arriving: src/recite/watchdog.ts). What to say; null once started again. */
+  const [stalled, setStalled] = useState<string | null>(null);
+  const stallAt = useRef(0);
+  const stopRef = useRef<() => Promise<boolean>>(async () => true);
+  /* Whether the last stop settled what was heard (Listening.stop, src/recite/engine.ts). */
+  const settled = useRef(true);
   /* The microphone level: a shared value for the rings (LevelRing), and only whether someone is speaking as state, for the off track check. */
   const level = useSharedValue(0);
   const [speaking, setSpeaking] = useState(false);
@@ -104,6 +111,8 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
     const my = ++attempt.current;
     setPhase("starting");
     setError(null);
+    settled.current = true;
+    setStalled(null);
     setWord(null);
     setPlace(null);
     now.current = { heard: {}, marks: [] };
@@ -115,7 +124,16 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
       /* Stopped while asking: stop() has already put the phase back. */
       if (my !== attempt.current) return;
       if (!allowed) return setPhase("denied");
-      const l = await listen(passageRef.current, onEvent, setLevel, { vowels: saidRef.current });
+      const l = await listen(passageRef.current, onEvent, setLevel, {
+        vowels: saidRef.current,
+        /* Stopped cleanly, so what was said is still settled and judged; the screen ends its own session on seeing `stalled`. */
+        onStall: () => {
+          if (my !== attempt.current) return;
+          stallAt.current = my;
+          setStalled(STALL_LINE);
+          void stopRef.current();
+        },
+      });
       /* Stopped (or left) while it was opening: close it again at once. */
       if (my !== attempt.current || live.current) {
         await l.stop();
@@ -123,6 +141,8 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
       }
       live.current = l;
       setPhase("listening");
+      /* It stalled before it was handed over. */
+      if (stallAt.current === my) void stopRef.current();
     } catch (e) {
       if (my !== attempt.current) return;
       setError(e instanceof Error ? e.message : "Listening did not start.");
@@ -137,20 +157,32 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
       setLevel(0);
       setPhase((p) => (p === "starting" ? "idle" : p));
       await closing.current;
-      return;
+      return settled.current;
     }
     setPhase("stopping");
-    await l.stop();
-    live.current = null;
+    try {
+      /* Only a plain false is unsettled. */
+      if ((await l.stop()) === false) settled.current = false;
+    } catch {
+      /* Whatever went wrong, the screen gets its button back. */
+      settled.current = false;
+    }
+    if (live.current === l) live.current = null;
     setLevel(0);
     setPhase("idle");
+    return settled.current;
   }, [setLevel]);
+  stopRef.current = stop;
 
   /* Leaving the screen stops the microphone. */
   useEffect(
     () => () => {
       attempt.current++;
-      closing.current = live.current?.stop() ?? null;
+      closing.current =
+        live.current?.stop().then(
+          (ok) => void (ok === false && (settled.current = false)),
+          () => void (settled.current = false),
+        ) ?? null;
       live.current = null;
     },
     [],
@@ -161,6 +193,7 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
     model,
     phase,
     error,
+    stalled,
     level,
     speaking,
     tracker,
@@ -174,5 +207,7 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean } = {}
     stop,
     /* What was heard and marked, up to this moment. */
     latest: useCallback(() => now.current, []),
+    /* False when the last stop could not settle what was heard: nothing from it is marked memorized. */
+    wasSettled: useCallback(() => settled.current, []),
   };
 }

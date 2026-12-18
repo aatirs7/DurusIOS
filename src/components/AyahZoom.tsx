@@ -10,10 +10,10 @@ import { TranslationLine } from "@/components/QuranLayers";
 import { Text } from "@/components/Text";
 import { heardLook } from "@/theme/heardLook";
 import { haptics } from "@/lib/haptics";
-import { fileTimes, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, useRecitation, useRecitedWord } from "@/lib/recitation";
+import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation, useRecitedWord } from "@/lib/recitation";
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
 import { localAudio, localSurah, localWord } from "@/quran/offlineAudio";
-import { listenToAyah } from "@/quran/listen";
+import { hearAyah as playAyah } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
 import { usePrefs, type CardLayer } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
@@ -143,14 +143,9 @@ export function AyahZoom(p: Props) {
   const toggleCard = (layer: CardLayer) => (p.plain ? setAsked((x) => (x.includes(layer) ? x.filter((y) => y !== layer) : [...x, layer])) : toggleKept(layer));
   const alone = !!p.plain && asked.length === 0;
   const hearAyah = () => {
-    const url = p.layer?.audio?.url;
     if (!p.layer) return;
     if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
-    if (!url) return listenToAyah(surah, ayahNo, reciterId);
-    playRecitation("ayah", surah, ayahNo, ayahNo, async () => local ?? url, {
-      words: () => fileTimes(p.layer?.audio?.segments),
-      ...(inSurah ? { whole: async () => inSurah } : {}),
-    });
+    playAyah(surah, ayahNo, { translationId, reciterId, audio: p.layer.audio ?? null });
   };
   /* A word: cut from the downloaded recording when there is one (works
      offline), else Quran Foundation's word recording, streamed. */

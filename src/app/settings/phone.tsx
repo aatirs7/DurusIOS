@@ -1,10 +1,11 @@
 import { useAuth } from "@clerk/clerk-expo";
 import { useRouter, type Href } from "expo-router";
-import { Alert, Switch } from "react-native";
+import { Alert, Share, Switch } from "react-native";
 
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { setHapticsEnabled } from "@/lib/haptics";
+import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { ReciterPicker } from "@/settings/ReciterPicker";
@@ -69,6 +70,13 @@ export default function PhoneSettings() {
         <Field label="Share usage counts" hint="How often each screen is opened, summed over every phone. No account, no device, nothing you type. Helps decide what to improve.">
           <Switch value={!usageOff} onValueChange={(on) => setUsageOffPref(!on)} trackColor={sw} />
         </Field>
+        {/* The log kept on this phone (src/lib/problemLog.ts). Nothing is sent unless they share it. */}
+        <LinkRow
+          label="Send a problem report"
+          hint="If something froze or broke. A short log kept on this phone: no audio, nothing you typed. You choose who gets it."
+          chevron={false}
+          onPress={() => void problemReport().then((message) => Share.share({ message, title: "Durus problem report" })).catch(() => {})}
+        />
       </Group>
       <Group>
         <Field label="Haptics" hint="A tap when you choose an answer">

@@ -5,14 +5,19 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useTheme } from "@/theme/useTheme";
 
 /*
-  A short burst of confetti for passing a memorization test (owner, 16 Dec).
-  Plain views moved on the UI thread by one shared clock; nothing native,
-  no glass. Each piece falls from above the top edge, drifting and turning,
-  and fades out near the end. Reduce Motion: nothing is drawn.
+  A short fall of confetti for passing a memorization test (owner, 16 Dec),
+  behind the card that says so (src/components/PassMoment.tsx). Kept quiet
+  (owner, 18 Dec: calm, not a game): few, small pieces, mostly the app's blue
+  and gold, a little see through, falling slowly. Plain views moved on the UI
+  thread by one shared clock; nothing native, no glass. Each piece falls from
+  above the top edge, drifting and turning, and fades out near the end.
+  Reduce Motion: nothing is drawn.
 */
 
-const PIECES = 42;
-const MS = 2600;
+const PIECES = 30;
+const MS = 3400;
+/* How solid a piece is at its most. */
+const SOLID = 0.8;
 
 type Piece = { x: number; drift: number; delay: number; spin: number; w: number; h: number; color: string; fall: number };
 
@@ -24,7 +29,7 @@ function Bit({ p, t, height }: { p: Piece; t: SharedValue<number>; height: numbe
     const y = -40 + k * (height * fall + 40);
     const x = px + Math.sin(k * Math.PI * 2) * drift;
     return {
-      opacity: k <= 0 ? 0 : k > 0.8 ? (1 - k) * 5 : 1,
+      opacity: k <= 0 ? 0 : k > 0.7 ? ((1 - k) / 0.3) * SOLID : SOLID,
       transform: [{ translateX: x }, { translateY: y }, { rotate: `${k * spin}deg` }],
     };
   });
@@ -37,14 +42,14 @@ export function Confetti({ run }: { run: number }) {
   const { colors } = useTheme();
   const t = useSharedValue(0);
   const pieces = useMemo<Piece[]>(() => {
-    const palette = [colors.saffron, colors.lapis, colors.verdigris, colors.clay];
+    const palette = [colors.saffron, colors.lapis, colors.saffron, colors.lapis, colors.verdigris];
     return Array.from({ length: PIECES }, (_, i) => ({
       x: Math.random() * width,
-      drift: 12 + Math.random() * 28,
+      drift: 10 + Math.random() * 22,
       delay: Math.random() * 0.25,
-      spin: (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 480),
-      w: 6 + Math.random() * 5,
-      h: 9 + Math.random() * 7,
+      spin: (Math.random() < 0.5 ? -1 : 1) * (160 + Math.random() * 320),
+      w: 4 + Math.random() * 4,
+      h: 7 + Math.random() * 5,
       color: palette[i % palette.length],
       fall: 0.55 + Math.random() * 0.4,
     }));

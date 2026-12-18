@@ -96,7 +96,7 @@ export default function Recite() {
         : result.whole
           ? { title: result.vowels > 0 ? `${result.vowels} ${result.vowels === 1 ? "sound" : "sounds"} to check` : "No mistakes found", note: result.unseen ? `${result.fresh ? "Marked memorized. " : ""}${back}.` : "Recite it with the words hidden to mark it memorized." }
           : { title: "No mistakes so far", note: result.credited.length > 0 && result.fresh ? "What you recited is marked memorized." : "Recite it all to finish." };
-  const trouble = r.phase === "denied" ? "Allow the microphone for Durus in Settings to recite." : r.phase === "error" ? (r.error ?? "Listening did not start.") : null;
+  const trouble = r.phase === "denied" ? "Allow the microphone for Durus in Settings to recite." : r.phase === "error" ? (r.error ?? "Listening did not start.") : !on ? r.stalled : null;
 
   return (
     <Screen>

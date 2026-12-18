@@ -54,6 +54,7 @@ import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
 import { tokenCache } from "@/lib/tokenCache";
 import { useLiveUpdates } from "@/lib/updates";
 import { installErrorReporting, reportError } from "@/lib/errorReport";
+import { installProblemLog, noteError } from "@/lib/problemLog";
 import { space } from "@/theme/layout";
 import { THEMES } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -83,6 +84,7 @@ const SAFE = THEMES.light.colors;
 
 /* Uncaught errors are reported to the Durus server, with nothing about the person (src/lib/errorReport.ts). */
 installErrorReporting();
+installProblemLog();
 
 export function ErrorBoundary({
   error,
@@ -93,6 +95,7 @@ export function ErrorBoundary({
 }) {
   useEffect(() => {
     reportError(error, "screen");
+    noteError(error, "screen");
   }, [error]);
   return (
     <View

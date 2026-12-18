@@ -24,7 +24,8 @@ import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
 import { reportSearchTiming } from "@/lib/searchTiming";
-import { askKey, askMore, askQuran, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { askFailureLine, worthRetry, type AskFailure } from "@/quran/askFailure";
+import { askKey, askMore, askQuran, askQuranResult, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { ayahCut, standIn } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
 import { search } from "@/quran/search";
@@ -289,6 +290,8 @@ export default function Home() {
   const [ai, setAi] = useState<{ q: string; a: AskAnswer } | null>(null);
   const [asking, setAsking] = useState(false);
   const [settled, setSettled] = useState<string | null>(null);
+  /* The AI part could not answer this search (offline, busy, too many, slow): said in the line above the results, never as "Nothing found" (owner, 18 Dec). */
+  const [failed, setFailed] = useState<{ q: string; why: AskFailure } | null>(null);
   /* Sends the waiting search now (the keyboard's Search key). */
   const fireNow = useRef<(() => void) | null>(null);
   /* The first search that would go to the AI waits for a one-time notice
@@ -329,26 +332,47 @@ export default function Home() {
     let alive = true;
     let done = false;
     setAsking(true);
+    setFailed(null);
     const settle = (how?: "server" | "none" | "slow") => {
       if (how) reportSearchTiming(k, Date.now() - started, how);
       done = true;
       setAsking(false);
       setSettled(k);
     };
+    let giveUp: ReturnType<typeof setTimeout> | null = null;
+    /* After a failure the keyboard's Search key asks again. */
+    const again = () => {
+      done = false;
+      setFailed(null);
+      setAsking(true);
+      setSettled(null);
+      if (giveUp) clearTimeout(giveUp);
+      giveUp = setTimeout(tooSlow, 20000);
+      void go();
+    };
+    const tooSlow = () => {
+      if (!alive || done) return;
+      setFailed({ q: k, why: "slow" });
+      settle("slow");
+      fireNow.current = again;
+    };
     const go = async () => {
       fireNow.current = null;
       count("search:ask");
-      let a = await askQuran(k, translationId);
-      /* A failed call (offline for a moment, the server busy) is tried once
-         more. An empty answer is not: the server already asked every model it
-         should, and asking again cost "owl" eight more seconds (owner, 15 Dec). */
-      if (alive && !done && !a) {
-        await new Promise((r) => setTimeout(r, 800));
-        if (alive && !done) a = await askQuran(k, translationId);
+      let r = await askQuranResult(k, translationId);
+      /* A dropped connection or a server hiccup is tried once more. An empty
+         answer is not: the server already asked every model it should, and
+         asking again cost "owl" eight more seconds (owner, 15 Dec). Nor is
+         "busy" or "too many", where asking again only adds to the load. */
+      if (alive && !done && r.failed && worthRetry(r.failed, r.status)) {
+        await new Promise((res) => setTimeout(res, 800));
+        if (alive && !done) r = await askQuranResult(k, translationId);
       }
       if (!alive || done) return;
-      if (a) setAi({ q: k, a });
-      settle(a && a.results.length > 0 ? "server" : "none");
+      if (r.answer) setAi({ q: k, a: r.answer });
+      setFailed(r.failed ? { q: k, why: r.failed } : null);
+      settle(r.answer && r.answer.results.length > 0 ? "server" : "none");
+      if (r.failed) fireNow.current = again;
     };
     const id = setTimeout(go, 450);
     /* The keyboard's Search key asks at once, without the pause for more typing. */
@@ -363,12 +387,12 @@ export default function Home() {
       show, and a later answer then stays out of the list; it is kept, so the
       same search next time is instant.
     */
-    const giveUp = setTimeout(() => alive && !done && settle("slow"), 20000);
+    giveUp = setTimeout(tooSlow, 20000);
     return () => {
       alive = false;
       fireNow.current = null;
       clearTimeout(id);
-      clearTimeout(giveUp);
+      if (giveUp) clearTimeout(giveUp);
     };
   }, [query, askable, translationId]);
   /* The phone's saved answers load once, early, so a repeat search needs no network. */
@@ -431,6 +455,8 @@ export default function Home() {
     let cap: string | null = null;
     const first = themes[0];
     if (picks && picks.results.length > 0) cap = (picks.line || "Suggested for you").replace(/[:\s]+$/, "");
+    /* The AI part did not answer: said plainly, with whatever the app found on its own under it. */
+    else if (askable && failed && failed.q === askKey(query)) cap = askFailureLine(failed.why, out.length > 0);
     else if (first && first.kind === "theme") cap = first.theme.kind === "passage" ? first.theme.label : `For ${lower(first.theme.label)}`;
     else if (result.label) cap = result.label;
     else if (result.hits.some((h) => h.kind === "text")) cap = `${result.total} ${result.total === 1 ? "place" : "places"} with "${query.trim()}"`;
@@ -439,7 +465,7 @@ export default function Home() {
     else if (typing && out.length === 0 && picks?.settled && picks.line) cap = picks.line;
     else if (typing && out.length === 0) cap = "Nothing found";
     return { items: out, caption: cap };
-  }, [result, query, typing, picks, asking, waiting, extra]);
+  }, [result, query, typing, picks, asking, waiting, extra, askable, failed]);
 
   /*
     English under each ayah: from the phone if fetched before, else the server.

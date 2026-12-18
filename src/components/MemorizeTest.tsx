@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
-import { Confetti } from "@/components/Confetti";
+import { PassMoment } from "@/components/PassMoment";
 import { Glass } from "@/components/Glass";
 import { LevelRing } from "@/components/LevelRing";
 import { RecitedAyah, markLine } from "@/components/RecitedAyah";
@@ -12,11 +12,11 @@ import { ReciteModel } from "@/components/ReciteModel";
 import { useFollowScroll } from "@/components/useFollowScroll";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, givesPartialCredit, offTrack, partWords, slipsLine, strikeLimit, testParts, wordKey, type TestPart } from "@/quran/memoTest";
+import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, givesPartialCredit, offTrack, partWords, slipsLine, strikeLimit, testParts, testView, wordKey, type TestPart, type TestResult } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey, useRecite } from "@/recite/useRecite";
-import { passedAndGood, useQuranStatus } from "@/state/quranStatus";
+import { passedAndGood, statusNow, useQuranStatus } from "@/state/quranStatus";
 import { passageKey, useRevision } from "@/state/revision";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
@@ -63,7 +63,7 @@ const useStyles = makeStyles((t) => ({
   grabber: { alignSelf: "center", width: 36, height: 5, borderRadius: 2.5, backgroundColor: t.colors.rule, marginBottom: space(1) },
 }));
 
-type Result = null | "passed" | "failed" | "stopped";
+type Result = TestResult;
 
 export function MemorizeTest({
   range,
@@ -118,6 +118,16 @@ export function MemorizeTest({
   const [stuck, setStuck] = useState(false);
   /* Ayahs kept from a test that ended early (partial credit). */
   const [credited, setCredited] = useState<number[]>([]);
+  /* Ending, with the result on its way: the test stays as it is meanwhile (testView, src/quran/memoTest.ts). */
+  const [closing, setClosing] = useState(false);
+  /* For the pass, worked out once it lands: whether the whole surah is memorized now (this part may have been its last), how much of it is, and how many surahs are. */
+  const now = useMemo(() => {
+    if (result !== "passed") return { whole: false, ayahs: 0, surahs: 0 };
+    const { memorized } = statusNow();
+    const have = (x: { start: number; ayahs: number }) => Array.from({ length: x.ayahs }, (_, i) => x.start + i).filter((i) => memorized[i] === 1).length;
+    const ayahs = have(meta);
+    return { whole: ayahs === meta.ayahs, ayahs, surahs: SURAHS.filter((x) => have(x) === x.ayahs).length };
+  }, [result, meta]);
 
   const ayahs = useMemo(
     () => (part ? Array.from({ length: part.to - part.from + 1 }, (_, i) => ({ n: part.from + i, words: ayahForDisplay(meta.start + part.from + i - 1).split(" ") })) : []),
@@ -125,6 +135,8 @@ export function MemorizeTest({
   );
   const limit = useMemo(() => strikeLimit(part ? partWords(part) : 0), [part]);
   const on = (r.phase === "listening" || r.phase === "starting") && result === null;
+  const view = testView({ result, phase: r.phase, closing: closing || !!r.stalled });
+  const live = view === "live";
 
   const shownTo = (key: string) => Math.max(r.heard[key] ?? 0, hints[key] ?? 0);
   /* The word the reciter should say next. */
@@ -177,6 +189,7 @@ export function MemorizeTest({
     if (result !== null || phase !== "listening") return;
     if (failed(countStrikes(r.marks, given, false), limit)) {
       haptics.hold();
+      setClosing(true);
       void stop().then(() => setResult("failed"));
     }
   }, [r.marks, given, limit, phase, result, stop]);
@@ -188,41 +201,45 @@ export function MemorizeTest({
   marksRef.current = r.marks;
   const givenRef = useRef(given);
   givenRef.current = given;
+  const stalledRef = useRef(r.stalled);
+  stalledRef.current = r.stalled;
   useEffect(() => {
     if (!reachedEnd || phase !== "listening" || result !== null || !part) return;
     const id = setTimeout(() => {
-      void stop().then(() => {
+      setClosing(true);
+      void stop().then((ok) => {
+        /* The engine never settled what it heard, or listening had stopped by itself: not a pass, and nothing marked. */
+        if (ok === false || stalledRef.current) return setResult("stopped");
         if (failed(countStrikes(marksRef.current, givenRef.current, true), limit)) {
           haptics.hold();
           setResult("failed");
           return;
         }
         haptics.sessionComplete();
+        /* The result first: marking redraws the screen at once, and must not find the test without one. */
+        setResult("passed");
         markPassed(kept(part));
         setAyahs(kept(part), "memorized", true);
         record(passageKey(surah, part.from, part.to), true);
         count("test:passed");
-        setResult("passed");
-        /* After the confetti has fallen (src/lib/rating.ts decides whether to ask). */
-        setTimeout(() => void maybeAskForRating(), 3200);
       });
     }, 1500);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reachedEnd, phase, result, part]);
 
-  /* Any result: back to the top, where it is shown (owner, 16 Dec); a pass gets confetti. */
-  const [party, setParty] = useState(0);
+  /* Any result: back to the top, where it is shown (owner, 16 Dec). */
   useEffect(() => {
     if (result === null) return;
     follow.ref.current?.scrollTo({ y: 0, animated: true });
-    if (result === "passed") setParty((n) => n + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
 
   /* Ended early or stopped: the ayahs said cleanly are kept and marked. */
   useEffect(() => {
     if ((result !== "failed" && result !== "stopped") || !part || !givesPartialCredit(surah)) return;
+    /* What was heard was never settled: nothing is kept from it. */
+    if (r.wasSettled?.() === false) return;
     const clean = cleanAyahs(
       surah,
       ayahs.map((a) => ({ n: a.n, words: a.words.length })),
@@ -255,7 +272,16 @@ export function MemorizeTest({
     setGiven((g) => (g.includes(wordKey(w)) ? g : [...g, wordKey(w)]));
   };
 
+  /* Listening stopped by itself (a call, the car taking the audio, no sound arriving): the test ends as if stopped, and what was said cleanly is kept. Never a pass. */
+  useEffect(() => {
+    if (r.stalled && phase === "idle" && result === null && !closing) setResult("stopped");
+  }, [r.stalled, phase, result, closing]);
+
+  /* Always opened at the top, title showing. */
+  const toTop = () => follow.ref.current?.scrollTo({ y: 0, animated: false });
+
   const reset = () => {
+    setClosing(false);
     setResult(null);
     setHints({});
     setGiven([]);
@@ -266,9 +292,12 @@ export function MemorizeTest({
   const begin = () => {
     reset();
     count("test:start");
+    /* The card above the ayahs goes as it starts: begin from the top, whatever was scrolled to. */
+    toTop();
     void r.start();
   };
   const end = async () => {
+    setClosing(true);
     await r.stop();
     setResult("stopped");
   };
@@ -284,14 +313,19 @@ export function MemorizeTest({
   /* Named by what it marks: Al-Faatiha's is ayahs 1 to 7, though its basmala is only shown (owner, 17 Dec: it said 2 to 7). */
   const first = basmalaShown && part.from === 2 ? 1 : part.from;
   const label = first === part.to ? `Ayah ${first}` : `Ayahs ${first} to ${part.to}`;
-  const whole = first === 1 && part.to === meta.ayahs;
+  const toGo = parts.length - partIndex - 1;
+  /* Leaving a pass: the rating ask waits until the moment has been left (src/lib/rating.ts decides whether to ask), never over it. */
+  const leavePass = () => {
+    onDone();
+    setTimeout(() => void maybeAskForRating(), 700);
+  };
   const slips = slipsLine(strikes, limit);
   const status =
     r.phase === "denied"
       ? "Allow the microphone for Durus in Settings to take the test."
       : r.phase === "error"
         ? (r.error ?? "Listening did not start.")
-        : on
+        : on || live
           ? offWord || isOff
             ? `That is not ayah ${nextWord()?.ayah ?? part.from}. Go back to where you were. ${slips}.`
             : r.tracker === "locked"
@@ -299,7 +333,9 @@ export function MemorizeTest({
               : `Listening. Start from ayah ${first}.`
           : result === null
             ? "Tap the microphone and recite from memory."
-            : "";
+            : r.stalled
+              ? r.stalled
+              : "";
 
   return (
     <View style={s.wrap}>
@@ -322,7 +358,7 @@ export function MemorizeTest({
           </View>
         ) : r.model.kind !== "ready" ? (
           <ReciteModel />
-        ) : result === null && !on ? (
+        ) : view === "intro" ? (
           <Glass style={s.intro}>
             <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
               Recite from memory
@@ -345,21 +381,10 @@ export function MemorizeTest({
           </Glass>
         ) : null}
 
-        {result === "passed" ? (
-          <View style={s.card}>
-            <Text variant="pageTitle" color="lapis" style={{ textAlign: "center" }}>
-              {lastPart ? "Passed" : `Part ${partIndex + 1} passed`}
-            </Text>
-            <Text color="inkSoft" style={{ textAlign: "center" }}>
-              {lastPart ? `${whole ? `All of ${meta.en}` : label} marked memorized. Well done.` : `${label} marked memorized. ${parts.length - partIndex - 1} more to go.`}
-            </Text>
-            {lastPart ? <Button label="Done" onPress={onDone} /> : <Button label="Next part" onPress={nextPart} />}
-            {!lastPart ? <Button label="Finish later" variant="quiet" onPress={onDone} /> : null}
-          </View>
-        ) : result === "failed" || result === "stopped" ? (
+        {result === "failed" || result === "stopped" ? (
           <View style={s.card}>
             <Text style={{ textAlign: "center" }}>
-              {result === "stopped" ? "Stopped before the end." : tally.skipped ? "A part was skipped, so the test ended." : `The test ended after ${strikes} slips.`}
+              {result === "stopped" ? (r.stalled ? "Listening stopped before the end." : "Stopped before the end.") : tally.skipped ? "A part was skipped, so the test ended." : `The test ended after ${strikes} slips.`}
             </Text>
             {credited.length > 0 ? (
               <Text color="lapis" style={{ textAlign: "center" }}>
@@ -432,11 +457,11 @@ export function MemorizeTest({
                 {status}
               </Text>
             ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop" : "Start the test"} onPress={on ? () => void end() : begin} disabled={r.phase === "stopping"}>
+            <Pressable accessibilityRole="button" accessibilityLabel={live ? "Stop" : "Start the test"} onPress={on ? () => void end() : begin} disabled={r.phase === "stopping" || (live && !on)}>
               {on ? <LevelRing level={r.level} style={s.ring} base={0.12} gain={0.25} from={1.08} grow={0.4} /> : null}
               <View style={s.mic}>
                 <Svg width={28} height={28} viewBox="0 0 24 24">
-                  {on ? (
+                  {live ? (
                     <Path d="M8 8h8v8H8z" fill={theme.colors.paper} />
                   ) : (
                     <>
@@ -450,7 +475,21 @@ export function MemorizeTest({
           </>
         ) : null}
       </View>
-      <Confetti run={party} />
+      {result === "passed" ? (
+        <PassMoment
+          bleed={padded ? 0 : MARGIN}
+          bottom={bottomInset + space(1)}
+          /* Only a whole surah is called one: a part, or a few ayahs, says which ayahs. */
+          eyebrow={now.whole ? "You memorized" : lastPart ? `You memorized ${label.toLowerCase()} of` : `Part ${partIndex + 1} of ${parts.length}`}
+          arabic={meta.ar}
+          name={`Surah ${meta.en}`}
+          line={now.whole ? `${now.surahs} of 114 surahs memorized` : lastPart ? `${now.ayahs} of ${meta.ayahs} ayahs memorized` : `${label}. ${toGo} more to go.`}
+          action={lastPart ? "Done" : "Next part"}
+          onAction={lastPart ? leavePass : nextPart}
+          later={lastPart ? undefined : "Finish later"}
+          onLater={lastPart ? undefined : leavePass}
+        />
+      ) : null}
     </View>
   );
 }

@@ -63,3 +63,38 @@ it("goes on with Tilawa's own verifier when ours cannot be opened", async () => 
   expect(mockCreate.mock.calls[0][0].wordVerifier).toBeUndefined();
   expect(again.hearsVowels()).toBe(true);
 });
+
+/*
+  A recitation that cannot go on (owner, 18 Dec: a friend's froze). No sound
+  arriving, or the engine failing, is said once; and stopping never waits for
+  ever on a microphone or an engine that does not answer.
+*/
+describe("a session that stalls", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("says so when no sound has arrived for a few seconds", async () => {
+    mockMic = async () => ({ stop: async () => undefined });
+    const onStall = jest.fn();
+    const live = await E.listen(ayah, () => undefined, undefined, { onStall });
+    jest.advanceTimersByTime(4000);
+    expect(onStall).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(4000);
+    expect(onStall).toHaveBeenCalledTimes(1);
+    expect(onStall).toHaveBeenCalledWith("silent");
+    jest.advanceTimersByTime(10_000);
+    expect(onStall).toHaveBeenCalledTimes(1);
+    await live.stop();
+  });
+
+  it("stops even when the microphone and the engine never answer", async () => {
+    mockMic = async () => ({ stop: () => new Promise(() => undefined) });
+    mockStart.mockImplementationOnce(() => ({ subscribe: () => () => undefined, pushAudio: async () => [], end: () => new Promise(() => undefined) as never }));
+    const live = await E.listen(ayah, () => undefined);
+    let done = false;
+    void live.stop().then(() => (done = true));
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(done).toBe(true);
+    mockMic = async () => ({ stop: async () => undefined });
+  });
+});

@@ -47,6 +47,7 @@ jest.mock("@/lib/wordAudio", () => ({
   resumeAudio: jest.fn(() => true),
   stopAudio: jest.fn(),
   seekAudio: jest.fn(),
+  setAudioRate: jest.fn(),
   setMicOpen: jest.fn(),
 }));
 jest.mock("@/quran/remote", () => ({
@@ -81,7 +82,42 @@ beforeEach(() => {
 });
 afterEach(() => {
   stopRecitation();
-  usePrefs.setState({ readerView: "arabic", reader: DEFAULT_LOOK });
+  usePrefs.setState({ readerView: "arabic", reader: DEFAULT_LOOK, listenSpeed: undefined });
+});
+
+it("a play button on each ayah plays just that ayah, as a pause while it plays", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Play ayah 2"));
+  await flush();
+  expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
+  /* One ayah, not the surah: no player pill, and nothing comes after it. */
+  expect(screen.queryByText(/^Listening, /)).toBeNull();
+  expect(screen.getByLabelText("Pause ayah 2")).toBeTruthy();
+  expect(screen.getByLabelText("Play ayah 3")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Pause ayah 2"));
+  expect(wordAudio.pauseAudio).toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText("Play ayah 2"));
+  expect(wordAudio.resumeAudio).toHaveBeenCalled();
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
+  expect(screen.getByLabelText("Play ayah 2")).toBeTruthy();
+});
+
+it("the speed goes round at a tap, is kept, and changes what is playing at once", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Speed 1x. Change the speed"));
+  expect(usePrefs.getState().listenSpeed).toBe(1.25);
+  await fireEvent.press(screen.getByLabelText("Listen to the surah"));
+  await flush();
+  expect(wordAudio.playThen.mock.calls.at(-1)?.[3]).toMatchObject({ rate: 1.25 });
+  /* In the header and in the player's pill. */
+  expect(screen.getAllByLabelText("Speed 1.25x. Change the speed")).toHaveLength(2);
+  await fireEvent.press(screen.getAllByLabelText("Speed 1.25x. Change the speed")[1]);
+  expect(usePrefs.getState().listenSpeed).toBe(1.5);
+  expect(wordAudio.setAudioRate).toHaveBeenLastCalledWith(1.5);
 });
 
 it("plays the surah ayah after ayah, with a small player to pause and stop", async () => {
@@ -119,7 +155,7 @@ it("a loop button on each ayah repeats it, and stops it", async () => {
   await fireEvent.press(screen.getByLabelText("Repeat ayah 2"));
   await flush();
   expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
-  expect(wordAudio.playThen.mock.calls.at(-1)?.[3]).toEqual({ loop: true });
+  expect(wordAudio.playThen.mock.calls.at(-1)?.[3]).toEqual({ loop: true, rate: 1 });
   expect(screen.getByText("Repeating, 1:2")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Stop repeating ayah 2"));
   expect(screen.queryByText(/^Repeating, /)).toBeNull();

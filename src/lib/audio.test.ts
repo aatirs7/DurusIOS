@@ -1,5 +1,6 @@
-import { getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation } from "./recitation";
-import { pauseAudio, playAudio, resumeAudio, setMicOpen, stopAudio } from "./wordAudio";
+import { cutEnd, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, turnAt, wordAt } from "./recitation";
+import { pauseAudio, playAudio, playClip, resumeAudio, setMicOpen, stopAudio } from "./wordAudio";
+import { usePrefs } from "@/state/prefs";
 
 /*
   The one shared player (wordAudio) and the recitation on top of it. The
@@ -12,6 +13,7 @@ const calls: string[] = [];
 let finish: (() => void) | null = null;
 /* The second player, which loads the sound due next: told apart from the first only in `calls`. */
 const fakeSpare = {
+  setPlaybackRate: jest.fn((r: number, _q?: string) => calls.push(`rate ${r}`)),
   replace: jest.fn((u: string) => calls.push(`prepare ${u}`)),
   seekTo: jest.fn(async () => undefined),
   play: jest.fn(() => calls.push("play")),
@@ -23,6 +25,7 @@ const fakeSpare = {
 };
 let made = 0;
 const fakePlayer = {
+  setPlaybackRate: jest.fn((r: number, _q?: string) => calls.push(`rate ${r}`)),
   replace: jest.fn((u: string) => calls.push(`replace ${u}`)),
   seekTo: jest.fn(async () => undefined),
   play: jest.fn(() => calls.push("play")),
@@ -103,6 +106,205 @@ describe("the shared player", () => {
     await settle();
     expect(calls.at(-1)).toBe("play");
     stopAudio();
+  });
+});
+
+describe("the speed of a recitation", () => {
+  const source = async (a: number) => `ayah${a}.mp3`;
+  const rates = () => [...fakePlayer.setPlaybackRate.mock.calls, ...fakeSpare.setPlaybackRate.mock.calls];
+  beforeEach(() => {
+    fakePlayer.setPlaybackRate.mockClear();
+    fakeSpare.setPlaybackRate.mockClear();
+  });
+  afterEach(() => {
+    stopRecitation();
+    usePrefs.setState({ listenSpeed: undefined });
+    /* The players are shared by every test: left at 1. */
+    playAudio("reset.mp3");
+    stopAudio();
+  });
+
+  it("at 1, never chosen, the player is not told a speed at all", async () => {
+    playRecitation("surah", 1, 6, 7, source);
+    await settle();
+    finish?.();
+    await settle();
+    expect(rates()).toEqual([]);
+  });
+
+  it("every sound of a recitation is given the speed before it plays, on whichever player plays it", async () => {
+    usePrefs.setState({ listenSpeed: 1.5 });
+    calls.length = 0;
+    playRecitation("surah", 1, 6, 7, source);
+    await settle();
+    expect(calls.indexOf("rate 1.5")).toBeGreaterThanOrEqual(0);
+    expect(calls.indexOf("rate 1.5")).toBeLessThan(calls.indexOf("play"));
+    calls.length = 0;
+    finish?.();
+    await settle();
+    /* Ayah 7, on the other player: the speed again, then play. */
+    expect(calls.filter((c) => c === "rate 1.5" || c === "play")).toEqual(["rate 1.5", "play"]);
+    expect(fakePlayer.setPlaybackRate.mock.calls.length).toBeGreaterThan(0);
+    expect(fakeSpare.setPlaybackRate.mock.calls.length).toBeGreaterThan(0);
+    expect(rates().every(([r, q]) => r === 1.5 && q === "high")).toBe(true);
+  });
+
+  it("a word, or anything else, played after a slowed recitation is back at 1", async () => {
+    usePrefs.setState({ listenSpeed: 0.5 });
+    playRecitation("ayah", 1, 2, 2, source);
+    await settle();
+    stopRecitation();
+    calls.length = 0;
+    playAudio("word.mp3");
+    await settle();
+    expect(calls.filter((c) => c.startsWith("rate") || c === "play")).toEqual(["rate 1", "play"]);
+  });
+
+  it("a new speed while it plays is given to the player at once, and nothing restarts", async () => {
+    playRecitation("surah", 1, 1, 7, source);
+    await settle();
+    calls.length = 0;
+    usePrefs.setState({ listenSpeed: 0.75 });
+    expect(calls).toEqual(["rate 0.75"]);
+    expect(getRecitation()).toMatchObject({ ayah: 1, playing: true });
+    /* Nothing playing: only kept for next time. */
+    stopRecitation();
+    calls.length = 0;
+    usePrefs.setState({ listenSpeed: 1.25 });
+    expect(calls).toEqual([]);
+  });
+
+  it("one ayah on repeat is repeated by the player at 1, and started again from here at any other speed", async () => {
+    const fp = fakePlayer as typeof fakePlayer & { loop?: boolean };
+    const fs = fakeSpare as typeof fakeSpare & { loop?: boolean };
+    playRecitation("loop", 1, 2, 2, source);
+    await settle();
+    expect(fp.loop === true || fs.loop === true).toBe(true);
+    stopRecitation();
+    fp.loop = undefined;
+    fs.loop = undefined;
+    usePrefs.setState({ listenSpeed: 1.5 });
+    playRecitation("loop", 1, 2, 2, source);
+    await settle();
+    expect(fp.loop === true || fs.loop === true).toBe(false);
+    calls.length = 0;
+    finish?.();
+    await settle();
+    expect(calls.filter((c) => c === "rate 1.5" || c === "play")).toEqual(["rate 1.5", "play"]);
+    expect(getRecitation()).toMatchObject({ mode: "loop", ayah: 2, playing: true });
+  });
+
+  it("one ayah already on repeat at 1 is started again when another speed is chosen, and stays paused if it was", async () => {
+    const fp = fakePlayer as typeof fakePlayer & { loop?: boolean };
+    const fs = fakeSpare as typeof fakeSpare & { loop?: boolean };
+    playRecitation("loop", 1, 2, 2, source);
+    await settle();
+    expect(fp.loop === true || fs.loop === true).toBe(true);
+    calls.length = 0;
+    usePrefs.setState({ listenSpeed: 0.5 });
+    await settle();
+    expect(fp.loop === true || fs.loop === true).toBe(false);
+    expect(calls.filter((c) => c === "rate 0.5" || c === "play")).toEqual(["rate 0.5", "play"]);
+    expect(getRecitation()).toMatchObject({ mode: "loop", ayah: 2, from: 2, last: 2, playing: true });
+    /* From here it is a new speed on the same sound. */
+    calls.length = 0;
+    usePrefs.setState({ listenSpeed: 0.75 });
+    expect(calls).toEqual(["rate 0.75"]);
+    stopRecitation();
+    usePrefs.setState({ listenSpeed: undefined });
+    playAudio("reset.mp3");
+    playRecitation("loop", 1, 2, 2, source);
+    await settle();
+    pauseRecitation();
+    calls.length = 0;
+    usePrefs.setState({ listenSpeed: 1.5 });
+    await settle();
+    expect(calls).not.toContain("play");
+    expect(getRecitation()).toMatchObject({ mode: "loop", playing: false });
+    resumeRecitation();
+    await settle();
+    expect(calls.filter((c) => c === "rate 1.5" || c === "play")).toEqual(["rate 1.5", "play"]);
+  });
+
+  it("puts the speed back when the player has gone back to 1 by itself", async () => {
+    jest.useFakeTimers();
+    const fp = fakePlayer as typeof fakePlayer & { playing?: boolean; playbackRate?: number };
+    const fs = fakeSpare as typeof fakeSpare & { playing?: boolean; playbackRate?: number };
+    usePrefs.setState({ listenSpeed: 1.5 });
+    playRecitation("ayah", 1, 2, 2, source);
+    await settle();
+    Object.assign(fp, { playing: true, playbackRate: 1.5 });
+    Object.assign(fs, { playing: true, playbackRate: 1.5 });
+    calls.length = 0;
+    jest.advanceTimersByTime(600);
+    expect(calls).toEqual([]);
+    Object.assign(fp, { playbackRate: 1 });
+    Object.assign(fs, { playbackRate: 1 });
+    jest.advanceTimersByTime(300);
+    expect(calls).toContain("rate 1.5");
+    Object.assign(fp, { playing: undefined, playbackRate: undefined });
+    Object.assign(fs, { playing: undefined, playbackRate: undefined });
+    stopRecitation();
+    jest.useRealTimers();
+  });
+
+  it("a word cut from a recording still stops at its end on the clock", async () => {
+    jest.useFakeTimers();
+    playClip("verse.mp3", 1000, 1900);
+    await settle();
+    calls.length = 0;
+    jest.advanceTimersByTime(950);
+    expect(calls).toEqual([]);
+    jest.advanceTimersByTime(20);
+    expect(calls).toEqual(["pause"]);
+    stopAudio();
+    jest.useRealTimers();
+  });
+
+  it("the word lit is found in the recording's own time, with a touch more lead when faster", () => {
+    /* word, from, to */
+    const words = [1, 0, 500, 2, 500, 1000, 3, 1000, 1600];
+    expect(wordAt(words, 430)).toBe(1);
+    expect(wordAt(words, 440)).toBe(2);
+    /* Slowed: the same place in the recording is the same word. */
+    expect(wordAt(words, 430, 0.5)).toBe(1);
+    expect(wordAt(words, 440, 0.5)).toBe(2);
+    /* Faster: each look covers more of the recording, so it is lit 90 ms of it early, the same 60 ms on the clock. */
+    expect(wordAt(words, 400, 1.5)).toBe(1);
+    expect(wordAt(words, 410, 1.5)).toBe(2);
+    expect(wordAt(words, 2000, 1.5)).toBe(3);
+  });
+
+  it("turns back before the next ayah by more of the recording when faster", () => {
+    expect(turnAt(8500, 1)).toBe(8420);
+    expect(turnAt(8500, 0.5)).toBe(8420);
+    expect(turnAt(8500, 1.5)).toBe(8380);
+    expect(turnAt(Infinity, 1.5)).toBe(Infinity);
+    /* A cut already ends 80 ms short: only the extra is taken off. */
+    expect(cutEnd(8420, 1)).toBe(8420);
+    expect(cutEnd(8420, 0.75)).toBe(8420);
+    expect(cutEnd(8420, 1.5)).toBe(8380);
+  });
+
+  it("a run inside the one recording turns back sooner at 1.5, so the next ayah is not heard", async () => {
+    jest.useFakeTimers();
+    const both = (v: Record<string, unknown>) => {
+      Object.assign(fakePlayer, v);
+      Object.assign(fakeSpare, v);
+    };
+    both({ playing: true, currentTime: 0, isLoaded: true });
+    usePrefs.setState({ listenSpeed: 1.5 });
+    playRecitation("loop", 112, 2, 3, source, { whole: async () => ({ url: "surah.mp3", starts: [0, 3000, 5500, 8500], seek: true }) });
+    await settle();
+    fakePlayer.seekTo.mockClear();
+    fakeSpare.seekTo.mockClear();
+    /* 110 ms of the recording before ayah 4: at 1 this is not yet the turn, at 1.5 the next look would be too late. */
+    both({ currentTime: 8.39 });
+    jest.advanceTimersByTime(100);
+    expect([...fakePlayer.seekTo.mock.calls, ...fakeSpare.seekTo.mock.calls]).toEqual([[3, 0, 0]]);
+    both({ playing: undefined, currentTime: undefined, isLoaded: undefined });
+    stopRecitation();
+    jest.useRealTimers();
   });
 });
 

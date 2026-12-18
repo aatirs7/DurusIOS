@@ -9,12 +9,18 @@
 
   Feelings get generous lists, since many places can comfort; history,
   stories and rulings get the passages where the thing actually is.
+
+  Broad topic questions (`ayahs`: owner, 18 Dec, "it should always prioritize
+  individual ayat") are also counted for: ayah first (the first result is an
+  ayah or a short range, not a whole surah) and surahs only (every result is
+  a whole surah). For these a whole surah is right only when the list names
+  that surah whole. Their wordings are not in ask-book.ts, so a model answers.
 */
 import { readFileSync } from "node:fs";
 
 import { ask, clearAskCache } from "./ask";
 
-type Case = { q: string; ok: string[]; none?: boolean; ruling?: boolean };
+type Case = { q: string; ok: string[]; none?: boolean; ruling?: boolean; ayahs?: boolean };
 
 export const CASES: Case[] = [
   /* History of the Prophet's time */
@@ -84,6 +90,37 @@ export const CASES: Case[] = [
   { q: "is music haram", ok: ["31:6", "17:64", "53:59-61", "25:72", "23:3", "28:55"], ruling: true },
   { q: "can i eat pork", ok: ["2:173", "5:3", "6:145", "16:115"], ruling: true },
   { q: "how much zakat do i pay", ok: ["9:60", "2:43", "2:110", "2:177", "2:267", "2:271", "2:273", "2:276-277", "9:103", "9:34-35", "51:19", "70:24-25", "30:39"], ruling: true },
+  /* Broad topics whose best answers are ayahs, with whole surahs after them at most (checked against ask-text.ts) */
+  {
+    q: "what will happen to us on judgment day",
+    ayahs: true,
+    ok: ["99", "101", "81", "82", "75", "77", "21:47", "39:68-75", "18:47-49", "18:99-101", "80:33-42", "69:13-37", "17:13-14", "36:51-54", "50:20-30", "23:101-111", "84:1-15", "56:1-56", "78:17-40", "79:34-41", "14:48-51", "20:102-112", "22:1-2", "3:106-107", "88:1-16", "70:8-18", "7:6-9", "89:21-30", "3:185", "6:94", "2:281", "16:111", "19:93-95", "40:16-18", "45:27-35", "52:7-16", "55:37-41", "57:12-15", "73:14-18", "3:30", "11:103-108", "43:66-73", "27:87-90"],
+  },
+  {
+    q: "how does allah describe paradise",
+    ayahs: true,
+    ok: ["55:46-78", "56:10-40", "76:5-22", "47:15", "3:15", "3:133-136", "9:72", "13:22-24", "13:35", "18:31", "18:107-108", "22:23", "25:75-76", "29:58", "35:33-35", "36:55-58", "37:40-49", "38:49-54", "43:68-73", "44:51-57", "52:17-28", "78:31-36", "83:22-28", "88:8-16", "2:25", "4:57", "10:9-10", "15:45-48", "32:17", "39:73-74", "41:30-32", "50:31-35", "57:21", "98:7-8"],
+  },
+  {
+    q: "why do hard things happen to believers",
+    ayahs: true,
+    ok: ["2:155-157", "29:2-3", "29:10-11", "67:2", "2:214", "3:186", "21:35", "2:286", "94:5-6", "3:139-142", "47:31", "64:11", "57:22-23", "9:51", "3:179", "18:7", "89:15-16", "38:41-44", "21:83-84", "3:200", "2:153", "11:7", "76:2", "8:28", "64:15", "2:177"],
+  },
+  {
+    q: "how should we treat our parents",
+    ayahs: true,
+    ok: ["17:23-24", "31:14-15", "46:15-17", "29:8", "2:83", "4:36", "6:151", "19:14", "19:32", "14:41", "71:28", "2:215", "27:19"],
+  },
+  {
+    q: "what is promised to people who stay patient",
+    ayahs: true,
+    ok: ["2:153-157", "3:200", "39:10", "16:126-127", "11:115", "11:11", "8:46", "8:65-66", "3:146", "2:45", "13:22-24", "16:96", "16:110", "23:111", "25:75", "28:54", "28:80", "32:24", "33:35", "41:35", "42:43", "76:12", "3:17", "3:120", "3:125", "3:186", "12:90", "22:35", "31:17", "2:249", "46:35", "38:44", "21:85", "2:177", "103", "94:5-6", "2:214", "3:142", "47:31", "29:58-59"],
+  },
+  {
+    q: "what happens to a person after they die",
+    ayahs: true,
+    ok: ["23:99-100", "23:15-16", "3:185", "39:42", "6:93", "6:60-62", "32:11", "56:83-96", "21:35", "29:57", "62:8", "4:78", "4:97", "75:26-30", "50:19-22", "16:28-32", "8:50", "47:27", "2:28", "2:154", "3:169-171", "40:45-46", "36:26-27", "36:51-54", "89:27-30", "22:5-7", "30:40", "45:26", "7:37", "71:17-18", "20:55", "80:21-22", "14:27", "63:10-11", "39:68-70", "2:281"],
+  },
   /* Not about the Quran */
   { q: "best pizza near me", ok: [], none: true },
 ];
@@ -95,11 +132,13 @@ function parse(ref: string): R {
   const [a, b] = rest.split("-").map(Number);
   return { s: Number(s), a, b: b ?? a };
 }
-export function right(ref: string, ok: string[]): boolean {
+export function right(ref: string, ok: string[], strict = false): boolean {
   const r = parse(ref);
   return ok.some((o) => {
     const g = parse(o);
     if (g.s !== r.s) return false;
+    /* Strict: a whole surah is right only when the list names it whole. */
+    if (strict && r.a === 0) return g.a === 0;
     if (g.a === 0 || r.a === 0) return true;
     return r.a <= g.b && g.a <= r.b;
   });
@@ -115,6 +154,8 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function run(name: string, e: Record<string, string | undefined>, filter?: string) {
   let refs = 0, good = 0, top = 0, any = 0, empty = 0, n = 0, ms = 0, fails = 0;
+  /* Broad topic cases: how many there were, led with an ayah, were whole surahs only; and how many of their places were whole surahs. */
+  let broad = 0, ayahFirst = 0, surahsOnly = 0, broadRefs = 0, broadSurahs = 0;
   const bad: string[] = [];
   for (const c of CASES.filter((x) => !filter || x.q.includes(filter))) {
     const t = Date.now();
@@ -149,7 +190,16 @@ async function run(name: string, e: Record<string, string | undefined>, filter?:
     const ruled = [a.line, ...a.results.map((r) => r.reason)].filter((x) => /\b(haram|halal|permissible|not allowed|is allowed|you must|you should)\b/i.test(x));
     if (ruled.length) bad.push(`${c.q}: RULING ${ruled.join(" | ")}`);
     if (c.ruling) console.log(`  (ruling case) ${c.q}: ${a.line}`);
-    const ok = a.results.map((r) => right(r.ref, c.ok));
+    if (c.ayahs) {
+      const whole = a.results.filter((r) => !r.ref.includes(":")).length;
+      broad++;
+      broadRefs += a.results.length;
+      broadSurahs += whole;
+      if (a.results[0].ref.includes(":")) ayahFirst++;
+      if (whole === a.results.length) surahsOnly++;
+      console.log(`  (broad) ${c.q}: ${a.results.map((r) => r.ref).join(" ")}`);
+    }
+    const ok = a.results.map((r) => right(r.ref, c.ok, c.ayahs));
     refs += ok.length;
     good += ok.filter(Boolean).length;
     if (ok[0]) top++;
@@ -160,6 +210,7 @@ async function run(name: string, e: Record<string, string | undefined>, filter?:
   }
   console.log(`\n=== ${name}: ${n} cases, ${fails} failed`);
   console.log(`precision ${((100 * good) / Math.max(1, refs)).toFixed(0)}%  top ${((100 * top) / Math.max(1, n)).toFixed(0)}%  any ${((100 * any) / Math.max(1, n)).toFixed(0)}%  empty ${empty}  avg ${Math.round(ms / Math.max(1, n))}ms`);
+  if (broad > 0) console.log(`broad topics ${broad}: ayah first ${ayahFirst}  surahs only ${surahsOnly}  whole surahs ${broadSurahs} of ${broadRefs} places`);
   for (const b of bad) console.log(`  x ${b}`);
 }
 

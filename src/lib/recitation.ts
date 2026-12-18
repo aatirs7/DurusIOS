@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-import { pauseAudio, playThen, prepareSound, resumeAudio, seekAudio, stopAudio } from "@/lib/wordAudio";
+import { marginMs, speedOf } from "@/lib/listenSpeed";
+import { pauseAudio, playThen, prepareSound, resumeAudio, seekAudio, setAudioRate, stopAudio } from "@/lib/wordAudio";
+import { usePrefs } from "@/state/prefs";
 
 /*
   Listening to the Quran: one ayah (the speaker in the long-press zoom) or a
@@ -32,6 +34,8 @@ let state: Recitation | null = null;
 let run = 0;
 /* Paused between two sounds: the next one, ready to start on resume. */
 let pending: (() => void) | null = null;
+/* The run is one ayah repeated by the player itself, which only repeats at speed 1: how to start it again when another speed is chosen. */
+let relap: (() => void) | null = null;
 const listeners = new Set<() => void>();
 
 /*
@@ -74,13 +78,22 @@ export function watchRecitedWord(f: (at: Recitation | null, word: number | undef
 }
 /* Lit a touch before it is heard rather than after. */
 const LEAD_MS = 60;
-/* The word said at this moment. `words` is flat: word, from, to, and again for a phrase gone back to. */
-export function wordAt(words: number[] | null | undefined, ms: number): number | undefined {
+/*
+  The word said at this moment. `words` is flat: word, from, to, and again for a phrase gone back to.
+  `ms` is the place in the recording, which is the same at any speed; only the touch before grows when it plays faster.
+*/
+export function wordAt(words: number[] | null | undefined, ms: number, speed = 1): number | undefined {
   if (!words?.length) return undefined;
+  const lead = marginMs(LEAD_MS, speed);
   let w = words[0];
-  for (let i = 0; i < words.length && words[i + 1] <= ms + LEAD_MS; i += 3) w = words[i];
+  for (let i = 0; i < words.length && words[i + 1] <= ms + lead; i += 3) w = words[i];
   return w;
 }
+
+/* How fast recitations play: the listener's choice (18 Dec), for every recitation and nothing else. */
+export const recitationSpeed = (): number => speedOf(usePrefs.getState().listenSpeed);
+/* Where to turn back or stop before `ms` of a recording, at this speed. */
+export const turnAt = (ms: number, speed: number): number => ms - marginMs(TURN_EARLY_MS, speed);
 
 /* Quran Foundation's word times for one ayah's file, flat as in wordAt. */
 export function fileTimes(segments: [number, number, number, number][] | null | undefined): number[] {
@@ -142,6 +155,9 @@ export type RecitationExtras = {
 const TURN_EARLY_MS = 80;
 const TURN_WAIT_MS = 1500;
 
+/* A cut's end already stops short by that much (ayahCut in src/quran/listen.ts): only what a faster speed adds is taken off. */
+export const cutEnd = (toMs: number, speed: number): number => toMs - (marginMs(TURN_EARLY_MS, speed) - TURN_EARLY_MS);
+
 /* How long to wait for the whole surah's link before starting ayah by ayah. */
 const WHOLE_WAIT_MS = 2500;
 
@@ -160,7 +176,9 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   word = 1;
   set({ mode, surah, ayah: intro ? 0 : from, from, last, playing: true });
   const loop = mode === "loop";
-  const around = loop && last > from;
+  /* One ayah's own file is repeated by the player itself, but the player repeats at speed 1: at any other speed it is started again from here. */
+  const around = loop && (last > from || recitationSpeed() !== 1);
+  relap = loop && !around ? () => playRecitation(mode, surah, from, last, source, extras) : null;
   const end = () => {
     if (my !== run) return;
     run++;
@@ -201,12 +219,12 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   const follow = (ayah: number) => {
     const times = words?.(ayah);
     setWord(wordAt(times, 0));
-    return times?.length ? { onTime: (ms: number) => void (my === run && state?.ayah === ayah && setWord(wordAt(times, ms))) } : {};
+    return times?.length ? { onTime: (ms: number) => void (my === run && state?.ayah === ayah && setWord(wordAt(times, ms, recitationSpeed()))) } : {};
   };
   const begin = (ayah: number, url: string) => {
     if (my !== run) return;
     at(ayah);
-    const ok = playThen(url, () => (my !== run ? undefined : ayah < last ? void step(ayah + 1) : around ? void step(from) : done()), owner, { ...(loop && !around ? { loop: true } : {}), ...follow(ayah) });
+    const ok = playThen(url, () => (my !== run ? undefined : ayah < last ? void step(ayah + 1) : around ? void step(from) : done()), owner, { ...(loop && !around ? { loop: true } : {}), ...follow(ayah), rate: recitationSpeed() });
     if (!ok) return end();
     /* The next ayah loads while this one plays. */
     if (ayah < last || around)
@@ -220,14 +238,16 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     at(from);
     setWord(wordAt(w.words?.[from - 1], 0));
     /* Where to stop or go back: the next ayah's start, or the end of the recording. */
-    const until = last < w.starts.length ? w.starts[last] - TURN_EARLY_MS : Infinity;
+    const next = last < w.starts.length ? w.starts[last] : Infinity;
     /* When it last went back; the old place can still be reported for a moment after. */
     let turned = 0;
     const ok = playThen(w.url, () => (loop && my === run ? playWhole(w) : done()), owner, {
       fromMs: w.starts[from - 1] || undefined,
+      rate: recitationSpeed(),
       onTime: (ms) => {
         if (my !== run || !state) return;
-        if (ms < until) turned = 0;
+        const speed = recitationSpeed();
+        if (ms < turnAt(next, speed)) turned = 0;
         else {
           if (!loop) {
             /* Only this much was asked for. */
@@ -242,7 +262,7 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
         }
         let a = state.ayah;
         while (a < last && ms >= w.starts[a]) a++;
-        const said = wordAt(w.words?.[a - 1], ms);
+        const said = wordAt(w.words?.[a - 1], ms, speed);
         if (a !== state.ayah) {
           word = said;
           set({ ...state, ayah: a });
@@ -272,8 +292,9 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     if (!opening) return void main();
     whenPlaying(() => {
       const lit = follow(0);
+      const rate = recitationSpeed();
       if (typeof opening === "string") {
-        if (!playThen(opening, () => void main(), owner, lit)) return end();
+        if (!playThen(opening, () => void main(), owner, { ...lit, rate })) return end();
       } else {
         /* Its part of the recording is over once; what is still reported after that is let go. */
         let over = false;
@@ -284,7 +305,7 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
           pauseAudio();
           void main();
         };
-        if (!playThen(opening.url, go, owner, { fromMs: opening.fromMs || undefined, onTime: (ms) => (ms >= opening.toMs ? go() : over ? undefined : lit.onTime?.(ms)) })) return end();
+        if (!playThen(opening.url, go, owner, { fromMs: opening.fromMs || undefined, rate, onTime: (ms) => (ms >= cutEnd(opening.toMs, recitationSpeed()) ? go() : over ? undefined : lit.onTime?.(ms)) })) return end();
       }
       /* What follows the basmala loads while it plays. */
       void wholeSoon
@@ -312,6 +333,16 @@ export function resumeRecitation() {
   }
   if (resumeAudio()) set({ ...state, playing: true });
 }
+
+/* A new speed chosen while something plays, or is paused: it goes on from where it is. */
+usePrefs.subscribe((now, was) => {
+  if (now.listenSpeed === was.listenSpeed || !state) return;
+  const speed = speedOf(now.listenSpeed);
+  if (!relap || speed === 1) return setAudioRate(speed);
+  const paused = !state.playing;
+  relap();
+  if (paused) pauseRecitation();
+});
 
 /* Stop, and forget the run. Safe to call when nothing is playing. */
 export function stopRecitation() {

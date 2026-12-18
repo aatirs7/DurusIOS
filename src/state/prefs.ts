@@ -59,6 +59,9 @@ type PrefsState = Hydratable & {
   translationId: number;
   reciterId: number;
   setReciter: (id: number) => void;
+  /* How fast recitations play (src/lib/listenSpeed.ts). Not there until chosen: read with ?? 1. */
+  listenSpeed?: number;
+  setListenSpeed: (speed: number) => void;
   /* Whose recitation is kept on the phone when offlineAudio is on: only one at a time, and not changed by listening to another. */
   offlineReciter: number;
   setTranslationId: (id: number) => void;
@@ -171,6 +174,7 @@ export const usePrefs = create<PrefsState>()(
       translationId: 20,
       reciterId: 7,
       setReciter: (reciterId) => set({ reciterId }),
+      setListenSpeed: (listenSpeed) => set({ listenSpeed }),
       offlineReciter: 7,
       setTranslationId: (translationId) => set({ translationId }),
       reader: DEFAULT_LOOK,

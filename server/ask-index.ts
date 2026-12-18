@@ -65,7 +65,7 @@ The oneness of Allah: 112, 2:255, 2:163
 Allah is near: 2:186, 50:16, 57:4
 The love of Allah: 3:31, 2:165, 5:54, 2:222
 Death and the next life: 3:185, 29:57, 21:35, 62:8
-The Day of Judgement: 99, 101, 81, 82
+The Day of Judgement: 99:6-8, 101:6-9, 21:47, 39:68-70, 18:47-49, 80:33-37, 82:17-19, 99, 101, 81, 82
 Paradise: 55:46-78, 56:10-40, 76:5-22
 The Fire: 56:41-56, 67:6-11
 Angels: 35:1, 66:6, 2:285

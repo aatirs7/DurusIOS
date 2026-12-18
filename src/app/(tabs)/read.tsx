@@ -3,12 +3,14 @@ import { useMemo, useState } from "react";
 import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { BOOKMARK_PATH, BookmarksSheet } from "@/components/BookmarksSheet";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
+import { haptics } from "@/lib/haptics";
 import { findAyah, findSurahs } from "@/quran/search";
 import { countRange } from "@/quran/status";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
@@ -136,6 +138,8 @@ export default function Read() {
   const lastRead = usePrefs((st) => st.lastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const [by, setBy] = useState<"surah" | "juz">("surah");
+  /* The bookmarked ayahs, from the bookmark beside the "?" (owner, 17 Dec). */
+  const [marksOpen, setMarksOpen] = useState(false);
   /* Find a surah (owner, 14 Dec: there was no way to look one up here): by number, name or meaning. */
   const [find, setFind] = useState("");
   const finding = find.trim().length > 0;
@@ -161,6 +165,42 @@ export default function Read() {
       u: countRange(maps.understood, x.start, x.start + x.ayahs) / x.ayahs,
     }));
   }, [maps]);
+
+  /* Drawn like the "?" beside it and the gear across from it: a flat lapis glyph, no box. */
+  const topBar = (
+    <TopBar
+      title="Read"
+      subtitle="The Quran, surah by surah"
+      guide="read"
+      left={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bookmarks"
+          hitSlop={4}
+          onPress={() => {
+            haptics.select();
+            Keyboard.dismiss();
+            setMarksOpen(true);
+          }}
+          style={({ pressed }) => ({ width: 32, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 1 : 0.7 })}
+        >
+          <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
+            <Path d={BOOKMARK_PATH} stroke={theme.colors.lapis} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </Pressable>
+      }
+    />
+  );
+  const marksSheet = (
+    <BookmarksSheet
+      visible={marksOpen}
+      onClose={() => setMarksOpen(false)}
+      onOpen={(surah, ayah) => {
+        setMarksOpen(false);
+        router.push(`/surah/${surah}?ayah=${ayah}`);
+      }}
+    />
+  );
 
   const findBar = (
     <Glass ref={spot("read.find")} interactive style={s.find}>
@@ -299,7 +339,7 @@ export default function Read() {
     return (
       <Screen tab>
         <Breath />
-        <TopBar title="Read" subtitle="The Quran, surah by surah" guide="read" />
+        {topBar}
         {findBar}
         <FlatList
           data={juzRows}
@@ -336,6 +376,7 @@ export default function Read() {
             </Pressable>
           )}
         />
+        {marksSheet}
       </Screen>
     );
   }
@@ -343,7 +384,7 @@ export default function Read() {
   return (
     <Screen tab>
       <Breath />
-      <TopBar title="Read" subtitle="The Quran, surah by surah" guide="read" />
+      {topBar}
       {findBar}
       <FlatList
         data={finding ? found : SURAHS}
@@ -394,6 +435,7 @@ export default function Read() {
           );
         }}
       />
+      {marksSheet}
     </Screen>
   );
 }
