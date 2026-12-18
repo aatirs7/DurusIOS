@@ -30,6 +30,7 @@ import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ReminderTaps } from "@/components/ReminderTaps";
 import { TimeGate } from "@/components/TimeGate";
 import { ThemeFade } from "@/components/ThemeFade";
+import { GiftHost } from "@/gift/GiftHost";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { bootOnce } from "@/data/boot";
@@ -414,6 +415,8 @@ export default function RootLayout() {
               underneath and the fade reveals a finished screen rather than an
               empty frame. */}
             <ThemeFade />
+            {/* The gift that goes with the private looks: nothing for anyone without it. */}
+            <GiftHost />
             <OfflinePrompt />
             <ReminderTaps />
             <TimeGate />

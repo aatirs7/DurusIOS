@@ -13,9 +13,31 @@ import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
   For everyone else `looks` is empty and nothing in the app changes.
 */
+/*
+  The gift that goes with the looks (owner, 18 Dec): a welcome, a note and a
+  dua for Fridays, for one person ("her"), with the giver able to preview it
+  all. The words come from the server with the unlock and are kept here so
+  they are there offline; none of them is in the app's code.
+*/
+export type GiftDua = { text: string; ayah?: string; arabic?: string; ref?: string };
+export type Gift = {
+  role: "her" | "giver";
+  name: string;
+  note: { eyebrow: string; title: string; body: string[]; sign: string };
+  duas: GiftDua[];
+};
+
 type ExtrasState = Hydratable & {
   looks: PrivateKey[];
   setLooks: (looks: PrivateKey[]) => void;
+  gift?: Gift | null;
+  /* The welcome has been shown on this phone. */
+  welcomed?: boolean;
+  /* The Friday (a day key) whose dua has been shown. */
+  duaSeen?: string | null;
+  setGift: (gift: Gift | null) => void;
+  markWelcomed: () => void;
+  markDuaSeen: (day: string) => void;
 };
 
 export const useExtras = create<ExtrasState>()(
@@ -25,6 +47,12 @@ export const useExtras = create<ExtrasState>()(
       markHydrated: () => set({ _hydrated: true }),
       looks: [],
       setLooks: (looks) => set({ looks }),
+      gift: null,
+      welcomed: false,
+      duaSeen: null,
+      setGift: (gift) => set({ gift }),
+      markWelcomed: () => set({ welcomed: true }),
+      markDuaSeen: (duaSeen) => set({ duaSeen }),
     }),
     {
       name: "durus:extras",
@@ -52,13 +80,53 @@ export async function refreshExtras(getToken: () => Promise<string | null>): Pro
     if (!token) return;
     const res = await fetch(`${API}/api/v1/extras`, { headers: { authorization: `Bearer ${token}` } });
     if (!res.ok) return;
-    const data = (await res.json()) as { looks?: unknown };
+    const data = (await res.json()) as { looks?: unknown; gift?: unknown };
     useExtras.getState().setLooks(knownLooks(data.looks));
+    useExtras.getState().setGift(knownGift(data.gift));
   } catch {
     /* Keep what is stored. */
   }
 }
 
 export function forgetExtras(): void {
-  if (useExtras.getState().looks.length) useExtras.getState().setLooks([]);
+  const st = useExtras.getState();
+  if (st.looks.length) st.setLooks([]);
+  if (st.gift) st.setGift(null);
+}
+
+const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
+
+/* The gift as this build can show it, or nothing: anything malformed is no gift at all. */
+export function knownGift(raw: unknown): Gift | null {
+  if (!raw || typeof raw !== "object") return null;
+  const g = raw as Record<string, unknown>;
+  if (g.role !== "her" && g.role !== "giver") return null;
+  const name = str(g.name, 40);
+  const n = (g.note ?? {}) as Record<string, unknown>;
+  const body = Array.isArray(n.body) ? n.body.map((b) => str(b, 600)).filter(Boolean).slice(0, 12) : [];
+  if (!name || body.length === 0) return null;
+  const duas: GiftDua[] = [];
+  for (const d of Array.isArray(g.duas) ? g.duas.slice(0, 60) : []) {
+    const x = (d ?? {}) as Record<string, unknown>;
+    const text = str(x.text, 500);
+    if (!text) continue;
+    const dua: GiftDua = { text };
+    if (/^\d{1,3}:\d{1,3}$/.test(str(x.ayah, 8))) dua.ayah = str(x.ayah, 8);
+    if (str(x.arabic, 800)) dua.arabic = str(x.arabic, 800);
+    if (str(x.ref, 80)) dua.ref = str(x.ref, 80);
+    duas.push(dua);
+  }
+  return {
+    role: g.role,
+    name,
+    note: { eyebrow: str(n.eyebrow, 60), title: str(n.title, 80), body, sign: str(n.sign, 40) },
+    duas,
+  };
+}
+
+/* The dua for the week a date falls in: they take turns, one a week, in the order given. */
+export function duaFor(duas: GiftDua[], date: Date): GiftDua | null {
+  if (duas.length === 0) return null;
+  const week = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000 + 3) / 7);
+  return duas[((week % duas.length) + duas.length) % duas.length];
 }

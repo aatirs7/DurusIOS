@@ -14,6 +14,7 @@ import { METHODS, methodFor } from "@/prayer/times";
 import { db } from "@/data/client";
 import { highestBookLesson } from "@/data/drills";
 import { lessonLabel } from "@/engine/books";
+import { GiftLinks } from "@/gift/GiftHost";
 import { PrivateLooks, plainLook } from "@/scenes/PrivateLooks";
 import { hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { usePrayer } from "@/state/prayer";
@@ -251,6 +252,7 @@ export default function SettingsHub() {
       <View style={s.looks}>
         <ThemeCards value={(plainLook(theme.key) ?? "") as never} onPick={setThemeChoice} w={cardW} lines={false} repick={themeChoice === "system"} />
         <PrivateLooks />
+        <GiftLinks />
         {/* System lives under the looks: on, Durus follows the phone between Light and Dark. */}
         <View style={s.match}>
           <Glyph name="phone" color={theme.colors.inkSoft} size={16} />
