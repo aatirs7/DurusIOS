@@ -124,6 +124,13 @@
         }
       ],
       "./plugins/withoutPushEntitlement",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/brand/android-notification-icon.png",
+          "color": "#2A4A8B"
+        }
+      ],
       "expo-web-browser",
       [
         "expo-audio",
