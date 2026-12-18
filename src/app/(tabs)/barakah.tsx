@@ -128,16 +128,24 @@ const useStyles = makeStyles((t) => ({
     paddingTop: space(1.75),
     paddingBottom: space(1.25),
   },
+  /*
+    A row shares the spare room but is never shorter than what its tiles
+    hold: squeezed, the line under each title was cut off (iPhone 15, and any
+    phone with larger text; 18 Dec). If the rows cannot all fit, they scroll.
+  */
   row: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: "auto",
     flexDirection: "row",
     gap: space(1.25),
-    /* Tall enough for the mark, the icon and both lines: shorter, and the line under the title was cut off (iPhone 15, 18 Dec). */
-    minHeight: 124,
+    minHeight: 104,
     maxHeight: 160,
   },
   tile: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: "auto",
     borderRadius: 24,
     padding: space(1.75),
     justifyContent: "space-between",
@@ -469,6 +477,7 @@ export default function Barakah() {
   const { height: winH } = useWindowDimensions();
   /* Less padding in the tiles where the screen is not tall. */
   const snug = winH < 900;
+  const [fit, setFit] = useState({ view: 0, content: 0 });
 
   const tile = (p: Practice) => {
     const value = valueOn(values, day, p.id);
@@ -528,7 +537,7 @@ export default function Barakah() {
         delayLongPress={350}
         style={{ flex: 1 }}
       >
-        <Glass interactive style={[s.tile, { flex: 1 }, snug && { padding: space(1.25) }]}>
+        <Glass interactive style={[s.tile, snug && { padding: space(1.25) }]}>
           <View style={s.tileTop}>
             <Pressable
               accessibilityRole="checkbox"
@@ -607,7 +616,8 @@ export default function Barakah() {
   const tall = winH >= 900;
   const roomy = rows.length <= 2 && tall;
   const ringSize = roomy ? 148 : rows.length <= 2 ? (winH >= 800 ? 120 : 104) : rows.length === 3 ? 120 : 100;
-  const scrolls = rows.length > 2 || winH < 800;
+  /* Measured, not guessed: the tiles scroll whenever they are taller than their window. */
+  const scrolls = rows.length > 2 || fit.content > fit.view + 1;
 
   return (
     <TabSafe style={s.safe}>
@@ -774,6 +784,11 @@ export default function Barakah() {
           style={{ flex: 1 }}
           contentContainerStyle={s.grid}
           showsVerticalScrollIndicator={false}
+          onLayout={(e) => {
+            const view = e.nativeEvent.layout.height;
+            setFit((f) => (Math.abs(f.view - view) < 1 ? f : { ...f, view }));
+          }}
+          onContentSizeChange={(_w, content) => setFit((f) => (Math.abs(f.content - content) < 1 ? f : { ...f, content }))}
           scrollEnabled={scrolls}
           bounces={scrolls}
         >
