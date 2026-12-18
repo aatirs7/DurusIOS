@@ -250,6 +250,10 @@ export default function Today() {
         <ScrollView
           contentContainerStyle={s.home}
           showsVerticalScrollIndicator={false}
+          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
+          bounces={false}
+          alwaysBounceVertical={false}
+          overScrollMode="never"
         >
           <View ref={spot("learn.ring")} collapsable={false} style={s.ringBox}>
             <BarakahRing
@@ -321,6 +325,10 @@ export default function Today() {
         <ScrollView
           contentContainerStyle={s.scroll}
           showsVerticalScrollIndicator={false}
+          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
+          bounces={false}
+          alwaysBounceVertical={false}
+          overScrollMode="never"
         >
           {words.ready ? (
             <>
@@ -420,6 +428,10 @@ export default function Today() {
         <ScrollView
           contentContainerStyle={s.scroll}
           showsVerticalScrollIndicator={false}
+          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
+          bounces={false}
+          alwaysBounceVertical={false}
+          overScrollMode="never"
         >
           {/* The Arabic Course, every control it had. */}
           <View style={s.deeper}>
