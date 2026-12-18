@@ -1,7 +1,9 @@
 import { File, Paths } from "expo-file-system";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Share, View } from "react-native";
+import { Platform, Share, View } from "react-native";
 import Svg, { ForeignObject, Rect } from "react-native-svg";
+
+import { saveCopy } from "@/lib/saveCopy";
 
 /*
   Any of the app's own views as a picture to share (owner, 17 Dec: share an
@@ -37,7 +39,10 @@ export function Picture({ width, height, ground, name, children, onDone }: { wid
             try {
               const uri = savePng(b64, name);
               end(!!uri);
-              if (uri) void Share.share({ url: uri }).catch(() => undefined);
+              if (!uri) return;
+              /* Android's share sheet cannot carry a file: there it is saved to a folder the reader picks. */
+              if (Platform.OS === "android") void saveCopy(new File(uri), "image/png");
+              else void Share.share({ url: uri }).catch(() => undefined);
             } catch {
               end(false);
             }
