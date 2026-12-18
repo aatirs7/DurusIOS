@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Pressable, Text as RNText, View } from "react-native";
 
-import { segmentRuns } from "@/engine/note";
+import { ltrRuns } from "@/engine/direction";
 import { transliterate } from "@/engine/transliterate";
 import { RADIUS, space } from "@/theme/layout";
-import { arabicStyles, textStyles } from "@/theme/typography";
+import { arabicStyles, FONTS, textStyles } from "@/theme/typography";
 import { makeStyles } from "@/theme/useTheme";
 
 /*
@@ -31,14 +31,25 @@ import { makeStyles } from "@/theme/useTheme";
                           one Text node each. A React Native Text node has one
                           font, so a paragraph left as a single string had iOS
                           substituting a system face mid-sentence.
+
+  And it always reads left to right, whatever it starts with. A note that
+  opens on an Arabic word was laid out right to left as a whole and its
+  English came out scrambled. See engine/direction: the base direction is set
+  here, and the marks it adds keep each Arabic word where it was written.
 */
 const useStyles = makeStyles((t) => ({
-  body: { ...textStyles.body, color: t.colors.ink, textAlign: "left" },
+  body: { ...textStyles.body, color: t.colors.ink, textAlign: "left", writingDirection: "ltr" },
   arabic: {
     fontFamily: arabicStyles.inline.fontFamily,
     fontSize: 20,
     color: t.colors.lapis,
   },
+  /* A heading line. No tracking: the Arabic inside it inherits the style, and
+     tracking breaks Arabic joins. */
+  title: { fontFamily: FONTS.uiMedium, fontSize: 22, lineHeight: 34, letterSpacing: 0 },
+  arabicTitle: { fontSize: 26 },
+  centre: { textAlign: "center" },
+  soft: { color: t.colors.inkSoft },
   /*
     The reading, on its own line under the paragraph.
 
@@ -67,15 +78,27 @@ const useStyles = makeStyles((t) => ({
   readingLatin: { ...textStyles.label, color: t.colors.inkSoft, fontStyle: "italic" },
 }));
 
-export function RichText({ children }: { children: string }) {
+export function RichText({
+  children,
+  align = "left",
+  size = "body",
+  soft = false,
+}: {
+  children: string;
+  /* Centred for a heading page. Prose stays left. */
+  align?: "left" | "center";
+  size?: "body" | "title";
+  soft?: boolean;
+}) {
   const s = useStyles();
   const [tapped, setTapped] = useState<string | null>(null);
 
-  const runs = segmentRuns(children);
+  const runs = ltrRuns(children);
+  const centred = align === "center";
 
   return (
     <View>
-      <RNText style={s.body}>
+      <RNText style={[s.body, size === "title" && s.title, centred && s.centre, soft && s.soft]}>
         {runs.map((run, i) =>
           run.arabic ? (
             /*
@@ -85,7 +108,7 @@ export function RichText({ children }: { children: string }) {
             */
             <RNText
               key={i}
-              style={s.arabic}
+              style={[s.arabic, size === "title" && s.arabicTitle]}
               suppressHighlighting
               onPress={() => setTapped((current) => (current === run.text ? null : run.text))}
             >
@@ -98,7 +121,7 @@ export function RichText({ children }: { children: string }) {
       </RNText>
 
       {tapped ? (
-        <Pressable style={s.reading} onPress={() => setTapped(null)}>
+        <Pressable style={[s.reading, centred && { alignSelf: "center" }]} onPress={() => setTapped(null)}>
           <RNText style={s.readingArabic}>{tapped}</RNText>
           <RNText style={s.readingLatin}>{transliterate(tapped)}</RNText>
         </Pressable>
