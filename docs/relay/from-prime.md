@@ -3,6 +3,7 @@
 Updated: 2026-12-17
 
 ## Now
+- **17 Dec, later.** Committed and pushed, waiting for one OTA: the Revise list now counts a passage just recited in the memorize test as recited (it said "Not recited yet" because the test recites in different pieces from the Revise list; a passage marked by hand now says "Not revised yet"); the lesson opening page is rebuilt (label, Arabic title, what the lesson is about, word count) and mixed Arabic and English lines read left to right. The OTA waits on the widgets helper, whose half-done work is still in the working tree (src/widgets).
 - RESUME HERE (17 Dec, late night, before compaction). Read this first.
   - Live on iPhones: Book 2 (content version 3), the twelfth list (OTA 01a286cc), speed without 0.5 (OTA 01a286d2). Last commit pushed: "Ayah card: play, speed and repeat in the card...; replay the celebration" (NOT yet published by OTA).
   - Committed, waiting for an OTA: the ayah zoom card has speed, play and repeat in place of "Listen from here" and stays open (src/components/AyahZoom.tsx); "Replay celebration" for a memorized surah (src/components/ReplayCelebration.tsx, in Mark a surah and the reader's Mark this surah). Do NOT publish while helpers' half done work is in the working tree; publish when the tree is clean and jest (1035 tests) and tsc pass.
