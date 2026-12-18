@@ -94,5 +94,15 @@
   "overrides": {
     "react": "19.2.0",
     "react-dom": "19.2.0"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": [
+          "onnxruntime-react-native",
+          "@solana-mobile/mobile-wallet-adapter-protocol"
+        ]
+      }
+    }
   }
 }

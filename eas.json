@@ -10,6 +10,9 @@
       "ios": {
         "simulator": false
       },
+      "android": {
+        "buildType": "apk"
+      },
       "channel": "development",
       "node": "22.19.0"
     },
@@ -17,6 +20,9 @@
       "distribution": "internal",
       "ios": {
         "simulator": false
+      },
+      "android": {
+        "buildType": "apk"
       },
       "channel": "preview",
       "node": "22.19.0"
@@ -26,6 +32,9 @@
       "channel": "production",
       "ios": {
         "resourceClass": "m-medium"
+      },
+      "android": {
+        "buildType": "app-bundle"
       },
       "node": "22.19.0"
     }
@@ -37,6 +46,11 @@
         "appleTeamId": "YS28KD4BC4",
         "ascAppId": "6805107973",
         "metadataPath": "./store.config.js"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
       }
     }
   }
