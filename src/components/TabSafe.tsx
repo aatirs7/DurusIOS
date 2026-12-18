@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
 import { SafeAreaInsetsContext, initialWindowMetrics } from "react-native-safe-area-context";
 
 import { TabSwipe } from "@/components/TabSwipe";
@@ -18,7 +18,12 @@ import { TabSwipe } from "@/components/TabSwipe";
 */
 export function useTabTop(): number {
   const live = useContext(SafeAreaInsetsContext);
+  /* Android can report the launch inset as zero before the window has its
+     bars, so the larger of the two is used there, or the page would sit
+     under the status bar. */
+  if (Platform.OS === "android") return Math.max(initialWindowMetrics?.insets.top ?? 0, live?.top ?? 0);
   return initialWindowMetrics?.insets.top ?? live?.top ?? 0;
+
 }
 
 /*

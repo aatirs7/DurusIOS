@@ -1,5 +1,5 @@
 import { useRouter, useSegments } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 
@@ -20,6 +20,9 @@ export function TabSwipe() {
   const segments = useSegments() as string[];
   const at = TABS.findIndex((t) => segments.includes(t));
   if (at < 0) return null;
+  /* On Android a swipe in from either side edge is the system's back
+     gesture, so the strips would fight it. Tabs change from the bar there. */
+  if (Platform.OS === "android") return null;
 
   const go = (d: number) => {
     const to = at + d;

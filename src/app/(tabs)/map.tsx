@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Modal,
+  Platform,
   Pressable,
   Keyboard,
+
   ScrollView,
   TextInput,
   View,
@@ -57,7 +59,9 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 
 const PAGES = ["Overview", "Wall", "Juz", "Stats", "Week"] as const;
 /* Space kept clear above the floating tab bar. */
-const TAB_ROOM = space(11);
+/* Android's bar is solid and the page already ends above it, so only a small gap is kept. */
+const TAB_ROOM = Platform.OS === "android" ? space(2) : space(11);
+
 const NO_LOG: Record<string, number[]> = {};
 
 const JUZ_RANGES: [number, number][] = JUZ_STARTS.map((s, i) => [
