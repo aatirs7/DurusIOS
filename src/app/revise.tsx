@@ -28,7 +28,7 @@ const useStyles = makeStyles((t) => ({
 const DAY = 86_400_000;
 
 function when(p: RevisePassage, now: number): string {
-  if (p.last === null) return "Not recited yet";
+  if (p.last === null) return "Not revised yet";
   if (p.due <= now) return "Due now";
   const days = Math.ceil((p.due - now) / DAY);
   return days === 1 ? "Next tomorrow" : `Next in ${days} days`;

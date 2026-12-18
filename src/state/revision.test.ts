@@ -46,3 +46,18 @@ describe("revision", () => {
     expect(passageFrom(1, 5, m)).toEqual({ from: 5, to: 7 });
   });
 });
+
+describe("a recitation in other pieces", () => {
+  it("counts for the passages it took in", () => {
+    const memorized = new Uint8Array(6236);
+    const x = SURAHS[92];
+    for (let a = 1; a <= x.ayahs; a++) memorized[x.start + a - 1] = 1;
+    const now = Date.now();
+    const whole = revisePassages(memorized, { "93:1-11": { last: now, streak: 1 } });
+    expect(whole.map((p) => p.last)).toEqual([now, now]);
+    const split = revisePassages(memorized, { "93:1-4": { last: now - 5, streak: 1 }, "93:5-11": { last: now, streak: 1 } });
+    expect(split.map((p) => p.last)).toEqual([now - 5, now]);
+    const half = revisePassages(memorized, { "93:1-4": { last: now, streak: 1 } });
+    expect(half.every((p) => p.last === null)).toBe(true);
+  });
+});
