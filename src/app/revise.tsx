@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, Pressable, View } from "react-native";
 
+import { RECITE_NEEDS } from "@/lib/platformWords";
 import { BackBar } from "@/components/BackBar";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
@@ -61,7 +62,7 @@ export default function Revise() {
                 {passages.length === 0 ? "Recite what you have memorized, from memory." : due > 0 ? `${due} ${due === 1 ? "passage" : "passages"} due` : "Nothing due. Well done."}
               </Text>
             </View>
-            {canRecite() ? <ReciteModel /> : <Text color="inkSoft" style={{ textAlign: "center" }}>Reciting needs the latest version of Durus from the App Store.</Text>}
+            {canRecite() ? <ReciteModel /> : <Text color="inkSoft" style={{ textAlign: "center" }}>{RECITE_NEEDS}</Text>}
           </View>
         }
         ListEmptyComponent={
