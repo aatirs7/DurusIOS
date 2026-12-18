@@ -4,7 +4,7 @@ Updated: 2026-12-17
 
 ## Now
 - 17 Dec night, Madinah Book 2 is live. 31 lessons, 965 cards, in the database (card ids 2000 to 2964, lessons 24 to 54) and on iPhones (OTA 8337bedf; the code for more than one book went out first as 67ab9ca9). The website has it too (durus-web e9a7eda and the insert script scripts/seed-book2.ts). Book 1 rows were checksummed before and after: unchanged. 901 tests pass. NOT seen on a phone by Prime, and the Learn screens cannot be opened in a browser (the local database does not start there), so the owner's phone is the first real look: Lessons should show Book 1 and Book 2 headings, Settings, Learning should offer the book, and a learner who starts at Book 2 can switch off new words from Book 1. Lessons 8, 13 and 22 of Book 2 are revision lessons with no words.
-  - Still open for Book 1: four readings the generator now writes better (alladhi, allati, bi l-jamiati, li l-imami) and two note fixes (cards 28, 407). Small; by id with durus-web scripts/fix-cards.ts, then content:build.
+  - Book 1: four readings (alladhi, allati, bi l-jamiati, li l-imami) and two notes (cards 28, 407) corrected by id, in the database and on iPhones (OTA 01a286a8, content version 3). Nothing else in Book 1 needed changing.
   - Book 3: waiting on the owner for the Book 3 English key. The textbook alone has no word lists and no English.
   - Android: a helper is working on branch android in its own worktree (Android only paths, iOS untouched, not merged). Plan in docs/android-plan.md. Waiting on the owner: is there a Google Play developer account, personal or organisation.
   - Website line "iOS and Android": only when Android is live.
