@@ -29,6 +29,8 @@ const DAY = 86_400_000;
 
 function when(p: RevisePassage, now: number): string {
   if (p.last === null || p.due <= now) return "Due today";
+  /* Recited today: say so. "Due tomorrow" right after a test read as if it had not counted (owner, 17 Dec). */
+  if (new Date(p.last).toDateString() === new Date(now).toDateString()) return "Done today";
   const days = Math.ceil((p.due - now) / DAY);
   return days === 1 ? "Due tomorrow" : `Due in ${days} days`;
 }
