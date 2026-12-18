@@ -37,6 +37,14 @@
         "buildType": "app-bundle"
       },
       "node": "22.19.0"
+    },
+    "check": {
+      "distribution": "internal",
+      "withoutCredentials": true,
+      "android": {
+        "gradleCommand": ":app:assembleDebug"
+      },
+      "node": "22.19.0"
     }
   },
   "submit": {
