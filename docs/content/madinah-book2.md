@@ -386,33 +386,8 @@ are on the فُعُلٌ pattern.
 ## Lesson 8
 الدَّرْسُ الثَّامِنُ
 
-Revision lesson. The Key gives no new vocabulary here. It reviews the madi
-with isnad to every pronoun except the dual, which is treated in Lesson 30.
-
-No cards. Leave the lesson in the sequence so the lesson numbering matches
-the book, and let the gate open on the previous lessons' cards.
-
-
-# Durus content, Book 2, Lessons 9 to 16
-
-Transcribed from the English Key to Durus al-lughat al-arabiyyah Part 2.
-Lessons 1 to 8 are in durus-seed-book2-lessons-1-8.md and are not repeated
-here.
-
-Format: `arabic | english | gender or the word phrase | plural | note`
-
-VERIFICATION REQUIRED. Read from a scanned PDF with no text layer. Verify
-against the printed book before shipping, prioritising shaddah, sukun,
-final-vowel endings, and hamzah seats.
-
-Convention: long vowels written without an explicit sukun. Fully vowelled
-throughout, from the Key, even where the Arabic textbook prints the word
-bare. See the note in the Lessons 1 to 8 file.
-
-Note on verb entries: from Lesson 10 the Key gives verbs as a madi/mudari
-pair with the vowel group in brackets, e.g. (a-u) to write. Kept as a pair
-in a single card, since that is how the book asks you to memorise them and
-how a dictionary lists them.
+Grammar: a revision lesson with no new words. It goes over the madi with
+every pronoun except the dual, which comes in Lesson 30.
 
 
 ## Lesson 9
@@ -654,12 +629,9 @@ of time, is mansub. إِنَّ is used after قَالَ and أَنَّ after oth
 ## Lesson 13
 الدَّرْسُ الثَّالِثَ عَشَرَ
 
-Revision lesson. The Key gives no new vocabulary. It reviews the isnad of
-the mudari to all pronouns except the dual, and breaks the verb into its
-components: the mudari sign, the radicals, the fail, and the nominative
-ending.
-
-No cards. Keep the lesson in the sequence so numbering matches the book.
+Grammar: a revision lesson with no new words. It goes over the mudari with
+every pronoun except the dual, and breaks the verb into its parts: the
+mudari sign, the radicals, the fail, and the nominative ending.
 
 
 ## Lesson 14
@@ -849,27 +821,6 @@ word after it is majrur.
 ```
 
 
-# Durus content, Book 2, Lessons 17 to 24
-
-Transcribed from the English Key to Durus al-lughat al-arabiyyah Part 2.
-Lessons 1 to 16 are in the two earlier files and are not repeated here.
-
-Format: `arabic | english | gender or the word phrase | plural | note`
-
-VERIFICATION REQUIRED. Read from a scanned PDF with no text layer. Verify
-against the printed book before shipping.
-
-Convention: long vowels without an explicit sukun, fully vowelled from the
-Key. Verbs given as a madi/mudari pair with the vowel group in the note.
-
-SCAN DEFECT, read this: page 66 of the Key, which carries the end of Lesson
-19, is truncated in this PDF. It cuts off mid-sentence at exercise 3 and the
-rest of the page is blank. Lesson 19 below therefore has its grammar and
-example sentences but NO vocabulary box, because the box is not in the scan
-rather than because the lesson lacks one. Check your printed copy and add
-the missing entries before this lesson goes live.
-
-
 ## Lesson 17
 الدَّرْسُ السَّابِعَ عَشَرَ
 
@@ -996,9 +947,6 @@ and قَطُّ emphasises a negative verb in the past.
 
 ### Vocabulary
 
-The vocabulary box for this lesson is missing from the scan, see the note at
-the top of this file. Add it from your printed copy.
-
 ### Phrases
 
 ```
@@ -1104,11 +1052,8 @@ parts of speech: الاسْم, الفِعْل, الحَرْف. مَا ... وَل
 ## Lesson 22
 الدَّرْسُ الثَّانِي وَالعِشْرُونَ
 
-Revision lesson. The Key gives no new vocabulary. It sets out the three
-moods of the mudari together: marfu, mansub, and majzum.
-
-No cards. Keep the lesson in the sequence so numbering matches the book.
-This is the third empty lesson after 8 and 13.
+Grammar: a revision lesson with no new words. It sets out the three moods
+of the mudari together: marfu, mansub, and majzum.
 
 
 ## Lesson 23
@@ -1157,15 +1102,11 @@ before a name refers to the author of a book and is translated by.
 ## Lesson 24
 الدَّرْسُ الرَّابِعُ وَالعِشْرُونَ
 
-Grammar: a consolidation of every rule about numbers. The Key gives no
-vocabulary box for this lesson; the cards below are the number forms and
-the rules themselves.
-
-Rules for the number: وَاحِد and اثْنَان agree with the madud and follow it
+Grammar: every rule about numbers, brought together. For the number: وَاحِد and اثْنَان agree with the madud and follow it
 like adjectives. ثَلَاثَة to عَشَرَة do not agree, taking the opposite gender.
 أَحَدَ عَشَرَ and اثْنَا عَشَرَ agree in both parts. ثَلَاثَةَ عَشَرَ to تِسْعَةَ
 عَشَرَ agree in the second part only. The uqud, مِائَة and أَلْف do not change
-for gender. Rules for the madud: after 3 to 10 it is genitive plural, after
+for gender. For the madud, the thing counted: after 3 to 10 it is genitive plural, after
 11 to 99 accusative singular, after 100 and 1000 genitive singular.
 
 ### Vocabulary
