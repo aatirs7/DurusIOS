@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const OUT = path.join(__dirname, "..", "assets", "content", "lessons.json");
-const CONTENT_VERSION = 2;
+const CONTENT_VERSION = 3;
 
 /*
   The web repo's .env.local is the only place DATABASE_URL lives. Read it

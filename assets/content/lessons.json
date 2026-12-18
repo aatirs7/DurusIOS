@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "generatedAt": "2026-12-18T00:48:38.625Z",
+  "version": 3,
+  "generatedAt": "2026-12-18T00:55:22.695Z",
   "source": "neon",
   "lessons": [
     {
@@ -767,7 +767,7 @@
       "transliteration": "a hadha baytun",
       "gender": null,
       "plural": null,
-      "note": "the alif turns a statement into a question"
+      "note": "the hamzah at the front turns a statement into a question"
     },
     {
       "id": 29,
@@ -2810,7 +2810,7 @@
       "type": "phrase",
       "arabic": "الَّذِي",
       "english": "who, which (masculine)",
-      "transliteration": "al-dhi",
+      "transliteration": "alladhi",
       "gender": null,
       "plural": null,
       "note": "relative pronoun"
@@ -2854,7 +2854,7 @@
       "type": "phrase",
       "arabic": "لِلْإِمَامِ",
       "english": "belonging to the imam",
-      "transliteration": "lilimami",
+      "transliteration": "li l-imami",
       "gender": null,
       "plural": null,
       "note": "لِ plus ال drops the alif"
@@ -3085,7 +3085,7 @@
       "type": "phrase",
       "arabic": "بِالجَامِعَةِ",
       "english": "at the university",
-      "transliteration": "biljamiati",
+      "transliteration": "bi l-jamiati",
       "gender": null,
       "plural": null,
       "note": null
@@ -3206,7 +3206,7 @@
       "type": "phrase",
       "arabic": "الَّتِي",
       "english": "who, which (feminine)",
-      "transliteration": "al-ti",
+      "transliteration": "allati",
       "gender": null,
       "plural": null,
       "note": null
@@ -3924,7 +3924,7 @@
       "transliteration": "fatayatun",
       "gender": "f",
       "plural": null,
-      "note": "irregular plural of فَتَاةٌ"
+      "note": "plural of فَتَاةٌ"
     },
     {
       "id": 408,
