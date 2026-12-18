@@ -104,7 +104,9 @@ const useStyles = makeStyles((t) => ({
     padding: 3,
     overflow: "hidden",
   },
+  /* May narrow: the four names need about 280 points, all of a 320 wide page, and more with larger text; the last was cut off. */
   partItem: {
+    flexShrink: 1,
     paddingVertical: 7,
     paddingHorizontal: space(1.75),
     borderRadius: RADIUS.pill,
@@ -279,7 +281,7 @@ function DhikrPage({
             onPress={() => setPart(k)}
             style={[s.partItem, part === k && s.partOn]}
           >
-            <Text variant="label" color={part === k ? "lapis" : "inkSoft"}>
+            <Text variant="label" color={part === k ? "lapis" : "inkSoft"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {label}
             </Text>
           </Pressable>
@@ -572,7 +574,8 @@ export default function AdhkarWalk() {
                   >
                     {d.repeat === 1 ? (count >= 1 ? "✓" : "1") : String(count)}
                   </Text>
-                  <Text variant="label" color="inkSoft">
+                  {/* One line inside the round counter: at the largest text "tap when said" (107 points) broke in two in its 104. */}
+                  <Text variant="label" color="inkSoft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ alignSelf: "stretch", textAlign: "center", paddingHorizontal: space(1) }}>
                     {d.repeat === 1
                       ? count >= 1
                         ? "said"

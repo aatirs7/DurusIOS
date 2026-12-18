@@ -114,7 +114,8 @@ const useStyles = makeStyles((t) => ({
   toolLabel: { paddingHorizontal: space(1.25) },
   bottomBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
-  iconTool: { width: 38, height: 42, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.pill },
+  /* May narrow a little: the ayah bar is about 360 points, the room on a 375 wide phone is 359, and less with larger text, where the cross at its end was cut. */
+  iconTool: { width: 38, height: 42, flexShrink: 1, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.pill },
   named: { width: 64, height: 42, alignItems: "center", justifyContent: "center", gap: 1, borderRadius: RADIUS.pill },
   name: { fontSize: 10, lineHeight: 13 },
   head: { alignItems: "center", gap: space(0.5), paddingTop: space(1), paddingBottom: space(3) },

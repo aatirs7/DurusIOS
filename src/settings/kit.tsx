@@ -72,7 +72,7 @@ export function SettingsPage({
           </Glass>
         </Pressable>
         <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 6, left: 0, right: 0, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 22, maxWidth: "50%" }}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 22, maxWidth: "50%" }}>
             {title}
           </Text>
         </View>

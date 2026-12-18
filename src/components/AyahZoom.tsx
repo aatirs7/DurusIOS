@@ -78,7 +78,8 @@ const useStyles = makeStyles((t) => ({
   word: { alignItems: "center", borderRadius: 14, paddingHorizontal: space(0.75), paddingVertical: space(0.5), maxWidth: 150 },
   wordOn: { backgroundColor: t.colors.lapisWash },
   focus: { alignItems: "center", gap: space(0.5), borderRadius: 18, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, paddingVertical: space(2), paddingHorizontal: space(2) },
-  shows: { flexDirection: "row", justifyContent: "center", gap: space(2.5), marginTop: -space(0.5) },
+  /* The three names wrap where they are wider than the card (a narrow phone, larger text). */
+  shows: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(2.5), rowGap: space(1), marginTop: -space(0.5) },
   section: { gap: space(0.75), alignItems: "center" },
   bar: { flexDirection: "row", alignSelf: "center", borderRadius: RADIUS.pill, padding: 4, gap: 2, overflow: "hidden", marginTop: space(1.25) },
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
@@ -115,7 +116,16 @@ export function AyahZoom(p: Props) {
   const s = useStyles();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  /*
+    The bar under the card holds two words and three icons, about 362 points
+    with Recite; the card's inside is the screen less 44. That fits a 430
+    wide phone only: on 393 the Share icon was pushed against the edge, and
+    on 375 it was cut off. So narrower phones get less padding in each
+    button (40 points back), and the two words may shrink a little before
+    anything is cut (larger text, or a narrower phone still).
+  */
+  const snug = width < 410 ? { paddingHorizontal: space(1) } : null;
   const still = useReducedMotion();
   const [focus, setFocus] = useState<QfWord | null>(null);
   /* Share opens its sheet inside this modal: a second modal beside it may not present. */
@@ -343,18 +353,18 @@ export function AyahZoom(p: Props) {
                 </View>
 
                 <Glass interactive style={s.bar}>
-                  <Pressable accessibilityRole="button" accessibilityState={{ selected: p.memorized }} onPress={p.onMemorized} style={[s.tool, p.memorized && { backgroundColor: theme.colors.saffron }]}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: p.memorized }} onPress={p.onMemorized} style={[s.tool, snug, { flexShrink: 1 }, p.memorized && { backgroundColor: theme.colors.saffron }]}>
                     <Icon d="M5 12.5l4.5 4.5L19 7.5" color={p.memorized ? theme.colors.paper : theme.colors.saffron} />
-                    <Text variant="label" color={p.memorized ? "paper" : "ink"}>
+                    <Text variant="label" color={p.memorized ? "paper" : "ink"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1 }}>
                       Memorized
                     </Text>
                   </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityState={{ selected: p.understood }} onPress={p.onUnderstood} style={[s.tool, p.understood && { backgroundColor: theme.colors.verdigris }]}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: p.understood }} onPress={p.onUnderstood} style={[s.tool, snug, { flexShrink: 1 }, p.understood && { backgroundColor: theme.colors.verdigris }]}>
                     <Icon
                       d={BULB}
                       color={p.understood ? theme.colors.paper : theme.colors.verdigris}
                     />
-                    <Text variant="label" color={p.understood ? "paper" : "ink"}>
+                    <Text variant="label" color={p.understood ? "paper" : "ink"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1 }}>
                       Understood
                     </Text>
                   </Pressable>
@@ -362,16 +372,16 @@ export function AyahZoom(p: Props) {
                     accessibilityRole="button"
                     accessibilityLabel={p.bookmarked ? "Remove bookmark" : "Bookmark"}
                     onPress={p.onBookmark}
-                    style={[s.tool, p.bookmarked && { backgroundColor: theme.colors.lapis }]}
+                    style={[s.tool, snug, p.bookmarked && { backgroundColor: theme.colors.lapis }]}
                   >
                     <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={p.bookmarked ? theme.colors.paper : theme.colors.lapis} />
                   </Pressable>
                   {p.onRecite ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel="Recite from here" onPress={p.onRecite} style={s.tool}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="Recite from here" onPress={p.onRecite} style={[s.tool, snug]}>
                       <Icon d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v3.5" color={theme.colors.lapis} />
                     </Pressable>
                   ) : null}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => setSharing(true)} style={s.tool}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => setSharing(true)} style={[s.tool, snug]}>
                     <Icon d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6" color={theme.colors.lapis} />
                   </Pressable>
                 </Glass>

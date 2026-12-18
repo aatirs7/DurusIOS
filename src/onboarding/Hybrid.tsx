@@ -537,7 +537,15 @@ function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; 
   const t = useTour(onDone);
   const p = PAGES[t.page];
   const align = c.center ? ("center" as const) : ("left" as const);
-  const bloomSize = Math.min(w * 0.42, h * (c.meadow ? 0.16 : 0.19), 170);
+  /*
+    Under the flower the page is a set stack: the row on top 30, the words
+    about 136, the demo 250 with its 24 above, the caption 42, Next 48, 530
+    in all. A 667 high phone has 623 between its edges, so with the flower
+    at 0.16 of the height (107) the stack ran 14 past the foot and Next sat
+    against the edge of the screen. There the flower is smaller (80), and
+    the demo below may give way before Next is ever pushed off (larger text).
+  */
+  const bloomSize = Math.min(w * 0.42, h * (c.meadow ? (h < 700 ? 0.12 : 0.16) : 0.19), 170);
   const big = !c.center;
   return (
     <GestureDetector gesture={t.swipe}>
@@ -571,7 +579,7 @@ function HybridLook({ onDone, top = 0, c }: { onDone: () => void; top?: number; 
             </View>
           ) : null}
           {/* A fixed height, so results arriving never push the flower and the words around (owner: the screen shifted). */}
-          <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeIn.duration(900).delay(c.chips ? 900 : 600)} style={{ marginTop: space(c.chips ? 2.5 : 3), height: DEMO_H, overflow: "hidden" }}>
+          <Animated.View key={`d${p.key}`} entering={t.still ? undefined : FadeIn.duration(900).delay(c.chips ? 900 : 600)} style={{ marginTop: space(c.chips ? 2.5 : 3), height: DEMO_H, flexShrink: 1, overflow: "hidden" }}>
             <MiniDemo pageKey={p.key} p={p} still={t.still} compact={c.bloom !== "none" || c.chips} />
           </Animated.View>
           <View style={{ flex: 1 }} />

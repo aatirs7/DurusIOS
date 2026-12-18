@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
 import { BarakahRing } from "@/components/BarakahRing";
 import { Breath } from "@/components/Breath";
+import { FitScroll } from "@/components/FitScroll";
 import { Glass, GlassButton } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { SurahWordsSheet } from "@/components/SurahWordsSheet";
@@ -247,14 +248,8 @@ export default function Today() {
       />
 
       {mode === "home" ? (
-        <ScrollView
-          contentContainerStyle={s.home}
-          showsVerticalScrollIndicator={false}
-          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-        >
+        /* The page stays still when it fits; it moves only if a small screen, or larger text, cannot hold it (measured, src/components/FitScroll.tsx). */
+        <FitScroll contentContainerStyle={s.home}>
           <View ref={spot("learn.ring")} collapsable={false} style={s.ringBox}>
             <BarakahRing
               fills={[words.ready ? Math.min(1, words.percent / 100) : 0]}
@@ -318,18 +313,12 @@ export default function Today() {
               </Pressable>
             ))}
           </View>
-        </ScrollView>
+        </FitScroll>
       ) : null}
 
       {mode === "words" ? (
-        <ScrollView
-          contentContainerStyle={s.scroll}
-          showsVerticalScrollIndicator={false}
-          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-        >
+        /* The page stays still when it fits; it moves only if a small screen, or larger text, cannot hold it (measured, src/components/FitScroll.tsx). */
+        <FitScroll contentContainerStyle={s.scroll}>
           {words.ready ? (
             <>
               {/* The coverage meter. Tap for how it is counted. */}
@@ -421,18 +410,12 @@ export default function Today() {
               The words are being set up. Try again in a moment.
             </Text>
           )}
-        </ScrollView>
+        </FitScroll>
       ) : null}
 
       {mode === "course" ? (
-        <ScrollView
-          contentContainerStyle={s.scroll}
-          showsVerticalScrollIndicator={false}
-          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-        >
+        /* The page stays still when it fits; it moves only if a small screen, or larger text, cannot hold it (measured, src/components/FitScroll.tsx). */
+        <FitScroll contentContainerStyle={s.scroll}>
           {/* The Arabic Course, every control it had. */}
           <View style={s.deeper}>
             <View style={s.lesson}>
@@ -551,7 +534,7 @@ export default function Today() {
               </View>
             </View>
           </View>
-        </ScrollView>
+        </FitScroll>
       ) : null}
 
       <SurahWordsSheet

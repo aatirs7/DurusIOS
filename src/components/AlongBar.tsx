@@ -112,9 +112,11 @@ export function AlongBar({ along, translation, onTranslation }: { along: ReturnT
   const at = r.word && r.word.surah === passage.surah && Object.keys(r.heard).length > 0 ? r.word.ayah : null;
   return (
     <Glass interactive style={s.bar}>
-      <View style={s.label}>
+      {/* With a count to check and the translation switch, the bar was wider than a 375 or 393 wide
+          phone and Stop was cut off at its end: the line may shrink before any button is pushed out. */}
+      <View style={[s.label, { flexShrink: 1 }]}>
         <LevelRing level={r.level} style={[s.dot, { backgroundColor: theme.colors.lapis }]} base={0.35} gain={0.65} />
-        <Text variant="label">{along.ending ? "Checking" : r.phase === "starting" ? "Starting" : at ? (along.hide ? `${passage.surah}:${at}` : `Following you, ${passage.surah}:${at}`) : "Start reciting"}</Text>
+        <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1 }}>{along.ending ? "Checking" : r.phase === "starting" ? "Starting" : at ? (along.hide ? `${passage.surah}:${at}` : `Following you, ${passage.surah}:${at}`) : "Start reciting"}</Text>
         {slips > 0 ? <Text variant="label" color="clay">{`${slips} to check`}</Text> : null}
       </View>
       {translation !== undefined && onTranslation ? <TranslationSwitch on={translation} onPress={onTranslation} style={s.tool} /> : null}

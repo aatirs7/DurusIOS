@@ -38,7 +38,8 @@ const useStyles = makeStyles((t) => ({
   head: { alignItems: "center", gap: space(0.5) },
   prompt: { flex: 1, alignItems: "center", justifyContent: "center", gap: space(2) },
   phrase: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "center", alignItems: "center" },
-  options: { flexDirection: "row", gap: space(1), justifyContent: "center" },
+  /* Four endings in a row need about 312 points; on a narrower page, or with larger text, they wrap instead of running off both sides. */
+  options: { flexDirection: "row", flexWrap: "wrap", gap: space(1), justifyContent: "center" },
   option: {
     borderWidth: 1,
     borderColor: t.colors.rule,

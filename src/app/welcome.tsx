@@ -5,6 +5,7 @@ import { View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
 import { Button } from "@/components/Button";
+import { FitScroll } from "@/components/FitScroll";
 import { Screen } from "@/components/Screen";
 import { SignInPanel } from "@/components/SignIn";
 import { Text } from "@/components/Text";
@@ -40,7 +41,9 @@ const useStyles = makeStyles((t) => ({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  hero: { flex: 1, alignItems: "center", justifyContent: "center", gap: space(4) },
+  /* The content of a FitScroll. The page needs about 637 points (40 above, 297 here, 300 of buttons) and a 667
+     high phone has 647: with larger text or an error line this ran into the buttons, so there it scrolls. */
+  hero: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: space(4) },
   titles: { alignItems: "center", gap: space(2) },
   h1: { fontSize: 32, textAlign: "center", lineHeight: 38 },
   blurb: { textAlign: "center", maxWidth: 340 },
@@ -96,7 +99,7 @@ export default function Welcome() {
         <ThemeToggle />
       </View>
 
-      <View style={s.hero}>
+      <FitScroll style={{ flex: 1 }} contentContainerStyle={s.hero}>
         <Arabic variant="card" color="lapis">
           دُرُوس
         </Arabic>
@@ -120,7 +123,7 @@ export default function Welcome() {
             <View key={i} style={s.tick} />
           ))}
         </View>
-      </View>
+      </FitScroll>
 
       <View style={s.actions}>
         <SignInPanel onSignedIn={() => router.replace("/home")} />

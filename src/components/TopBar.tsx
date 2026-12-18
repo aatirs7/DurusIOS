@@ -87,7 +87,10 @@ export function TopBar({ title, subtitle, left, inset = false, guide }: { title:
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="label" color="inkSoft" numberOfLines={1}>
+          /* The middle is what the two sides leave: about 161 points on a 393 wide phone and 143 on 375 where a tab
+             has two buttons on the left (Read). "The Quran, surah by surah" is about 158, so it lost its end there,
+             and every subtitle did with larger text. Like the title, it shrinks a little before it is cut. */
+          <Text variant="label" color="inkSoft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {subtitle}
           </Text>
         ) : null}

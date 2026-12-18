@@ -41,7 +41,9 @@ export function Arabic({
   const text = showHarakat ? children : stripHarakat(children);
 
   return (
+    /* Larger Text is honoured up to 1.3x, as for English (src/components/Text.tsx): Arabic sits in boxes of a set height (a flashcard, the Search mark) that a larger size ran out of. */
     <RNText
+      maxFontSizeMultiplier={1.3}
       {...rest}
       selectable={false}
       style={[

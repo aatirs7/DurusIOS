@@ -29,6 +29,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg"
 
 import { Arabic } from "@/components/Arabic";
 import { AyahField } from "@/components/AyahField";
+import { FitScroll } from "@/components/FitScroll";
 import { Glass, GlassButton } from "@/components/Glass";
 import { FIELD, WordField } from "@/components/OnboardingChrome";
 import { SignInPanel } from "@/components/SignIn";
@@ -116,8 +117,10 @@ const useStyles = makeStyles((t) => ({
   textButton: { alignSelf: "center", paddingVertical: space(1) },
 
   /* Open */
+  /* The content of a FitScroll: centred where it fits, and it scrolls where it cannot (a short phone with
+     larger text), where it used to run under Begin. */
   openCenter: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: space(1),
@@ -367,7 +370,7 @@ function Open({
         ))}
       </View>
       <SafeAreaView style={s.pad} edges={["top", "bottom"]}>
-        <View style={s.openCenter}>
+        <FitScroll style={{ flex: 1 }} contentContainerStyle={s.openCenter}>
           <Animated.View style={[mark, s.markWrap]}>
             <Halo still={still} />
             <Arabic variant="card" color="lapis" style={s.markText}>
@@ -414,7 +417,7 @@ function Open({
               </Animated.View>
             ))}
           </View>
-        </View>
+        </FitScroll>
         {/*
           No fade on this block: Liquid Glass does not draw inside a view whose
           opacity is animated, which is how Begin went invisible. The buttons

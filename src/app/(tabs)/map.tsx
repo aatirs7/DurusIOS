@@ -16,6 +16,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
+import { FitScroll } from "@/components/FitScroll";
 import { Glass, GlassButton, GlassCard } from "@/components/Glass";
 import { GlideTabs } from "@/components/GlideTabs";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
@@ -95,11 +96,14 @@ const useStyles = makeStyles((t) => ({
     overflow: "hidden",
   },
   page: { paddingHorizontal: MARGIN },
+  /* Wraps to a second line where the three counts are wider than the page (a narrow phone, large counts, larger text): in one row the last was cut off. */
   legend: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
     alignSelf: "center",
     gap: space(2.5),
+    rowGap: space(0.5),
     marginTop: space(1),
     paddingHorizontal: space(2),
     paddingVertical: space(1),
@@ -941,13 +945,17 @@ export default function ProgressTab() {
               )
             }
           >
+            {/* Each page is one still screen where it fits, as it always was. On a
+                shorter phone, with larger text, or under a card that asks for a
+                recital, a page that cannot hold its content scrolls instead of
+                running over the tabs above and the bar below (FitScroll). */}
             {/* Overview */}
-            <View
-              style={[
+            <FitScroll
+              style={{ width: area.w, height: h }}
+              contentContainerStyle={[
                 s.page,
                 {
-                  width: area.w,
-                  height: h,
+                  minHeight: h,
                   alignItems: "center",
                   justifyContent: "center",
                   gap: space(2.5),
@@ -1025,10 +1033,10 @@ export default function ProgressTab() {
                   </Pressable>
                 </View>
               )}
-            </View>
+            </FitScroll>
 
             {/* Wall */}
-            <View style={[s.page, { width: area.w, height: h }]}>
+            <FitScroll style={{ width: area.w, height: h }} contentContainerStyle={[s.page, { minHeight: h }]}>
               <Text style={s.headline}>
                 {lightWords
                   ? `${fmt(wordsCov.followableCount)} ayahs you can mostly follow`
@@ -1056,10 +1064,13 @@ export default function ProgressTab() {
                   </Glass>
                 </Pressable>
               ) : null}
+              {/* Takes the spare room, and is never shorter than the field it holds. */}
               <View
                 style={{
                   alignItems: "center",
-                  flex: 1,
+                  flexGrow: 1,
+                  flexShrink: 0,
+                  flexBasis: "auto",
                   justifyContent: "center",
                 }}
               >
@@ -1108,10 +1119,10 @@ export default function ProgressTab() {
                   </View>
                 ))}
               </GlassCard>
-            </View>
+            </FitScroll>
 
             {/* Juz */}
-            <View style={[s.page, { width: area.w, height: h }]}>
+            <FitScroll style={{ width: area.w, height: h }} contentContainerStyle={[s.page, { minHeight: h }]}>
               <Text
                 style={s.headline}
               >{`${p.juzMemorized} of 30 juz complete`}</Text>
@@ -1145,10 +1156,14 @@ export default function ProgressTab() {
                         understood={maps.understood}
                       />
                     </View>
+                    {/* One line: in a narrow box "30 · 100%" broke in two, over the field. */}
                     <Text
                       variant="label"
                       color={p.juz[i].memorized === 1 ? "saffron" : "inkSoft"}
-                      style={{ paddingBottom: 4 }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                      style={{ paddingBottom: 4, alignSelf: "stretch", textAlign: "center" }}
                     >
                       {p.juz[i].memorized > 0
                         ? `${i + 1} · ${pct(p.juz[i].memorized)}%`
@@ -1157,13 +1172,14 @@ export default function ProgressTab() {
                   </Pressable>
                 ))}
               </View>
-            </View>
+            </FitScroll>
 
             {/* Stats */}
-            <View
-              style={[
+            <FitScroll
+              style={{ width: area.w, height: h }}
+              contentContainerStyle={[
                 s.page,
-                { width: area.w, height: h, justifyContent: "space-evenly" },
+                { minHeight: h, justifyContent: "space-evenly" },
               ]}
             >
               <Text style={[s.headline, { paddingBottom: 0 }]}>
@@ -1229,7 +1245,7 @@ export default function ProgressTab() {
                   </View>
                 ))}
               </View>
-            </View>
+            </FitScroll>
 
             {/* Week */}
             <View style={[s.page, { width: area.w, height: h }]}>

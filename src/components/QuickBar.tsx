@@ -30,6 +30,20 @@ const BUBBLE = 40;
 const H = BUBBLE + PAD * 2;
 /* Wide enough for the longest label, so stepping through layers never moves the bar. */
 const LAYER_W = 150;
+/* The least the translation button narrows to; its label shrinks to fit. */
+const LAYER_LEAST = 96;
+
+/*
+  How wide the translation button may be, so the whole bar fits the screen
+  with 8 points clear on each side. With Recite and Reveal the bar is about
+  370 points: fine on a 393 wide phone, but on 375 its last button, the
+  page, ran off the right edge. `full` is the bar as measured and `layer` the
+  button's width in it; everything else in the bar keeps its size.
+*/
+export function layerWidth(screen: number, full: number, layer: number): number {
+  const others = full - layer;
+  return Math.max(LAYER_LEAST, Math.min(LAYER_W, Math.floor(screen - space(2) - others)));
+}
 
 function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number }) {
   return (
@@ -77,6 +91,7 @@ export function QuickBar({
   const on = now.key !== "arabic";
   const { width: screen } = useWindowDimensions();
   const [full, setFull] = useState(0);
+  const [layerW, setLayerW] = useState(LAYER_W);
   const closed = H;
   const w = useSharedValue(folded ? closed : 0);
 
@@ -148,6 +163,11 @@ export function QuickBar({
         onLayout={(e) => {
           const next = Math.ceil(e.nativeEvent.layout.width);
           if (next !== full) setFull(next);
+          /* Narrower only where the bar would not fit (layerWidth); the full 150 everywhere it does. */
+          if (showViews && !flow) {
+            const fit = layerWidth(screen, next, layerW);
+            if (fit !== layerW) setLayerW(fit);
+          }
         }}
         style={{ height: H, flexDirection: "row", alignItems: "center", padding: PAD, gap: 2 }}
       >
@@ -189,12 +209,12 @@ export function QuickBar({
               count(`layer:${next}`);
               onView(next);
             }}
-            style={[tool, { width: flow ? BUBBLE : LAYER_W, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
+            style={[tool, { width: flow ? BUBBLE : layerW, gap: 6 }, on && { backgroundColor: theme.colors.lapis }]}
           >
             <Icon d="M4 6h10M9 6v12M14 12h6M17 12v6" color={on ? theme.colors.paper : theme.colors.lapis} size={16} />
             {/* Only its sign on the flowing page, which has one more button. */}
             {flow ? null : (
-              <Text variant="label" color={on ? "paper" : "ink"}>
+              <Text variant="label" color={on ? "paper" : "ink"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flexShrink: 1 }}>
                 {now.label}
               </Text>
             )}

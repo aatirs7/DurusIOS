@@ -824,10 +824,13 @@ export default function Home() {
           </View>
         ) : null}
         <Animated.View style={[s.head, head]} pointerEvents={fold ? "none" : "auto"}>
-          <Arabic variant="title" color="lapis">
+          {/* The head is a set height (HEAD) and clips: with the question on two lines (a narrow phone, larger
+              text) the mark above it was cut off. So the question keeps to one line, and both stop growing
+              where the head is full: 46 x 1.2 + 6 + 30 x 1.2 + 20 = 117 of 118. */}
+          <Arabic variant="title" color="lapis" maxFontSizeMultiplier={1.2}>
             دُرُوس
           </Arabic>
-          <Text variant="pageTitle" style={s.title}>
+          <Text variant="pageTitle" style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
             What would you like to read?
           </Text>
         </Animated.View>

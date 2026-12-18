@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Rect } from "react-native-svg";
 
+import { FitScroll } from "@/components/FitScroll";
 import { GlassCard } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
@@ -24,10 +25,14 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   came of it.
 
   One screen, never scrolled (owner, 17 Dec): the bars take whatever height is
-  left. The lower numbers sit on a pane of glass, which blurs the Flower
+  left. Where the page is too short to hold it all (a small phone, larger
+  text, or a card above the pages), the bars keep a least height and the page
+  scrolls, so the last numbers are not cut off (18 Dec; FitScroll). The lower numbers sit on a pane of glass, which blurs the Flower
   theme's flowers behind them; over the flowers they were hard to read.
 */
 const NO_LOG: Record<string, number[]> = {};
+/* The least room the bars keep: the shortest bar (40), the gap under it and the day's letter, at the largest text. */
+const BARS_LEAST = 70;
 const KINDS: { key: SpentOn; label: string }[] = [
   { key: "read", label: "Reading" },
   { key: "listen", label: "Listening" },
@@ -86,7 +91,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
   ];
 
   return (
-    <View style={{ width, height, gap: space(2), paddingBottom: space(1), overflow: "hidden" }}>
+    <FitScroll style={{ width, height }} contentContainerStyle={{ minHeight: height, gap: space(2), paddingBottom: space(1) }}>
       <View style={{ alignItems: "center", gap: 2 }}>
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 38, lineHeight: 46 }}>
           {timed ? spell(secondsOf(at)) : many(at.ayahs, "ayah")}
@@ -96,7 +101,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
         </Text>
       </View>
 
-      <View style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", gap: space(1) }} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+      <View style={{ flexGrow: 1, flexShrink: 0, flexBasis: 0, minHeight: BARS_LEAST, flexDirection: "row", alignItems: "flex-end", gap: space(1) }} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
         {week.days.map((d) => {
           const on = picked === d.day;
           const tall = (size(d) / most) * chart;
@@ -174,6 +179,6 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
           </View>
         ))}
       </GlassCard>
-    </View>
+    </FitScroll>
   );
 }

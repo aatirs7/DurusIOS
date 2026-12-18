@@ -128,7 +128,9 @@ function RowCard({ rows }: { rows: Row[] }) {
         </View>
         <View style={s.texts}>
           <Text style={s.label}>{r.label}</Text>
-          <Text variant="label" color="inkSoft" numberOfLines={1}>
+          {/* The line has about 241 points on a 393 wide phone; "Privacy, report a problem, version 1.2.3" is about
+              252 and lost the version. It shrinks a little before it is cut. */}
+          <Text variant="label" color="inkSoft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {r.hint}
           </Text>
         </View>
