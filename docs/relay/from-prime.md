@@ -3,6 +3,12 @@
 Updated: 2026-12-17
 
 ## Now
+- 17 Dec night, the owner's twelfth list, in progress (four helpers in the main working tree on separate files, nothing committed yet; a fifth is on Android in a worktree, branch android):
+  - Search should put single ayahs before whole surahs ("What will happen to us on judgment day" gave only surahs). Error handling when the AI is over capacity, and a plain statement of the limits today.
+  - Reader: a play button next to the loop icon on each ayah; playback speed (0.5 to 1.5) with the word highlight kept in step.
+  - Reciting: on a pass the surah page flashes before the celebration; the celebration card to be redone, centred, in the app's style. A friend's app froze while reciting in a car: find hang paths, add a watchdog, keep a log on the phone that can be shared.
+  - Read tab: a bookmark icon that opens the bookmarked ayahs. Surah 30 to read Ar-Rum.
+  - Widgets: the first three look black in the widget gallery; being looked into (a native build for widget colours is still pending with the owner).
 - 17 Dec night, Madinah Book 2 is live. 31 lessons, 965 cards, in the database (card ids 2000 to 2964, lessons 24 to 54) and on iPhones (OTA 8337bedf; the code for more than one book went out first as 67ab9ca9). The website has it too (durus-web e9a7eda and the insert script scripts/seed-book2.ts). Book 1 rows were checksummed before and after: unchanged. 901 tests pass. NOT seen on a phone by Prime, and the Learn screens cannot be opened in a browser (the local database does not start there), so the owner's phone is the first real look: Lessons should show Book 1 and Book 2 headings, Settings, Learning should offer the book, and a learner who starts at Book 2 can switch off new words from Book 1. Lessons 8, 13 and 22 of Book 2 are revision lessons with no words.
   - Book 1: four readings (alladhi, allati, bi l-jamiati, li l-imami) and two notes (cards 28, 407) corrected by id, in the database and on iPhones (OTA 01a286a8, content version 3). Nothing else in Book 1 needed changing.
   - Book 3: waiting on the owner for the Book 3 English key. The textbook alone has no word lists and no English.
