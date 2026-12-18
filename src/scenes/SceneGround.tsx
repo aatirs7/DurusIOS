@@ -7,7 +7,9 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { useTabTop } from "@/components/TabSafe";
 import { GlassGrid } from "@/onboarding/Garden";
-import { SCENE_SKY, type PrivateKey } from "@/theme/tokens";
+import { SCENE_SKY, THEMES, type PrivateKey } from "@/theme/tokens";
+
+import { Guard } from "./Guard";
 
 import { SCENES } from "./index";
 
@@ -90,8 +92,16 @@ export function SceneGround({ look, dark, calm = false, frost = false }: { look:
           </Defs>
           <Rect width={w} height={h} fill={`url(#${id})`} />
         </Svg>
-        {calm ? null : <scene.Scenery w={w} h={h} still={still} />}
-        {calm || still || !focused ? null : <scene.Drift w={w} h={h} />}
+        {calm ? null : (
+          <Guard what={`${look} scenery`} color={THEMES[look].colors.ink}>
+            <scene.Scenery w={w} h={h} still={still} />
+          </Guard>
+        )}
+        {calm || still || !focused ? null : (
+          <Guard what={`${look} drift`} color={THEMES[look].colors.ink}>
+            <scene.Drift w={w} h={h} />
+          </Guard>
+        )}
         {calm ? null : <Veil on={frost} w={w} h={h} look={look} dark={dark} />}
         {/* The tiles are white lines made for a pale sky; on the night look they are kept faint. A still opacity, never animated. */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, dark && { opacity: 0.3 }]}>

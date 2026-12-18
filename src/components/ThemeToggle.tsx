@@ -38,6 +38,7 @@ export function ThemeToggle({ width = 40 }: { width?: number } = {}) {
   const now = theme.key;
   const next = nextStop(now, unlocked);
   const color = next === "light" ? theme.colors.saffron : next === "flower" ? theme.colors.clay : theme.colors.lapis;
+  const Glyph = isPrivateKey(next) ? SCENES[next].Icon : null;
   const go = () => (isPrivateKey(next) ? setPrivateLook(next) : setChoice(next));
 
   return (
@@ -54,7 +55,8 @@ export function ThemeToggle({ width = 40 }: { width?: number } = {}) {
         opacity: pressed ? 1 : 0.7,
       })}
     >
-      {isPrivateKey(next) ? SCENES[next].Icon({ color, size: 22 }) : <LookIcon look={next} color={color} size={22} />}
+      {/* Drawn as a component, never called as a function: a glyph may use hooks of its own (18 Dec, a crash walking to Winter palace). */}
+      {Glyph ? <Glyph color={color} size={22} /> : <LookIcon look={next as "flower" | "light" | "dark"} color={color} size={22} />}
     </Pressable>
   );
 }

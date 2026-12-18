@@ -11,6 +11,7 @@ import { Petal, Stem } from "@/onboarding/Quiet";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 import { SCENES } from "@/scenes";
+import { Guard } from "@/scenes/Guard";
 import { SceneGround } from "@/scenes/SceneGround";
 import { isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -238,7 +239,9 @@ export function PassMoment({
         {scene && Celebrate ? (
           <>
             <SceneGround look={scene} dark={theme.dark} calm />
-            <Celebrate w={w} h={h} still={still} />
+            <Guard what={`${scene} celebration`} color={theme.colors.ink}>
+              <Celebrate w={w} h={h} still={still} />
+            </Guard>
           </>
         ) : flower ? <FlowerScene w={w} h={h} still={still} /> : <WashScene w={w} h={h} still={still} dark={theme.dark} gold={theme.colors.saffron} blue={theme.colors.lapis} />}
       </View>

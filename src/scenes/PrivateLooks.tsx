@@ -28,6 +28,7 @@ export function PrivateLooks() {
       {looks.map((k) => {
         const on = theme.key === k;
         const color = on ? theme.colors.ink : theme.colors.inkSoft;
+        const Glyph = SCENES[k].Icon;
         return (
           <Pressable
             key={k}
@@ -41,7 +42,7 @@ export function PrivateLooks() {
             }}
             style={({ pressed }) => ({ alignItems: "center", gap: 4, minWidth: 92, paddingVertical: space(0.75), opacity: pressed ? 0.6 : on ? 1 : 0.75 })}
           >
-            {SCENES[k].Icon({ color, size: 24 })}
+            <Glyph color={color} size={24} />
             <Text variant="label" style={{ color, textAlign: "center" }}>
               {PRIVATE_NAMES[k]}
             </Text>
