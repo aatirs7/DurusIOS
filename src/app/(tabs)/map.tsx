@@ -16,7 +16,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
-import { Glass, GlassButton } from "@/components/Glass";
+import { Glass, GlassButton, GlassCard } from "@/components/Glass";
 import { GlideTabs } from "@/components/GlideTabs";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { WeekPage } from "@/components/WeekPage";
@@ -97,8 +97,13 @@ const useStyles = makeStyles((t) => ({
   legend: {
     flexDirection: "row",
     justifyContent: "center",
+    alignSelf: "center",
     gap: space(2.5),
-    paddingTop: space(1.25),
+    marginTop: space(1),
+    paddingHorizontal: space(2),
+    paddingVertical: space(1),
+    borderRadius: 22,
+    overflow: "hidden",
   },
   headline: {
     fontFamily: FONTS.uiMedium,
@@ -1063,7 +1068,8 @@ export default function ProgressTab() {
                   understood={lightWords ? (i) => wordsCov.followable[i] === 1 : (i) => maps.understood[i] === 1}
                 />
               </View>
-              <View style={s.legend}>
+              {/* On glass, so what is drawn behind the page is blurred and the counts can be read. */}
+              <GlassCard dark={theme.dark} fill={theme.colors.surface} edge={theme.colors.rule} style={s.legend}>
                 {(lightWords
                   ? [
                       {
@@ -1098,7 +1104,7 @@ export default function ProgressTab() {
                     </Text>
                   </View>
                 ))}
-              </View>
+              </GlassCard>
             </View>
 
             {/* Juz */}
