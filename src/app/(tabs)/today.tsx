@@ -299,7 +299,7 @@ export default function Today() {
             {(
               [
                 ["Stats", "/stats"],
-                ["Settings", "/settings"],
+                ["Settings", "/settings/learning"],
               ] as const
             ).map(([label, href]) => (
               <Pressable
@@ -522,7 +522,7 @@ export default function Today() {
                 {(
                   [
                     ["Stats", "/stats"],
-                    ["Settings", "/settings"],
+                    ["Settings", "/settings/learning"],
                   ] as const
                 ).map(([label, href]) => (
                   <Pressable
