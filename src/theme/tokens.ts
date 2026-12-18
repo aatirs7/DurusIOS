@@ -235,12 +235,12 @@ export const SCENE_SKY: Readonly<Record<PrivateKey, SceneSky>> = {
 
 /* The scenery's own colours, one block a scene. Named by what they paint. */
 export const SCENE_ART = {
-  princess: { far: "#d9b7d8", hill: "#c79bc4", near: "#b481b3", wall: "#fbeef0", shade: "#e7c9d6", roof: "#b0567f", gold: "#e8c36a", window: "#f9dc8c", cloud: "#fff6f4", petal: "#f3a9bf", sparkle: "#fff1c2" },
-  moonlit: { moon: "#f7ecc4", halo: "#f0cf7e", star: "#fbf6e2", far: "#1a2150", hill: "#131a40", near: "#0c1230", leaf: "#1f3a4a", lantern: "#f6b65a", glow: "#ffd98a", cord: "#59608c", firefly: "#e6f3a0" },
-  andalus: { stone: "#f2e3c6", shade: "#d9c29a", arch: "#e9d5b0", tileBlue: "#1f5a9c", tileDeep: "#12305a", tileWhite: "#fbf7ee", tileGold: "#d9a441", water: "#8ec7d8", spray: "#eaf6f8", leaf: "#3f7a5a", orange: "#e58a2e" },
-  rose: { wall: "#e7c7ae", wallShade: "#d3ab90", leaf: "#4f7a4c", leafDeep: "#355c3a", stem: "#49683f", rose: "#c83a5c", roseDeep: "#9c2444", roseLight: "#f09aa8", bud: "#e0607a", gold: "#f4d48a", petal: "#f2a3b0" },
-  cherry: { bough: "#5a3a3a", twig: "#74504c", blossom: "#fbd3e0", blossomDeep: "#f09ebc", heart: "#d9608c", leaf: "#8fb58a", hill: "#e3c9dc", far: "#eed9e6", petal: "#fbc6d8", sun: "#fff3e2", bird: "#6d5a70" },
-  winter: { far: "#c3d2ea", hill: "#e6edf7", near: "#f7f9fd", wall: "#eef3fa", shade: "#c5d3e8", roof: "#7f9dcb", ice: "#b7d3ee", window: "#f6e2a6", pine: "#4d6d7f", snow: "#fdfdff", sparkle: "#ffffff" },
+  princess: { far: "#d9b7d8", hill: "#c79bc4", near: "#b481b3", wall: "#fbeef0", shade: "#e7c9d6", roof: "#a9607f", roofDeep: "#7f456a", gold: "#e8c36a", goldDeep: "#c2913a", window: "#f9dc8c", cloud: "#fff6f4", petal: "#f3a9bf", petalDeep: "#dd7f9f", sparkle: "#fff1c2", haze: "#f7dccf", tree: "#9a6a9e", front: "#a06fa3", gem: "#b0567f" },
+  moonlit: { moon: "#f7ecc4", halo: "#f0cf7e", star: "#fbf6e2", far: "#222a5c", hill: "#161d47", near: "#0c1230", leaf: "#1b2a4e", lantern: "#f6b65a", glow: "#ffd98a", cord: "#59608c", firefly: "#e6f3a0", farLit: "#2c346a", hillLit: "#242c5e", mist: "#8f96cc", frame: "#3a3354" },
+  andalus: { stone: "#f2e3c6", shade: "#d9c29a", arch: "#e9d5b0", tileBlue: "#1f5a9c", tileDeep: "#12305a", tileWhite: "#fbf7ee", tileGold: "#d9a441", water: "#8ec7d8", spray: "#eaf6f8", leaf: "#3f7a5a", orange: "#e58a2e", deep: "#b3946a", roof: "#c98f6b", leafDeep: "#2d5c47", leafLight: "#6f9f6c", cypress: "#5d8272", hill: "#b4c6d6", trunk: "#8b6b4c", blossom: "#fdf4e8", blush: "#f3c79c", glow: "#fff3d6", dado: "#86a3ba" },
+  rose: { wall: "#e7c7ae", wallShade: "#d3ab90", leaf: "#4f7a4c", leafDeep: "#355c3a", stem: "#49683f", rose: "#c83a5c", roseDeep: "#9c2444", roseLight: "#f09aa8", bud: "#e0607a", gold: "#f4d48a", petal: "#f2a3b0", leafLight: "#86a765", blush: "#f7cfc9", cream: "#fcecd9", wallLight: "#f4dfc8", trellis: "#9a7660" },
+  cherry: { bough: "#5a3a3a", twig: "#74504c", blossom: "#fbd3e0", blossomDeep: "#f09ebc", heart: "#d9608c", leaf: "#8fb58a", hill: "#d5dcc8", far: "#d6cfe8", petal: "#fbc6d8", sun: "#fff3e2", near: "#c3d4b4", mist: "#fdf0ef", glint: "#fff4f6", shade: "#a9b79c" },
+  winter: { far: "#b3c5e2", hill: "#e6edf7", near: "#f7f9fd", wall: "#ecf1f9", shade: "#b2c3de", roof: "#7f9dcb", ice: "#b7d3ee", window: "#f2d691", pine: "#6c8a9c", snow: "#fdfdff", sparkle: "#fbfdff", roofDeep: "#5f7fb3", silver: "#c9d5e8", glow: "#fff0c0", pineDeep: "#57778b", pineFar: "#a3b7ca", drift: "#cbd8ec" },
 } as const satisfies Record<PrivateKey, Record<string, Hex>>;
 
 /* `ground`: what is drawn behind a breathing screen. "plain" washes, the Flower garden, or a private look's scene. */

@@ -93,7 +93,10 @@ export function SceneGround({ look, dark, calm = false, frost = false }: { look:
         {calm ? null : <scene.Scenery w={w} h={h} still={still} />}
         {calm || still || !focused ? null : <scene.Drift w={w} h={h} />}
         {calm ? null : <Veil on={frost} w={w} h={h} look={look} dark={dark} />}
-        <GlassGrid w={w} h={h} />
+        {/* The tiles are white lines made for a pale sky; on the night look they are kept faint. A still opacity, never animated. */}
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, dark && { opacity: 0.3 }]}>
+          <GlassGrid w={w} h={h} />
+        </View>
       </View>
     </View>
   );
