@@ -163,10 +163,10 @@ describe("a new bundle on a phone that has history", () => {
     expect(cardById(db, 2)?.arabic).toBe("بَيْتٌ");
   });
 
-  it("seeds the bundled asset by default, one book of 23", () => {
+  it("seeds the bundled asset by default, two books, 54 lessons", () => {
     const db = freshDb();
     expect(seedContent(db).ran).toBe(true);
-    expect(highestBookLesson(db)).toBe(23);
+    expect(highestBookLesson(db)).toBe(54);
   });
 });
 
