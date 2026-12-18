@@ -1,11 +1,12 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import { db } from "@/data/client";
+import { db, type Db } from "@/data/client";
 import { refoldCard } from "@/data/review";
 import {
   account,
   cardHearts,
   cardSuspensions,
+  cards,
   reviews,
   settings,
   syncState,
@@ -91,7 +92,7 @@ async function run(getToken: () => Promise<string | null>): Promise<SyncOutcome>
       if (!res.ok) throw new Error(`sync ${res.status}`);
 
       const data = (await res.json()) as SyncResponse;
-      apply(profileId, body, data);
+      applyResponse(db, profileId, body, data);
       pulled += data.reviews.length + data.hearts.length + data.suspensions.length;
       cursor = data.cursor;
 
@@ -219,9 +220,11 @@ const LOCAL_ONLY = new Set([
   "hapticsEnabled",
   "reduceMotion",
   "fieldUpdatedAt",
-  /* The server's settings table has no column for this yet. Sending it would be
-     silently dropped, which is worse than not sending it, because the field
-     would look synced. */
+  /* The book new words start from (see schema.ts). A choice made on this
+     phone: "I already know Book 1" is true of the learner, but the floor it
+     sets is read against this phone's content, and a phone on an older bundle
+     has no later book to start from. Never sent, and never taken from a
+     pulled row either (applyResponse skips every key in this set). */
   "currentBook",
   /* How to drill on THIS device. A phone and a browser can reasonably want
      different answers, and neither is a fact about progress. */
@@ -239,13 +242,50 @@ function stripLocal(config: Record<string, unknown>): Record<string, unknown> {
 }
 
 /*
-  Applies one response, in ONE transaction with the cursor advance, so
-  card_states is never observably inconsistent with reviews.
+  Applies one response, in ONE transaction, so card_states is never observably
+  inconsistent with reviews.
+
+  A pulled row for a card this phone does not have is SKIPPED. That happens
+  when another device on the same account runs a newer bundle (a second book,
+  say) and this one has not updated yet: reviews, hearts and suspensions all
+  reference cards.id, so one such row used to fail the foreign key and roll
+  back the whole response, and sync on the older phone stopped for good.
+
+  What skipping costs, stated plainly: the cursor is the server's sequence
+  number and `since` is the only thing a pull is keyed on, so once the cursor
+  has moved past a skipped row the server never offers it again. So when a
+  content update adds cards, seedContent (data/seed.ts) clears the cursor and
+  the next sync pulls from the start; applying a row twice changes nothing, so
+  the skipped history arrives then.
+
+  Takes the database as an argument so the tests can run it on better-sqlite3.
+  Returns how many pulled rows were skipped.
 */
-function apply(profileId: number, sent: SyncRequest, data: SyncResponse) {
+export function applyResponse(
+  db: Db,
+  profileId: number,
+  sent: SyncRequest,
+  data: SyncResponse,
+): { skipped: number } {
   const touched = new Set<string>();
+  let skipped = 0;
 
   db.transaction((tx) => {
+    /* Which of the pulled card ids exist here. One read for the response. */
+    const pulledIds = [
+      ...new Set([...data.reviews, ...data.hearts, ...data.suspensions].map((r) => r.cardId)),
+    ];
+    const known = new Set<number>();
+    for (let i = 0; i < pulledIds.length; i += PAGE) {
+      for (const row of tx
+        .select({ id: cards.id })
+        .from(cards)
+        .where(inArray(cards.id, pulledIds.slice(i, i + PAGE)))
+        .all()) {
+        known.add(row.id);
+      }
+    }
+
     /* The echo is the ack: mark exactly the rows that came back, not the rows
        we sent. */
     const echoed = new Set(data.reviews.map((r) => r.clientId));
@@ -269,6 +309,10 @@ function apply(profileId: number, sent: SyncRequest, data: SyncResponse) {
     /* Remote reviews. Set union on clientId - a union of appends has no
        conflict to resolve. */
     for (const r of data.reviews) {
+      if (!known.has(r.cardId)) {
+        skipped += 1;
+        continue;
+      }
       tx.insert(reviews)
         .values({
           profileId,
@@ -299,8 +343,14 @@ function apply(profileId: number, sent: SyncRequest, data: SyncResponse) {
       if (r.direction !== "speed") touched.add(`${r.cardId}:${r.direction}`);
     }
 
-    for (const h of data.hearts) applySet(tx, cardHearts, profileId, h);
-    for (const s of data.suspensions) applySet(tx, cardSuspensions, profileId, s);
+    for (const h of data.hearts) {
+      if (known.has(h.cardId)) applySet(tx, cardHearts, profileId, h);
+      else skipped += 1;
+    }
+    for (const s of data.suspensions) {
+      if (known.has(s.cardId)) applySet(tx, cardSuspensions, profileId, s);
+      else skipped += 1;
+    }
 
     if (data.settings) {
       /* Per field: only take a remote value whose stamp is newer than ours. */
@@ -310,6 +360,8 @@ function apply(profileId: number, sent: SyncRequest, data: SyncResponse) {
       const stamps = { ...mineStamps };
 
       for (const [k, at] of Object.entries(data.settings.fieldUpdatedAt)) {
+        /* Device-only settings stay this phone's, whatever the server holds. */
+        if (LOCAL_ONLY.has(k)) continue;
         if ((mineStamps[k] ?? 0) >= at) continue;
         const v = data.settings.values[k];
         next[k] = k.endsWith("Since") && typeof v === "number" ? new Date(v) : v;
@@ -352,12 +404,14 @@ function apply(profileId: number, sent: SyncRequest, data: SyncResponse) {
     const [cardId, direction] = key.split(":");
     refoldCard(db, profileId, Number(cardId), direction as "recognition" | "production");
   }
+
+  return { skipped };
 }
 
 type SetTable = typeof cardHearts | typeof cardSuspensions;
 
 function applySet(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
   table: SetTable,
   profileId: number,
   row: WireSetRow,

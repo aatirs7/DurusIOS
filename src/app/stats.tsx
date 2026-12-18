@@ -9,9 +9,10 @@ import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { bootOnce } from "@/data/boot";
 import { db } from "@/data/client";
-import { setSuspended } from "@/data/drills";
+import { highestBookLesson, setSuspended } from "@/data/drills";
 import { getStats } from "@/data/stats";
 import { getSettingsFor } from "@/data/settings";
+import { lessonLabel } from "@/engine/books";
 import { MATURITY_TOKEN, type Maturity } from "@/engine/constants";
 import { useSession } from "@/state/session";
 import { RADIUS, space } from "@/theme/layout";
@@ -76,6 +77,7 @@ export default function Stats() {
     return {
       stats: getStats(db, profileId),
       showHarakat: getSettingsFor(db, profileId).showHarakat,
+      highest: highestBookLesson(db),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, tick]);
@@ -204,7 +206,7 @@ export default function Stats() {
                     {l.english}
                   </Text>
                   <Text variant="label" color="inkFaint">
-                    {`${l.lapses} lapses · Lesson ${l.lessonNumber}`}
+                    {`${l.lapses} lapses · ${lessonLabel(l.lessonNumber, view.highest)}`}
                   </Text>
                 </View>
                 <Pressable

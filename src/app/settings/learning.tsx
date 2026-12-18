@@ -1,32 +1,88 @@
 import { useRouter } from "expo-router";
+import { useMemo } from "react";
 import { Switch } from "react-native";
 
 import { Field, Segmented, Stepper } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
-import { TOTAL_LESSONS } from "@/engine/constants";
+import { db } from "@/data/client";
+import { hasStudiedBefore, highestBookLesson } from "@/data/drills";
+import {
+  BOOKS,
+  bookOf,
+  booksAvailable,
+  firstOfBook,
+  lessonNumber,
+  lessonsAvailableIn,
+  newWordsFloor,
+} from "@/engine/books";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 
 /* Settings, Learning: the course, the daily load, how cards ask, and the speed drill. */
 export default function LearningSettings() {
   const router = useRouter();
-  const { config, patch } = useSettingsConfig();
+  const { profileId, config, patch } = useSettingsConfig();
   const sw = useSwitchColors();
-  if (!config) return null;
+  /* What is on the phone decides what is offered: one book until the lessons
+     of a second one are in the database. */
+  const highest = useMemo(() => highestBookLesson(db), []);
+  if (!config || profileId === null) return null;
+
+  const at = bookOf(config.currentLesson);
+  /* Also offered to somebody already in a later book whose lessons are not on
+     this phone (the lesson came down from a newer phone), so there is always
+     a way back to a book that is. */
+  const choice = booksAvailable(highest) > 1 || at.book > 1;
+  const fromBookOne = newWordsFloor(config.currentBook ?? 1, config.currentLesson) === firstOfBook(1);
+
+  /*
+    Choosing a book moves to its first lesson. currentBook, the book new words
+    start from, moves with it in the same write: back to 1 for Book 1, and to
+    the chosen book for somebody with no history in the earlier ones (they are
+    taken to know them). Anyone who has studied the earlier books keeps it.
+  */
+  const chooseBook = (book: number) => {
+    if (book === at.book) return;
+    const first = firstOfBook(book);
+    const known = config.currentBook ?? 1;
+    const currentBook =
+      book === 1 ? 1 : hasStudiedBefore(db, profileId, first) ? Math.min(known, book) : book;
+    patch({ currentLesson: first, currentBook });
+  };
 
   return (
     <SettingsPage title="Learning" fallback="/settings">
-      {/* Where you are in the course. Only Book 1 has content, so the book is shown, not offered. */}
+      {/* Where you are in the course. The book is a choice only once a second book has lessons on the phone. */}
       <Group title="Arabic course">
         <Field label="Book">
-          <Text color="inkSoft">{`Book ${config.currentBook}`}</Text>
+          {choice ? (
+            <Segmented<string>
+              value={String(at.book)}
+              options={BOOKS.filter((b) => highest >= b.first || b.book === at.book).map((b) => ({
+                value: String(b.book),
+                label: `Book ${b.book}`,
+              }))}
+              onChange={(book) => chooseBook(Number(book))}
+            />
+          ) : (
+            <Text color="inkSoft">{`Book ${at.book}`}</Text>
+          )}
         </Field>
+        {at.book > 1 ? (
+          <Field label="New words from Book 1" hint="Off if you already know Book 1">
+            <Switch
+              value={fromBookOne}
+              onValueChange={(on) => patch({ currentBook: on ? 1 : at.book })}
+              trackColor={sw}
+            />
+          </Field>
+        ) : null}
         <Field label="Current lesson">
           <Stepper
-            value={config.currentLesson}
+            value={at.lesson}
             min={1}
-            max={TOTAL_LESSONS}
-            onChange={(currentLesson) => patch({ currentLesson })}
+            max={Math.max(1, at.lesson, lessonsAvailableIn(at.book, highest))}
+            onChange={(lesson) => patch({ currentLesson: lessonNumber(at.book, lesson) })}
           />
         </Field>
       </Group>

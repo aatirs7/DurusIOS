@@ -8,9 +8,9 @@ import { Button } from "@/components/Button";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { db } from "@/data/client";
+import { highestBookLesson } from "@/data/drills";
 import { addPastedCards } from "@/data/paste";
 import { getSettingsFor } from "@/data/settings";
-import { TOTAL_LESSONS } from "@/engine/constants";
 import { parseCards } from "@/engine/parseCards";
 import { Stepper } from "@/components/Field";
 import { useSession } from "@/state/session";
@@ -45,7 +45,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /*
-  How lessons 5 to 23 actually get entered.
+  How a lesson's cards get entered by hand.
 
   Buried in Settings on purpose - this is an authoring tool, not a drill. It
   runs the SAME parser that produced the bundled content asset, so a block that
@@ -61,6 +61,10 @@ export default function Paste() {
     () => (profileId === null ? null : getSettingsFor(db, profileId)),
     [profileId],
   );
+
+  /* Any book lesson on the phone, by its number in the database (24 is the
+     first lesson of Book 2), because that is what a card is filed under. */
+  const highest = useMemo(() => Math.max(1, highestBookLesson(db)), []);
 
   const [lessonNumber, setLessonNumber] = useState(config?.currentLesson ?? 1);
   const [text, setText] = useState("");
@@ -99,7 +103,7 @@ export default function Paste() {
             <Stepper
               value={lessonNumber}
               min={1}
-              max={TOTAL_LESSONS}
+              max={highest}
               onChange={setLessonNumber}
             />
           </View>

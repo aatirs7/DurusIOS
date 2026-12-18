@@ -10,7 +10,9 @@
   modules may only export async functions) is gone too.
 */
 
-export const TOTAL_LESSONS = 23;
+/* How many lessons there are is not a constant any more: see engine/books
+   for the books, and highestBookLesson in data/drills for what is on the
+   phone. */
 
 /* Interval over 21 days counts as mature, per the stats spec. */
 export const MATURE_DAYS = 21;

@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 
+import { lessonLabel } from "@/engine/books";
 import { activeSlots } from "@/engine/reminders";
 
 /*
@@ -145,6 +146,9 @@ export type ReminderSettings = {
   reminderHour2: number;
   classDayReminder: boolean;
   currentLesson: number;
+  /* The highest book lesson on the phone, so the class nudge names the book
+     once there is more than one. Left out, the lesson number decides. */
+  highestLesson?: number;
   /* The morning adhkar nudge. Independent of the review reminders. */
   adhkarReminder?: boolean;
 };
@@ -189,7 +193,7 @@ export function planReminders(config: ReminderSettings): SlotPlan[] {
     plans.push({
       hour: slots[0] ?? config.reminderHour,
       weekday: WEDNESDAY,
-      body: `Add today's words from Lesson ${config.currentLesson}`,
+      body: `Add today's words from ${lessonLabel(config.currentLesson, config.highestLesson ?? config.currentLesson)}`,
     });
   }
 

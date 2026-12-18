@@ -5,6 +5,7 @@ import { usePrefs } from "@/state/prefs";
 import { statusNow, useQuranStatus } from "@/state/quranStatus";
 
 import type { Db } from "./client";
+import { highestBookLesson } from "./drills";
 import { getSettingsFor } from "./settings";
 
 /* Memorized surahs to be asked for again. These are dated, so they are laid down afresh on every open and on leaving. */
@@ -34,6 +35,7 @@ export async function syncReminders(db: Db, profileId: number) {
       reminderHour2: config.reminderHour2,
       classDayReminder: config.classDayReminder,
       currentLesson: config.currentLesson,
+      highestLesson: highestBookLesson(db),
       adhkarReminder: usePrefs.getState().adhkarReminder,
     }),
     config.remindersOn ? revisions(config.reminderHour) : [],

@@ -11,11 +11,12 @@ import { RichText } from "@/components/RichText";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { db } from "@/data/client";
-import { getDeck } from "@/data/drills";
+import { getDeck, highestBookLesson } from "@/data/drills";
 import { lessons } from "@/data/schema";
 import { getSettingsFor } from "@/data/settings";
 import { MATURITY_TOKEN, maturityOf } from "@/engine/constants";
-import { LESSON_NOTES, type LessonPoint } from "@/engine/lessonNotes";
+import { lessonLabel } from "@/engine/books";
+import { lessonNoteFor, type LessonPoint } from "@/engine/lessonNotes";
 import { splitNote } from "@/engine/note";
 import { transliterate } from "@/engine/transliterate";
 import { useSession } from "@/state/session";
@@ -111,22 +112,33 @@ export default function LessonDetail() {
     const lesson = db.select().from(lessons).where(eq(lessons.number, lessonNumber)).get();
     if (!lesson) return null;
 
-    const note = LESSON_NOTES[lessonNumber];
+    /* Undefined for a lesson nobody has written a plain English note for
+       yet, which is every lesson of a later book for now. */
+    const note = lessonNoteFor(lessonNumber);
     const bookSteps = splitNote(lesson.grammarNote ?? "");
+    const cards = getDeck(db, profileId, lessonNumber);
 
-    const steps: Step[] = [
+    const reading: Step[] = [
       ...(note ? ([{ kind: "overview" }] as Step[]) : []),
       ...(note ? note.points.map((point): Step => ({ kind: "point", point })) : []),
       ...bookSteps.map((sentences): Step => ({ kind: "book", sentences })),
-      { kind: "words" },
     ];
+    /*
+      A revision lesson has no cards: it is read, not drilled, so it gets no
+      words page (an empty list under "0 words") and no drill button. The
+      words page stays only when it is all there is, so a lesson with nothing
+      at all still says so instead of showing a blank screen.
+    */
+    const steps: Step[] =
+      cards.length > 0 || reading.length === 0 ? [...reading, { kind: "words" }] : reading;
 
     return {
       config,
       lesson,
       note,
       steps,
-      cards: getDeck(db, profileId, lessonNumber),
+      cards,
+      highest: highestBookLesson(db),
       /* Lessons past the current one are readable but not drillable, the same
          rule the lessons list follows. */
       open: lessonNumber <= config.currentLesson,
@@ -189,7 +201,7 @@ export default function LessonDetail() {
               {note.summary}
             </Text>
             <Text color="inkSoft">
-              {`${note.points.length} ${note.points.length === 1 ? "idea" : "ideas"}, then the book's own note, then the words.`}
+              {`${note.points.length} ${note.points.length === 1 ? "idea" : "ideas"}, then the book's own note${cards.length > 0 ? ", then the words" : ""}.`}
             </Text>
           </View>
         ) : null}
@@ -242,7 +254,7 @@ export default function LessonDetail() {
 
             {cards.length === 0 ? (
               <Text color="inkSoft" style={{ paddingVertical: space(2) }}>
-                {`No cards in Lesson ${lesson.number} yet. Add them after class.`}
+                {`No cards in ${lessonLabel(lesson.number, view.highest)} yet. Add them after class.`}
               </Text>
             ) : (
               cards.map((c) => (

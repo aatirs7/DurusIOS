@@ -58,7 +58,9 @@ export default function Review() {
     const deck = params.deck === "numbers" ? "numbers" : "book";
     const queue = buildQueue(db, profileId, { lessonNumbers: chosen, deck });
     /* The distractor pool follows the queue: a lesson-only run should not offer
-       options from lessons the drill never asks about. */
+       options from lessons the drill never asks about. Otherwise it is every
+       open lesson, which is 1 to currentLesson: book lessons are numbered
+       straight through the books with no gap (see engine/books). */
     const lessonNumbers = chosen.length
       ? chosen
       : Array.from({ length: config.currentLesson }, (_, i) => i + 1);

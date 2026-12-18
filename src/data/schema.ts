@@ -312,13 +312,17 @@ export const settings = sqliteTable("settings", {
     .primaryKey()
     .references(() => profiles.id, { onDelete: "cascade" }),
   /*
-    Which book of the series. One today, three eventually - the lesson numbering
-    restarts per book, so this has to sit beside currentLesson rather than being
-    folded into it.
+    The book new words start from. 1 for almost everyone.
 
-    Local only for now: the server's settings table has no column for it, and
-    syncing a field the other side cannot store would silently drop it. See
-    LOCAL_ONLY in src/sync/engine.ts.
+    It is NOT where the learner is: currentLesson says that on its own, as one
+    number that runs straight through the books (Book 2 starts at 24; see
+    engine/books). This is the floor under the new-card bucket. A learner who
+    starts at Book 2 already knowing Book 1 sets it to 2 and is not handed
+    Book 1 as new words; their due reviews are not bounded by it. Read it
+    through newWordsFloor, which never lets it pass the current lesson's book.
+
+    Local only, on purpose: it is a choice made on this phone, and it is kept
+    out of sync in both directions. See LOCAL_ONLY in src/sync/engine.ts.
   */
   currentBook: integer("current_book").notNull().default(1),
   currentLesson: integer("current_lesson").notNull().default(1),

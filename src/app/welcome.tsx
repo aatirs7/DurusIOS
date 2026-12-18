@@ -1,6 +1,6 @@
 import { useAuth } from "@clerk/clerk-expo";
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
@@ -9,7 +9,9 @@ import { Screen } from "@/components/Screen";
 import { SignInPanel } from "@/components/SignIn";
 import { Text } from "@/components/Text";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { TOTAL_LESSONS } from "@/engine/constants";
+import { db } from "@/data/client";
+import { getSettingsFor } from "@/data/settings";
+import { BOOKS, bookOf } from "@/engine/books";
 import { useSession } from "@/state/session";
 import { TICK, space } from "@/theme/layout";
 import { makeStyles } from "@/theme/useTheme";
@@ -59,6 +61,18 @@ export default function Welcome() {
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const restartOnboarding = useSession((st) => st.restartOnboarding);
+  const profileId = useSession((st) => st.activeProfileId);
+
+  /* One tick per lesson of the book the learner is in; the first book when
+     there is nobody on the phone yet. The row is a motif here, so it marks
+     no place. */
+  const ticks = useMemo(
+    () =>
+      profileId === null
+        ? BOOKS[0].count
+        : bookOf(getSettingsFor(db, profileId).currentLesson).count,
+    [profileId],
+  );
 
   /*
     Never sit on the gate with a live session.
@@ -102,7 +116,7 @@ export default function Welcome() {
         </View>
 
         <View style={s.ticks}>
-          {Array.from({ length: TOTAL_LESSONS }, (_, i) => (
+          {Array.from({ length: ticks }, (_, i) => (
             <View key={i} style={s.tick} />
           ))}
         </View>

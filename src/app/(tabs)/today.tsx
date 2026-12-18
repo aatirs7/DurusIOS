@@ -13,6 +13,7 @@ import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
 import { db } from "@/data/client";
+import { highestBookLesson } from "@/data/drills";
 import { countDue, countNewAvailable } from "@/data/queue";
 import { lessons } from "@/data/schema";
 import { getSettingsFor } from "@/data/settings";
@@ -24,7 +25,7 @@ import {
   type WordsStageView,
 } from "@/data/words";
 import { WORDS_MAP_ATTRIBUTION, wordsMapTotal } from "@/data/wordsMap";
-import { TOTAL_LESSONS } from "@/engine/constants";
+import { bookOf, lessonLabel, newWordsFloor } from "@/engine/books";
 import { dateLine } from "@/lib/time";
 import { countRange } from "@/quran/status";
 import { SURAHS } from "@/quran/tanzil";
@@ -174,7 +175,13 @@ export default function Today() {
     /* The book's own due count: trainer and words dues are never drawn by
        its review, so they must not swell this number. */
     const due = countDue(db, profileId, new Date(), "book");
-    const newAvailable = countNewAvailable(db, profileId, config.currentLesson);
+    /* New words start from the book the learner chose in Settings. */
+    const newAvailable = countNewAvailable(
+      db,
+      profileId,
+      config.currentLesson,
+      newWordsFloor(config.currentBook ?? 1, config.currentLesson),
+    );
     const newToday = Math.min(newAvailable, config.newPerDay);
     const lesson = db
       .select()
@@ -182,7 +189,10 @@ export default function Today() {
       .where(eq(lessons.number, config.currentLesson))
       .get();
     const words = wordsProgress(db, profileId);
-    return { config, due, newToday, lesson, words };
+    /* The highest book lesson on the phone: a second book names itself in
+       the labels below once its lessons are here. */
+    const highest = highestBookLesson(db);
+    return { config, due, newToday, lesson, words, highest };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, tick]);
 
@@ -194,7 +204,10 @@ export default function Today() {
   }, [maps]);
 
   if (!view) return null;
-  const { config, due, newToday, lesson, words } = view;
+  const { config, due, newToday, lesson, words, highest } = view;
+  /* Where the current lesson sits in its book, and what to call it. */
+  const place = bookOf(config.currentLesson);
+  const lessonName = lessonLabel(config.currentLesson, highest);
   const now = new Date();
   const clear = due === 0 && newToday === 0;
 
@@ -422,7 +435,7 @@ export default function Today() {
                   {lesson.titleAr}
                 </Arabic>
                 <Text variant="eyebrow" color="inkSoft">
-                  {`Lesson ${config.currentLesson}`}
+                  {lessonName}
                 </Text>
               </View>
             ) : null}
@@ -444,7 +457,9 @@ export default function Today() {
               ) : null}
               {clear ? (
                 <Text variant="bodySoft" color="inkFaint" style={s.center}>
-                  {`Nothing is waiting. A review now goes back over Lessons 1 to ${config.currentLesson} without moving anything.`}
+                  {place.book === 1
+                    ? `Nothing is waiting. A review now goes back over Lessons 1 to ${config.currentLesson} without moving anything.`
+                    : `Nothing is waiting. A review now goes back over everything up to ${lessonName} without moving anything.`}
                 </Text>
               ) : null}
             </View>
@@ -455,7 +470,7 @@ export default function Today() {
                 onPress={() => router.push("/review")}
               />
               <GlassButton
-                label={`Study Lesson ${config.currentLesson}`}
+                label={`Study ${lessonName}`}
                 onPress={() => router.push(`/lessons/${config.currentLesson}`)}
               />
             </View>
@@ -486,14 +501,15 @@ export default function Today() {
 
             <View style={s.foot}>
               <View style={s.ticks}>
-                {Array.from({ length: TOTAL_LESSONS }, (_, i) => (
+                {/* One tick per lesson of the current book, lit up to where the learner is in it. */}
+                {Array.from({ length: place.count }, (_, i) => (
                   <View
                     key={i}
                     style={[
                       s.tick,
                       {
                         backgroundColor:
-                          i < config.currentLesson
+                          i < place.lesson
                             ? theme.colors.lapis
                             : theme.colors.rule,
                       },

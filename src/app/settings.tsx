@@ -11,6 +11,9 @@ import { haptics } from "@/lib/haptics";
 import { ThemeCards } from "@/onboarding/ThemePick";
 import { canLocate } from "@/prayer/location";
 import { METHODS, methodFor } from "@/prayer/times";
+import { db } from "@/data/client";
+import { highestBookLesson } from "@/data/drills";
+import { lessonLabel } from "@/engine/books";
 import { hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { usePrayer } from "@/state/prayer";
 import { usePrefs } from "@/state/prefs";
@@ -179,7 +182,7 @@ export default function SettingsHub() {
   const version = Constants.expoConfig?.version;
 
   const learn: Row[] = [
-    { glyph: "book", label: "Learning", hint: `Lesson ${config.currentLesson}, ${config.newPerDay} new a day`, href: "/settings/learning" },
+    { glyph: "book", label: "Learning", hint: `${lessonLabel(config.currentLesson, highestBookLesson(db))}, ${config.newPerDay} new a day`, href: "/settings/learning" },
     { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" },
     ...(canLocate()
       ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const }]

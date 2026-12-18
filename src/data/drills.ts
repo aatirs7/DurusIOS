@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lt, lte, sql } from "drizzle-orm";
 
 import { buildCaseQuestion, type CaseQuestion } from "@/engine/caseDrill";
 import { CASE_RUN_LENGTH, SPEED_RUN_LENGTH, type SpeedWord } from "@/engine/constants";
@@ -40,6 +40,7 @@ export function getSpeedWords(
     .innerJoin(lessons, eq(cards.lessonId, lessons.id))
     .where(
       and(
+        eq(lessons.deck, "book"),
         lte(lessons.number, config.currentLesson),
         eq(cards.type, "vocab"),
         sql`not exists (
@@ -102,7 +103,13 @@ export function getCaseQuestions(
     .select({ id: cards.id, arabic: cards.arabic, english: cards.english })
     .from(cards)
     .innerJoin(lessons, eq(cards.lessonId, lessons.id))
-    .where(and(lte(lessons.number, config.currentLesson), eq(cards.type, "phrase")))
+    .where(
+      and(
+        eq(lessons.deck, "book"),
+        lte(lessons.number, config.currentLesson),
+        eq(cards.type, "phrase"),
+      ),
+    )
     .all();
 
   const built: CaseQuestion[] = [];
@@ -172,7 +179,9 @@ export function getDeck(db: Db, profileId: number, lessonNumber?: number): DeckC
     .where(
       lessonNumber
         ? eq(lessons.number, lessonNumber)
-        : lte(lessons.number, config.currentLesson),
+        /* Every open lesson of the book. A named lesson above is left alone:
+           the caller chose it. */
+        : and(eq(lessons.deck, "book"), lte(lessons.number, config.currentLesson)),
     )
     .orderBy(asc(cards.id))
     .all();
@@ -274,9 +283,55 @@ export function listLessons(db: Db, profileId: number): LessonRow[] {
   return rows.map((r) => ({ ...r, unlocked: r.number <= config.currentLesson }));
 }
 
-/* Cards in the open lessons that have never been answered. Used by Today to
-   decide whether the "nothing scheduled" line is honest. */
-export function countUnseen(db: Db, profileId: number, currentLesson: number): number {
+/*
+  The highest book lesson on this phone, 0 when there are none.
+
+  What is available comes from the data and not from a constant: while the
+  bundle holds lessons 1 to 23 this is 23 and the app is a one book app, and
+  the day lessons 24 and up are seeded the second book switches itself on.
+  See engine/books for what the screens make of it.
+*/
+export function highestBookLesson(db: Db): number {
+  const row = db
+    .select({ max: sql<number>`coalesce(max(${lessons.number}), 0)`.mapWith(Number) })
+    .from(lessons)
+    .where(eq(lessons.deck, "book"))
+    .get();
+  return row?.max ?? 0;
+}
+
+/*
+  Whether the learner has answered any card from a book lesson before
+  `firstLesson`. Settings uses it when a later book is chosen: somebody with
+  no history in the earlier books is taken to know them, and new words start
+  from the chosen book.
+*/
+export function hasStudiedBefore(db: Db, profileId: number, firstLesson: number): boolean {
+  const row = db
+    .select({ cardId: cardStates.cardId })
+    .from(cardStates)
+    .innerJoin(cards, eq(cards.id, cardStates.cardId))
+    .innerJoin(lessons, eq(lessons.id, cards.lessonId))
+    .where(
+      and(
+        eq(cardStates.profileId, profileId),
+        eq(lessons.deck, "book"),
+        lt(lessons.number, firstLesson),
+      ),
+    )
+    .limit(1)
+    .get();
+  return row !== undefined;
+}
+
+/* Cards in the open lessons that have never been answered, from `floor` up
+   (the first lesson new words are drawn from; see countNewAvailable). */
+export function countUnseen(
+  db: Db,
+  profileId: number,
+  currentLesson: number,
+  floor = 1,
+): number {
   const row = db
     .select({ count: sql<number>`count(*)`.mapWith(Number) })
     .from(cards)
@@ -289,7 +344,14 @@ export function countUnseen(db: Db, profileId: number, currentLesson: number): n
         eq(cardStates.profileId, profileId),
       ),
     )
-    .where(and(lte(lessons.number, currentLesson), isNull(cardStates.cardId)))
+    .where(
+      and(
+        eq(lessons.deck, "book"),
+        gte(lessons.number, floor),
+        lte(lessons.number, currentLesson),
+        isNull(cardStates.cardId),
+      ),
+    )
     .get();
   return row?.count ?? 0;
 }

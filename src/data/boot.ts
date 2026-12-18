@@ -45,7 +45,16 @@ export function bootOnce(): BootResult {
     sqlite.execSync("PRAGMA foreign_keys = ON");
 
     const deviceId = ensureDeviceId(db);
-    seedContent(db);
+    /*
+      Bundled content may not take the app down either. If applying a new
+      bundle fails it rolls back, the content version is not written, and the
+      app opens on the lessons it already has. The next launch tries again.
+    */
+    try {
+      seedContent(db);
+    } catch (e) {
+      console.warn("Lesson content seed failed", e);
+    }
     /*
       The Quranic Words track seeds in its own transaction and may not take the
       app down with it: if it fails it rolls back, the track shows nothing, and

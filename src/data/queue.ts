@@ -1,5 +1,6 @@
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 
+import { newWordsFloor } from "@/engine/books";
 import { pickDistractors } from "@/engine/distractors";
 import { tilesFor, type Tile } from "@/engine/letters";
 import { modeFor, type Mode } from "@/engine/modes";
@@ -97,7 +98,18 @@ export function countDue(
   return row?.count ?? 0;
 }
 
-export function countNewAvailable(db: Db, profileId: number, currentLesson: number): number {
+/*
+  New words waiting in the book: no state yet, in a lesson that is open, and
+  not before `floor`, the first lesson new words are drawn from (see
+  newWordsFloor in engine/books). The floor is 1 unless the learner started at
+  a later book and said they already know the earlier ones.
+*/
+export function countNewAvailable(
+  db: Db,
+  profileId: number,
+  currentLesson: number,
+  floor = 1,
+): number {
   const row = db
     .select({ count: sql<number>`count(*)`.mapWith(Number) })
     .from(cards)
@@ -110,7 +122,14 @@ export function countNewAvailable(db: Db, profileId: number, currentLesson: numb
         eq(cardStates.profileId, profileId),
       ),
     )
-    .where(and(lte(lessons.number, currentLesson), isNull(cardStates.cardId)))
+    .where(
+      and(
+        eq(lessons.deck, "book"),
+        gte(lessons.number, floor),
+        lte(lessons.number, currentLesson),
+        isNull(cardStates.cardId),
+      ),
+    )
     .get();
   return row?.count ?? 0;
 }
@@ -119,8 +138,9 @@ export function countNewAvailable(db: Db, profileId: number, currentLesson: numb
   Bucket order, per the spec:
     1. lapsed cards from earlier this session, handled in the client
     2. cards where dueAt <= now, oldest first, capped at maxReviews
-    3. new cards from lessons 1..currentLesson with no state row,
-       capped at newPerDay
+    3. new cards from lessons floor..currentLesson with no state row,
+       capped at newPerDay. The floor is the first lesson of the book new
+       words start from (settings.currentBook), 1 for almost everyone.
 
   The relearn bucket lives in the session component rather than here, because
   "earlier this session" is not a database fact.
@@ -176,6 +196,24 @@ export function buildQueue(
         ? undefined
         : lte(lessons.number, config.currentLesson),
   );
+
+  /*
+    New words also have a floor: the first lesson of the book the learner said
+    new words start from. Somebody who joins at Book 2 already knowing Book 1
+    should not be handed Book 1 as new.
+
+    Only the NEW bucket is bounded. A Book 1 card that has been answered is
+    still due when it is due, and still comes up in practice. A chosen set of
+    lessons ("Drill this lesson") ignores the floor, because the learner asked
+    for those lessons by name. The numbers trainer has no books.
+  */
+  const newFilter =
+    chosen.length || deck !== "book"
+      ? lessonFilter
+      : and(
+          lessonFilter,
+          gte(lessons.number, newWordsFloor(config.currentBook, config.currentLesson)),
+        );
 
   /*
     Which direction to ask in.
@@ -255,7 +293,7 @@ export function buildQueue(
         eq(cardStates.profileId, profileId),
       ),
     )
-    .where(and(lessonFilter, isNull(cardStates.cardId)))
+    .where(and(newFilter, isNull(cardStates.cardId)))
     /* Insertion order, which follows the content asset's order, which follows
        the book. This is what makes new words arrive in book order. */
     .orderBy(asc(cards.id))
@@ -350,6 +388,8 @@ export function buildQuestions(
     .select({ arabic: cards.arabic, english: cards.english, type: cards.type })
     .from(cards)
     .innerJoin(lessons, eq(cards.lessonId, lessons.id))
+    /* No deck filter, on purpose: the numbers trainer drills through here too
+       and names its own stages. The caller says which lessons. */
     .where(inArray(lessons.number, lessonNumbers))
     .all();
 

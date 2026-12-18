@@ -124,7 +124,7 @@ export function getStats(db: Db, profileId: number, now = new Date()): Stats {
         eq(cardStates.profileId, profileId),
       ),
     )
-    .where(sql`${lessons.number} <= ${config.currentLesson}`)
+    .where(and(eq(lessons.deck, "book"), sql`${lessons.number} <= ${config.currentLesson}`))
     .all();
 
   const maturity: Record<Maturity, number> = { unseen: 0, learning: 0, mature: 0 };

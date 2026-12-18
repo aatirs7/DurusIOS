@@ -463,3 +463,12 @@ export const LESSON_NOTES: Record<number, LessonNote> = {
     ],
   },
 };
+
+/*
+  The note for a lesson, or undefined when none has been written. Keyed by the
+  global lesson number (see engine/books), so the lessons of a later book have
+  no entry until somebody writes one, and the lesson page reads without it.
+*/
+export function lessonNoteFor(number: number): LessonNote | undefined {
+  return Object.prototype.hasOwnProperty.call(LESSON_NOTES, number) ? LESSON_NOTES[number] : undefined;
+}
