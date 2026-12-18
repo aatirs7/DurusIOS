@@ -226,9 +226,21 @@ describe("useAlong", () => {
     await act(async () => {
       wrong("b", 7, 2);
       wrong("d", 7, 3);
-      say(2, 7, words(2, 7));
+      say(2, 7, 5);
     });
     expect(result.current.r.shownMarks.map((m) => m.id)).toEqual(["a", "d"]);
+  });
+  it("the place wavering back and then far on again takes nothing down", async () => {
+    const { result } = await begin(true);
+    await act(async () => {
+      say(2, 6, words(2, 6));
+      mockSend({ type: "checker", id: "a", state: "confirmed", errorClass: "wrong_word", location: at(2, 6, 3) });
+      say(2, 7, 9);
+      mockSend({ type: "checker", id: "b", state: "confirmed", errorClass: "wrong_word", location: at(2, 7, 2) });
+      say(2, 6, 1);
+      say(2, 7, 10);
+    });
+    expect(result.current.r.shownMarks.map((m) => m.id)).toEqual(["a", "b"]);
   });
   it("one word back is not a second go", async () => {
     const { result } = await begin(true);

@@ -6,7 +6,7 @@ import { listen, type Listening, type Passage } from "./engine";
 import { micPermission } from "./mic";
 import { useModelState } from "./model";
 import type { Mark, RecitePhase } from "./marks";
-import { afterResaying, applyChecker, heardTo, jumpsAhead, saidTo, takeBack, wentBack } from "./marks";
+import { afterResaying, applyChecker, heardTo, jumpsAhead, saidOn, saidTo, takeBack, wentBack } from "./marks";
 import { ayahWordCount } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { canRecite } from "./native";
@@ -122,6 +122,7 @@ export function useRecite(passage: Passage | null, opts: { said?: boolean; wait?
       held.current = false;
       if (saidRef.current && p) {
         if (lastAt.current && wentBack(lastAt.current, w)) again.current = { from: w, old: new Set(now.current.marks.map((m) => m.id)) };
+        else if (lastAt.current && again.current && !saidOn(lastAt.current, w)) again.current = null;
         lastAt.current = w;
         if (again.current) {
           const left = afterResaying(now.current.marks, again.current.old, again.current.from, w);

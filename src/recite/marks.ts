@@ -108,12 +108,21 @@ export function jumpsAhead(
   to an earlier ayah, starts a second go from there. The marks that were up
   when it started come down as the reciter passes each one again; a word
   still wrong is marked afresh by the checker. One word back is not enough:
-  the engine's place can waver by a word.
+  the engine's place can waver by a word. And it has to be said through: a
+  long step forward (the place had only wavered back for a moment) ends the
+  second go, and takes nothing down.
 */
 type Place = { surah: number; ayah: number; word: number };
 const before = (a: Place, b: Place) => a.ayah < b.ayah || (a.ayah === b.ayah && a.word < b.word);
 export function wentBack(last: Place, w: Place): boolean {
   return w.surah === last.surah && (w.ayah < last.ayah || (w.ayah === last.ayah && w.word <= last.word - 2));
+}
+/* A step forward small enough to have been said: a few words on, or into the next ayah. */
+const STEP = 6;
+export function saidOn(last: Place, w: Place): boolean {
+  if (w.surah !== last.surah) return false;
+  if (w.ayah === last.ayah) return w.word - last.word <= STEP;
+  return w.ayah < last.ayah || (w.ayah === last.ayah + 1 && w.word <= STEP);
 }
 /* The marks left once the reciter has said again from `from` up to `to`. `old`: the ids up when the second go began. */
 export function afterResaying(marks: Mark[], old: ReadonlySet<string>, from: Place, to: Place): Mark[] {

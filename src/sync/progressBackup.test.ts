@@ -58,6 +58,16 @@ describe("bookmark collections", () => {
     expect(usePrefs.getState().bookmarkCollections).toBe(before);
   });
 
+  it("applying the same copy again changes nothing, so a backup does not set off another", () => {
+    const two = { id: "bbbbbb", name: "Kahf", ayahs: [9], made: T + 5, at: T + 20 };
+    const remote = { events: [], passed: [], bookmarks: [9, 42], bookmarkAt: { 42: T, 9: T }, collections: [two, friday], collectionsGone: { cccccc: T } };
+    applyRemote(remote);
+    const set = jest.spyOn(usePrefs, "setState");
+    applyRemote(remote);
+    applyRemote({ ...remote, collections: [friday, two] });
+    expect(set).not.toHaveBeenCalled();
+    set.mockRestore();
+  });
   it("come back to a phone that has none (a reinstall)", () => {
     usePrefs.setState({ bookmarks: [], bookmarkAt: {}, bookmarkCollections: undefined, bookmarkCollectionsGone: undefined });
     applyRemote({ events: [], passed: [], bookmarks: [42], bookmarkAt: { 42: T }, collections: [friday] });
