@@ -677,7 +677,8 @@ export default function Onboarding() {
 
   /* The garden runs through the whole first run for everyone (owner, 14 Dec: Bloom garden),
      and after "Choose your look" only if they picked Flower: Light and Dark get the app's own ground. */
-  const look: Look = theme.key;
+  /* A private look counts as Flower here: it is a scene, not the app's plain ground. */
+  const look: Look = theme.key === "light" || theme.key === "dark" ? theme.key : "flower";
   const flowery = step === "open" || look === "flower";
   const pickLook = (l: Look) => setThemeChoice(l);
   const HOURS: Partial<Record<Step, number>> = { open: 0, theme: 0, name: 0, hifz: 1, reminders: 2, signin: 1, map: 2 };

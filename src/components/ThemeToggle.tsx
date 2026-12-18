@@ -4,7 +4,10 @@ import { useReducedMotion } from "react-native-reanimated";
 
 import { LookIcon } from "@/components/LookIcon";
 import { switchTheme } from "@/components/ThemeFade";
-import { nextLook, useThemeChoice } from "@/state/theme";
+import { SCENES } from "@/scenes";
+import { useExtras } from "@/state/extras";
+import { nextStop, useThemeChoice } from "@/state/theme";
+import { PRIVATE_NAMES, isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /* The review card face stays bare. Nothing to tap but the card. */
@@ -23,21 +26,25 @@ const NAMES = { flower: "Flower", light: "Light", dark: "Dark" } as const;
 */
 export function ThemeToggle({ width = 40 }: { width?: number } = {}) {
   const theme = useTheme();
-  const toggle = useThemeChoice((s) => s.toggle);
+  const setChoice = useThemeChoice((s) => s.setChoice);
+  const setPrivateLook = useThemeChoice((s) => s.setPrivateLook);
+  /* Empty for everyone but an account with private looks, and then the walk is the usual three. */
+  const unlocked = useExtras((s) => s.looks);
   const pathname = usePathname();
   const still = useReducedMotion();
 
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
   const now = theme.key;
-  const next = nextLook(now);
+  const next = nextStop(now, unlocked);
   const color = next === "light" ? theme.colors.saffron : next === "flower" ? theme.colors.clay : theme.colors.lapis;
+  const go = () => (isPrivateKey(next) ? setPrivateLook(next) : setChoice(next));
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Switch to ${NAMES[next]}`}
-      onPress={() => switchTheme(now, next, () => toggle(now), still)}
+      accessibilityLabel={`Switch to ${isPrivateKey(next) ? PRIVATE_NAMES[next] : NAMES[next]}`}
+      onPress={() => switchTheme(now, next, go, still)}
       hitSlop={width < 40 ? 4 : undefined}
       style={({ pressed }) => ({
         width,
@@ -47,7 +54,7 @@ export function ThemeToggle({ width = 40 }: { width?: number } = {}) {
         opacity: pressed ? 1 : 0.7,
       })}
     >
-      <LookIcon look={next} color={color} size={22} />
+      {isPrivateKey(next) ? SCENES[next].Icon({ color, size: 22 }) : <LookIcon look={next} color={color} size={22} />}
     </Pressable>
   );
 }

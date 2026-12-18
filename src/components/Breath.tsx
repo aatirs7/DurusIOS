@@ -4,6 +4,8 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, 
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 
 import { FlowerGround } from "@/components/FlowerGround";
+import { SceneGround } from "@/scenes/SceneGround";
+import { isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -52,6 +54,7 @@ function Wash({ id, color, size, top, left, period, delay, peak }: { id: string;
 export function Breath({ calm = false, frost = false }: { calm?: boolean; frost?: boolean }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
+  if (isPrivateKey(theme.key)) return <SceneGround look={theme.key} dark={theme.dark} calm={calm} frost={frost} />;
   if (theme.key === "flower") return <FlowerGround calm={calm} frost={frost} />;
   const big = Math.round(Math.max(width, height) * 0.9);
   /* Light paper washes a soft tint out, so day gets the stronger one; night

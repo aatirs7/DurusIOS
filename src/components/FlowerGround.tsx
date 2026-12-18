@@ -11,6 +11,8 @@ import { GlassGrid } from "@/onboarding/Garden";
 import { Meadow } from "@/onboarding/Hybrid";
 import { Petal } from "@/onboarding/Quiet";
 import { windStir, windT, windX } from "@/onboarding/wind";
+import { SceneGround } from "@/scenes/SceneGround";
+import { isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -122,6 +124,7 @@ export function FlowerGround({ calm = false, frost = false }: { calm?: boolean; 
 /* For screens that keep a plain ground in Light and Dark but should bloom in Flower (Progress). */
 export function FlowerOnly() {
   const theme = useTheme();
+  if (isPrivateKey(theme.key)) return <SceneGround look={theme.key} dark={theme.dark} />;
   return theme.key === "flower" ? <FlowerGround /> : null;
 }
 

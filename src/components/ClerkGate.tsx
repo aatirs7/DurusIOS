@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { db } from "@/data/client";
 import { clearActiveAccount, resolveProfile } from "@/data/session";
+import { forgetExtras, refreshExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
 import { useSession } from "@/state/session";
 import { bootstrapProfile } from "@/sync/bootstrap";
@@ -44,6 +45,8 @@ export function ClerkGate() {
         clearActiveAccount(db);
         boundTo.current = null;
       }
+      /* The private looks belong to the account that had them. */
+      forgetExtras();
       return;
     }
 
@@ -58,6 +61,8 @@ export function ClerkGate() {
       user.username ??
       user.primaryEmailAddress?.emailAddress?.split("@")[0] ??
       "You";
+
+    void refreshExtras(getToken);
 
     try {
       const profileId = resolveProfile(db, user.id, name);

@@ -29,7 +29,11 @@ export type ColorToken =
 export type Hex = `#${string}`;
 export type Palette = Readonly<Record<ColorToken, Hex>>;
 
-export type SchemeKey = "light" | "dark" | "flower";
+/* The private looks (owner, 17 Dec): made for one person, unlocked per account by the server (src/state/extras.ts). */
+export const PRIVATE_KEYS = ["princess", "moonlit", "andalus", "rose", "cherry", "winter"] as const;
+export type PrivateKey = (typeof PRIVATE_KEYS)[number];
+
+export type SchemeKey = "light" | "dark" | "flower" | PrivateKey;
 
 /*
   `track` is the empty part of the big progress rings (Progress, Learn,
@@ -118,17 +122,159 @@ export const WINTER = {
   frost: "#ffffff",
 } as const;
 
+/*
+  The private looks. Each is a sky with scenery under the same fine glass
+  tiles as Flower (src/scenes), a palette that reads on it, and the scenery's
+  own colours (SCENE_ART, one block a scene).
+*/
+const princess: Palette = {
+  paper: "#f3dfe6",
+  surface: "#fdf8f4",
+  surfaceSunk: "#ead0da",
+  track: "#f6e6ec",
+  ink: "#4a1f3d",
+  inkSoft: "#7a4d6a",
+  inkFaint: "#ab869c",
+  rule: "#e2c3cf",
+  lapis: "#8c3a6c",
+  lapisWash: "#f6e3ec",
+  verdigris: "#2f6b5c",
+  clay: "#a13a55",
+  saffron: "#946a1c",
+};
+
+const moonlit: Palette = {
+  paper: "#141a38",
+  surface: "#1e2548",
+  surfaceSunk: "#262e55",
+  track: "#2e3763",
+  ink: "#eeeaf6",
+  inkSoft: "#b0afd0",
+  inkFaint: "#74769c",
+  rule: "#303961",
+  lapis: "#f0cf7e",
+  lapisWash: "#2a2f55",
+  verdigris: "#7cc3ad",
+  clay: "#e0919b",
+  saffron: "#f0cf7e",
+};
+
+const andalus: Palette = {
+  paper: "#f1e6d2",
+  surface: "#fcf8ef",
+  surfaceSunk: "#e6d8be",
+  track: "#f4ebdb",
+  ink: "#12305a",
+  inkSoft: "#47608a",
+  inkFaint: "#8496b3",
+  rule: "#dccdb1",
+  lapis: "#1f5a9c",
+  lapisWash: "#e3ecf5",
+  verdigris: "#1f6f66",
+  clay: "#a8492f",
+  saffron: "#99691a",
+};
+
+const rose: Palette = {
+  paper: "#f4dfd3",
+  surface: "#fdf7f1",
+  surfaceSunk: "#ebd0c3",
+  track: "#f7e7dd",
+  ink: "#4a1c26",
+  inkSoft: "#7c4a52",
+  inkFaint: "#ad8389",
+  rule: "#e3c5b9",
+  lapis: "#9c2f4a",
+  lapisWash: "#f7e2e3",
+  verdigris: "#3a6a45",
+  clay: "#a13a3a",
+  saffron: "#96661a",
+};
+
+const cherry: Palette = {
+  paper: "#f6e4ea",
+  surface: "#fefaf9",
+  surfaceSunk: "#eed5dd",
+  track: "#f9eaee",
+  ink: "#3d2238",
+  inkSoft: "#6f5269",
+  inkFaint: "#a38c9e",
+  rule: "#e6cbd5",
+  lapis: "#b0477a",
+  lapisWash: "#f9e6ee",
+  verdigris: "#3c6f5c",
+  clay: "#a33f58",
+  saffron: "#8f6a22",
+};
+
+const winter: Palette = {
+  paper: "#dfe7f2",
+  surface: "#f9fbfd",
+  surfaceSunk: "#d2dceb",
+  track: "#e6edf6",
+  ink: "#16294d",
+  inkSoft: "#4a5e85",
+  inkFaint: "#8697b5",
+  rule: "#c8d4e6",
+  lapis: "#2c5a9a",
+  lapisWash: "#e2ebf6",
+  verdigris: "#2c6c6a",
+  clay: "#96455a",
+  saffron: "#7d6a3a",
+};
+
+export type SceneSky = Readonly<{ top: Hex; mid: Hex; low: Hex }>;
+export const SCENE_SKY: Readonly<Record<PrivateKey, SceneSky>> = {
+  princess: { top: "#c9a9d6", mid: "#f0cfdd", low: "#fbe3cf" },
+  moonlit: { top: "#0c1130", mid: "#1c2452", low: "#3a3a70" },
+  andalus: { top: "#9cc4e4", mid: "#e3e6e0", low: "#f3dcb4" },
+  rose: { top: "#e9b99a", mid: "#f6d6c4", low: "#f8e6cf" },
+  cherry: { top: "#b9d3ee", mid: "#f1dde8", low: "#fbe6ea" },
+  winter: { top: "#a9bfe0", mid: "#d9e3f1", low: "#f2f1f5" },
+};
+
+/* The scenery's own colours, one block a scene. Named by what they paint. */
+export const SCENE_ART = {
+  princess: { far: "#d9b7d8", hill: "#c79bc4", near: "#b481b3", wall: "#fbeef0", shade: "#e7c9d6", roof: "#b0567f", gold: "#e8c36a", window: "#f9dc8c", cloud: "#fff6f4", petal: "#f3a9bf", sparkle: "#fff1c2" },
+  moonlit: { moon: "#f7ecc4", halo: "#f0cf7e", star: "#fbf6e2", far: "#1a2150", hill: "#131a40", near: "#0c1230", leaf: "#1f3a4a", lantern: "#f6b65a", glow: "#ffd98a", cord: "#59608c", firefly: "#e6f3a0" },
+  andalus: { stone: "#f2e3c6", shade: "#d9c29a", arch: "#e9d5b0", tileBlue: "#1f5a9c", tileDeep: "#12305a", tileWhite: "#fbf7ee", tileGold: "#d9a441", water: "#8ec7d8", spray: "#eaf6f8", leaf: "#3f7a5a", orange: "#e58a2e" },
+  rose: { wall: "#e7c7ae", wallShade: "#d3ab90", leaf: "#4f7a4c", leafDeep: "#355c3a", stem: "#49683f", rose: "#c83a5c", roseDeep: "#9c2444", roseLight: "#f09aa8", bud: "#e0607a", gold: "#f4d48a", petal: "#f2a3b0" },
+  cherry: { bough: "#5a3a3a", twig: "#74504c", blossom: "#fbd3e0", blossomDeep: "#f09ebc", heart: "#d9608c", leaf: "#8fb58a", hill: "#e3c9dc", far: "#eed9e6", petal: "#fbc6d8", sun: "#fff3e2", bird: "#6d5a70" },
+  winter: { far: "#c3d2ea", hill: "#e6edf7", near: "#f7f9fd", wall: "#eef3fa", shade: "#c5d3e8", roof: "#7f9dcb", ice: "#b7d3ee", window: "#f6e2a6", pine: "#4d6d7f", snow: "#fdfdff", sparkle: "#ffffff" },
+} as const satisfies Record<PrivateKey, Record<string, Hex>>;
+
+/* `ground`: what is drawn behind a breathing screen. "plain" washes, the Flower garden, or a private look's scene. */
 export type Theme = Readonly<{
   key: SchemeKey;
   dark: boolean;
   colors: Palette;
+  ground: "plain" | "flower" | "scene";
 }>;
 
 export const THEMES: Readonly<Record<SchemeKey, Theme>> = {
-  light: { key: "light", dark: false, colors: light },
-  dark: { key: "dark", dark: true, colors: dark },
-  flower: { key: "flower", dark: false, colors: flower },
+  light: { key: "light", dark: false, colors: light, ground: "plain" },
+  dark: { key: "dark", dark: true, colors: dark, ground: "plain" },
+  flower: { key: "flower", dark: false, colors: flower, ground: "flower" },
+  princess: { key: "princess", dark: false, colors: princess, ground: "scene" },
+  moonlit: { key: "moonlit", dark: true, colors: moonlit, ground: "scene" },
+  andalus: { key: "andalus", dark: false, colors: andalus, ground: "scene" },
+  rose: { key: "rose", dark: false, colors: rose, ground: "scene" },
+  cherry: { key: "cherry", dark: false, colors: cherry, ground: "scene" },
+  winter: { key: "winter", dark: false, colors: winter, ground: "scene" },
 };
+
+export const PRIVATE_NAMES: Readonly<Record<PrivateKey, string>> = {
+  princess: "Princess",
+  moonlit: "Moonlit garden",
+  andalus: "Andalusian courtyard",
+  rose: "Rose garden",
+  cherry: "Cherry blossom",
+  winter: "Winter palace",
+};
+
+export function isPrivateKey(k: unknown): k is PrivateKey {
+  return typeof k === "string" && (PRIVATE_KEYS as readonly string[]).includes(k);
+}
 
 export const SCHEME_KEYS = ["light", "dark", "flower"] as const;
 

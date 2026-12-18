@@ -188,7 +188,7 @@ export default function RootLayout() {
       Appearance.setColorScheme?.(null as unknown as "light");
     } else {
       /* Flower is a light look as far as iOS is concerned. */
-      Appearance.setColorScheme?.(choice === "flower" ? "light" : choice);
+      Appearance.setColorScheme?.(theme.ground !== "plain" ? (theme.dark ? "dark" : "light") : choice === "flower" ? "light" : choice);
     }
   }, [theme, choice]);
 

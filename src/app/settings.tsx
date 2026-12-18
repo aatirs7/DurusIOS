@@ -14,6 +14,7 @@ import { METHODS, methodFor } from "@/prayer/times";
 import { db } from "@/data/client";
 import { highestBookLesson } from "@/data/drills";
 import { lessonLabel } from "@/engine/books";
+import { PrivateLooks, plainLook } from "@/scenes/PrivateLooks";
 import { hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { usePrayer } from "@/state/prayer";
 import { usePrefs } from "@/state/prefs";
@@ -246,7 +247,8 @@ export default function SettingsHub() {
       </View>
 
       <View style={s.looks}>
-        <ThemeCards value={theme.key} onPick={setThemeChoice} w={cardW} lines={false} repick={themeChoice === "system"} />
+        <ThemeCards value={(plainLook(theme.key) ?? "") as never} onPick={setThemeChoice} w={cardW} lines={false} repick={themeChoice === "system"} />
+        <PrivateLooks />
         {/* System lives under the looks: on, Durus follows the phone between Light and Dark. */}
         <View style={s.match}>
           <Glyph name="phone" color={theme.colors.inkSoft} size={16} />
@@ -257,7 +259,7 @@ export default function SettingsHub() {
             value={themeChoice === "system"}
             onValueChange={(on) => {
               haptics.select();
-              setThemeChoice(on ? "system" : theme.key);
+              setThemeChoice(on ? "system" : (plainLook(theme.key) ?? "flower"));
             }}
             trackColor={sw}
             accessibilityLabel="Match the phone's light or dark setting"

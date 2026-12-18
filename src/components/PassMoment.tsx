@@ -10,6 +10,9 @@ import { FLAKES, GROUND_SKY, Snowflake, WINTER_ON } from "@/components/Winter";
 import { Petal, Stem } from "@/onboarding/Quiet";
 import { MARGIN, space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
+import { SCENES } from "@/scenes";
+import { SceneGround } from "@/scenes/SceneGround";
+import { isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -218,9 +221,11 @@ export function PassMoment({
   }, [still]);
 
   const flower = theme.key === "flower";
+  const scene = isPrivateKey(theme.key) ? theme.key : null;
+  const Celebrate = scene ? SCENES[scene].Celebrate : null;
   /* Cream light in the garden, where blue on the lavender sky would dull the name; the accent elsewhere. */
-  const glow = flower ? theme.colors.surface : theme.colors.lapis;
-  const peak = flower ? 0.85 : theme.dark ? 0.3 : 0.22;
+  const glow = flower || (scene && !theme.dark) ? theme.colors.surface : theme.colors.lapis;
+  const peak = flower || (scene && !theme.dark) ? 0.85 : theme.dark ? 0.3 : 0.22;
 
   return (
     <Animated.View
@@ -229,8 +234,13 @@ export function PassMoment({
       /* Over the whole sheet, past the test's own margins and the grabber above it. */
       style={[{ position: "absolute", top: -space(6), bottom: 0, left: -bleed, right: -bleed, overflow: "hidden", backgroundColor: theme.colors.paper }, veilStyle]}
     >
-      <View pointerEvents="none" testID={flower ? "pass-flower" : theme.dark ? "pass-dark" : "pass-light"} style={StyleSheet.absoluteFill}>
-        {flower ? <FlowerScene w={w} h={h} still={still} /> : <WashScene w={w} h={h} still={still} dark={theme.dark} gold={theme.colors.saffron} blue={theme.colors.lapis} />}
+      <View pointerEvents="none" testID={scene ? `pass-${scene}` : flower ? "pass-flower" : theme.dark ? "pass-dark" : "pass-light"} style={StyleSheet.absoluteFill}>
+        {scene && Celebrate ? (
+          <>
+            <SceneGround look={scene} dark={theme.dark} calm />
+            <Celebrate w={w} h={h} still={still} />
+          </>
+        ) : flower ? <FlowerScene w={w} h={h} still={still} /> : <WashScene w={w} h={h} still={still} dark={theme.dark} gold={theme.colors.saffron} blue={theme.colors.lapis} />}
       </View>
 
       <View style={{ flex: 1, paddingTop: space(6), paddingHorizontal: MARGIN }}>
