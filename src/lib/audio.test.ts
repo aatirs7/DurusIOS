@@ -150,7 +150,7 @@ describe("the speed of a recitation", () => {
   });
 
   it("a word, or anything else, played after a slowed recitation is back at 1", async () => {
-    usePrefs.setState({ listenSpeed: 0.5 });
+    usePrefs.setState({ listenSpeed: 0.75 });
     playRecitation("ayah", 1, 2, 2, source);
     await settle();
     stopRecitation();
@@ -201,15 +201,15 @@ describe("the speed of a recitation", () => {
     await settle();
     expect(fp.loop === true || fs.loop === true).toBe(true);
     calls.length = 0;
-    usePrefs.setState({ listenSpeed: 0.5 });
+    usePrefs.setState({ listenSpeed: 0.75 });
     await settle();
     expect(fp.loop === true || fs.loop === true).toBe(false);
-    expect(calls.filter((c) => c === "rate 0.5" || c === "play")).toEqual(["rate 0.5", "play"]);
+    expect(calls.filter((c) => c === "rate 0.75" || c === "play")).toEqual(["rate 0.75", "play"]);
     expect(getRecitation()).toMatchObject({ mode: "loop", ayah: 2, from: 2, last: 2, playing: true });
     /* From here it is a new speed on the same sound. */
     calls.length = 0;
-    usePrefs.setState({ listenSpeed: 0.75 });
-    expect(calls).toEqual(["rate 0.75"]);
+    usePrefs.setState({ listenSpeed: 1.25 });
+    expect(calls).toEqual(["rate 1.25"]);
     stopRecitation();
     usePrefs.setState({ listenSpeed: undefined });
     playAudio("reset.mp3");

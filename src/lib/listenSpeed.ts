@@ -8,7 +8,7 @@
   everything counted on the clock: the place is asked ten times a second, and
   at 1.5 a tenth of a second on the clock is 150 ms of the recording.
 */
-export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5] as const;
+export const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /* The kept speed, or 1 for anything else (never chosen, or a value no longer offered). */
@@ -16,7 +16,7 @@ export function speedOf(kept: unknown): Speed {
   return (SPEEDS as readonly unknown[]).includes(kept) ? (kept as Speed) : 1;
 }
 
-/* One control goes round them: 1, 1.25, 1.5, 0.5, 0.75 and back to 1. */
+/* One control goes round them: 1, 1.25, 1.5, 0.75 and back to 1. */
 export function nextSpeed(now: unknown): Speed {
   return SPEEDS[(SPEEDS.indexOf(speedOf(now)) + 1) % SPEEDS.length];
 }
