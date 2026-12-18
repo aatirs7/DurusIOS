@@ -11,6 +11,16 @@
   below exist for type checking only and emit nothing. Colours arrive in the
   props (tokens.ts WIDGET_SKIES), so no colour is written here.
 
+  Three rules learned the hard way (18 Dec):
+  - No backslash anywhere in a widget function. The build writes the
+    function into a template literal as it stands, so a backslash is lost
+    (a regex lost one and matched the wrong thing).
+  - No fixedSize() on a Text that shows a date or a timer. Such a Text has
+    no size of its own, and on a phone the whole widget drew nothing.
+  - Each layout draws its "Open Durus" card when its props are missing (iOS
+    asks for a placeholder with none) or when anything in it throws. That
+    card's colours are the "@sky...@" marks, filled in by splice.ts.
+
   The layouts are sent to the extension each time the app starts, so a
   change to them ships in an update, not a build.
 */
@@ -34,7 +44,6 @@ declare const padding: typeof M.padding;
 declare const frame: typeof M.frame;
 declare const opacity: typeof M.opacity;
 declare const monospacedDigit: typeof M.monospacedDigit;
-declare const fixedSize: typeof M.fixedSize;
 declare const lineLimit: typeof M.lineLimit;
 declare const tint: typeof M.tint;
 declare const multilineTextAlignment: typeof M.multilineTextAlignment;
@@ -81,218 +90,247 @@ export type PrayerProps = {
 export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   "widget";
   const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
+  /* Drawn when there is nothing to show: no props yet, or something below threw. */
+  const open = (line: string, url: string) => {
+    const f = env ? env.widgetFamily : "";
+    if (f === "accessoryInline") return <Text>{line}</Text>;
+    if (f === "accessoryCircular" || f === "accessoryRectangular") {
+      return (
+        <VStack modifiers={[widgetURL(url)]}>
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), multilineTextAlignment("center")]}>{line}</Text>
+        </VStack>
+      );
+    }
+    const s = (p && p.sky) || { top: "@sky.top@", low: "@sky.low@", ink: "@sky.ink@", soft: "@sky.soft@", glow: "@sky.glow@" };
+    return (
+      <ZStack modifiers={[widgetURL(url)]}>
+        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [s.top, s.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
+        <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
+          <Image systemName="moon.stars.fill" size={18} color={s.glow} />
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(s.ink), multilineTextAlignment("center")]}>{line}</Text>
+        </VStack>
+      </ZStack>
+    );
+  };
+  /* iOS asked for a placeholder, or nothing has been stored yet: no props at all. */
+  if (!p || !p.sky) return open("Open Durus", "durus://barakah");
   if (!p.nextAt) {
     /* No place yet (sync.ts placeholder). */
-    if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
-    return (
-      <ZStack modifiers={[widgetURL("durus://barakah?setup=prayer")]}>
-        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
-        <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
-          <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
-          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Tap to set up prayer times</Text>
+    if (env.widgetFamily === "accessoryInline") return open("Open Durus for prayer times", "durus://barakah?setup=prayer");
+    return open("Tap to set up prayer times", "durus://barakah?setup=prayer");
+  }
+  try {
+    const fam = env.widgetFamily;
+    /*
+      The prayer in focus (owner, 15 Dec: at Asr time it showed Maghrib before
+      Asr was prayed): the one whose time has begun, until it is marked here
+      or the next one begins; then the next. Marking it on the dots moves the
+      focus on at once.
+    */
+    const mk = p.marks ?? [0, 0, 0, 0, 0];
+    const due = !!p.day && p.current >= 0 && (mk[p.current] ?? 0) === 0;
+    const focus = due ? p.current : p.next;
+    const at = new Date(due ? p.times[p.current] : p.nextAt);
+    const name = p.names[focus];
+    const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
+
+    if (fam === "accessoryInline") {
+      /* One line of text only: the time is written out here, in the phone's own format. */
+      return <Text>{`${name} ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>;
+    }
+
+    if (fam === "accessoryCircular") {
+      /* Small and round: the hour's symbol, the prayer and its time, nothing more. */
+      return (
+        <ZStack modifiers={[widgetURL("durus://barakah")]}>
+          {/* expo-widgets 55 cannot render AccessoryWidgetBackground (it shows "Unable to get the view"), so a faint circle stands in. */}
+          <Circle modifiers={[opacity(0.18)]} />
+          <VStack spacing={0}>
+            <Image systemName={SYMBOLS[focus] as never} size={11} />
+            <Text modifiers={[font({ size: 12, weight: "bold" }), lineLimit(1)]}>{name}</Text>
+            <Text modifiers={[font({ size: 11, weight: "medium" }), lineLimit(1)]}>{at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/[^0-9]?[AP]M$/i, "")}</Text>
+          </VStack>
+        </ZStack>
+      );
+    }
+
+    if (fam === "accessoryRectangular") {
+      /* Owner's reference (14 Dec): the Hijri date, "Fajr at 06:00", then how long until it. */
+      return (
+        <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
+          <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{p.hijri || name}</Text>
+          <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{`${name} at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>
+          {due ? (
+            <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>Now, not yet marked</Text>
+          ) : (
+            <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
+          )}
         </VStack>
-      </ZStack>
+      );
+    }
+
+    const sky_ = (
+      <Rectangle
+        modifiers={[
+          foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }),
+        ]}
+      />
     );
-  }
-  const fam = env.widgetFamily;
-  /*
-    The prayer in focus (owner, 15 Dec: at Asr time it showed Maghrib before
-    Asr was prayed): the one whose time has begun, until it is marked here
-    or the next one begins; then the next. Marking it on the dots moves the
-    focus on at once.
-  */
-  const mk = p.marks ?? [0, 0, 0, 0, 0];
-  const due = !!p.day && p.current >= 0 && (mk[p.current] ?? 0) === 0;
-  const focus = due ? p.current : p.next;
-  const at = new Date(due ? p.times[p.current] : p.nextAt);
-  const name = p.names[focus];
-  const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
 
-  if (fam === "accessoryInline") {
-    /* One line of text only: the time is written out here, in the phone's own format. */
-    return <Text>{`${name} ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>;
-  }
-
-  if (fam === "accessoryCircular") {
-    /* Small and round: the hour's symbol, the prayer and its time, nothing more. */
-    return (
-      <ZStack modifiers={[widgetURL("durus://barakah")]}>
-        {/* expo-widgets 55 cannot render AccessoryWidgetBackground (it shows "Unable to get the view"), so a faint circle stands in. */}
-        <Circle modifiers={[opacity(0.18)]} />
-        <VStack spacing={0}>
-          <Image systemName={SYMBOLS[focus] as never} size={11} />
-          <Text modifiers={[font({ size: 12, weight: "bold" }), lineLimit(1)]}>{name}</Text>
-          <Text modifiers={[font({ size: 11, weight: "medium" }), lineLimit(1)]}>{at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M$/i, "")}</Text>
-        </VStack>
-      </ZStack>
-    );
-  }
-
-  if (fam === "accessoryRectangular") {
-    /* Owner's reference (14 Dec): the Hijri date, "Fajr at 06:00", then how long until it. */
-    return (
-      <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
-        <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{p.hijri || name}</Text>
-        <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{`${name} at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>
-        {due ? (
-          <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>Now, not yet marked</Text>
-        ) : (
-          <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
-        )}
-      </VStack>
-    );
-  }
-
-  const sky_ = (
-    <Rectangle
-      modifiers={[
-        foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }),
-      ]}
-    />
-  );
-
-  /* The five prayers as dots: begun ones full, the next one in the glow colour, the rest faint. */
-  const dots = (
-    <HStack spacing={6}>
-      {p.names.map((n, i) => (
-        <Circle
-          key={n}
-          modifiers={[
-            frame({ width: 7, height: 7 }),
-            foregroundStyle(i === focus ? sky.glow : sky.ink),
-            opacity(i === focus ? 1 : i <= p.current ? 0.9 : 0.28),
-          ]}
-        />
-      ))}
-    </HStack>
-  );
-
-  /*
-    Medium and large: the dots are the day's prayer marks, and tapping one
-    marks it, as on Barakah (src/widgets/marks.ts): once late, twice on time,
-    three times clear. The tap runs here in the widget; the app reads it back.
-  */
-  const marks = p.marks ?? [0, 0, 0, 0, 0];
-  /*
-    Each dot's Button is a whole 28 by 44 cell, side by side with no gaps,
-    so a finger near a dot marks it instead of opening the app (owner, 14
-    Dec: the 18pt dots were hard to hit). The medium widget has no room for
-    a 44 high row, so the row keeps its 24 high place in the layout and the
-    cells reach 10 above and below it; the dots stay where they were. The
-    large widget has the room, so its row is 44 high.
-    The near-clear Rectangle fills the cell so all of it takes the tap.
-  */
-  const rowHigh = fam === "systemLarge" ? 44 : 24;
-  const tapDots = (
-    <HStack spacing={0} modifiers={[frame({ height: rowHigh })]}>
-      {p.names.map((n, i) => {
-        const v = marks[i] ?? 0;
-        const done = v >= 1;
-        const late = v > 0 && !done;
-        return (
-          <Button
+    /* The five prayers as dots: begun ones full, the next one in the glow colour, the rest faint. */
+    const dots = (
+      <HStack spacing={6}>
+        {p.names.map((n, i) => (
+          <Circle
             key={n}
-            target={`prayer_${i}`}
-            modifiers={[buttonStyle("plain"), accessibilityLabel(`${n}, ${done ? "on time" : late ? "prayed late" : "not marked"}`)]}
-            onPress={
-              (() => {
-                /* slice, not spread: spread can compile to a helper the widget runtime lacks. */
-                const nextMarks = (p.marks ?? [0, 0, 0, 0, 0]).slice();
-                const nextTaps = (p.taps ?? [0, 0, 0, 0, 0]).slice();
-                const was = nextMarks[i] ?? 0;
-                nextMarks[i] = was >= 1 ? 0 : was > 0 ? 1 : 0.5;
-                nextTaps[i] = Date.now();
-                return { marks: nextMarks, taps: nextTaps };
-              }) as never
-            }
-          >
-            <ZStack modifiers={[frame({ width: 28, height: 44 })]}>
-              <Rectangle modifiers={[foregroundStyle(sky.ink), opacity(0.001)]} />
-              {/* Late reads as on Barakah: a ring with its lower half filled. */}
-              {late ? (
-                <Image systemName="circle.bottomhalf.filled" size={17} color={sky.ink} modifiers={[opacity(0.9)]} />
-              ) : (
-                <Circle
-                  modifiers={[
-                    frame({ width: 18, height: 18 }),
-                    foregroundStyle(i === focus && !done ? sky.glow : sky.ink),
-                    opacity(done ? 0.9 : i === focus ? 0.45 : 0.18),
-                  ]}
-                />
-              )}
-              {done ? <Image systemName="checkmark" size={10} color={sky.top} /> : null}
-            </ZStack>
-          </Button>
-        );
-      })}
-    </HStack>
-  );
-
-  const nextBlock = (
-    <VStack alignment="leading" spacing={2}>
-      <HStack spacing={5}>
-        <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
-        <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{p.place.toUpperCase()}</Text>
-      </HStack>
-      <Spacer />
-      {/* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */}
-      <VStack alignment="center" spacing={2}>
-        <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
-        {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
-        {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
-        {/*
-          "Maghrib in 1:51:42" (owner, 15 Dec). A timer Text takes all the
-          width it is offered, so fixedSize holds it to its own width and the
-          line can be centred.
-        */}
-        <HStack spacing={5}>
-          <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
-          <Text
-            timerInterval={{ lower: new Date(p.prevAt), upper: due ? new Date(p.endsAt ?? p.nextAt) : at }}
-            countsDown
-            modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), fixedSize()]}
+            modifiers={[
+              frame({ width: 7, height: 7 }),
+              foregroundStyle(i === focus ? sky.glow : sky.ink),
+              opacity(i === focus ? 1 : i <= p.current ? 0.9 : 0.28),
+            ]}
           />
-        </HStack>
-      </VStack>
-    </VStack>
-  );
+        ))}
+      </HStack>
+    );
 
-  if (fam === "systemMedium" || fam === "systemLarge") {
+    /*
+      Medium and large: the dots are the day's prayer marks, and tapping one
+      marks it, as on Barakah (src/widgets/marks.ts): once late, twice on time,
+      three times clear. The tap runs here in the widget; the app reads it back.
+    */
+    const marks = p.marks ?? [0, 0, 0, 0, 0];
+    /*
+      Each dot's Button is a whole 28 by 44 cell, side by side with no gaps,
+      so a finger near a dot marks it instead of opening the app (owner, 14
+      Dec: the 18pt dots were hard to hit). The medium widget has no room for
+      a 44 high row, so the row keeps its 24 high place in the layout and the
+      cells reach 10 above and below it; the dots stay where they were. The
+      large widget has the room, so its row is 44 high.
+      The near-clear Rectangle fills the cell so all of it takes the tap.
+    */
+    const rowHigh = fam === "systemLarge" ? 44 : 24;
+    const tapDots = (
+      <HStack spacing={0} modifiers={[frame({ height: rowHigh })]}>
+        {p.names.map((n, i) => {
+          const v = marks[i] ?? 0;
+          const done = v >= 1;
+          const late = v > 0 && !done;
+          return (
+            <Button
+              key={n}
+              target={`prayer_${i}`}
+              modifiers={[buttonStyle("plain"), accessibilityLabel(`${n}, ${done ? "on time" : late ? "prayed late" : "not marked"}`)]}
+              onPress={
+                (() => {
+                  /* slice, not spread: spread can compile to a helper the widget runtime lacks. */
+                  const nextMarks = (p.marks ?? [0, 0, 0, 0, 0]).slice();
+                  const nextTaps = (p.taps ?? [0, 0, 0, 0, 0]).slice();
+                  const was = nextMarks[i] ?? 0;
+                  nextMarks[i] = was >= 1 ? 0 : was > 0 ? 1 : 0.5;
+                  nextTaps[i] = Date.now();
+                  return { marks: nextMarks, taps: nextTaps };
+                }) as never
+              }
+            >
+              <ZStack modifiers={[frame({ width: 28, height: 44 })]}>
+                <Rectangle modifiers={[foregroundStyle(sky.ink), opacity(0.001)]} />
+                {/* Late reads as on Barakah: a ring with its lower half filled. */}
+                {late ? (
+                  <Image systemName="circle.bottomhalf.filled" size={17} color={sky.ink} modifiers={[opacity(0.9)]} />
+                ) : (
+                  <Circle
+                    modifiers={[
+                      frame({ width: 18, height: 18 }),
+                      foregroundStyle(i === focus && !done ? sky.glow : sky.ink),
+                      opacity(done ? 0.9 : i === focus ? 0.45 : 0.18),
+                    ]}
+                  />
+                )}
+                {done ? <Image systemName="checkmark" size={10} color={sky.top} /> : null}
+              </ZStack>
+            </Button>
+          );
+        })}
+      </HStack>
+    );
+
+    /*
+      How wide the countdown is when this entry begins, which is the widest it
+      gets: "12:00:00", "1:51:42", "51:42" or "9:59" in 16pt rounded digits.
+    */
+    const until = due ? new Date(p.endsAt ?? p.nextAt) : at;
+    const left = until.getTime() - (env.date ? env.date.getTime() : Date.now());
+    const timerWide = left >= 36000000 ? 80 : left >= 3600000 ? 70 : left >= 600000 ? 54 : 44;
+
+    const nextBlock = (
+      <VStack alignment="leading" spacing={2}>
+        <HStack spacing={5}>
+          <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
+          <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{(p.place || "").toUpperCase()}</Text>
+        </HStack>
+        <Spacer />
+        {/* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */}
+        <VStack alignment="center" spacing={2}>
+          <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
+          {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
+          {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
+          {/*
+            "Maghrib in 1:51:42" (owner, 15 Dec). A timer Text takes all the
+            width it is offered, so a frame as wide as its digits holds it and
+            the line can be centred. Never fixedSize: see the top of this file.
+          */}
+          <HStack spacing={5}>
+            <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
+            <Text
+              timerInterval={{ lower: new Date(p.prevAt), upper: until }}
+              countsDown
+              modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), frame({ width: timerWide })]}
+            />
+          </HStack>
+        </VStack>
+      </VStack>
+    );
+
+    if (fam === "systemMedium" || fam === "systemLarge") {
+      return (
+        <ZStack modifiers={[widgetURL("durus://barakah")]}>
+          {sky_}
+          <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
+            <VStack alignment="leading">
+              {nextBlock}
+              <Spacer />
+              {p.day ? tapDots : dots}
+            </VStack>
+            <Spacer />
+            <VStack alignment="trailing" spacing={5}>
+              {p.names.map((n, i) => (
+                <HStack key={n} spacing={10} modifiers={[opacity(i === focus ? 1 : i <= p.current ? 0.55 : 0.85)]}>
+                  <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{n}</Text>
+                  <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink), monospacedDigit()]} />
+                </HStack>
+              ))}
+            </VStack>
+          </HStack>
+        </ZStack>
+      );
+    }
+
     return (
       <ZStack modifiers={[widgetURL("durus://barakah")]}>
         {sky_}
-        <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
-          <VStack alignment="leading">
+        <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 15 })]}>
+          <HStack>
             {nextBlock}
             <Spacer />
-            {p.day ? tapDots : dots}
-          </VStack>
-          <Spacer />
-          <VStack alignment="trailing" spacing={5}>
-            {p.names.map((n, i) => (
-              <HStack key={n} spacing={10} modifiers={[opacity(i === focus ? 1 : i <= p.current ? 0.55 : 0.85)]}>
-                <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{n}</Text>
-                <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink), monospacedDigit()]} />
-              </HStack>
-            ))}
-          </VStack>
-        </HStack>
+          </HStack>
+          {dots}
+        </VStack>
       </ZStack>
     );
+  } catch (e) {
+    /* Better the plain card than nothing at all. */
+    return open("Open Durus", "durus://barakah");
   }
-
-  return (
-    <ZStack modifiers={[widgetURL("durus://barakah")]}>
-      {sky_}
-      <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 15 })]}>
-        <HStack>
-          {nextBlock}
-          <Spacer />
-        </HStack>
-        {dots}
-      </VStack>
-    </ZStack>
-  );
 };
 
 /* ---------- Prayer sky: the next prayer's name in Arabic, large, on the hour's sky ---------- */
@@ -300,40 +338,61 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
 export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
   "widget";
   const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
-  if (!p.nextAt) {
-    /* No place yet (sync.ts placeholder). */
-    if (env.widgetFamily === "accessoryInline") return <Text>Open Durus for prayer times</Text>;
+  /* Drawn when there is nothing to show: no props yet, or something below threw. */
+  const open = (line: string, url: string) => {
+    const f = env ? env.widgetFamily : "";
+    if (f === "accessoryInline") return <Text>{line}</Text>;
+    if (f === "accessoryCircular" || f === "accessoryRectangular") {
+      return (
+        <VStack modifiers={[widgetURL(url)]}>
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), multilineTextAlignment("center")]}>{line}</Text>
+        </VStack>
+      );
+    }
+    const s = (p && p.sky) || { top: "@sky.top@", low: "@sky.low@", ink: "@sky.ink@", soft: "@sky.soft@", glow: "@sky.glow@" };
     return (
-      <ZStack modifiers={[widgetURL("durus://barakah?setup=prayer")]}>
-        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [p.sky.top, p.sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
+      <ZStack modifiers={[widgetURL(url)]}>
+        <Rectangle modifiers={[foregroundStyle({ type: "linearGradient", colors: [s.top, s.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } })]} />
         <VStack spacing={6} modifiers={[padding({ all: 12 })]}>
-          <Image systemName="moon.stars.fill" size={18} color={p.sky.glow} />
-          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(p.sky.ink), multilineTextAlignment("center")]}>Tap to set up prayer times</Text>
+          <Image systemName="moon.stars.fill" size={18} color={s.glow} />
+          <Text modifiers={[font({ size: 13, weight: "semibold" }), foregroundStyle(s.ink), multilineTextAlignment("center")]}>{line}</Text>
         </VStack>
       </ZStack>
     );
+  };
+  /* iOS asked for a placeholder, or nothing has been stored yet: no props at all. */
+  if (!p || !p.sky) return open("Open Durus", "durus://barakah");
+  if (!p.nextAt) {
+    /* No place yet (sync.ts placeholder). */
+    if (env.widgetFamily === "accessoryInline") return open("Open Durus for prayer times", "durus://barakah?setup=prayer");
+    return open("Tap to set up prayer times", "durus://barakah?setup=prayer");
   }
-  const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
-  const at = new Date(p.nextAt);
-  const wide = env.widgetFamily === "systemMedium";
-  return (
-    <ZStack modifiers={[widgetURL("durus://barakah")]}>
-      <Rectangle
-        modifiers={[
-          foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.2, y: 0 }, endPoint: { x: 0.8, y: 1 } }),
-        ]}
-      />
-      <VStack spacing={4} modifiers={[padding({ all: 14 })]}>
-        <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />
-        <Text modifiers={[font({ size: wide ? 46 : 38, weight: "semibold" }), foregroundStyle(sky.ink), lineLimit(1)]}>{p.arabic[p.next]}</Text>
-        <HStack spacing={6}>
-          <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]}>{p.names[p.next]}</Text>
-          <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} />
-        </HStack>
-        <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: wide ? 22 : 18, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), multilineTextAlignment("center")]} />
-      </VStack>
-    </ZStack>
-  );
+  try {
+    const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
+    const at = new Date(p.nextAt);
+    const wide = env.widgetFamily === "systemMedium";
+    return (
+      <ZStack modifiers={[widgetURL("durus://barakah")]}>
+        <Rectangle
+          modifiers={[
+            foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.2, y: 0 }, endPoint: { x: 0.8, y: 1 } }),
+          ]}
+        />
+        <VStack spacing={4} modifiers={[padding({ all: 14 })]}>
+          <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />
+          <Text modifiers={[font({ size: wide ? 46 : 38, weight: "semibold" }), foregroundStyle(sky.ink), lineLimit(1)]}>{p.arabic[p.next]}</Text>
+          <HStack spacing={6}>
+            <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]}>{p.names[p.next]}</Text>
+            <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} />
+          </HStack>
+          <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: wide ? 22 : 18, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), multilineTextAlignment("center")]} />
+        </VStack>
+      </ZStack>
+    );
+  } catch (e) {
+    /* Better the plain card than nothing at all. */
+    return open("Open Durus", "durus://barakah");
+  }
 };
 
 /* ---------- Live Activity: the next prayer on the Lock Screen and in the Dynamic Island ---------- */
@@ -397,4 +456,33 @@ export const nextPrayerActivity = (p: PrayerProps) => {
     ),
     expandedBottom: <ProgressView timerInterval={range} countsDown={false} modifiers={[tint(sky.glow), padding({ horizontal: 6 })]} />,
   };
+};
+
+/* ---------- Daily hadith: one short saying a day, on the Lock Screen (owner, 18 Dec) ---------- */
+
+/*
+  In the Lock Screen prayer widget's style: plain text lines, leading, in
+  the Lock Screen's own colour. The saying, then its source, small. The text
+  and source come from hadith.ts; the shorter the saying, the larger it is
+  set, and the longest (about 95 letters) still fits four lines.
+*/
+export const dailyHadithLayout = (p: { text?: string; source?: string }, env: WidgetEnvironment) => {
+  "widget";
+  try {
+    const has = !!(p && p.text);
+    const text = has ? String(p.text) : "Open Durus for today's hadith";
+    if (env && env.widgetFamily === "accessoryInline") return <Text>{text}</Text>;
+    const n = text.length;
+    const size = n <= 36 ? 15 : n <= 60 ? 13 : n <= 72 ? 12 : 11;
+    return (
+      <VStack modifiers={[widgetURL("durus://")]} alignment="leading" spacing={1}>
+        <Text modifiers={[font({ size: size, weight: "semibold" }), lineLimit(4)]}>{text}</Text>
+        {has && p.source ? (
+          <Text modifiers={[font({ size: 10, weight: "medium" }), foregroundStyle({ type: "hierarchical", style: "secondary" }), lineLimit(1)]}>{String(p.source)}</Text>
+        ) : null}
+      </VStack>
+    );
+  } catch (e) {
+    return <Text>Open Durus</Text>;
+  }
 };

@@ -23,7 +23,6 @@ const MODIFIERS = [
   "frame",
   "opacity",
   "monospacedDigit",
-  "fixedSize",
   "lineLimit",
   "tint",
   "multilineTextAlignment",

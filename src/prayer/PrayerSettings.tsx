@@ -6,7 +6,7 @@ import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
-import { liveAvailable } from "@/widgets/sync";
+import { hadithWidgetAvailable, liveAvailable } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
 import { asrFor, METHODS, methodFor } from "./times";
@@ -33,7 +33,7 @@ export function PrayerSettings() {
   return (
     <Group
       title="Prayer times"
-      footer="Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus."
+      footer={`Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus.${hadithWidgetAvailable() ? " The Lock Screen also has a daily hadith." : ""}`}
     >
       <LinkRow
         label={place ? place.name : "Use my location"}

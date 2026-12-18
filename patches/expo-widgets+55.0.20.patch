@@ -29,6 +29,29 @@ index 2c45354..8d96243 100644
        WidgetsStorage.set(newTimeline, forKey: "__expo_widgets_\(source)_timeline")
      }
  
+diff --git a/node_modules/expo-widgets/ios/Widgets/EntryView.swift b/node_modules/expo-widgets/ios/Widgets/EntryView.swift
+index 947fc2e..e318935 100644
+--- a/node_modules/expo-widgets/ios/Widgets/EntryView.swift
++++ b/node_modules/expo-widgets/ios/Widgets/EntryView.swift
+@@ -36,7 +36,17 @@ public struct WidgetsEntryView: View {
+         WidgetsDynamicView(name: entry.name, kind: .widget, node: node, entryIndex: entry.entryIndex, environmentString: widgetEnvironmentString)
+       }
+     } else {
+-      EmptyView()
++      // Durus patch: a layout that is missing or fails says so, in place of an empty (black) widget.
++      if #available(iOS 17.0, *) {
++        Text("Open Durus")
++          .font(.footnote)
++          .multilineTextAlignment(.center)
++          .containerBackground(.fill.tertiary, for: .widget)
++      } else {
++        Text("Open Durus")
++          .font(.footnote)
++          .multilineTextAlignment(.center)
++      }
+     }
+   }
+ }
 diff --git a/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift b/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift
 index 3f48c02..f68b543 100644
 --- a/node_modules/expo-widgets/ios/Widgets/TimelineEntry.swift
@@ -46,8 +69,47 @@ index 3f48c02..f68b543 100644
 +    self.entryIndex = entryIndex
 +  }
  }
+diff --git a/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift b/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
+index da0010a..f1c4035 100644
+--- a/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
++++ b/node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift
+@@ -2,7 +2,11 @@ import WidgetKit
+ 
+ public struct WidgetsTimelineProvider: TimelineProvider {
+   public func placeholder(in context: Context) -> WidgetsTimelineEntry {
+-    WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil)
++    // Durus patch: the stored entry due now, not an entry with no props.
++    if let entry = currentEntry(name: name, family: context.family) {
++      return entry
++    }
++    return WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil)
+   }
+ 
+   public func getSnapshot(
+@@ -15,8 +19,8 @@ public struct WidgetsTimelineProvider: TimelineProvider {
+       return
+     }
+ 
+-    let entries = parseTimeline(identifier: groupIdentifier, name: name, family: context.family)
+-    completion(entries.first ?? WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil))
++    // Durus patch: the entry due now, not the oldest one stored.
++    completion(currentEntry(name: name, family: context.family) ?? WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil))
+   }
+ 
+   public func getTimeline(
+@@ -31,7 +35,9 @@ public struct WidgetsTimelineProvider: TimelineProvider {
+ 
+     let entries = parseTimeline(identifier: groupIdentifier, name: name, family: context.family)
+ 
+-    let timeline = Timeline<WidgetsTimelineEntry>(entries: entries, policy: .atEnd)
++    // Durus patch: with nothing stored yet, one entry with no props, so the widget says "Open Durus".
++    let shown = entries.isEmpty ? [WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil)] : entries
++    let timeline = Timeline<WidgetsTimelineEntry>(entries: shown, policy: .atEnd)
+     completion(timeline)
+   }
+ 
 diff --git a/node_modules/expo-widgets/ios/Widgets/Utils.swift b/node_modules/expo-widgets/ios/Widgets/Utils.swift
-index 1cd5ca9..4f0c67f 100644
+index 1cd5ca9..5dad6d6 100644
 --- a/node_modules/expo-widgets/ios/Widgets/Utils.swift
 +++ b/node_modules/expo-widgets/ios/Widgets/Utils.swift
 @@ -2,7 +2,8 @@ import SwiftUI
@@ -60,6 +122,21 @@ index 1cd5ca9..4f0c67f 100644
    let timeline = WidgetsStorage.getArray(forKey: "__expo_widgets_\(name)_timeline") ?? []
  
    let entries: [WidgetsTimelineEntry?] = timeline.enumerated().map { index, entry in
+@@ -20,6 +21,14 @@ func parseTimeline(identifier: String, name: String, family: WidgetFamily) -> [W
+   return entries.compactMap(\.self)
+ }
+ 
++// Durus patch: the entry that is due now (the last one whose time has come), for placeholders
++// and the widget gallery, which used to get an entry with no props and so drew nothing.
++public func currentEntry(name: String, family: WidgetFamily) -> WidgetsTimelineEntry? {
++  let entries = parseTimeline(identifier: "", name: name, family: family)
++  let now = Date()
++  return entries.last(where: { $0.date <= now }) ?? entries.first
++}
++
+ func evaluateLayout(
+   layout: String,
+   props: [String: Any],
 diff --git a/node_modules/expo-widgets/plugin/build/index.js b/node_modules/expo-widgets/plugin/build/index.js
 index 39d4918..fbc1c5c 100644
 --- a/node_modules/expo-widgets/plugin/build/index.js
@@ -75,7 +152,7 @@ index 39d4918..fbc1c5c 100644
      let bundleIdentifier = props?.bundleIdentifier;
      if (!bundleIdentifier) {
 diff --git a/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js b/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
-index 4cbe4da..b6aab09 100644
+index 4cbe4da..770ca53 100644
 --- a/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
 +++ b/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
 @@ -69,7 +69,9 @@ const createIndexSwift = (widgets, targetPath) => {
@@ -88,7 +165,7 @@ index 4cbe4da..b6aab09 100644
  `;
      if (numberOfWidgets > 0) {
          for (let i = 0; i < numberOfBundles; i++) {
-@@ -104,6 +106,71 @@ struct ExportWidgets${index}: WidgetBundle {
+@@ -104,6 +106,80 @@ struct ExportWidgets${index}: WidgetBundle {
      ${!isLastChunk ? `ExportWidgets${index + 1}().body` : `WidgetLiveActivity()`}
    }
  }`;
@@ -133,12 +210,18 @@ index 4cbe4da..b6aab09 100644
 +struct DurusLookProvider: AppIntentTimelineProvider {
 +  let name: String
 +
++  // The stored entry due now, not an entry with no props (which drew nothing).
 +  func placeholder(in context: Context) -> WidgetsTimelineEntry {
-+    WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil)
++    if let entry = currentEntry(name: name, family: context.family) {
++      return entry
++    }
++    return WidgetsTimelineEntry(date: Date(), name: name, props: nil, entryIndex: nil)
 +  }
 +
 +  func snapshot(for configuration: DurusLookIntent, in context: Context) async -> WidgetsTimelineEntry {
-+    entries(for: configuration, in: context).first ?? placeholder(in: context)
++    let list = entries(for: configuration, in: context)
++    let now = Date()
++    return list.last(where: { $0.date <= now }) ?? list.first ?? placeholder(in: context)
 +  }
 +
 +  func timeline(for configuration: DurusLookIntent, in context: Context) async -> Timeline<WidgetsTimelineEntry> {
@@ -157,15 +240,20 @@ index 4cbe4da..b6aab09 100644
 +  }
 +}
 +`;
++// Durus patch: a widget for the Lock Screen only (the daily hadith) has no colours to pick,
++// so it keeps expo-widgets' own StaticConfiguration and no Edit Widget choice.
++const durusLockScreenOnly = (widget) => widget.supportedFamilies.every((family) => family.startsWith('accessory'));
  const widgetSwift = (widget) => `import WidgetKit
  import SwiftUI
  internal import ExpoWidgets
-@@ -112,7 +179,7 @@ struct ${widget.name}: Widget {
+@@ -112,7 +188,9 @@ struct ${widget.name}: Widget {
    let name: String = "${widget.name}"
  
    var body: some WidgetConfiguration {
 -    StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in
-+    AppIntentConfiguration(kind: name, intent: DurusLookIntent.self, provider: DurusLookProvider(name: name)) { entry in
++    ${durusLockScreenOnly(widget)
++    ? 'StaticConfiguration(kind: name, provider: WidgetsTimelineProvider(name: name)) { entry in'
++    : 'AppIntentConfiguration(kind: name, intent: DurusLookIntent.self, provider: DurusLookProvider(name: name)) { entry in'}
        WidgetsEntryView(entry: entry)
      }
      .configurationDisplayName("${widget.displayName}")

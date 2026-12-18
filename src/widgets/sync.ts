@@ -6,8 +6,10 @@ import { dayKey } from "@/lib/time";
 import { useBarakah } from "@/state/barakah";
 import { usePrayer } from "@/state/prayer";
 
-import { nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
+import { dayNumber, hadithTimeline } from "./hadith";
+import { dailyHadithLayout, nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
 import { marksFor, widgetTaps } from "./marks";
+import { withFallbackColours } from "./splice";
 
 /*
   Feeds the prayer widgets and the Live Activity (owner, 14 Dec).
@@ -55,8 +57,8 @@ function made(): Handles | null {
   try {
     /* The names match app.json's expo-widgets plugin entries. The layouts are strings by now (see layouts.tsx). */
     handles = {
-      times: w.createWidget("PrayerTimes", prayerTimesLayout as never),
-      sky: w.createWidget("PrayerSky", prayerSkyLayout as never),
+      times: w.createWidget("PrayerTimes", withFallbackColours(prayerTimesLayout as unknown as string) as never),
+      sky: w.createWidget("PrayerSky", withFallbackColours(prayerSkyLayout as unknown as string) as never),
       live: w.createLiveActivity("NextPrayer", nextPrayerActivity as never),
     };
   } catch {
@@ -101,8 +103,53 @@ async function takeWidgetTaps(h: Handles): Promise<void> {
 let running: Promise<void> | null = null;
 let again = false;
 
+/*
+  The daily hadith Lock Screen widget (owner, 18 Dec) is in the widget
+  extension from the build after 20. Build 20 has no such widget, so there
+  this does nothing at all: the build number is read from the binary, not
+  from the update.
+*/
+const HADITH_FROM_BUILD = 21;
+
+function nativeBuild(): number {
+  try {
+    const v = requireOptionalNativeModule<{ nativeBuildVersion?: string | null }>("ExpoApplication")?.nativeBuildVersion;
+    const n = parseInt(v ?? "", 10);
+    return Number.isFinite(n) ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function hadithWidgetAvailable(): boolean {
+  /* Either sign of a build after 20: its number, or the rating prompt's module, which came in with it. */
+  const newer = nativeBuild() >= HADITH_FROM_BUILD || !!requireOptionalNativeModule("ExpoStoreReview");
+  return newer && widgets() !== null;
+}
+
+let hadith: InstanceType<WidgetsModule["Widget"]> | null = null;
+let hadithDay: number | null = null;
+
+/* Writes a month of days, once per day the app is opened. */
+export function syncHadithWidget(now: number = Date.now()): void {
+  try {
+    if (!hadithWidgetAvailable()) return;
+    const day = dayNumber(new Date(now));
+    if (hadithDay === day) return;
+    const w = widgets();
+    if (!w) return;
+    /* The name matches app.json's expo-widgets plugin entry. */
+    hadith = hadith ?? w.createWidget("DailyHadith", dailyHadithLayout as never);
+    hadith.updateTimeline(hadithTimeline(now));
+    hadithDay = day;
+  } catch {
+    /* A widget that cannot update keeps its last entries. */
+  }
+}
+
 /* Brings the widgets and the Live Activity up to date. Safe to call often. */
 export function syncPrayerWidgets(now?: number): void {
+  syncHadithWidget(now ?? Date.now());
   if (running) {
     again = true;
     return;
