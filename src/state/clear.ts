@@ -24,7 +24,7 @@ export function clearDeviceStores() {
   removeAllRecitations();
   /* The saved place goes too; the widgets then ask for one again. */
   usePrayer.setState({ place: null, method: null, asr: null, live: false });
-  usePrefs.setState({ name: "", offlineAudio: null, adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], readLog: {}, recentSearches: [] });
+  usePrefs.setState({ name: "", offlineAudio: null, adhkarReminder: false, lastRead: null, surahPos: {}, bookmarks: [], bookmarkCollections: [], bookmarkCollectionsGone: {}, readLog: {}, recentSearches: [] });
   /* The second copies follow at once, so nothing deleted can come back. */
   flushCopies();
 }

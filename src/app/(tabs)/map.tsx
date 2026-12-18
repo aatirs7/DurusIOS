@@ -17,7 +17,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
 import { FitScroll } from "@/components/FitScroll";
-import { Button } from "@/components/Button";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glass, GlassButton, GlassCard } from "@/components/Glass";
 import { GlideTabs } from "@/components/GlideTabs";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
@@ -219,6 +219,14 @@ const useStyles = makeStyles((t) => ({
     alignItems: "center",
     gap: 4,
   },
+  testGlass: {
+    borderRadius: 24,
+    paddingVertical: space(2.25),
+    paddingHorizontal: space(2),
+    alignItems: "center",
+    gap: 4,
+    overflow: "hidden",
+  },
   dots: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -398,6 +406,8 @@ function SurahSheet({
   const memorize = (from: number, to: number) => setTest(markMemorized(x.n, from, to));
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
   const [dotsW, setDotsW] = useState(0);
+  const [footH, setFootH] = useState(54);
+  const insets = useSafeAreaInsets();
   const maps = useStatusMaps();
   if (surah === null) return null;
   const x = SURAHS[surah - 1];
@@ -421,8 +431,9 @@ function SurahSheet({
     <Sheet visible onClose={onClose}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        style={{ flexShrink: 1 }}
-        contentContainerStyle={{ paddingBottom: space(2) }}
+        style={{ flex: 1 }}
+        /* Room for the button floating over the end of the list, whatever the text size makes it. */
+        contentContainerStyle={{ paddingBottom: (allM ? 0 : footH + space(1.5)) + Math.max(insets.bottom, space(1.5)) + space(3) }}
       >
         <View style={{ alignItems: "center", gap: 2, paddingBottom: space(2) }}>
           <Text
@@ -448,7 +459,8 @@ function SurahSheet({
             </Text>
           </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel="Take the memorization test" onPress={() => memorize(1, x.ayahs)} style={s.testCard}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Take the memorization test" onPress={() => memorize(1, x.ayahs)}>
+            <Glass interactive style={s.testGlass}>
             <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
               Memorization test
             </Text>
@@ -456,6 +468,7 @@ function SurahSheet({
             <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
               {m > 0 ? `${x.ayahs - m} of ${x.ayahs} ayahs left. The words appear as you say them.` : "The words are hidden and appear as you say them."}
             </Text>
+            </Glass>
           </Pressable>
         )}
         <View
@@ -576,8 +589,8 @@ function SurahSheet({
       </ScrollView>
       {/* Always in reach, however many ayahs scroll above it. */}
       {allM ? null : (
-        <View style={{ paddingTop: space(1.5) }}>
-          <Button label={m > 0 ? "Test the ayahs left" : "Take the memorization test"} onPress={() => memorize(1, x.ayahs)} />
+        <View onLayout={(e) => setFootH(e.nativeEvent.layout.height)} style={{ position: "absolute", left: MARGIN, right: MARGIN, bottom: Math.max(insets.bottom, space(1.5)) + space(1.5) }}>
+          <GlassButton primary label={m > 0 ? "Test the ayahs left" : "Take the memorization test"} onPress={() => memorize(1, x.ayahs)} />
         </View>
       )}
     </Sheet>

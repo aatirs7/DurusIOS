@@ -1112,7 +1112,32 @@ export default function SurahReader() {
               </Pressable>
             ) : null}
             {listens ? <AyahPlay surah={n} ayah={ayah} audio={layer ? layer.audio : undefined} soft={colors.soft} style={[s.loop, { left: 32 }]} /> : null}
-            <View style={s.chips}>
+            {/* The bookmark, beside loop and play (owner, 18 Dec): hollow, or filled when the ayah is kept. */}
+            {listens ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={bookmarks.includes(g) ? `Remove bookmark from ayah ${ayah}` : `Bookmark ayah ${ayah}`}
+                accessibilityState={{ selected: bookmarks.includes(g) }}
+                onPress={() => {
+                  haptics.select();
+                  toggleBookmark(g);
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 0, right: 10 }}
+                style={[s.loop, { left: 64 }]}
+              >
+                <Svg width={15} height={15} viewBox="0 0 24 24">
+                  <Path
+                    d="M6.5 3.5h11v17l-5.5-4-5.5 4z"
+                    stroke={bookmarks.includes(g) ? theme.colors.lapis : colors.soft}
+                    strokeWidth={1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill={bookmarks.includes(g) ? theme.colors.lapis : "none"}
+                  />
+                </Svg>
+              </Pressable>
+            ) : null}
+            <View style={[s.chips, listens && { paddingLeft: 96 }]}>
               {m ? (
                 <View style={s.chip}>
                   <View style={[s.dot, { backgroundColor: theme.colors.saffron }]} />
@@ -1129,7 +1154,7 @@ export default function SurahReader() {
                   </Text>
                 </View>
               ) : null}
-              {bookmarks.includes(g) ? <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={theme.colors.lapis} size={14} /> : null}
+              {bookmarks.includes(g) && !listens ? <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={theme.colors.lapis} size={14} /> : null}
               {aw ? (
                 <Text variant="label" color="inkFaint" style={s.chipText}>
                   {`You know ${aw.known} of ${aw.total} ${aw.total === 1 ? "word" : "words"}`}

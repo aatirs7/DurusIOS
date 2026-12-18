@@ -49,7 +49,18 @@ async function backupKey(): Promise<string | null> {
 function local(): Progress {
   const q = useQuranStatus.getState();
   const p = usePrefs.getState();
-  return { events: q.events, passed: q.passed, passedAt: q.passedAt ?? {}, bookmarks: p.bookmarks, bookmarkAt: p.bookmarkAt ?? {} };
+  const collections = p.bookmarkCollections ?? [];
+  const gone = p.bookmarkCollectionsGone ?? {};
+  return {
+    events: q.events,
+    passed: q.passed,
+    passedAt: q.passedAt ?? {},
+    bookmarks: p.bookmarks,
+    bookmarkAt: p.bookmarkAt ?? {},
+    /* Sent only when there are any; a server from before collections ignores them. */
+    ...(collections.length > 0 ? { collections } : {}),
+    ...(Object.keys(gone).length > 0 ? { collectionsGone: gone } : {}),
+  };
 }
 
 /* Merge what came back into the phone, changing only what differs. */
@@ -63,6 +74,10 @@ export function applyRemote(remote: Progress): void {
   }
   if (JSON.stringify(merged.bookmarks) !== JSON.stringify(now.bookmarks) || JSON.stringify(merged.bookmarkAt) !== JSON.stringify(now.bookmarkAt ?? {})) {
     usePrefs.setState({ bookmarks: merged.bookmarks, bookmarkAt: merged.bookmarkAt ?? {} });
+  }
+  /* Collections: a copy that has none (an older server drops them) changes nothing here, so the phone's stay. */
+  if (JSON.stringify(merged.collections ?? []) !== JSON.stringify(now.collections ?? []) || JSON.stringify(merged.collectionsGone ?? {}) !== JSON.stringify(now.collectionsGone ?? {})) {
+    usePrefs.setState({ bookmarkCollections: merged.collections ?? [], bookmarkCollectionsGone: merged.collectionsGone ?? {} });
   }
 }
 

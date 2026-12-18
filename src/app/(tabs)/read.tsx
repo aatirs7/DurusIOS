@@ -1,9 +1,9 @@
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
-import { BOOKMARK_PATH, BookmarksSheet } from "@/components/BookmarksSheet";
+import { BOOKMARK_PATH } from "@/components/BookmarkGlyph";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
@@ -138,8 +138,6 @@ export default function Read() {
   const lastRead = usePrefs((st) => st.lastRead);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const [by, setBy] = useState<"surah" | "juz">("surah");
-  /* The bookmarked ayahs, from the bookmark beside the "?" (owner, 17 Dec). */
-  const [marksOpen, setMarksOpen] = useState(false);
   /* Find a surah (owner, 14 Dec: there was no way to look one up here): by number, name or meaning. */
   const [find, setFind] = useState("");
   const finding = find.trim().length > 0;
@@ -180,7 +178,8 @@ export default function Read() {
           onPress={() => {
             haptics.select();
             Keyboard.dismiss();
-            setMarksOpen(true);
+            /* The bookmarks page (owner, 18 Dec: a page of its own, not a half sheet). */
+            router.push("/bookmarks" as Href);
           }}
           style={({ pressed }) => ({ width: 32, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 1 : 0.7 })}
         >
@@ -191,17 +190,6 @@ export default function Read() {
       }
     />
   );
-  const marksSheet = (
-    <BookmarksSheet
-      visible={marksOpen}
-      onClose={() => setMarksOpen(false)}
-      onOpen={(surah, ayah) => {
-        setMarksOpen(false);
-        router.push(`/surah/${surah}?ayah=${ayah}`);
-      }}
-    />
-  );
-
   const findBar = (
     <Glass ref={spot("read.find")} interactive style={s.find}>
       <Svg width={17} height={17} viewBox="0 0 24 24">
@@ -376,7 +364,6 @@ export default function Read() {
             </Pressable>
           )}
         />
-        {marksSheet}
       </Screen>
     );
   }
@@ -435,7 +422,6 @@ export default function Read() {
           );
         }}
       />
-      {marksSheet}
     </Screen>
   );
 }
