@@ -1,8 +1,9 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-12-18
+Updated: 2026-12-19
 
 ## Now
+- **19 Dec. OTA 01a28d29: widget placeholder.** The owner's medium Prayer widget showed a grey square and bar on blue. That is iOS's placeholder drawn over the widget's "Open Durus" card: iOS had no drawn timeline at that moment. Likely cause, not proven: the app handed the widget about 70 moments (ten days) and rewrote them on every return to the app and every store change; iOS draws each one ahead of time in a fresh JavaScript context, and gives up on a widget that takes too long or too much memory. Now five days (about 36 moments, src/prayer/timeline.ts TIMELINE_DAYS), and a write is skipped when nothing changed in the last half hour (src/widgets/sync.ts sameAsWritten). 1374 tests pass. Build 20 draws every placeholder as this card; the build after it draws the real times instead (patch of 17 Dec). Asked the owner: does it clear by itself, or only after opening Durus, and did it follow a restart or app update.
 - **18 Dec, night. OTA 01a28bf7.** Home has the bookmarks button beside the "?" in its top bar, the same one as on Read (src/components/BookmarksButton.tsx; Read still draws its own copy). Not seen on a phone.
 - **18 Dec, night. OTA 01a28bf1.** Bookmarks: Share opens the reader's share sheet (src/components/ShareSheet.tsx), where the look of what is shared is chosen, instead of sending plain text. "New collection" is now a small see-through pill with a dashed outline in place of the glass tile. 1369 tests pass. Not seen on a phone.
 - **18 Dec, night. OTA 01a28bee.** Bookmarks: tapping an ayah opens it over the page in the reader's ayah card (Arabic, translation, play, speed, repeat, marks), so one can be read, closed, and the next opened without leaving. The button under each ayah that goes to the reader now reads "Go to surah". 1369 tests pass. Not seen on a phone.
