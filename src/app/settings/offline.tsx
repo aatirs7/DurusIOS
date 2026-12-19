@@ -14,7 +14,7 @@ import { space } from "@/theme/layout";
 */
 const LINES: [string, string][] = [
   ["Always works offline", "The Arabic of the whole Quran, your marks and bookmarks, the Arabic course, and reciting with the microphone once it has been set up."],
-  ["Works offline once downloaded", "Listening. Turn on Keep the whole Quran below and leave Durus open on Wi-Fi until it finishes."],
+  ["Works offline once downloaded", "Listening. Choose a reciter below, turn on Download, and leave Durus open on Wi-Fi until it finishes."],
   ["Needs a connection", "Search, and the translation and word meanings of a surah you have not opened before."],
 ];
 
@@ -33,8 +33,8 @@ export default function OfflineSettings() {
           ))}
         </View>
       </Group>
-      <OfflineRecitation />
       <ReciterPicker />
+      <OfflineRecitation />
     </SettingsPage>
   );
 }

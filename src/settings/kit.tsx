@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type Ref } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -39,21 +39,35 @@ import { useTheme } from "@/theme/useTheme";
 */
 export const BAR_H = 52;
 
+/* True inside the hub, where a page's settings open in place under its row (owner, 18 Dec: no new page for each section). */
+export const Embedded = createContext(false);
+
 export function SettingsPage({
   title,
   fallback,
   hub = false,
   children,
+  scrollRef,
 }: {
   title: string;
   /* Where Back goes when there is nothing to go back to. */
   fallback: Href;
   hub?: boolean;
   children: ReactNode;
+  /* The hub's scroll, so it can bring an opened section into view. */
+  scrollRef?: Ref<ScrollView>;
 }) {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const embedded = useContext(Embedded);
+  /* In the hub: only what the page holds, no bar and no scroll of its own. */
+  if (embedded && !hub)
+    return (
+      <GroupGlass.Provider value>
+        <View style={{ gap: space(2), paddingTop: space(1), paddingBottom: space(1) }}>{children}</View>
+      </GroupGlass.Provider>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
       <Breath calm={!hub} />
@@ -79,6 +93,7 @@ export function SettingsPage({
       </View>
       <GroupGlass.Provider value>
         <ScrollView
+          ref={scrollRef}
           style={{ flex: 1 }}
           /* A page that fits stays still; one that does not (a small phone, large text) still scrolls. */
           alwaysBounceVertical={false}

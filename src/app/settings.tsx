@@ -1,8 +1,8 @@
 import { useAuth, useUser } from "@clerk/clerk-expo";
 import Constants from "expo-constants";
 import { useRouter, type Href } from "expo-router";
-import { Fragment, useState, type ReactNode } from "react";
-import { Pressable, Switch, TextInput, View, useWindowDimensions } from "react-native";
+import { Fragment, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { LayoutAnimation, Pressable, ScrollView, Switch, TextInput, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
@@ -18,7 +18,14 @@ import { GiftLinks } from "@/gift/GiftHost";
 import { PrivateLooks, plainLook } from "@/scenes/PrivateLooks";
 import { findSettings } from "@/settings/find";
 import { reciterName } from "@/quran/reciters";
-import { hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
+import AccountSettings from "@/app/settings/account";
+import HelpSettings from "@/app/settings/help";
+import LearningSettings from "@/app/settings/learning";
+import OfflineSettings from "@/app/settings/offline";
+import PhoneSettings from "@/app/settings/phone";
+import PrayerTimesSettings from "@/app/settings/prayer";
+import RemindersSettings from "@/app/settings/reminders";
+import { Embedded, hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { usePrayer } from "@/state/prayer";
 import { usePrefs } from "@/state/prefs";
 import { useThemeChoice } from "@/state/theme";
@@ -117,8 +124,47 @@ function Chevron({ color }: { color: string }) {
 
 type Row = { glyph?: GlyphName; label: string; hint: string; href: Href };
 
+/*
+  A section of the hub: its row, and what it holds, which opens in place
+  under the row and closes again (owner, 18 Dec: "I don't like how each
+  section opens a new page. Make it like drop down"). One is open at a time.
+  The row is its own piece of glass, tinted while open; what it holds sits
+  below it on glass of its own, never glass inside glass.
+*/
+type Part = Row & { glyph: GlyphName; Body: ComponentType };
+function Section({ part, open, onToggle, onLayoutY }: { part: Part; open: boolean; onToggle: () => void; onLayoutY: (y: number) => void }) {
+  const s = useStyles();
+  const theme = useTheme();
+  const Body = part.Body;
+  return (
+    <View onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} style={{ gap: space(1) }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={part.label} accessibilityHint={part.hint} accessibilityState={{ expanded: open }} onPress={onToggle}>
+        <Glass interactive tint={open ? theme.colors.lapisWash : undefined} style={[s.card, s.row, { paddingVertical: space(1.5) }]}>
+          <View style={s.glyph}>
+            <Glyph name={part.glyph} color={theme.colors.lapis} />
+          </View>
+          <View style={s.texts}>
+            <Text style={s.label}>{part.label}</Text>
+            <Text variant="label" color="inkSoft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {part.hint}
+            </Text>
+          </View>
+          <Svg width={16} height={16} viewBox="0 0 24 24">
+            <Path d={open ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} stroke={open ? theme.colors.lapis : theme.colors.inkFaint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </Svg>
+        </Glass>
+      </Pressable>
+      {open ? (
+        <Embedded.Provider value>
+          <Body />
+        </Embedded.Provider>
+      ) : null}
+    </View>
+  );
+}
+
 /* A card of rows on glass: glyph, name, a line of what is inside, a chevron. A tap you can feel. */
-function RowCard({ rows }: { rows: Row[] }) {
+function RowCard({ rows, onPick }: { rows: Row[]; onPick?: (r: Row) => void }) {
   const s = useStyles();
   const theme = useTheme();
   const router = useRouter();
@@ -131,7 +177,8 @@ function RowCard({ rows }: { rows: Row[] }) {
         accessibilityHint={r.hint}
         onPress={() => {
           haptics.select();
-          router.push(r.href);
+          if (onPick) onPick(r);
+          else router.push(r.href);
         }}
         style={({ pressed }) => [s.row, pressed && { backgroundColor: withAlpha(theme.colors.lapis, 0.08) }]}
       >
@@ -179,6 +226,17 @@ export default function SettingsHub() {
   const method = usePrayer((st) => st.method);
   const [nameDraft, setNameDraft] = useState(name);
   const [find, setFind] = useState("");
+  /* The section open in place, by its page. */
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const scroll = useRef<ScrollView>(null);
+  const ys = useRef<Record<string, number>>({});
+  const toggle = (href: string, bring = false) => {
+    haptics.select();
+    LayoutAnimation.configureNext(LayoutAnimation.create(240, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+    setOpenAt((now) => (now === href && !bring ? null : href));
+    /* Once it has been laid out again, bring its row to the top. */
+    if (bring) setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (ys.current[href] ?? 0) - space(1)), animated: true }), 320);
+  };
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const { isSignedIn } = useAuth();
   const { user } = useUser();
@@ -201,24 +259,24 @@ export default function SettingsHub() {
   const version = Constants.expoConfig?.version;
   const found = findSettings(find);
 
-  const quran: Row[] = [
-    { glyph: "down", label: "Offline and recitation", hint: `${reciterName(reciterId)}, ${offlineAudio ? "saved for offline" : "not downloaded yet"}`, href: "/settings/offline" as Href },
+  const quran: Part[] = [
+    { glyph: "down", label: "Offline and recitation", hint: `${reciterName(reciterId)}, ${offlineAudio ? "saved for offline" : "not downloaded yet"}`, href: "/settings/offline" as Href, Body: OfflineSettings },
     ...(canLocate()
-      ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const }]
+      ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const, Body: PrayerTimesSettings }]
       : []),
-    { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" },
+    { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders", Body: RemindersSettings },
   ];
-  const learn: Row[] = [
-    { glyph: "book", label: "Arabic course", hint: `${lessonLabel(config.currentLesson, highestBookLesson(db))}, ${config.newPerDay} new a day`, href: "/settings/learning" },
+  const learn: Part[] = [
+    { glyph: "book", label: "Arabic course", Body: LearningSettings, hint: `${lessonLabel(config.currentLesson, highestBookLesson(db))}, ${config.newPerDay} new a day`, href: "/settings/learning" },
   ];
-  const rest: Row[] = [
-    { glyph: "phone", label: "Backup, haptics and motion", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}, tips, problem report`, href: "/settings/phone" },
-    { glyph: "person", label: "Account and data", hint: isSignedIn ? "Sync, export, delete account" : "Sign in, export your data", href: "/settings/account" },
-    { glyph: "info", label: "About and help", hint: `Privacy, report a problem${version ? `, version ${version}` : ""}`, href: "/settings/help" },
+  const rest: Part[] = [
+    { glyph: "phone", label: "Backup, haptics and motion", Body: PhoneSettings, hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}, tips, problem report`, href: "/settings/phone" },
+    { glyph: "person", label: "Account and data", Body: AccountSettings, hint: isSignedIn ? "Sync, export, delete account" : "Sign in, export your data", href: "/settings/account" },
+    { glyph: "info", label: "About and help", Body: HelpSettings, hint: `Privacy, report a problem${version ? `, version ${version}` : ""}`, href: "/settings/help" },
   ];
 
   return (
-    <SettingsPage title="Settings" fallback="/today" hub>
+    <SettingsPage title="Settings" fallback="/today" hub scrollRef={scroll}>
       <View style={s.me}>
         <View style={s.avatar}>
           {initial ? <Text style={s.initial}>{initial}</Text> : <Glyph name="person" color={theme.colors.lapis} size={28} />}
@@ -288,7 +346,15 @@ export default function SettingsHub() {
         />
       </Glass>
       {found.length > 0 ? (
-        <RowCard rows={found.map((x) => ({ label: x.label, hint: x.where, href: x.href as Href }))} />
+        <RowCard
+          rows={found.map((x) => ({ label: x.label, hint: x.where, href: x.href as Href }))}
+          onPick={(r) => {
+            /* A setting in the hub opens its section here; one in the reader goes there. */
+            if (!String(r.href).startsWith("/settings/")) return router.push(r.href);
+            setFind("");
+            toggle(String(r.href), true);
+          }}
+        />
       ) : find.trim() ? (
         <Text color="inkSoft" style={{ textAlign: "center" }}>
           Nothing by that name. Try another word.
@@ -324,19 +390,25 @@ export default function SettingsHub() {
             <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
               Quran
             </Text>
-            <RowCard rows={quran} />
+            {quran.map((p) => (
+              <Section key={p.label} part={p} open={openAt === p.href} onToggle={() => toggle(String(p.href))} onLayoutY={(y) => (ys.current[String(p.href)] = y)} />
+            ))}
           </View>
           <View style={s.part}>
             <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
               Learning Arabic
             </Text>
-            <RowCard rows={learn} />
+            {learn.map((p) => (
+              <Section key={p.label} part={p} open={openAt === p.href} onToggle={() => toggle(String(p.href))} onLayoutY={(y) => (ys.current[String(p.href)] = y)} />
+            ))}
           </View>
           <View style={s.part}>
             <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
               You and this phone
             </Text>
-            <RowCard rows={rest} />
+            {rest.map((p) => (
+              <Section key={p.label} part={p} open={openAt === p.href} onToggle={() => toggle(String(p.href))} onLayoutY={(y) => (ys.current[String(p.href)] = y)} />
+            ))}
           </View>
         </>
       )}
