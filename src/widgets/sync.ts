@@ -17,7 +17,7 @@ import { withFallbackColours } from "./splice";
   The widget extension cannot work anything out itself: it shows timeline
   entries the app hands it. So on every launch and every return to the app,
   this writes one entry for now and one for each prayer time over the next
-  three days, each a complete picture of that moment (which prayer has
+  five days, each a complete picture of that moment (which prayer has
   begun, which is next, when, and the hour's sky). The countdowns tick on
   their own between entries.
 
@@ -104,6 +104,33 @@ let running: Promise<void> | null = null;
 let again = false;
 
 /*
+  What was last written, as text. Every write makes iOS throw the widgets'
+  drawings away and draw every entry again, and this runs on each return to
+  the app and each change in the prayer or Barakah stores. So a write whose
+  entries are the same as the last one is skipped (19 Dec). The entry for
+  "now" is left out of the comparison by its date only: between two prayer
+  times it shows the same thing whenever it was made. After half an hour
+  the same entries are written again anyway, so a widget iOS has left on its
+  placeholder is asked to draw again by opening the app.
+*/
+const REWRITE_AFTER_MS = 30 * 60_000;
+let written: string | null = null;
+let writtenAt = 0;
+
+export function sameAsWritten(entries: { date: Date; props: unknown }[], now: number): boolean {
+  const text = JSON.stringify(entries.map((e, i) => (i === 0 ? { props: e.props } : { at: e.date.getTime(), props: e.props })));
+  if (text === written && now - writtenAt < REWRITE_AFTER_MS) return true;
+  written = text;
+  writtenAt = now;
+  return false;
+}
+
+/* For tests, and after a failed write. */
+export function forgetWritten(): void {
+  written = null;
+}
+
+/*
   The daily hadith Lock Screen widget (owner, 18 Dec) is in the widget
   extension from the build after 20. Build 20 has no such widget, so there
   this does nothing at all: the build number is read from the binary, not
@@ -178,10 +205,15 @@ async function syncOnce(now: number): Promise<void> {
     return { date, props: { ...props, day, marks: marksFor(events, day), taps: [0, 0, 0, 0, 0] } };
   };
   try {
-    const entries = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: placeholder(now) }];
-    h.times.updateTimeline(entries.map((e) => withMarks(e.date, e.props)));
-    h.sky.updateTimeline(entries);
+    /* With no place set the card only asks for one; its one entry is made once a day. */
+    const entries = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: { ...placeholder(now), prevAt: new Date(now).setHours(0, 0, 0, 0) } }];
+    const marked = entries.map((e) => withMarks(e.date, e.props));
+    if (!sameAsWritten(marked, now)) {
+      h.times.updateTimeline(marked);
+      h.sky.updateTimeline(entries);
+    }
   } catch {
+    forgetWritten();
     /* A widget that cannot update keeps its last entries. */
   }
   await syncLive(now);
