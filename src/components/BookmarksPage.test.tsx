@@ -121,7 +121,7 @@ describe("the bookmarks page", () => {
     expect(inside("Friday")).toEqual([cave]);
     expect(inside("Duas")).toEqual([cave]);
     /* The card now names them. */
-    expect(screen.getByText("Friday, Duas")).toBeTruthy();
+    expect(screen.getByLabelText("Collections for Al-Kahf 18:10: Friday, Duas")).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Take out of Friday"));
     expect(inside("Friday")).toEqual([]);
     expect(st().bookmarks).toContain(cave);
@@ -197,5 +197,28 @@ describe("the Read tab", () => {
     await render(<Read />);
     await fireEvent.changeText(screen.getByLabelText("Find a surah"), "room");
     expect(screen.getByText("Ar-Rum")).toBeTruthy();
+  });
+});
+
+describe("the bookmarks page's small helpers", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { savedLine, matches } = require("@/app/bookmarks") as typeof import("@/app/bookmarks");
+  it("says when an ayah was saved", () => {
+    const now = new Date(2026, 11, 18, 15).getTime();
+    expect(savedLine(undefined, now)).toBeNull();
+    expect(savedLine(new Date(2026, 11, 18, 1).getTime(), now)).toBe("Saved today");
+    expect(savedLine(new Date(2026, 11, 17, 23).getTime(), now)).toBe("Saved yesterday");
+    expect(savedLine(new Date(2026, 11, 8, 9).getTime(), now)).toBe("Saved 10 days ago");
+  });
+  it("finds by a surah's name or number, or a place", () => {
+    /* Al-Kahf 18:10 is global ayah 2150 (index 2149). */
+    const g = 2149;
+    expect(matches(g, "")).toBe(true);
+    expect(matches(g, "kahf")).toBe(true);
+    expect(matches(g, "alkahf")).toBe(true);
+    expect(matches(g, "18")).toBe(true);
+    expect(matches(g, "18:1")).toBe(true);
+    expect(matches(g, "19:")).toBe(false);
+    expect(matches(g, "yusuf")).toBe(false);
   });
 });

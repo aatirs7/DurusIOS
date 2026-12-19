@@ -1,9 +1,11 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, FlatList, Pressable, ScrollView, View } from "react-native";
+import { Alert, FlatList, Pressable, ScrollView, Share, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { BackBar } from "@/components/BackBar";
 import { BookmarkGlyph } from "@/components/BookmarkGlyph";
+import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -36,30 +38,65 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 
   Arabic only: the Quran text is in the app, and a translation would have to
   be fetched for each one.
+
+  Made fuller (owner, 18 Dec, on seeing the first one: "way too rudimentary"):
+  the app's ground behind it, collections as a shelf of glass tiles with a
+  glimpse of what each holds, glass cards that say when the ayah was saved
+  and which collections it is in, Open, Collections and Share under each,
+  and, once there are a few, a search and a choice of order.
 */
+
+const DAY = 86_400_000;
+/* "Saved today", "Saved 3 days ago", then the date. Null for one from before the times were kept. */
+export function savedLine(at: number | undefined, now = Date.now()): string | null {
+  if (!at || at <= 0) return null;
+  const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const d = Math.round((day(now) - day(at)) / DAY);
+  if (d <= 0) return "Saved today";
+  if (d === 1) return "Saved yesterday";
+  if (d < 30) return `Saved ${d} days ago`;
+  return `Saved ${new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+}
+
+/* Whether an ayah answers what was typed: a surah's name or number, or a place such as 18:1. */
+export function matches(g: number, typed: string): boolean {
+  const q = typed.trim().toLowerCase();
+  if (!q) return true;
+  const at = refOf(g);
+  const name = SURAHS[at.surah - 1].en.toLowerCase();
+  return name.includes(q) || name.replace(/[^a-z]/g, "").includes(q.replace(/[^a-z]/g, "") || "~") || `${at.surah}:${at.ayah}`.startsWith(q) || String(at.surah) === q;
+}
 
 const useStyles = makeStyles((t) => ({
   body: { paddingBottom: space(8) },
   head: { gap: space(2), paddingBottom: space(2) },
   title: { alignItems: "center", gap: 2 },
-  picks: { flexDirection: "row", alignItems: "center", gap: space(1), paddingVertical: 2 },
-  pick: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: space(1.75), overflow: "hidden" },
-  pickText: { maxWidth: 220, textAlign: "center" },
+  picks: { flexDirection: "row", alignItems: "stretch", gap: space(1.25), paddingVertical: 2 },
+  tile: { width: 132, borderRadius: 22, paddingVertical: space(1.5), paddingHorizontal: space(1.25), alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden", flexGrow: 1 },
+  tileTop: { height: 30, alignItems: "center", justifyContent: "center" },
+  tileAr: { fontFamily: FONTS.quran, fontSize: 17, lineHeight: 30, color: t.colors.ink, writingDirection: "rtl", textAlign: "center" },
+  pickText: { maxWidth: 112, textAlign: "center" },
+  tools: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1) },
+  order: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: space(1.75), overflow: "hidden" },
   links: { flexDirection: "row", justifyContent: "center", gap: space(3) },
   link: { minHeight: 36, justifyContent: "center", paddingHorizontal: space(1) },
   gap: { height: space(1) },
-  card: { borderRadius: 22, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, paddingVertical: space(1), alignItems: "stretch" },
-  open: { paddingTop: space(0.75), paddingHorizontal: space(5), alignItems: "center", gap: space(0.25) },
-  ar: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 42, color: t.colors.ink, writingDirection: "rtl", textAlign: "center" },
-  mark: { position: "absolute", top: 0, right: 0, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  into: { minHeight: 36, alignItems: "center", justifyContent: "center", paddingHorizontal: space(2) },
+  card: { borderRadius: 26, paddingTop: space(1.75), paddingBottom: space(0.5), alignItems: "stretch", overflow: "hidden" },
+  open: { paddingHorizontal: space(5), alignItems: "center", gap: space(0.25) },
+  chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, paddingHorizontal: space(2), paddingTop: space(0.75) },
+  chip: { borderRadius: 999, backgroundColor: t.colors.lapisWash, paddingVertical: 4, paddingHorizontal: space(1.25) },
+  rule: { height: 1, backgroundColor: t.colors.rule, marginTop: space(1.25), marginHorizontal: space(2) },
+  acts: { flexDirection: "row", alignItems: "stretch" },
+  act: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 6, paddingHorizontal: 4 },
+  ar: { fontFamily: FONTS.quran, fontSize: 24, lineHeight: 46, color: t.colors.ink, writingDirection: "rtl", textAlign: "center" },
+  mark: { position: "absolute", top: 4, right: 4, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   sets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1), paddingHorizontal: space(1.5), paddingTop: space(0.5), paddingBottom: space(1) },
   set: { borderRadius: 999, borderWidth: 1, borderColor: t.colors.rule, paddingVertical: 7, paddingHorizontal: space(1.5) },
   setOn: { backgroundColor: t.colors.lapisWash, borderColor: t.colors.lapisWash },
   setText: { maxWidth: 200, textAlign: "center" },
   naming: { gap: space(0.5) },
   inRow: { paddingHorizontal: space(1.5), paddingBottom: space(0.5) },
-  empty: { textAlign: "center", paddingTop: space(2), paddingHorizontal: space(1) },
+  empty: { borderRadius: 26, padding: space(3), alignItems: "center", gap: space(1), overflow: "hidden", marginTop: space(1) },
 }));
 
 /* What is being named: a new collection (with this ayah put in it, if one asked), or one being renamed. */
@@ -129,10 +166,17 @@ export default function Bookmarks() {
   /* Per ayah, the collections it was in when its bookmark was let go: only those come back with it, not one it was taken out of on purpose. */
   const [back, setBack] = useState<Record<number, string[]>>({});
 
+  const [find, setFind] = useState("");
+  const [order, setOrder] = useState<"new" | "quran">("new");
+
   const kept = new Set(bookmarks);
   const was = new Set(seen);
   const all = [...bookmarksNewestFirst(bookmarks, bookmarkAt).filter((g) => !was.has(g)), ...seen];
-  const rows = open ? all.filter((g) => open.ayahs.includes(g) || (left[g] ?? []).includes(open.id)) : all;
+  const inView = open ? all.filter((g) => open.ayahs.includes(g) || (left[g] ?? []).includes(open.id)) : all;
+  const found = inView.filter((g) => matches(g, find));
+  const rows = order === "quran" ? [...found].sort((a, b) => a - b) : found;
+  /* A search and an order are worth their room only once there is something to look through. */
+  const tools = inView.length >= 4 || find !== "";
 
   const toggle = (g: number) => {
     haptics.select();
@@ -184,7 +228,8 @@ export default function Bookmarks() {
     ]);
   };
 
-  const pick = (label: string, on: boolean, onPress: () => void, hint?: string) => (
+  const ayahsLine = (n: number) => `${n} ${n === 1 ? "ayah" : "ayahs"}`;
+  const pick = (label: string, on: boolean, onPress: () => void, hint?: string, top?: React.ReactNode, sub?: string) => (
     <Pressable
       key={label + (hint ?? "")}
       accessibilityRole="button"
@@ -195,14 +240,26 @@ export default function Bookmarks() {
         haptics.select();
         onPress();
       }}
+      style={{ flexDirection: "row" }}
     >
-      <Glass interactive tint={on ? theme.colors.lapisWash : undefined} style={s.pick}>
-        <Text variant="label" color={on ? "lapis" : "inkSoft"} numberOfLines={1} style={s.pickText}>
+      <Glass interactive tint={on ? theme.colors.lapisWash : undefined} style={s.tile}>
+        <View style={s.tileTop}>{top}</View>
+        <Text color={on ? "lapis" : "ink"} numberOfLines={1} style={s.pickText}>
           {label}
         </Text>
+        {sub ? (
+          <Text variant="label" color="inkSoft" numberOfLines={1} style={s.pickText}>
+            {sub}
+          </Text>
+        ) : null}
       </Glass>
     </Pressable>
   );
+  /* A glimpse of a collection: the opening words of the ayah saved to it last. */
+  const glimpse = (ayahs: readonly number[]) => {
+    const g = bookmarksNewestFirst(ayahs.filter((a) => kept.has(a)), bookmarkAt)[0];
+    return g === undefined ? null : ayahForDisplay(g).split(" ").slice(0, 2).join(" ");
+  };
 
   const count = open ? rows.filter((g) => open.ayahs.includes(g)).length : bookmarks.length;
   const header = (
@@ -212,25 +269,53 @@ export default function Bookmarks() {
           Bookmarks
         </Text>
         <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-          {`${count} ${count === 1 ? "ayah" : "ayahs"}${open ? ` in ${open.name}` : ""}`}
+          {`${ayahsLine(count)}${open ? ` in ${open.name}` : ""}`}
         </Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.picks}>
-        {pick("All", open === null, () => {
-          setOpenId(null);
-          setNaming(null);
-          setPicking(null);
-        })}
+        {pick(
+          "All",
+          open === null,
+          () => {
+            setOpenId(null);
+            setNaming(null);
+            setPicking(null);
+          },
+          undefined,
+          <BookmarkGlyph color={theme.colors.lapis} filled />,
+          `${bookmarks.length} saved`,
+        )}
         {collections.map((c) => (
           <View key={c.id}>
-            {pick(c.name, open?.id === c.id, () => {
-              setOpenId(c.id);
-              setNaming(null);
-              setPicking(null);
-            })}
+            {pick(
+              c.name,
+              open?.id === c.id,
+              () => {
+                setOpenId(c.id);
+                setNaming(null);
+                setPicking(null);
+              },
+              undefined,
+              glimpse(c.ayahs) ? (
+                <Text selectable={false} numberOfLines={1} style={s.tileAr}>
+                  {glimpse(c.ayahs)}
+                </Text>
+              ) : (
+                <BookmarkGlyph color={theme.colors.inkFaint} filled={false} />
+              ),
+              `${c.ayahs.filter((a) => kept.has(a)).length} inside`,
+            )}
           </View>
         ))}
-        {pick("New collection", false, () => setNaming({ kind: "new", ayah: null }), "Names a new collection")}
+        {pick(
+          "New collection",
+          false,
+          () => setNaming({ kind: "new", ayah: null }),
+          "Names a new collection",
+          <Svg width={22} height={22} viewBox="0 0 24 24">
+            <Path d="M12 5v14M5 12h14" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" />
+          </Svg>,
+        )}
       </ScrollView>
       {naming && (naming.kind === "rename" || naming.ayah === null) ? (
         <NameField
@@ -253,16 +338,47 @@ export default function Bookmarks() {
           </Pressable>
         </View>
       ) : null}
+      {tools ? (
+        <View style={{ gap: space(1) }}>
+          <TextField centered value={find} onChangeText={setFind} placeholder="Find a surah, or 18:10" accessibilityLabel="Find a bookmark" autoCapitalize="none" returnKeyType="search" />
+          <View style={s.tools}>
+            {(["new", "quran"] as const).map((o) => (
+              <Pressable
+                key={o}
+                accessibilityRole="button"
+                accessibilityLabel={o === "new" ? "Newest first" : "In Quran order"}
+                accessibilityState={{ selected: order === o }}
+                onPress={() => {
+                  haptics.select();
+                  setOrder(o);
+                }}
+              >
+                <Glass interactive tint={order === o ? theme.colors.lapisWash : undefined} style={s.order}>
+                  <Text variant="label" color={order === o ? "lapis" : "inkSoft"}>
+                    {o === "new" ? "Newest first" : "In Quran order"}
+                  </Text>
+                </Glass>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 
+  const share = (g: number, place: string) => {
+    haptics.select();
+    void Share.share({ message: `${ayahForDisplay(g)}\n\n${place}` }).catch(() => undefined);
+  };
+
   return (
     <Screen>
+      <Breath />
       <BackBar fallback="/read" />
       <FlatList
         data={rows}
         keyExtractor={(g) => String(g)}
-        extraData={[bookmarks, stored, open, picking, naming, left]}
+        extraData={[bookmarks, stored, open, picking, naming, left, order, find]}
         contentContainerStyle={s.body}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -272,9 +388,17 @@ export default function Bookmarks() {
         ItemSeparatorComponent={() => <View style={s.gap} />}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <Text color="inkSoft" style={s.empty}>
-            {open ? "Nothing in this collection yet. In All, tap Add to collection under an ayah." : "While reading, tap the bookmark under an ayah, or hold the ayah and tap the bookmark. It is kept here."}
-          </Text>
+          <Glass style={s.empty}>
+            <BookmarkGlyph color={theme.colors.lapis} filled={false} />
+            <Text style={{ textAlign: "center", fontSize: 18, lineHeight: 25 }}>{find ? "Nothing matches" : open ? "Nothing in this collection yet" : "No bookmarks yet"}</Text>
+            <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+              {find
+                ? "Try a surah's name, or a place such as 18:10."
+                : open
+                  ? "In All, tap Collections under an ayah to put it here."
+                  : "While reading, tap the bookmark under an ayah, or hold the ayah and tap the bookmark. It is kept here."}
+            </Text>
+          </Glass>
         }
         renderItem={({ item: g }) => {
           const at = refOf(g);
@@ -283,8 +407,9 @@ export default function Bookmarks() {
           const here = isKept && (!open || open.ayahs.includes(g));
           const mine = collections.filter((c) => c.ayahs.includes(g));
           const namingHere = naming?.kind === "new" && naming.ayah === g;
+          const saved = savedLine(bookmarkAt?.[g]);
           return (
-            <View style={s.card}>
+            <Glass style={s.card}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={place}
@@ -292,13 +417,36 @@ export default function Bookmarks() {
                 onPress={() => router.push(`/surah/${at.surah}?ayah=${at.ayah}`)}
                 style={({ pressed }) => [s.open, { opacity: pressed ? 0.7 : here ? 1 : 0.5 }]}
               >
-                <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
                   {place}
                 </Text>
-                <Text selectable={false} numberOfLines={3} style={s.ar}>
+                {saved ? (
+                  <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+                    {saved}
+                  </Text>
+                ) : null}
+                <Text selectable={false} numberOfLines={4} style={s.ar}>
                   {ayahForDisplay(g)}
                 </Text>
               </Pressable>
+              {mine.length > 0 ? (
+                <View style={s.chips}>
+                  {mine.map((c) => (
+                    <View key={c.id} style={s.chip}>
+                      <Text variant="label" color="lapis" numberOfLines={1} style={s.setText}>
+                        {c.name}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              <View style={s.rule} />
+              <View style={s.acts}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Open ${place} in the reader`} onPress={() => router.push(`/surah/${at.surah}?ayah=${at.ayah}`)} style={s.act}>
+                  <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                    Open
+                  </Text>
+                </Pressable>
               {isKept ? (
                 <Pressable
                   accessibilityRole="button"
@@ -309,13 +457,19 @@ export default function Bookmarks() {
                     setNaming(null);
                     setPicking(picking === g ? null : g);
                   }}
-                  style={s.into}
+                  style={s.act}
                 >
-                  <Text variant="label" color="lapis" numberOfLines={2} style={{ textAlign: "center" }}>
-                    {mine.length > 0 ? mine.map((c) => c.name).join(", ") : "Add to collection"}
+                  <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                    Collections
                   </Text>
                 </Pressable>
               ) : null}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Share ${place}`} onPress={() => share(g, place)} style={s.act}>
+                  <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                    Share
+                  </Text>
+                </Pressable>
+              </View>
               {isKept && picking === g ? (
                 <View style={s.sets}>
                   {collections.map((c) => {
@@ -360,7 +514,7 @@ export default function Bookmarks() {
               <Pressable accessibilityRole="button" accessibilityLabel={isKept ? `Remove bookmark, ${place}` : `Bookmark ${place}`} hitSlop={4} onPress={() => toggle(g)} style={s.mark}>
                 <BookmarkGlyph color={theme.colors.lapis} filled={isKept} />
               </Pressable>
-            </View>
+            </Glass>
           );
         }}
       />
