@@ -262,14 +262,14 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const left = until.getTime() - (env.date ? env.date.getTime() : Date.now());
     const timerWide = left >= 36000000 ? 80 : left >= 3600000 ? 70 : left >= 600000 ? 54 : 44;
 
-    const nextBlock = (
-      <VStack alignment="leading" spacing={2}>
-        <HStack spacing={5}>
-          <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
-          <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{(p.place || "").toUpperCase()}</Text>
-        </HStack>
-        <Spacer />
-        {/* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */}
+    const placeRow = (
+      <HStack spacing={5}>
+        <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
+        <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{(p.place || "").toUpperCase()}</Text>
+      </HStack>
+    );
+    /* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */
+    const nameBlock = (
         <VStack alignment="center" spacing={2}>
           <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
           {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
@@ -288,6 +288,12 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             />
           </HStack>
         </VStack>
+    );
+    const nextBlock = (
+      <VStack alignment="leading" spacing={2}>
+        {placeRow}
+        <Spacer />
+        {nameBlock}
       </VStack>
     );
 
@@ -297,9 +303,13 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           {sky_}
           <HStack spacing={14} modifiers={[padding({ all: 16 })]}>
             <VStack alignment="leading">
-              {nextBlock}
+              {placeRow}
               <Spacer />
-              {p.day ? tapDots : dots}
+              {/* The name and countdown sit centred over the row of dots (owner, 19 Dec). */}
+              <VStack alignment="center" spacing={fam === "systemLarge" ? 10 : 6}>
+                {nameBlock}
+                {p.day ? tapDots : dots}
+              </VStack>
             </VStack>
             <Spacer />
             <VStack alignment="trailing" spacing={5}>
