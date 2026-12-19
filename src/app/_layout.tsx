@@ -32,6 +32,7 @@ import { TimeGate } from "@/components/TimeGate";
 import { ThemeFade } from "@/components/ThemeFade";
 import { GiftHost } from "@/gift/GiftHost";
 import { ReviewAsk } from "@/components/ReviewAsk";
+import { IntroFilms } from "@/components/intro/IntroFilms";
 import { WidgetsIntro } from "@/components/WidgetsIntro";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -421,6 +422,7 @@ export default function RootLayout() {
             <GiftHost />
             <ReviewAsk />
             <WidgetsIntro />
+            <IntroFilms />
             <OfflinePrompt />
             <ReminderTaps />
             <TimeGate />
