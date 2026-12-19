@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch } from "react-native";
 
@@ -82,6 +83,7 @@ export function PrayerSettings() {
                 For every Durus widget on your Home Screen.
               </Text>
               <LookPicker />
+              <LinkRow label="Widget studio" hint="Paint your own colors, add effects, choose what shows" onPress={() => router.push("/widgets" as never)} />
             </>
           ) : null}
           {liveAvailable() ? (

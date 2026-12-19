@@ -8,6 +8,7 @@ import { WIDGET_LOOKS, WIDGET_SKIES, type WidgetSky } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 import { LookSwatch } from "./Mock";
+import { CUSTOM } from "./style";
 
 /*
   The widgets' colours, chosen in the app (owner, 19 Dec: the App Store
@@ -31,7 +32,9 @@ export const LOOK_NAMES: { key: string | null; label: string }[] = [
 export function LookPicker({ size = 38, onPick }: { size?: number; onPick?: (key: string | null) => void }) {
   const theme = useTheme();
   const pick = usePrayer((s) => s.widgetLook ?? null);
-  const chosen = LOOK_NAMES.find((l) => l.key === pick) ?? LOOK_NAMES[0];
+  /* Colours painted by hand in the widget studio are none of these. */
+  const own = pick === CUSTOM;
+  const chosen = own ? null : (LOOK_NAMES.find((l) => l.key === pick) ?? LOOK_NAMES[0]);
   /* The sky of the hour is shown by the hour it is now. */
   const hour = new Date().getHours();
   const nowSky = WIDGET_SKIES[hour < 5 ? 0 : hour < 12 ? 1 : hour < 15 ? 2 : hour < 17 ? 3 : hour < 19 ? 4 : 5];
@@ -39,7 +42,7 @@ export function LookPicker({ size = 38, onPick }: { size?: number; onPick?: (key
     <View style={{ alignItems: "center", gap: space(1) }}>
       <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1) }}>
         {LOOK_NAMES.map((l) => {
-          const on = l.key === chosen.key;
+          const on = !!chosen && l.key === chosen.key;
           const sky: WidgetSky = l.key ? WIDGET_LOOKS[l.key] : nowSky;
           return (
             <Pressable
@@ -61,7 +64,7 @@ export function LookPicker({ size = 38, onPick }: { size?: number; onPick?: (key
         })}
       </View>
       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-        {chosen.label}
+        {chosen ? chosen.label : "Your own colors"}
       </Text>
     </View>
   );

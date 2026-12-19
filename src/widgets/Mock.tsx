@@ -9,6 +9,7 @@ import { WIDGET_LOOKS, WIDGET_SKIES, withAlpha, type WidgetSky } from "@/theme/t
 import { arabicStyles, FONTS } from "@/theme/typography";
 
 import type { PrayerProps } from "./layouts";
+import { chosenSky, type WidgetStyle } from "./style";
 
 /*
   Pictures of the widgets, drawn in the app (owner, 19 Dec, for the
@@ -54,8 +55,13 @@ export function mockMoment(now: number): PrayerProps {
 }
 
 /* The colours a picture wears: the ones chosen in the app, or the sky of its hour. */
-export function mockSky(m: PrayerProps, pick: string | null): WidgetSky {
-  return ((pick && WIDGET_LOOKS[pick]) || m.sky) as WidgetSky;
+export function mockSky(m: PrayerProps, pick: string | null, style?: WidgetStyle | null): WidgetSky {
+  return (chosenSky(pick, style) || m.sky) as WidgetSky;
+}
+
+/* The moment as the design shows it: Arabic names when asked. */
+export function mockDressed(m: PrayerProps, style?: WidgetStyle | null): PrayerProps {
+  return style?.arabic && m.arabic && m.arabic.length === m.names.length ? { ...m, names: [...m.arabic] } : m;
 }
 
 export function clock(t: number): string {
@@ -84,17 +90,56 @@ function T({ children, style }: { children: string; style: TextStyle }) {
   );
 }
 
-function SkyFill({ sky }: { sky: WidgetSky }) {
-  const id = `mock${sky.top}${sky.low}`.replace(/#/g, "");
+function SkyFill({ sky, style }: { sky: WidgetSky; style?: WidgetStyle | null }) {
+  const blend = style?.blend ?? "fade";
+  const id = `mock${sky.top}${sky.low}${blend}`.replace(/#/g, "");
   return (
-    <Svg style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={sky.top} />
-          <Stop offset="1" stopColor={sky.low} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
+    <>
+      <Svg style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2={blend === "slant" ? "1" : "0"} y2="1">
+            <Stop offset="0" stopColor={sky.top} />
+            <Stop offset="1" stopColor={blend === "solid" ? sky.top : sky.low} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
+      </Svg>
+      {style?.motif && style.motif !== "none" ? (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: 0.13 }}>
+          <Motif kind={style.motif} color={sky.glow} />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/* The large faint mark behind a widget's text, sized to the widget's height. */
+function Motif({ kind, color }: { kind: string; color: string }) {
+  if (kind === "stars") {
+    const star = "M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z";
+    return (
+      <Svg height="74%" style={{ aspectRatio: 1 }} viewBox="0 0 24 24">
+        <Path d={star} fill={color} />
+        <Path d="M19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z" fill={color} />
+        <Path d="M5.5 2.5l.6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9L3 5l1.9-.6z" fill={color} />
+      </Svg>
+    );
+  }
+  if (kind === "crescent") {
+    return (
+      <Svg height="74%" style={{ aspectRatio: 1 }} viewBox="0 0 24 24">
+        <Path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill={color} />
+      </Svg>
+    );
+  }
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315];
+  return (
+    <Svg height="74%" style={{ aspectRatio: 1 }} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="4.6" fill={color} />
+      {rays.map((a) => {
+        const r = (a * Math.PI) / 180;
+        return <Line key={a} x1={12 + Math.cos(r) * 7.4} y1={12 + Math.sin(r) * 7.4} x2={12 + Math.cos(r) * 10.2} y2={12 + Math.sin(r) * 10.2} stroke={color} strokeWidth="1.8" strokeLinecap="round" />;
+      })}
     </Svg>
   );
 }
@@ -151,7 +196,7 @@ function Dots({ m, sky, marks, k }: { m: PrayerProps; sky: WidgetSky; marks: num
   );
 }
 
-type Shown = { m: PrayerProps; sky: WidgetSky; now: number };
+type Shown = { m: PrayerProps; sky: WidgetSky; now: number; style?: WidgetStyle | null };
 
 /* The name, "in 1:51:42" under it, centred, as on the widget. */
 function NextBlock({ m, sky, now, k }: Shown & { k: number }) {
@@ -163,27 +208,27 @@ function NextBlock({ m, sky, now, k }: Shown & { k: number }) {
   );
 }
 
-function PlaceRow({ m, sky, k }: { m: PrayerProps; sky: WidgetSky; k: number }) {
+function PlaceRow({ m, sky, k, bare }: { m: PrayerProps; sky: WidgetSky; k: number; bare?: boolean }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 * k }}>
       <HourGlyph i={m.next} color={sky.glow} size={14 * k} />
-      <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10.5 * k, letterSpacing: 0.6, color: sky.soft }}>{(m.place || "").toUpperCase()}</T>
+      {bare ? null : <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10.5 * k, letterSpacing: 0.6, color: sky.soft }}>{(m.place || "").toUpperCase()}</T>}
     </View>
   );
 }
 
 /* Prayer times, medium: the next prayer over the dots, the day's times on the right. */
-export function MockMedium({ m, sky, now, w, marks }: Shown & { w: number; marks: number[] }) {
+export function MockMedium({ m, sky, now, w, marks, style }: Shown & { w: number; marks: number[] }) {
   const k = w / 330;
   return (
     <View accessible accessibilityLabel={`Prayer times widget. ${m.names[m.next]} at ${clock(m.nextAt)}`} style={{ width: w, height: w * 0.47, borderRadius: 22 * k, overflow: "hidden" }}>
-      <SkyFill sky={sky} />
+      <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, flexDirection: "row", padding: 15 * k }}>
         <View style={{ justifyContent: "space-between" }}>
-          <PlaceRow m={m} sky={sky} k={k} />
+          <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} />
           <View style={{ alignItems: "center", gap: 7 * k }}>
             <NextBlock m={m} sky={sky} now={now} k={k} />
-            <Dots m={m} sky={sky} marks={marks} k={k} />
+            {style?.hideDots ? null : <Dots m={m} sky={sky} marks={marks} k={k} />}
           </View>
         </View>
         <View style={{ flex: 1, alignItems: "flex-end", justifyContent: "center", gap: 4 * k }}>
@@ -204,31 +249,29 @@ export function MockMedium({ m, sky, now, w, marks }: Shown & { w: number; marks
 }
 
 /* Prayer times, small: the next prayer, its time, the countdown and the dots. */
-export function MockSmall({ m, sky, now, w, marks }: Shown & { w: number; marks: number[] }) {
+export function MockSmall({ m, sky, now, w, marks, style }: Shown & { w: number; marks: number[] }) {
   const k = w / 158;
   return (
     <View accessible accessibilityLabel="Small prayer times widget" style={{ width: w, height: w, borderRadius: 22 * k, overflow: "hidden" }}>
-      <SkyFill sky={sky} />
+      <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, padding: 14 * k, justifyContent: "space-between" }}>
-        <PlaceRow m={m} sky={sky} k={k} />
+        <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} />
         <View style={{ alignItems: "center", gap: 2 * k }}>
           <NextBlock m={m} sky={sky} now={now} k={k * 0.92} />
           <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{clock(m.nextAt)}</T>
         </View>
-        <View style={{ alignItems: "center" }}>
-          <Dots m={m} sky={sky} marks={marks} k={k * 0.82} />
-        </View>
+        <View style={{ alignItems: "center", minHeight: 14 * k }}>{style?.hideDots ? null : <Dots m={m} sky={sky} marks={marks} k={k * 0.82} />}</View>
       </View>
     </View>
   );
 }
 
 /* Prayer sky: the next prayer's name in Arabic, large, with its countdown. */
-export function MockSky({ m, sky, now, w, h }: Shown & { w: number; h?: number }) {
+export function MockSky({ m, sky, now, w, h, style }: Shown & { w: number; h?: number }) {
   const k = Math.min(w, h ?? w) / 158;
   return (
     <View accessible accessibilityLabel="Prayer sky widget" style={{ width: w, height: h ?? w, borderRadius: 22 * k, overflow: "hidden" }}>
-      <SkyFill sky={sky} />
+      <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 10 * k }}>
         {/* Arabic alone in its node, no tracking (the rules in components/Arabic.tsx). */}
         <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: arabicStyles.title.fontFamily, fontSize: 38 * k, lineHeight: 38 * k * 1.8, color: sky.ink, writingDirection: "rtl", textAlign: "center" }}>
@@ -263,6 +306,23 @@ export function MockLock({ m, now, w, h }: { m: PrayerProps; now: number; w: num
             <T style={{ fontFamily: FONTS.uiMedium, fontSize: 11.5 * k, color: sky.ink }}>{clock(m.nextAt).replace(/\s?[AP]M$/i, "")}</T>
           </View>
         </View>
+      </View>
+    </View>
+  );
+}
+
+/* The daily hadith's Home Screen card: the saying centred, its source under it. */
+export function MockHadith({ text, source, sky, w, h, style }: { text: string; source: string; sky: WidgetSky; w: number; h: number; style?: WidgetStyle | null }) {
+  const k = w / 330;
+  return (
+    <View accessible accessibilityLabel={`Daily hadith widget. ${text} ${source}`} style={{ width: w, height: h, borderRadius: 22 * k, overflow: "hidden" }}>
+      <SkyFill sky={sky} style={style} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k, padding: 16 * k }}>
+        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10 * k, letterSpacing: 0.6, color: sky.glow }}>HADITH OF THE DAY</T>
+        <RNText allowFontScaling={false} numberOfLines={4} style={{ fontFamily: FONTS.uiMedium, fontSize: (text.length <= 40 ? 20 : text.length <= 70 ? 17 : 15) * k, lineHeight: (text.length <= 40 ? 26 : text.length <= 70 ? 22 : 20) * k, color: sky.ink, textAlign: "center" }}>
+          {text}
+        </RNText>
+        <T style={{ fontFamily: FONTS.uiRegular, fontSize: 10.5 * k, color: sky.soft }}>{source}</T>
       </View>
     </View>
   );

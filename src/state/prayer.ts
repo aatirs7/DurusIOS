@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { AsrRule, Method, Place } from "@/prayer/times";
+import type { WidgetStyle } from "@/widgets/style";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 
@@ -19,6 +20,9 @@ type PrayerState = Hydratable & {
   /* The widgets' colours, a key of WIDGET_LOOKS (19 Dec). Absent or null: the sky of the hour. Added without a new store version. */
   widgetLook?: string | null;
   setWidgetLook: (look: string | null) => void;
+  /* The widget designed in the app (src/widgets/style.ts). Absent or null: the plain widget. Added without a new store version. */
+  widgetStyle?: WidgetStyle | null;
+  setWidgetStyle: (style: WidgetStyle | null) => void;
   setPlace: (p: Place | null) => void;
   setMethod: (m: Method | null) => void;
   setAsr: (a: AsrRule | null) => void;
@@ -40,6 +44,8 @@ export const usePrayer = create<PrayerState>()(
       setLive: (live) => set({ live }),
       widgetLook: null,
       setWidgetLook: (widgetLook) => set({ widgetLook }),
+      widgetStyle: null,
+      setWidgetStyle: (widgetStyle) => set({ widgetStyle }),
     }),
     {
       name: "durus:prayer",

@@ -81,6 +81,8 @@ export type PrayerProps = {
   look?: string;
   /* The colours chosen in the app (Settings, Prayer times), a key of `looks`. Edit Widget's choice, where a build has it, comes first. */
   pick?: string;
+  /* Effects chosen in the app (src/widgets/style.ts widgetFx). */
+  fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean };
   /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
   day?: string;
   marks?: number[];
@@ -171,12 +173,23 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       );
     }
 
+    /* The background as designed in the app: a fade down, a slant across, or one flat colour; and a large faint mark behind the text. */
+    const fx = p.fx || {};
+    const slant = fx.blend === "slant";
     const sky_ = (
-      <Rectangle
-        modifiers={[
-          foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.5, y: 0 }, endPoint: { x: 0.5, y: 1 } }),
-        ]}
-      />
+      <ZStack>
+        <Rectangle
+          modifiers={[
+            foregroundStyle({
+              type: "linearGradient",
+              colors: [sky.top, fx.blend === "solid" ? sky.top : sky.low],
+              startPoint: { x: slant ? 0 : 0.5, y: 0 },
+              endPoint: { x: slant ? 1 : 0.5, y: 1 },
+            }),
+          ]}
+        />
+        {fx.motif ? <Image systemName={fx.motif as never} size={fam === "systemLarge" ? 170 : 104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
+      </ZStack>
     );
 
     /* The five prayers as dots: begun ones full, the next one in the glow colour, the rest faint. */
@@ -267,7 +280,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const placeRow = (
       <HStack spacing={5}>
         <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
-        <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{(p.place || "").toUpperCase()}</Text>
+        {fx.noPlace ? null : <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{(p.place || "").toUpperCase()}</Text>}
       </HStack>
     );
     /* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */
@@ -310,7 +323,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
               {/* The name and countdown sit centred over the row of dots (owner, 19 Dec). */}
               <VStack alignment="center" spacing={fam === "systemLarge" ? 10 : 6}>
                 {nameBlock}
-                {p.day ? tapDots : dots}
+                {fx.noDots ? null : p.day ? tapDots : dots}
               </VStack>
             </VStack>
             <Spacer />
@@ -335,7 +348,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             {nextBlock}
             <Spacer />
           </HStack>
-          {dots}
+          {fx.noDots ? null : dots}
         </VStack>
       </ZStack>
     );
@@ -387,9 +400,15 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       <ZStack modifiers={[widgetURL("durus://barakah")]}>
         <Rectangle
           modifiers={[
-            foregroundStyle({ type: "linearGradient", colors: [sky.top, sky.low], startPoint: { x: 0.2, y: 0 }, endPoint: { x: 0.8, y: 1 } }),
+            foregroundStyle({
+              type: "linearGradient",
+              colors: [sky.top, p.fx && p.fx.blend === "solid" ? sky.top : sky.low],
+              startPoint: { x: p.fx && p.fx.blend === "slant" ? 0 : 0.2, y: 0 },
+              endPoint: { x: p.fx && p.fx.blend === "slant" ? 1 : 0.8, y: 1 },
+            }),
           ]}
         />
+        {p.fx && p.fx.motif ? <Image systemName={p.fx.motif as never} size={104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
         <VStack spacing={4} modifiers={[padding({ all: 14 })]}>
           <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />
           <Text modifiers={[font({ size: wide ? 46 : 38, weight: "semibold" }), foregroundStyle(sky.ink), lineLimit(1)]}>{p.arabic[p.next]}</Text>
@@ -478,12 +497,52 @@ export const nextPrayerActivity = (p: PrayerProps) => {
   and source come from hadith.ts; the shorter the saying, the larger it is
   set, and the longest (about 95 letters) still fits four lines.
 */
-export const dailyHadithLayout = (p: { text?: string; source?: string }, env: WidgetEnvironment) => {
+export type HadithWidgetProps = {
+  text?: string;
+  source?: string;
+  /* The Home Screen card's colours: its own, the looks by key, Edit Widget's choice and the app's (as on the prayer widgets). */
+  sky?: Sky;
+  looks?: Record<string, Sky>;
+  look?: string;
+  pick?: string;
+  fx?: { blend?: string; motif?: string };
+};
+
+export const dailyHadithLayout = (p: HadithWidgetProps, env: WidgetEnvironment) => {
   "widget";
   try {
     const has = !!(p && p.text);
     const text = has ? String(p.text) : "Open Durus for today's hadith";
-    if (env && env.widgetFamily === "accessoryInline") return <Text>{text}</Text>;
+    const fam = env ? env.widgetFamily : "";
+    if (fam === "accessoryInline") return <Text>{text}</Text>;
+    if (fam === "systemSmall" || fam === "systemMedium" || fam === "systemLarge") {
+      /* The Home Screen card (owner, 19 Dec): the saying centred on the chosen colours, its source under it. */
+      const sky = (p && p.look && p.looks && p.looks[p.look]) || (p && p.pick && p.looks && p.looks[p.pick]) || (p && p.sky) || { top: "@sky.top@", low: "@sky.low@", ink: "@sky.ink@", soft: "@sky.soft@", glow: "@sky.glow@" };
+      const fx = (p && p.fx) || {};
+      const small = fam === "systemSmall";
+      const len = text.length;
+      const big = small ? (len <= 40 ? 16 : len <= 70 ? 14 : 12.5) : fam === "systemLarge" ? (len <= 60 ? 26 : 22) : len <= 40 ? 21 : len <= 70 ? 18 : 16;
+      return (
+        <ZStack modifiers={[widgetURL("durus://")]}>
+          <Rectangle
+            modifiers={[
+              foregroundStyle({
+                type: "linearGradient",
+                colors: [sky.top, fx.blend === "solid" ? sky.top : sky.low],
+                startPoint: { x: fx.blend === "slant" ? 0 : 0.5, y: 0 },
+                endPoint: { x: fx.blend === "slant" ? 1 : 0.5, y: 1 },
+              }),
+            ]}
+          />
+          {fx.motif ? <Image systemName={fx.motif as never} size={fam === "systemLarge" ? 170 : 104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
+          <VStack spacing={small ? 5 : 7} modifiers={[padding({ all: small ? 12 : 16 })]}>
+            {small ? null : <Text modifiers={[font({ size: 10, weight: "semibold" }), foregroundStyle(sky.glow), lineLimit(1)]}>HADITH OF THE DAY</Text>}
+            <Text modifiers={[font({ size: big, weight: "semibold", design: "serif" }), foregroundStyle(sky.ink), multilineTextAlignment("center"), lineLimit(small ? 7 : 5)]}>{text}</Text>
+            {has && p.source ? <Text modifiers={[font({ size: 10, weight: "medium" }), foregroundStyle(sky.soft), lineLimit(1)]}>{String(p.source)}</Text> : null}
+          </VStack>
+        </ZStack>
+      );
+    }
     const n = text.length;
     const size = n <= 36 ? 15 : n <= 60 ? 13 : n <= 72 ? 12 : 11;
     return (

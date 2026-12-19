@@ -8,6 +8,7 @@ import { WIDGET_SKIES } from "@/theme/tokens";
 import { hadithTimeline } from "./hadith";
 import { dailyHadithLayout, prayerSkyLayout, prayerTimesLayout } from "./layouts";
 import { FALLBACK_MARKS, withFallbackColours } from "./splice";
+import { CUSTOM, hadithDress, styled, type WidgetStyle } from "./style";
 
 /*
   Every widget layout, as the string the widget extension is handed, run for
@@ -75,13 +76,26 @@ const MARKS = [
   [1, 1, 1, 1, 1],
 ];
 
+const DESIGNS: [string | null, WidgetStyle | null][] = [
+  ["lapis", null],
+  [CUSTOM, { paint: "sand", accent: "rose", blend: "slant", motif: "stars", hideDots: true, hidePlace: true, arabic: true }],
+  [CUSTOM, { paint: "plum", accent: "plain", blend: "solid", motif: "crescent" }],
+  [null, { motif: "sun", blend: "fade", hideDots: true }],
+];
+
 function realProps(name: keyof typeof SOURCES): { at: number; props: unknown }[] {
-  if (name === "hadith") return hadithTimeline(NOWS[0]).map((e) => ({ at: e.date.getTime(), props: e.props }));
+  if (name === "hadith") {
+    const bare = hadithTimeline(NOWS[0]).map((e) => ({ at: e.date.getTime(), props: e.props as unknown }));
+    /* And as the app sends it: dressed in each design made in the widget studio. */
+    return [...bare, ...DESIGNS.flatMap(([look, style]) => bare.slice(0, 6).map((e) => ({ at: e.at, props: { ...(e.props as object), ...hadithDress(look, style) } })))];
+  }
   const out: { at: number; props: unknown }[] = [];
   for (const place of [toronto, makkah]) {
     for (const now of NOWS) {
       for (const e of timeline(place, methodFor(place.country), asrFor(place.country), now).slice(0, 12)) {
         if (name === "sky") out.push({ at: e.date.getTime(), props: e.props });
+        /* Each design made in the widget studio, on a few entries of every hour. */
+        if (out.length % 5 === 0) for (const [look, style] of DESIGNS) out.push({ at: e.date.getTime(), props: { ...styled(e.props, look, style), day: "2026-12-17", marks: MARKS[1], taps: [0, 0, 0, 0, 0] } });
         else for (const marks of MARKS) out.push({ at: e.date.getTime(), props: { ...e.props, day: "2026-12-17", marks, taps: [0, 0, 0, 0, 0] } });
       }
     }

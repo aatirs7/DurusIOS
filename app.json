@@ -173,6 +173,8 @@
               "displayName": "Daily hadith",
               "description": "A short saying of the Prophet, peace be upon him, each day.",
               "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
                 "accessoryRectangular"
               ],
               "contentMarginsDisabled": true

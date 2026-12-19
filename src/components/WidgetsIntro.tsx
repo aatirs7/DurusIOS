@@ -174,7 +174,8 @@ function Shown() {
   }, [walking, hour]);
 
   const m = mockMoment(now);
-  const sky = mockSky(m, pick);
+  const design = usePrayer.getState().widgetStyle ?? null;
+  const sky = mockSky(m, pick, design);
   const stageH = Math.max(220, height - insets.top - insets.bottom - 400);
   const w = Math.min(width - MARGIN * 2, 340, stageH * 1.02);
   const small = (w - 12) / 2;
@@ -245,6 +246,21 @@ function Shown() {
             <Rise on={page === 1} delay={300} still={still}>
               <View style={{ width: w }}>
                 <LookPicker size={Math.min(36, (w - 8 * 5) / 6 - 10)} onPick={() => setAuto(false)} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Design your own"
+                  hitSlop={8}
+                  onPress={() => {
+                    haptics.select();
+                    hide();
+                    router.push("/widgets" as never);
+                  }}
+                  style={{ minHeight: 36, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Text color="lapis" style={{ textAlign: "center" }}>
+                    Design your own
+                  </Text>
+                </Pressable>
               </View>
             </Rise>
           </Scene>

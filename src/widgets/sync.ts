@@ -11,6 +11,7 @@ import { dayNumber, hadithTimeline } from "./hadith";
 import { dailyHadithLayout, nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
 import { marksFor, widgetTaps } from "./marks";
 import { withFallbackColours } from "./splice";
+import { CUSTOM, hadithDress, styled } from "./style";
 
 /*
   Feeds the prayer widgets and the Live Activity (owner, 14 Dec).
@@ -74,10 +75,10 @@ function settings(): { place: Place; method: Method; asr: AsrRule } | null {
   return { place: st.place, method: st.method ?? methodFor(st.place.country), asr: st.asr ?? asrFor(st.place.country) };
 }
 
-/* The colours chosen in Settings, or nothing for the sky of the hour. */
+/* The look chosen in the app (a set of colours, or "custom"), or nothing for the sky of the hour. */
 function widgetPick(): string | null {
   const k = usePrayer.getState().widgetLook ?? null;
-  return k && WIDGET_LOOKS[k] ? k : null;
+  return k && (k === CUSTOM || WIDGET_LOOKS[k]) ? k : null;
 }
 
 function zone(): string {
@@ -162,19 +163,21 @@ export function hadithWidgetAvailable(): boolean {
 }
 
 let hadith: InstanceType<WidgetsModule["Widget"]> | null = null;
-let hadithDay: number | null = null;
+let hadithDay: string | null = null;
 
 /* Writes a month of days, once per day the app is opened. */
 export function syncHadithWidget(now: number = Date.now()): void {
   try {
     if (!hadithWidgetAvailable()) return;
-    const day = dayNumber(new Date(now));
+    /* The Home Screen card wears the colours chosen in the app, so a change there writes it again. */
+    const dress = hadithDress(widgetPick(), usePrayer.getState().widgetStyle ?? null);
+    const day = `${dayNumber(new Date(now))}:${JSON.stringify(dress)}`;
     if (hadithDay === day) return;
     const w = widgets();
     if (!w) return;
     /* The name matches app.json's expo-widgets plugin entry. */
-    hadith = hadith ?? w.createWidget("DailyHadith", dailyHadithLayout as never);
-    hadith.updateTimeline(hadithTimeline(now));
+    hadith = hadith ?? w.createWidget("DailyHadith", withFallbackColours(dailyHadithLayout as unknown as string) as never);
+    hadith.updateTimeline(hadithTimeline(now).map((e) => ({ date: e.date, props: { ...e.props, ...dress } })));
     hadithDay = day;
   } catch {
     /* A widget that cannot update keeps its last entries. */
@@ -216,7 +219,8 @@ async function syncOnce(now: number): Promise<void> {
     const plain = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: { ...placeholder(now), prevAt: new Date(now).setHours(0, 0, 0, 0) } }];
     /* The colours chosen in the app ride along on every entry. */
     const pick = widgetPick();
-    const entries = pick ? plain.map((e) => ({ date: e.date, props: { ...e.props, pick } })) : plain;
+    const style = usePrayer.getState().widgetStyle ?? null;
+    const entries = plain.map((e) => ({ date: e.date, props: styled(e.props, pick, style) }));
     const marked = entries.map((e) => withMarks(e.date, e.props));
     if (!sameAsWritten(marked, now)) {
       h.times.updateTimeline(marked);
@@ -252,9 +256,7 @@ async function syncLive(now: number): Promise<void> {
       await Promise.all(running.map((a) => a.end("immediate")));
       return;
     }
-    const pick = widgetPick();
-    const moment = momentAt(s.place, s.method, s.asr, now);
-    const props = pick ? { ...moment, pick } : moment;
+    const props = styled(momentAt(s.place, s.method, s.asr, now), widgetPick(), usePrayer.getState().widgetStyle ?? null);
     if (running.length === 0) h.live.start(props, "durus://barakah");
     else {
       await running[0].update(props);

@@ -353,3 +353,33 @@ export const WIDGET_LOOKS: Readonly<Record<string, WidgetSky>> = {
   rose: { top: "#f3dcdc", low: "#e2bfc4", ink: "#3a1e26", soft: "#7a5560", glow: "#9c454d" },
   sage: { top: "#dfe8dc", low: "#bfd0c2", ink: "#17302a", soft: "#4d6a5f", glow: "#34705f" },
 };
+
+/*
+  For a widget painted by hand in the app (owner, 19 Dec; src/widgets/style.ts):
+  a background with the text colours that read on it, and an accent that has
+  one tone for dark backgrounds and one for light ones. The colours travel
+  in the props, so adding one here ships in an update.
+*/
+export type WidgetPaint = Readonly<{ label: string; top: Hex; low: Hex; ink: Hex; soft: Hex; light: boolean }>;
+export const WIDGET_PAINTS: Readonly<Record<string, WidgetPaint>> = {
+  midnight: { label: "Midnight", top: "#141a3c", low: "#2a2f66", ink: "#f4f2fb", soft: "#b9b6dc", light: false },
+  lapis: { label: "Lapis", top: "#1e356f", low: "#36589e", ink: "#f6f4ef", soft: "#c9d4ec", light: false },
+  teal: { label: "Teal", top: "#0f3d43", low: "#1f6a70", ink: "#f1f7f5", soft: "#b5d3cf", light: false },
+  forest: { label: "Forest", top: "#173528", low: "#2f5e47", ink: "#f2f6ef", soft: "#b9cfc0", light: false },
+  plum: { label: "Plum", top: "#33173f", low: "#5b2f6b", ink: "#f8f1fa", soft: "#d3bcdc", light: false },
+  wine: { label: "Wine", top: "#45141f", low: "#7a2c3a", ink: "#fbf1f1", soft: "#e0bcc2", light: false },
+  charcoal: { label: "Charcoal", top: "#14161c", low: "#2b2e38", ink: "#f2efe8", soft: "#a09c93", light: false },
+  sand: { label: "Sand", top: "#efe3c8", low: "#dccba6", ink: "#2a2414", soft: "#6a5f45", light: true },
+  cream: { label: "Cream", top: "#f8f6f1", low: "#ece7dc", ink: "#1e2a44", soft: "#5d6880", light: true },
+  blush: { label: "Blush", top: "#f6dfe0", low: "#e9c3c8", ink: "#3a1e26", soft: "#7a5560", light: true },
+  mint: { label: "Mint", top: "#dff0e6", low: "#bfdccb", ink: "#17302a", soft: "#4d6a5f", light: true },
+  sky: { label: "Sky", top: "#dbe9f8", low: "#b7d0ee", ink: "#16263e", soft: "#4c5f7c", light: true },
+};
+/* null: the accent is the text colour itself. */
+export const WIDGET_ACCENTS: Readonly<Record<string, Readonly<{ label: string; dark: Hex; light: Hex }> | null>> = {
+  gold: { label: "Gold", dark: "#f1d27a", light: "#8c6216" },
+  rose: { label: "Rose", dark: "#f3b6bd", light: "#9c454d" },
+  blue: { label: "Blue", dark: "#a9c8f5", light: "#2a4a8b" },
+  green: { label: "Green", dark: "#a8e0c4", light: "#34705f" },
+  plain: null,
+};
