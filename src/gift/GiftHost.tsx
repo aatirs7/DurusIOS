@@ -2,8 +2,7 @@ import { usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 
-import { FILMS, useIntroFilm, type Film } from "@/components/intro/core";
-import { useWidgetsIntro } from "@/components/WidgetsIntro";
+import { useIntroFilm } from "@/components/intro/core";
 import { haptics } from "@/lib/haptics";
 import { Guard } from "@/scenes/Guard";
 import { duaFor, useExtras } from "@/state/extras";
@@ -79,16 +78,15 @@ export function GiftLinks() {
   const theme = useTheme();
   if (!gift) return null;
   const giver = gift.role === "giver";
-  const link = (label: string, what: "welcome" | "dua" | "widgets" | Film) => (
+  const link = (label: string, what: "welcome" | "dua" | "widgets") => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
       onPress={() => {
         haptics.select();
-        if (what === "widgets") useWidgetsIntro.getState().show();
-        else if (what === "welcome" || what === "dua") open(what);
-        else useIntroFilm.getState().show(what);
+        if (what === "widgets") useIntroFilm.getState().show("home");
+        else open(what);
       }}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
@@ -105,19 +103,6 @@ export function GiftLinks() {
         {/* The widgets announcement, before anyone else sees it (owner, 19 Dec). */}
         {giver ? link("Preview the widgets announcement", "widgets") : null}
       </View>
-      {/* Three new takes on it, side by side (owner, 19 Dec). */}
-      {giver ? (
-        <View style={{ alignItems: "center", gap: space(0.75) }}>
-          <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: FONTS.uiRegular, fontSize: 13, color: theme.colors.inkSoft, textAlign: "center" }}>
-            New widgets announcements
-          </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space(2.5), rowGap: space(0.75) }}>
-            {FILMS.map((f, i) => (
-              <View key={f.key}>{link(`${i + 1}. ${f.label}`, f.key)}</View>
-            ))}
-          </View>
-        </View>
-      ) : null}
       <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: FONTS.uiRegular, fontSize: 13, color: theme.colors.inkSoft, textAlign: "center" }}>{`Made for ${gift.name}`}</Text>
     </View>
   );

@@ -28,12 +28,8 @@ import type { WidgetStyle } from "@/widgets/style";
   PREVIEW ONLY: nothing opens these but the owner's links in Settings.
 */
 
-export type Film = "stage" | "carry" | "home";
-export const FILMS: { key: Film; label: string }[] = [
-  { key: "stage", label: "Night stage" },
-  { key: "carry", label: "One widget" },
-  { key: "home", label: "On the Home Screen" },
-];
+/* Of the three takes, the owner chose the Home Screen one (19 Dec); the others are gone. */
+export type Film = "home";
 
 export const useIntroFilm = create<{ film: Film | null; show: (f: Film) => void; hide: () => void }>()((set) => ({
   film: null,
