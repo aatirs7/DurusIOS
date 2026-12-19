@@ -86,8 +86,11 @@ const useStyles = makeStyles((t) => ({
   chips: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, paddingHorizontal: space(2), paddingTop: space(0.75) },
   chip: { borderRadius: 999, backgroundColor: t.colors.lapisWash, paddingVertical: 4, paddingHorizontal: space(1.25) },
   rule: { height: 1, backgroundColor: t.colors.rule, marginTop: space(1.25), marginHorizontal: space(2) },
-  acts: { flexDirection: "row", alignItems: "stretch" },
-  act: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 6, paddingHorizontal: 4 },
+  acts: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1), paddingHorizontal: space(1.5), paddingTop: space(1.25), paddingBottom: space(1) },
+  act: { minHeight: 40, borderRadius: 999, borderWidth: 1, borderColor: t.colors.lapis, alignItems: "center", justifyContent: "center", paddingVertical: 8, paddingHorizontal: space(1.75) },
+  btn: { minHeight: 40, borderRadius: 999, borderWidth: 1, borderColor: t.colors.rule, alignItems: "center", justifyContent: "center", paddingVertical: 8, paddingHorizontal: space(1.75) },
+  backAll: { flexDirection: "row", alignItems: "center", alignSelf: "center", gap: 4, minHeight: 36 },
+  part: { gap: space(0.75) },
   ar: { fontFamily: FONTS.quran, fontSize: 24, lineHeight: 46, color: t.colors.ink, writingDirection: "rtl", textAlign: "center" },
   mark: { position: "absolute", top: 4, right: 4, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   sets: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1), paddingHorizontal: space(1.5), paddingTop: space(0.5), paddingBottom: space(1) },
@@ -262,61 +265,94 @@ export default function Bookmarks() {
   };
 
   const count = open ? rows.filter((g) => open.ayahs.includes(g)).length : bookmarks.length;
+  const toAll = () => {
+    setOpenId(null);
+    setNaming(null);
+    setPicking(null);
+  };
+  const openOne = (id: string) => {
+    setOpenId(id);
+    setNaming(null);
+    setPicking(null);
+  };
+  /*
+    Two views, each saying what it is (owner, 18 Dec, on the tiles that
+    filtered the list: "idk how to use it"). Home: your collections, named as
+    such with a line on what they are for, then every saved ayah. A collection
+    opened: a way back, its name, and what can be done with it.
+  */
   const header = (
     <View style={s.head}>
+      {open ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="All"
+          onPress={() => {
+            haptics.select();
+            toAll();
+          }}
+          style={s.backAll}
+        >
+          <Svg width={16} height={16} viewBox="0 0 24 24">
+            <Path d="M15 5l-7 7 7 7" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </Svg>
+          <Text variant="label" color="lapis">
+            All bookmarks
+          </Text>
+        </Pressable>
+      ) : null}
       <View style={s.title}>
-        <Text variant="pageTitle" style={{ textAlign: "center" }}>
-          Bookmarks
+        {open ? (
+          <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+            Collection
+          </Text>
+        ) : null}
+        <Text variant="pageTitle" numberOfLines={2} style={{ textAlign: "center" }}>
+          {open ? open.name : "Bookmarks"}
         </Text>
         <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
           {`${ayahsLine(count)}${open ? ` in ${open.name}` : ""}`}
         </Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.picks}>
-        {pick(
-          "All",
-          open === null,
-          () => {
-            setOpenId(null);
-            setNaming(null);
-            setPicking(null);
-          },
-          undefined,
-          <BookmarkGlyph color={theme.colors.lapis} filled />,
-          `${bookmarks.length} saved`,
-        )}
-        {collections.map((c) => (
-          <View key={c.id}>
+      {open ? null : (
+        <View style={s.part}>
+          <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+            Collections
+          </Text>
+          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+            {collections.length === 0 ? "Folders for your saved ayahs, like Duas or Friday reading. Make one, then add ayahs to it." : "Tap a collection to open it."}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.picks, collections.length === 0 && { flexGrow: 1, justifyContent: "center" }]}>
+            {collections.map((c) => (
+              <View key={c.id}>
+                {pick(
+                  c.name,
+                  false,
+                  () => openOne(c.id),
+                  "Opens this collection",
+                  glimpse(c.ayahs) ? (
+                    <Text selectable={false} numberOfLines={1} style={s.tileAr}>
+                      {glimpse(c.ayahs)}
+                    </Text>
+                  ) : (
+                    <BookmarkGlyph color={theme.colors.inkFaint} filled={false} />
+                  ),
+                  ayahsLine(c.ayahs.filter((a) => kept.has(a)).length),
+                )}
+              </View>
+            ))}
             {pick(
-              c.name,
-              open?.id === c.id,
-              () => {
-                setOpenId(c.id);
-                setNaming(null);
-                setPicking(null);
-              },
-              undefined,
-              glimpse(c.ayahs) ? (
-                <Text selectable={false} numberOfLines={1} style={s.tileAr}>
-                  {glimpse(c.ayahs)}
-                </Text>
-              ) : (
-                <BookmarkGlyph color={theme.colors.inkFaint} filled={false} />
-              ),
-              `${c.ayahs.filter((a) => kept.has(a)).length} inside`,
+              "New collection",
+              false,
+              () => setNaming({ kind: "new", ayah: null }),
+              "Names a new collection",
+              <Svg width={22} height={22} viewBox="0 0 24 24">
+                <Path d="M12 5v14M5 12h14" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" />
+              </Svg>,
             )}
-          </View>
-        ))}
-        {pick(
-          "New collection",
-          false,
-          () => setNaming({ kind: "new", ayah: null }),
-          "Names a new collection",
-          <Svg width={22} height={22} viewBox="0 0 24 24">
-            <Path d="M12 5v14M5 12h14" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" />
-          </Svg>,
-        )}
-      </ScrollView>
+          </ScrollView>
+        </View>
+      )}
       {naming && (naming.kind === "rename" || naming.ayah === null) ? (
         <NameField
           key={naming.kind === "rename" ? naming.id : "new"}
@@ -326,14 +362,14 @@ export default function Bookmarks() {
         />
       ) : open ? (
         <View style={s.links}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Rename ${open.name}`} onPress={() => setNaming({ kind: "rename", id: open.id })} style={s.link}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Rename ${open.name}`} onPress={() => setNaming({ kind: "rename", id: open.id })} style={s.btn}>
             <Text variant="label" color="lapis">
               Rename
             </Text>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${open.name}`} onPress={askDelete} style={s.link}>
-            <Text variant="label" color="lapis">
-              Delete
+          <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${open.name}`} onPress={askDelete} style={s.btn}>
+            <Text variant="label" color="clay">
+              Delete collection
             </Text>
           </Pressable>
         </View>
@@ -363,6 +399,16 @@ export default function Bookmarks() {
           </View>
         </View>
       ) : null}
+      {open || bookmarks.length === 0 ? null : (
+        <View style={s.part}>
+          <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+            Saved ayahs
+          </Text>
+          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+            Tap an ayah to read it. Use the buttons under it to file or share it.
+          </Text>
+        </View>
+      )}
     </View>
   );
 
@@ -395,7 +441,7 @@ export default function Bookmarks() {
               {find
                 ? "Try a surah's name, or a place such as 18:10."
                 : open
-                  ? "In All, tap Collections under an ayah to put it here."
+                  ? "Go back to All bookmarks and tap Add to collection under an ayah."
                   : "While reading, tap the bookmark under an ayah, or hold the ayah and tap the bookmark. It is kept here."}
             </Text>
           </Glass>
@@ -444,7 +490,7 @@ export default function Bookmarks() {
               <View style={s.acts}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Open ${place} in the reader`} onPress={() => router.push(`/surah/${at.surah}?ayah=${at.ayah}`)} style={s.act}>
                   <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
-                    Open
+                    Read
                   </Text>
                 </Pressable>
               {isKept ? (
@@ -460,7 +506,7 @@ export default function Bookmarks() {
                   style={s.act}
                 >
                   <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
-                    Collections
+                    {picking === g ? "Done" : mine.length > 0 ? "Change collections" : "Add to collection"}
                   </Text>
                 </Pressable>
               ) : null}
@@ -470,6 +516,11 @@ export default function Bookmarks() {
                   </Text>
                 </Pressable>
               </View>
+              {isKept && picking === g ? (
+                <Text variant="label" color="inkSoft" style={{ textAlign: "center", paddingTop: space(1), paddingHorizontal: space(2) }}>
+                  {collections.length === 0 ? "You have no collections yet. Make the first one:" : "Tap a collection to put this ayah in it, or take it out."}
+                </Text>
+              ) : null}
               {isKept && picking === g ? (
                 <View style={s.sets}>
                   {collections.map((c) => {

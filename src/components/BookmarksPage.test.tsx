@@ -49,7 +49,7 @@ describe("the bookmarks page", () => {
   it("says how to bookmark when there are none", async () => {
     await render(<Bookmarks />);
     expect(screen.getByText("While reading, tap the bookmark under an ayah, or hold the ayah and tap the bookmark. It is kept here.")).toBeTruthy();
-    expect(screen.getByLabelText("All")).toBeTruthy();
+    expect(screen.getByLabelText("New collection")).toBeTruthy();
   });
 
   it("lists every bookmark under All with its place and its Arabic, newest first", async () => {
