@@ -60,6 +60,7 @@ const useStyles = makeStyles((t) => ({
   caption: { paddingHorizontal: MARGIN, minHeight: 72, justifyContent: "center" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 8, paddingVertical: space(1.5) },
   foot: { paddingHorizontal: MARGIN, gap: space(0.5) },
+  wait: { minHeight: 54, alignItems: "center", justifyContent: "center" },
   later: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   step: { flexDirection: "row", alignItems: "center", gap: space(1.5), alignSelf: "stretch" },
   /* Frosted: a pane of light over the page, with a bright edge. */
@@ -140,6 +141,9 @@ function Shown() {
   const hasPlace = usePrayer((st) => !!st.place);
 
   const [page, setPage] = useState(0);
+  /* The furthest page reached. The button comes only once every page has been seen (owner, 19 Dec: "I'm very drawn to click it immediately and then I just skip the whole thing"). */
+  const [seen, setSeen] = useState(0);
+  useEffect(() => setSeen((x) => Math.max(x, page)), [page]);
   /* Moves on by itself until the first touch. */
   const [auto, setAuto] = useState(true);
   const [now, setNow] = useState(() => Date.now());
@@ -359,7 +363,16 @@ function Shown() {
         </View>
 
         <View style={s.foot}>
-          <GlassButton primary label={last ? (hasPlace ? "Got it" : "Set up prayer times") : "How to add one"} onPress={() => (last ? finish() : go(PAGES - 1))} />
+          {seen >= PAGES - 1 ? (
+            <GlassButton primary label={last ? (hasPlace ? "Got it" : "Set up prayer times") : "How to add one"} onPress={() => (last ? finish() : go(PAGES - 1))} />
+          ) : (
+            /* Holds the button's place so nothing moves when it arrives. */
+            <View style={s.wait}>
+              <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                Tap the picture to go on
+              </Text>
+            </View>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Not now"

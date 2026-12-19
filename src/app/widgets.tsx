@@ -1,66 +1,93 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Switch, useWindowDimensions, View } from "react-native";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { Breath } from "@/components/Breath";
 import { Segmented } from "@/components/Field";
+import { FitScroll } from "@/components/FitScroll";
 import { Glass } from "@/components/Glass";
-import { Group, GroupGlass } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { usePrayer } from "@/state/prayer";
 import { MARGIN, space } from "@/theme/layout";
-import { WIDGET_ACCENTS, WIDGET_LOOKS, WIDGET_PAINTS } from "@/theme/tokens";
+import { WIDGET_ACCENTS, WIDGET_LOOKS, WIDGET_PAINTS, WIDGET_SKIES, withAlpha, type WidgetSky } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 import { pickHadith } from "@/widgets/hadith";
-import { LookPicker } from "@/widgets/LookPicker";
+import { LOOK_NAMES } from "@/widgets/LookPicker";
 import { LookSwatch, MockHadith, MockLock, MockMedium, MockSky, MockSmall, mockDressed, mockMoment, mockSky } from "@/widgets/Mock";
-import { BLENDS, CUSTOM, MOTIFS, SLOTS, chosenSky, customSky, designFor, type Slot, type WidgetStyle } from "@/widgets/style";
+import { BLENDS, CUSTOM, LETTERS, MOTIFS, SLOTS, chosenSky, customSky, designFor, type Slot, type WidgetStyle } from "@/widgets/style";
 import { hadithWidgetAvailable } from "@/widgets/sync";
 
 /*
   The widget studio (owner, 19 Dec: "a build our own widget place in the
-  app ... colors, effects, stuff they can put"). Everything about how the
-  widgets look is here and nowhere else.
+  app"). Everything about how the widgets look is here and nowhere else.
 
-  The bar at the top chooses which widget is being designed: each kind has
-  a design of its own (owner: "can't you change it per widget"), and the
-  Lock Screen has its own page, where iOS sets the colours and only what is
-  shown can be chosen. The widget is pictured as it will look and stays put
-  while the choices scroll under it. Every choice is kept at once and
-  reaches the real widgets in a few seconds (src/widgets/sync.ts).
+  One screen that never scrolls (owner: "I don't want to scroll down so far
+  deep"): which widget at the top, the widget as it will look under it, and
+  the choices below in pages swiped sideways (Colors, Effects, Show,
+  Letters). Each kind of widget keeps a design of its own; the Lock Screen
+  has its own page, where iOS sets the colours. Every choice is kept at once
+  and reaches the real widgets in a few seconds (src/widgets/sync.ts).
 */
 
 type Tab = Slot | "lock";
+type Page = "colors" | "effects" | "show" | "letters" | "card" | "circle" | "line";
 
-function Swatches({ children }: { children: ReactNode }) {
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1), paddingTop: space(0.5) }}>{children}</View>;
-}
+const PAGE_NAMES: Record<Page, string> = { colors: "Colors", effects: "Effects", show: "Show", letters: "Letters", card: "Card", circle: "Circle", line: "Line" };
 
-function Part({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/* A choice that is on or off, as a pill: filled when on. */
+function Chip({ label, on, onPress, wide = false }: { label: string; on: boolean; onPress: () => void; wide?: boolean }) {
+  const theme = useTheme();
   return (
-    <View style={{ paddingVertical: space(1.75), paddingHorizontal: space(2), gap: space(1), alignItems: "center" }}>
-      <Text style={{ textAlign: "center" }}>{title}</Text>
-      {hint ? (
-        <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-          {hint}
-        </Text>
-      ) : null}
-      {children}
-    </View>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={{
+        flexBasis: wide ? "100%" : "47%",
+        flexGrow: 1,
+        minHeight: 42,
+        paddingHorizontal: 10,
+        borderRadius: 21,
+        borderWidth: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        borderColor: on ? theme.colors.lapis : theme.colors.rule,
+        backgroundColor: on ? theme.colors.lapis : withAlpha(theme.colors.paper, 0.6),
+      }}
+    >
+      <Text variant="label" color={on ? "paper" : "ink"} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ textAlign: "center" }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+function Label({ children }: { children: string }) {
+  return (
+    <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+      {children}
+    </Text>
+  );
+}
+
+function Ring({ on, size, children, label, onPress }: { on: boolean; size: number; children: ReactNode; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: space(1.25), paddingHorizontal: space(2) }}>
-      <Text>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: theme.colors.lapis, false: theme.colors.rule }} />
-    </View>
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      hitSlop={3}
+      onPress={onPress}
+      style={{ padding: 2, borderRadius: size, borderWidth: 2, borderColor: on ? theme.colors.lapis : "transparent" }}
+    >
+      {children}
+    </Pressable>
   );
 }
 
@@ -73,6 +100,8 @@ export default function WidgetStudio() {
   const sharedStyle = usePrayer((s) => s.widgetStyle ?? null);
   const designs = usePrayer((s) => s.widgetDesigns ?? null);
   const [tab, setTab] = useState<Tab>("wide");
+  const [at, setAt] = useState(0);
+  const pager = useRef<ScrollView>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -81,7 +110,7 @@ export default function WidgetStudio() {
 
   const slot: Slot = tab === "lock" ? "wide" : tab;
   const { look, style } = designFor(slot, designs, sharedLook, sharedStyle);
-  const hasOwn = !!(designs && designs[slot]);
+  const [paintMode, setPaintMode] = useState<"ready" | "own">(look === CUSTOM ? "own" : "ready");
 
   /* A choice is kept as this kind of widget's own design; the others stay as they are. */
   const keep = (nextLook: string | null, nextStyle: WidgetStyle | null) => {
@@ -90,7 +119,7 @@ export default function WidgetStudio() {
     st.setWidgetDesigns({ ...(st.widgetDesigns ?? {}), [slot]: { look: nextLook, style: nextStyle } });
   };
   const set = (patch: Partial<WidgetStyle>) => keep(look, { ...(style ?? {}), ...patch });
-  /* Painting by hand: the background or accent tapped becomes this widget's own colours. */
+  const flip = (key: keyof WidgetStyle) => set({ [key]: !(style && style[key]) } as Partial<WidgetStyle>);
   const paint = (patch: Partial<WidgetStyle>) => keep(CUSTOM, { ...(style ?? {}), ...patch });
   const useOnAll = () => {
     haptics.select();
@@ -104,17 +133,34 @@ export default function WidgetStudio() {
     haptics.select();
     const st = usePrayer.getState();
     const rest = { ...(st.widgetDesigns ?? {}) };
+    const had = !!rest[slot];
     delete rest[slot];
     st.setWidgetDesigns(Object.keys(rest).length ? rest : null);
-    if (!hasOwn) {
+    if (!had) {
       st.setWidgetLook(null);
       st.setWidgetStyle(st.widgetStyle?.lockTop ? { lockTop: st.widgetStyle.lockTop } : null);
     }
   };
-  const setLockTop = (v: "hijri" | "city") => {
+  /* The Lock Screen choices live in the shared design. */
+  const setLock = (patch: Partial<WidgetStyle>) => {
     haptics.select();
     const st = usePrayer.getState();
-    st.setWidgetStyle({ ...(st.widgetStyle ?? {}), lockTop: v });
+    st.setWidgetStyle({ ...(st.widgetStyle ?? {}), ...patch });
+  };
+
+  const pages: Page[] = tab === "lock" ? ["card", "circle", "line"] : tab === "sky" ? ["colors", "effects", "show"] : ["colors", "effects", "show", "letters"];
+  const pickTab = (t: Tab) => {
+    haptics.select();
+    setTab(t);
+    setAt(0);
+    pager.current?.scrollTo({ x: 0, animated: false });
+    const d = designFor(t === "lock" ? "wide" : t, usePrayer.getState().widgetDesigns ?? null, usePrayer.getState().widgetLook ?? null, usePrayer.getState().widgetStyle ?? null);
+    setPaintMode(d.look === CUSTOM ? "own" : "ready");
+  };
+  const goPage = (i: number) => {
+    haptics.select();
+    setAt(i);
+    pager.current?.scrollTo({ x: i * width, animated: true });
   };
 
   const raw = mockMoment(now);
@@ -126,12 +172,256 @@ export default function WidgetStudio() {
   const mine = customSky(style);
   const hadith = pickHadith(new Date(now));
   const marks = [1, 1, 0, 0, 0];
-  const tabs: { value: Tab; label: string }[] = [
+  const kinds: { value: Tab; label: string }[] = [
     ...SLOTS.filter((x) => x.value !== "hadith" || hadithWidgetAvailable()).map((x) => ({ value: x.value as Tab, label: x.label })),
     { value: "lock", label: "Lock Screen" },
   ];
-  const name = tab === "lock" ? "Lock Screen widgets" : (SLOTS.find((x) => x.value === slot)?.name ?? "");
-  const lockCity = sharedStyle?.lockTop === "city";
+  const hour = new Date(now).getHours();
+  const nowSky = WIDGET_SKIES[hour < 5 ? 0 : hour < 12 ? 1 : hour < 15 ? 2 : hour < 17 ? 3 : hour < 19 ? 4 : 5];
+  const sw = Math.min(34, (width - MARGIN * 2 - 8 * 7) / 8 - 6);
+
+  const page = (p: Page) => {
+    if (p === "card") {
+      return (
+        <View style={{ gap: space(1.25) }}>
+          <Label>Top line</Label>
+          <Segmented
+            fill
+            value={sharedStyle?.lockTop ?? "hijri"}
+            options={[
+              { value: "hijri", label: "Hijri" },
+              { value: "city", label: "City" },
+              { value: "both", label: "Both" },
+              { value: "none", label: "None" },
+            ]}
+            onChange={(v) => setLock({ lockTop: v })}
+          />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Chip label="Countdown" on={!sharedStyle?.lockNoCount} onPress={() => setLock({ lockNoCount: !sharedStyle?.lockNoCount })} />
+            <Chip label="Arabic name" on={!!sharedStyle?.lockArabic} onPress={() => setLock({ lockArabic: !sharedStyle?.lockArabic })} />
+          </View>
+          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+            iOS colors Lock Screen widgets to match your wallpaper.
+          </Text>
+        </View>
+      );
+    }
+    if (p === "circle") {
+      return (
+        <View style={{ gap: space(1.25) }}>
+          <Label>The small circle shows</Label>
+          <Segmented
+            fill
+            value={sharedStyle?.lockCircle ?? "time"}
+            options={[
+              { value: "time", label: "Time" },
+              { value: "count", label: "Countdown" },
+              { value: "symbol", label: "Symbol" },
+            ]}
+            onChange={(v) => setLock({ lockCircle: v })}
+          />
+        </View>
+      );
+    }
+    if (p === "line") {
+      return (
+        <View style={{ gap: space(1.25) }}>
+          <Label>The line above the clock</Label>
+          <Segmented
+            fill
+            value={sharedStyle?.lockInline ?? "time"}
+            options={[
+              { value: "time", label: "Prayer" },
+              { value: "hijri", label: "With Hijri" },
+              { value: "city", label: "With city" },
+            ]}
+            onChange={(v) => setLock({ lockInline: v })}
+          />
+        </View>
+      );
+    }
+    if (p === "colors") {
+      return (
+        <View style={{ gap: space(1.5) }}>
+          <Segmented
+            fill
+            value={paintMode}
+            options={[
+              { value: "ready", label: "Ready made" },
+              { value: "own", label: "Your own" },
+            ]}
+            onChange={(v) => {
+              haptics.select();
+              setPaintMode(v);
+            }}
+          />
+          {paintMode === "ready" ? (
+            <View style={{ gap: space(1) }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+                {LOOK_NAMES.filter((l) => tab !== "hadith" || l.key !== null).map((l) => {
+                  const s: WidgetSky = l.key ? WIDGET_LOOKS[l.key] : nowSky;
+                  return (
+                    <Ring key={l.label} label={l.label} size={sw} on={!own && (look ?? null) === l.key} onPress={() => keep(l.key, style)}>
+                      <LookSwatch sky={s} size={sw} />
+                    </Ring>
+                  );
+                })}
+              </View>
+              <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                {own ? "Your own colors" : (LOOK_NAMES.find((l) => l.key === look)?.label ?? (tab === "hadith" ? "Paper" : "Sky of the hour"))}
+                {!own && !look && tab !== "hadith" ? ": changes with each prayer" : ""}
+              </Text>
+            </View>
+          ) : (
+            <View style={{ gap: space(1.25) }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+                {Object.keys(WIDGET_PAINTS).map((k) => (
+                  <Ring key={k} label={`${WIDGET_PAINTS[k].label} background`} size={sw} on={own && (style?.paint ?? "lapis") === k} onPress={() => paint({ paint: k })}>
+                    <LookSwatch sky={customSky({ ...(style ?? {}), paint: k })} size={sw} />
+                  </Ring>
+                ))}
+              </View>
+              {/* The accents share the row's whole width between them. */}
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {Object.keys(WIDGET_ACCENTS).map((k) => {
+                  const a = WIDGET_ACCENTS[k];
+                  const on = own && (style?.accent ?? "gold") === k;
+                  return (
+                    <Pressable
+                      key={k}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${a ? a.label : "Plain"} accent`}
+                      accessibilityState={{ selected: on }}
+                      onPress={() => paint({ accent: k })}
+                      style={{ flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", borderRadius: 19, borderWidth: 2, borderColor: on ? theme.colors.lapis : "transparent", backgroundColor: mine.top }}
+                    >
+                      <Text variant="label" maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ color: customSky({ ...(style ?? {}), accent: k }).glow, textAlign: "center" }}>
+                        {a ? a.label : "Plain"}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+        </View>
+      );
+    }
+    if (p === "effects") {
+      return (
+        <View style={{ gap: space(1.25) }}>
+          <Label>Background</Label>
+          <Segmented fill value={style?.blend ?? "fade"} options={BLENDS} onChange={(v) => set({ blend: v })} />
+          <Label>A mark behind the text</Label>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {MOTIFS.filter((x) => tab !== "hadith" || x.value !== "hour").map((x) => (
+              <Pressable
+                key={x.value}
+                accessibilityRole="radio"
+                accessibilityLabel={`${x.label} mark`}
+                accessibilityState={{ selected: (style?.motif ?? "none") === x.value }}
+                onPress={() => set({ motif: x.value })}
+                style={{
+                  flexBasis: "22%",
+                  flexGrow: 1,
+                  minHeight: 38,
+                  borderRadius: 19,
+                  borderWidth: 1,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderColor: (style?.motif ?? "none") === x.value ? theme.colors.lapis : theme.colors.rule,
+                  backgroundColor: (style?.motif ?? "none") === x.value ? theme.colors.lapisWash : "transparent",
+                }}
+              >
+                <Text variant="label" color={(style?.motif ?? "none") === x.value ? "lapis" : "ink"} numberOfLines={1} style={{ textAlign: "center" }}>
+                  {x.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {style?.motif && style.motif !== "none" ? (
+            <Segmented
+              fill
+              value={style.strong ? "strong" : "faint"}
+              options={[
+                { value: "faint", label: "Faint" },
+                { value: "strong", label: "Stronger" },
+              ]}
+              onChange={(v) => set({ strong: v === "strong" })}
+            />
+          ) : null}
+        </View>
+      );
+    }
+    if (p === "show") {
+      const chips: { label: string; key: keyof WidgetStyle; on: boolean }[] =
+        tab === "sky"
+          ? [
+              { label: "Hour symbol", key: "hideIcon", on: !style?.hideIcon },
+              { label: "Name and time", key: "hideSub", on: !style?.hideSub },
+              { label: "Countdown", key: "hideCount", on: !style?.hideCount },
+            ]
+          : tab === "hadith"
+            ? [
+                { label: "Heading", key: "hideTitle", on: !style?.hideTitle },
+                { label: "Source", key: "hideSource", on: !style?.hideSource },
+              ]
+            : [
+                ...(tab === "wide"
+                  ? [
+                      { label: "Prayer times", key: "hideList" as const, on: !style?.hideList },
+                      { label: "Next prayer", key: "hideNext" as const, on: !style?.hideNext || !!style?.hideList },
+                    ]
+                  : []),
+                { label: "Countdown", key: "hideCount", on: !style?.hideCount },
+                { label: "Prayer dots", key: "hideDots", on: !style?.hideDots },
+                { label: "Your city", key: "hidePlace", on: !style?.hidePlace },
+                { label: "Hour symbol", key: "hideIcon", on: !style?.hideIcon },
+                { label: "Hijri date", key: "hijri", on: !!style?.hijri },
+                { label: "Arabic names", key: "arabic", on: !!style?.arabic },
+              ];
+      return (
+        <View style={{ gap: space(1.25) }}>
+          <Label>Tap to show or hide</Label>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {chips.map((c) => (
+              <Chip
+                key={c.label}
+                label={c.label}
+                on={c.on}
+                onPress={() => {
+                  /* The wide widget always keeps one of the two: hiding one shows the other. */
+                  if (c.key === "hideList" && c.on) set({ hideList: true, hideNext: false });
+                  else if (c.key === "hideNext" && c.on) set({ hideNext: true, hideList: false });
+                  else flip(c.key);
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      );
+    }
+    return (
+      <View style={{ gap: space(1.25) }}>
+        <Label>Letters</Label>
+        <Segmented fill value={style?.font ?? (tab === "hadith" ? "serif" : "rounded")} options={LETTERS} onChange={(v) => set({ font: v })} />
+        {tab !== "hadith" ? (
+          <>
+            <Label>Size of the name</Label>
+            <Segmented
+              fill
+              value={style?.big ? "big" : "regular"}
+              options={[
+                { value: "regular", label: "Regular" },
+                { value: "big", label: "Larger" },
+              ]}
+              onChange={(v) => set({ big: v === "big" })}
+            />
+          </>
+        ) : null}
+      </View>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
@@ -152,124 +442,88 @@ export default function WidgetStudio() {
         </View>
       </View>
 
-      {/* Which widget, then that widget as designed. Both stay put while the choices scroll. */}
-      <View style={{ alignItems: "center", paddingTop: space(0.5), paddingBottom: space(1.5), gap: space(1.25), paddingHorizontal: MARGIN }}>
-        <Segmented fill value={tab} options={tabs} onChange={setTab} />
-        <View style={{ height: h + 28, justifyContent: "center" }} testID="studio-preview">
-          {tab === "wide" ? <MockMedium m={m} sky={sky} now={now} w={w} marks={marks} style={style} /> : null}
-          {tab === "small" ? <MockSmall m={m} sky={sky} now={now} w={h} marks={marks} style={style} /> : null}
-          {tab === "sky" ? <MockSky m={raw} sky={sky} now={now} w={h} style={style} /> : null}
-          {tab === "hadith" ? <MockHadith text={hadith.text} source={hadith.source} sky={chosenSky(look, style) ?? WIDGET_LOOKS.paper} w={w} h={h} style={style} /> : null}
-          {tab === "lock" ? <MockLock m={raw} now={now} w={w} h={h + 20} city={lockCity} /> : null}
-        </View>
-        <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-          {tab === "lock" ? name : `${name}${hasOwn ? ", its own design" : ""}`}
-        </Text>
+      {/* Which widget: on glass, the chosen one filled, so the bar reads over any background (owner: "the top is hard to see"). */}
+      <View style={{ paddingHorizontal: MARGIN }}>
+        <Glass style={{ flexDirection: "row", borderRadius: 22, padding: 4, gap: 4, overflow: "hidden" }}>
+          {kinds.map((k) => {
+            const on = k.value === tab;
+            return (
+              <Pressable
+                key={k.value}
+                accessibilityRole="tab"
+                accessibilityLabel={k.label}
+                accessibilityState={{ selected: on }}
+                onPress={() => pickTab(k.value)}
+                style={{ flex: 1, minHeight: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? theme.colors.lapis : "transparent" }}
+              >
+                <Text variant="label" color={on ? "paper" : "ink"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={{ textAlign: "center", fontFamily: FONTS.uiMedium }}>
+                  {k.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </Glass>
       </View>
 
-      <GroupGlass.Provider value>
-        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(4), gap: space(3) }}>
-          {tab === "lock" ? (
-            <Group title="Lock Screen" footer="iOS colors Lock Screen widgets itself, to match your wallpaper, so only what they show can be chosen here.">
-              <Part title="First line of the card">
-                <Segmented
-                  fill
-                  value={lockCity ? "city" : "hijri"}
-                  options={[
-                    { value: "hijri", label: "Hijri date" },
-                    { value: "city", label: "Your city" },
-                  ]}
-                  onChange={setLockTop}
-                />
-              </Part>
-            </Group>
-          ) : (
-            <>
-              <Group title="Colors">
-                <Part title="Ready made" hint={tab === "hadith" ? undefined : "Sky of the hour changes with each prayer."}>
-                  <LookPicker value={look} onPick={(k) => keep(k, style)} />
-                </Part>
-                <Part title="Paint your own" hint="A background, then an accent.">
-                  <Swatches>
-                    {Object.keys(WIDGET_PAINTS).map((k) => {
-                      const p = WIDGET_PAINTS[k];
-                      const on = own && (style?.paint ?? "lapis") === k;
-                      return (
-                        <Pressable
-                          key={k}
-                          accessibilityRole="radio"
-                          accessibilityLabel={`${p.label} background`}
-                          accessibilityState={{ selected: on }}
-                          hitSlop={4}
-                          onPress={() => paint({ paint: k })}
-                          style={{ padding: 3, borderRadius: 40, borderWidth: 2, borderColor: on ? theme.colors.lapis : "transparent" }}
-                        >
-                          <LookSwatch sky={customSky({ ...(style ?? {}), paint: k })} size={36} />
-                        </Pressable>
-                      );
-                    })}
-                  </Swatches>
-                  {/* The accents share the row's whole width between them. */}
-                  <View style={{ flexDirection: "row", alignSelf: "stretch", gap: 6, paddingTop: space(0.5) }}>
-                    {Object.keys(WIDGET_ACCENTS).map((k) => {
-                      const a = WIDGET_ACCENTS[k];
-                      const on = own && (style?.accent ?? "gold") === k;
-                      const shown = customSky({ ...(style ?? {}), accent: k });
-                      return (
-                        <Pressable
-                          key={k}
-                          accessibilityRole="radio"
-                          accessibilityLabel={`${a ? a.label : "Plain"} accent`}
-                          accessibilityState={{ selected: on }}
-                          onPress={() => paint({ accent: k })}
-                          style={{ flex: 1, minHeight: 40, alignItems: "center", justifyContent: "center", borderRadius: 20, borderWidth: 2, borderColor: on ? theme.colors.lapis : theme.colors.rule, backgroundColor: mine.top }}
-                        >
-                          <Text variant="label" maxFontSizeMultiplier={1.1} numberOfLines={1} style={{ color: shown.glow, textAlign: "center" }}>
-                            {a ? a.label : "Plain"}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </Part>
-              </Group>
+      {/* The widget as designed. */}
+      <View style={{ height: h + 36, alignItems: "center", justifyContent: "center" }} testID="studio-preview">
+        {tab === "wide" ? <MockMedium m={m} sky={sky} now={now} w={w} marks={marks} style={style} /> : null}
+        {tab === "small" ? <MockSmall m={m} sky={sky} now={now} w={h} marks={marks} style={style} /> : null}
+        {tab === "sky" ? <MockSky m={raw} sky={sky} now={now} w={h} style={style} /> : null}
+        {tab === "hadith" ? <MockHadith text={hadith.text} source={hadith.source} sky={chosenSky(look, style) ?? WIDGET_LOOKS.paper} w={w} h={h} style={style} /> : null}
+        {tab === "lock" ? <MockLock m={raw} now={now} w={w} h={h + 20} style={sharedStyle} /> : null}
+      </View>
 
-              <Group title="Effects">
-                <Part title="Background">
-                  <Segmented fill value={style?.blend ?? "fade"} options={BLENDS} onChange={(v) => set({ blend: v })} />
-                </Part>
-                <Part title="A mark behind the text">
-                  <Segmented fill value={style?.motif ?? "none"} options={MOTIFS.map((x) => ({ value: x.value, label: x.label }))} onChange={(v) => set({ motif: v })} />
-                </Part>
-              </Group>
+      {/* The pages of choices, swiped sideways, named above. */}
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: space(2.5), paddingBottom: space(1) }}>
+        {pages.map((p, i) => (
+          <Pressable key={p} accessibilityRole="tab" accessibilityLabel={`${PAGE_NAMES[p]} page`} accessibilityState={{ selected: i === at }} hitSlop={8} onPress={() => goPage(i)} style={{ alignItems: "center", gap: 4 }}>
+            <Text color={i === at ? "ink" : "inkSoft"} style={{ fontFamily: i === at ? FONTS.uiMedium : FONTS.uiRegular, textAlign: "center" }}>
+              {PAGE_NAMES[p]}
+            </Text>
+            <View style={{ height: 3, width: 18, borderRadius: 2, backgroundColor: i === at ? theme.colors.lapis : "transparent" }} />
+          </Pressable>
+        ))}
+      </View>
 
-              {tab === "wide" || tab === "small" ? (
-                <Group title="What it shows">
-                  <Toggle label="Your city" value={!style?.hidePlace} onChange={(v) => set({ hidePlace: !v })} />
-                  <Toggle label="Prayer dots" value={!style?.hideDots} onChange={(v) => set({ hideDots: !v })} />
-                  <Toggle label="Prayer names in Arabic" value={style?.arabic === true} onChange={(v) => set({ arabic: v })} />
-                </Group>
-              ) : null}
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={{ flex: 1 }}
+        onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)))}
+      >
+        {pages.map((p) => (
+          <View key={`${tab}-${p}`} style={{ width, paddingHorizontal: MARGIN }}>
+            <Glass style={{ flex: 1, borderRadius: 26, overflow: "hidden" }}>
+              {/* Scrolls only on a phone too short for the page (FitScroll). */}
+              <FitScroll contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: space(2) }}>{page(p)}</FitScroll>
+            </Glass>
+          </View>
+        ))}
+      </ScrollView>
 
-              <View style={{ gap: space(0.5) }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Use this design on every widget" onPress={useOnAll} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-                  <Text color="lapis" style={{ textAlign: "center" }}>
-                    Use this design on every widget
-                  </Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Start over" onPress={startOver} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-                  <Text color="inkSoft" style={{ textAlign: "center" }}>
-                    Start over
-                  </Text>
-                </Pressable>
-              </View>
-            </>
-          )}
-          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-            Saved as you go. Changes reach your widgets in a few seconds.
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: space(3), paddingTop: space(0.5), paddingBottom: insets.bottom + space(0.5) }}>
+        {tab === "lock" ? (
+          <Text variant="label" color="inkSoft" style={{ textAlign: "center", minHeight: 44, textAlignVertical: "center", paddingTop: 13 }}>
+            Saved as you go.
           </Text>
-        </ScrollView>
-      </GroupGlass.Provider>
+        ) : (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel="Use this design on every widget" onPress={useOnAll} style={{ minHeight: 44, justifyContent: "center" }}>
+              <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                Use on every widget
+              </Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Start over" onPress={startOver} style={{ minHeight: 44, justifyContent: "center" }}>
+              <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                Start over
+              </Text>
+            </Pressable>
+          </>
+        )}
+      </View>
     </View>
   );
 }

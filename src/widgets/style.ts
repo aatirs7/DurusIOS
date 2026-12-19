@@ -17,13 +17,46 @@ export type WidgetStyle = {
   /* How the background is laid: top to bottom, corner to corner, or one flat colour. */
   blend?: "fade" | "slant" | "solid";
   /* A large faint mark behind the text. */
-  motif?: "none" | "crescent" | "stars" | "sun";
+  motif?: "none" | "crescent" | "stars" | "sun" | "star" | "night" | "hour";
+  /* The mark drawn stronger. */
+  strong?: boolean;
+  /* The letters of the big name and countdown. Absent: the widget's own (rounded; serif on the hadith). */
+  font?: "rounded" | "default" | "serif";
+  /* A larger name. */
+  big?: boolean;
   hideDots?: boolean;
   hidePlace?: boolean;
+  /* The small symbol of the hour in the corner. */
+  hideIcon?: boolean;
+  /* The day's five times, on the wide widget. */
+  hideList?: boolean;
+  /* The next prayer's name and countdown, on the wide widget (the list alone is left). Never both this and hideList. */
+  hideNext?: boolean;
+  hideCount?: boolean;
+  /* The Hijri date under the countdown. */
+  hijri?: boolean;
+  /* Prayer sky: the English name and time under the Arabic. */
+  hideSub?: boolean;
+  /* Daily hadith: its heading, and its source line. */
+  hideTitle?: boolean;
+  hideSource?: boolean;
   /* The prayers' names in Arabic. */
   arabic?: boolean;
-  /* The Lock Screen card's first line: the Hijri date (as it was) or the city. Read from the shared design only. */
-  lockTop?: "hijri" | "city";
+  /*
+    The Lock Screen widgets (owner, 19 Dec: "need more lock screen
+    customization"). iOS colours them; what they show is chosen here. Kept
+    in the shared design only.
+  */
+  /* The card's first line. */
+  lockTop?: "hijri" | "city" | "both" | "none";
+  /* The prayer's name in Arabic on the card. */
+  lockArabic?: boolean;
+  /* The card's countdown line. */
+  lockNoCount?: boolean;
+  /* What the small circle shows. */
+  lockCircle?: "time" | "count" | "symbol";
+  /* The line above the clock. */
+  lockInline?: "time" | "hijri" | "city";
 };
 
 export const CUSTOM = "custom";
@@ -40,6 +73,16 @@ export const MOTIFS: { value: NonNullable<WidgetStyle["motif"]>; label: string; 
   { value: "crescent", label: "Crescent", symbol: "moon.fill" },
   { value: "stars", label: "Stars", symbol: "sparkles" },
   { value: "sun", label: "Sun", symbol: "sun.max.fill" },
+  { value: "star", label: "Star", symbol: "star.fill" },
+  { value: "night", label: "Night", symbol: "moon.stars.fill" },
+  /* The symbol of the prayer in focus: it changes through the day. Drawn by the layout. */
+  { value: "hour", label: "Hour", symbol: "hour" },
+];
+
+export const LETTERS: { value: NonNullable<WidgetStyle["font"]>; label: string }[] = [
+  { value: "rounded", label: "Rounded" },
+  { value: "default", label: "Plain" },
+  { value: "serif", label: "Serif" },
 ];
 
 /* The colours of a widget painted by hand: the background's own text colours, and the accent that reads on it. */
@@ -51,15 +94,63 @@ export function customSky(style: WidgetStyle | null | undefined): WidgetSky {
 }
 
 /* What the layouts are told about the effects. Plain values only. */
-export type WidgetFx = { blend: string; motif: string; noDots: boolean; noPlace: boolean; ar: boolean; lockCity: boolean };
+export type WidgetFx = {
+  blend: string;
+  motif: string;
+  strong: boolean;
+  /* Empty: the widget's own letters. */
+  font: string;
+  big: boolean;
+  noDots: boolean;
+  noPlace: boolean;
+  noIcon: boolean;
+  noList: boolean;
+  noNext: boolean;
+  noCount: boolean;
+  hijri: boolean;
+  noSub: boolean;
+  noTitle: boolean;
+  noSource: boolean;
+  ar: boolean;
+  /* Empty: as it was (the Hijri date; time; the prayer and its time). */
+  lockTop: string;
+  lockAr: boolean;
+  lockNoCount: boolean;
+  lockCircle: string;
+  lockInline: string;
+};
 
 export function widgetFx(style: WidgetStyle | null | undefined): WidgetFx | null {
   if (!style) return null;
   const blend = BLENDS.some((b) => b.value === style.blend) ? (style.blend as string) : "fade";
   const motif = MOTIFS.find((m) => m.value === style.motif)?.symbol ?? "";
   /* Arabic names are a flag, not a swap of `names`: the Lock Screen lines, the Live Activity and VoiceOver keep the English ones. */
-  const fx = { blend, motif, noDots: style.hideDots === true, noPlace: style.hidePlace === true, ar: style.arabic === true, lockCity: style.lockTop === "city" };
-  return fx.blend === "fade" && !fx.motif && !fx.noDots && !fx.noPlace && !fx.ar && !fx.lockCity ? null : fx;
+  const fx: WidgetFx = {
+    blend,
+    motif,
+    strong: style.strong === true,
+    font: LETTERS.some((l) => l.value === style.font) ? (style.font as string) : "",
+    big: style.big === true,
+    noDots: style.hideDots === true,
+    noPlace: style.hidePlace === true,
+    noIcon: style.hideIcon === true,
+    noList: style.hideList === true,
+    /* Never both gone: with the list off, the next prayer stays. */
+    noNext: style.hideNext === true && style.hideList !== true,
+    noCount: style.hideCount === true,
+    hijri: style.hijri === true,
+    noSub: style.hideSub === true,
+    noTitle: style.hideTitle === true,
+    noSource: style.hideSource === true,
+    ar: style.arabic === true,
+    lockTop: ["city", "both", "none"].includes(style.lockTop ?? "") ? (style.lockTop as string) : "",
+    lockAr: style.lockArabic === true,
+    lockNoCount: style.lockNoCount === true,
+    lockCircle: ["count", "symbol"].includes(style.lockCircle ?? "") ? (style.lockCircle as string) : "",
+    lockInline: ["hijri", "city"].includes(style.lockInline ?? "") ? (style.lockInline as string) : "",
+  };
+  const plain = fx.blend === "fade" && !fx.motif && !fx.font && !fx.lockTop && !fx.lockCircle && !fx.lockInline && Object.values(fx).every((v) => typeof v !== "boolean" || v === false);
+  return plain ? null : fx;
 }
 
 /* The colours a widget wears for a choice made in the app, or null for the sky of the hour. */
@@ -130,7 +221,7 @@ export function hadithDress(look: string | null | undefined, style: WidgetStyle 
   const fx = widgetFx(style);
   const out: Record<string, unknown> = { sky: plain(WIDGET_LOOKS.paper), looks };
   if (sky && look) out.pick = look;
-  if (fx) out.fx = { blend: fx.blend, motif: fx.motif };
+  if (fx) out.fx = fx;
   return out;
 }
 

@@ -55,6 +55,9 @@ declare const widgetURL: typeof M.widgetURL;
 export type Sky = { top: string; low: string; ink: string; soft: string; glow: string };
 
 /* One moment's view of the day, computed in the app (sync.ts) for each timeline entry. */
+/* The effects and choices made in the widget studio (src/widgets/style.ts widgetFx). Every part is optional. */
+export type Fx = { blend?: string; motif?: string; strong?: boolean; font?: string; big?: boolean; noDots?: boolean; noPlace?: boolean; noIcon?: boolean; noList?: boolean; noNext?: boolean; noCount?: boolean; hijri?: boolean; noSub?: boolean; noTitle?: boolean; noSource?: boolean; ar?: boolean; lockTop?: string; lockAr?: boolean; lockNoCount?: boolean; lockCircle?: string; lockInline?: string };
+
 export type PrayerProps = {
   place: string;
   /* Fajr, Dhuhr, Asr, Maghrib, Isha. */
@@ -82,9 +85,9 @@ export type PrayerProps = {
   /* The colours chosen in the app (Settings, Prayer times), a key of `looks`. Edit Widget's choice, where a build has it, comes first. */
   pick?: string;
   /* Effects chosen in the app (src/widgets/style.ts widgetFx). */
-  fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean; ar?: boolean; lockCity?: boolean };
+  fx?: Fx;
   /* A design of its own for a size of this widget, by widgetFamily (style.ts byFamily). No `sky` in it means the sky of the hour. */
-  by?: Record<string, { sky?: Sky; fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean; ar?: boolean } }>;
+  by?: Record<string, { sky?: Sky; fx?: Fx }>;
   /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
   day?: string;
   marks?: number[];
@@ -142,13 +145,42 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const own = p.by && fam ? p.by[fam] : null;
     const sky = (p.look && p.looks && p.looks[p.look]) || (own ? own.sky || p.sky : (p.pick && p.looks && p.looks[p.pick]) || p.sky);
 
+    /* What the Lock Screen widgets show, chosen in the widget studio (shared design only). */
+    const lk = p.fx || {};
+    const timeOf = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
     if (fam === "accessoryInline") {
       /* One line of text only: the time is written out here, in the phone's own format. */
-      return <Text>{`${name} ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>;
+      if (lk.lockInline === "hijri" && p.hijri) return <Text>{`${p.hijri}, ${name} ${timeOf}`}</Text>;
+      if (lk.lockInline === "city" && p.place) return <Text>{`${p.place}, ${name} ${timeOf}`}</Text>;
+      return <Text>{`${name} ${timeOf}`}</Text>;
     }
 
     if (fam === "accessoryCircular") {
-      /* Small and round: the hour's symbol, the prayer and its time, nothing more. */
+      /* Small and round: the hour's symbol, the prayer and its time, nothing more. Or, as chosen, its countdown, or the symbol large. */
+      if (lk.lockCircle === "count") {
+        return (
+          <ZStack modifiers={[widgetURL("durus://barakah")]}>
+            <Circle modifiers={[opacity(0.18)]} />
+            <VStack spacing={0}>
+              <Image systemName={SYMBOLS[focus] as never} size={11} />
+              <Text modifiers={[font({ size: 11, weight: "bold" }), lineLimit(1)]}>{name}</Text>
+              <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 10, weight: "semibold", design: "rounded" }), monospacedDigit(), multilineTextAlignment("center"), frame({ width: 50 }), lineLimit(1)]} />
+            </VStack>
+          </ZStack>
+        );
+      }
+      if (lk.lockCircle === "symbol") {
+        return (
+          <ZStack modifiers={[widgetURL("durus://barakah")]}>
+            <Circle modifiers={[opacity(0.18)]} />
+            <VStack spacing={2}>
+              <Image systemName={SYMBOLS[focus] as never} size={22} />
+              <Text modifiers={[font({ size: 11, weight: "semibold" }), lineLimit(1)]}>{name}</Text>
+            </VStack>
+          </ZStack>
+        );
+      }
       return (
         <ZStack modifiers={[widgetURL("durus://barakah")]}>
           {/* expo-widgets 55 cannot render AccessoryWidgetBackground (it shows "Unable to get the view"), so a faint circle stands in. */}
@@ -166,9 +198,21 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       /* Owner's reference (14 Dec): the Hijri date, "Fajr at 06:00", then how long until it. */
       return (
         <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
-          <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{(p.fx && p.fx.lockCity && p.place) || p.hijri || name}</Text>
-          <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{`${name} at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>
-          {due ? (
+          {lk.lockTop === "none" ? null : (
+            <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>
+              {(lk.lockTop === "city" && p.place) || (lk.lockTop === "both" && p.place && p.hijri ? `${p.hijri}, ${p.place}` : "") || p.hijri || name}
+            </Text>
+          )}
+          {/* The Arabic name stands in a Text of its own, never joined to English. */}
+          {lk.lockAr && p.arabic && p.arabic[focus] ? (
+            <HStack spacing={6}>
+              <Text modifiers={[font({ size: lk.lockTop === "none" ? 18 : 15, weight: "semibold" }), lineLimit(1)]}>{p.arabic[focus]}</Text>
+              <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{timeOf}</Text>
+            </HStack>
+          ) : (
+            <Text modifiers={[font({ size: lk.lockTop === "none" ? 16 : 14, weight: lk.lockTop === "none" ? "bold" : "semibold" }), lineLimit(1)]}>{`${name} at ${timeOf}`}</Text>
+          )}
+          {lk.lockNoCount ? null : due ? (
             <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>Now, not yet marked</Text>
           ) : (
             <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
@@ -194,9 +238,14 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             }),
           ]}
         />
-        {fx.motif ? <Image systemName={fx.motif as never} size={fam === "systemLarge" ? 170 : 104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
+        {fx.motif ? <Image systemName={(fx.motif === "hour" ? SYMBOLS[focus] : fx.motif) as never} size={fam === "systemLarge" ? 170 : 104} color={sky.glow} modifiers={[opacity(fx.strong ? 0.26 : 0.13)]} /> : null}
       </ZStack>
     );
+    /* The letters of the name and the countdown: rounded unless another is chosen. */
+    const des = fx.font === "serif" ? "serif" : fx.font === "default" ? "default" : "rounded";
+    /* With the list of times taken off, the wide widget has room for a larger name. */
+    const roomy = !!fx.noList && fam !== "systemSmall";
+    const nameSize = fam === "systemSmall" ? 30 : roomy ? (fx.big ? 44 : 38) : fx.big ? 35 : 30;
 
     /* The five prayers as dots: begun ones full, the next one in the glow colour, the rest faint. */
     const dots = (
@@ -255,9 +304,9 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             >
               <ZStack modifiers={[frame({ width: 28, height: 44 })]}>
                 <Rectangle modifiers={[foregroundStyle(sky.ink), opacity(0.001)]} />
-                {/* Late reads as on Barakah: a ring with its lower half filled. */}
+                {/* Late reads as on Barakah: a ring with its lower half filled. On a phone the symbol named for the bottom half drew its dark half on top (owner's screenshot, 19 Dec), so the other one is used. */}
                 {late ? (
-                  <Image systemName="circle.bottomhalf.filled" size={17} color={sky.ink} modifiers={[opacity(0.9)]} />
+                  <Image systemName="circle.tophalf.filled" size={17} color={sky.ink} modifiers={[opacity(0.9)]} />
                 ) : (
                   <Circle
                     modifiers={[
@@ -283,16 +332,16 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const left = until.getTime() - (env.date ? env.date.getTime() : Date.now());
     const timerWide = left >= 36000000 ? 80 : left >= 3600000 ? 70 : left >= 600000 ? 54 : 44;
 
-    const placeRow = (
+    const placeRow = fx.noIcon && fx.noPlace ? null : (
       <HStack spacing={5}>
-        <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />
+        {fx.noIcon ? null : <Image systemName={SYMBOLS[focus] as never} size={13} color={sky.glow} />}
         {fx.noPlace ? null : <Text modifiers={[font({ size: 11, weight: "semibold" }), foregroundStyle(sky.soft)]}>{(p.place || "").toUpperCase()}</Text>}
       </HStack>
     );
     /* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */
     const nameBlock = (
         <VStack alignment="center" spacing={2}>
-          <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{shown(focus)}</Text>
+          <Text modifiers={[font({ size: nameSize, weight: "bold", design: des }), foregroundStyle(sky.ink), lineLimit(1)]}>{shown(focus)}</Text>
           {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
           {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
           {/*
@@ -300,14 +349,17 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             width it is offered, so a frame as wide as its digits holds it and
             the line can be centred. Never fixedSize: see the top of this file.
           */}
-          <HStack spacing={5}>
-            <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
-            <Text
-              timerInterval={{ lower: new Date(p.prevAt), upper: until }}
-              countsDown
-              modifiers={[font({ size: 16, weight: "bold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), frame({ width: timerWide })]}
-            />
-          </HStack>
+          {fx.noCount ? null : (
+            <HStack spacing={5}>
+              <Text modifiers={[font({ size: 16, weight: "semibold" }), foregroundStyle(sky.glow)]}>{due ? "ends in" : "in"}</Text>
+              <Text
+                timerInterval={{ lower: new Date(p.prevAt), upper: until }}
+                countsDown
+                modifiers={[font({ size: 16, weight: "bold", design: des }), foregroundStyle(sky.glow), monospacedDigit(), frame({ width: timerWide })]}
+              />
+            </HStack>
+          )}
+          {fx.hijri && p.hijri ? <Text modifiers={[font({ size: 11, weight: "medium" }), foregroundStyle(sky.soft), lineLimit(1)]}>{p.hijri}</Text> : null}
         </VStack>
     );
     const nextBlock = (
@@ -317,6 +369,68 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
         {nameBlock}
       </VStack>
     );
+
+    /* The day's five times, the one in focus in the glow colour. */
+    const list = (
+      <VStack alignment="trailing" spacing={5}>
+        {p.names.map((n, i) => (
+          <HStack key={n} spacing={10} modifiers={[opacity(i === focus ? 1 : i <= p.current ? 0.55 : 0.85)]}>
+            <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{shown(i)}</Text>
+            <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink), monospacedDigit()]} />
+          </HStack>
+        ))}
+      </VStack>
+    );
+
+    /* Designed without the list of times (owner, 19 Dec): the next prayer alone, centred, larger. */
+    if ((fam === "systemMedium" || fam === "systemLarge") && fx.noList) {
+      return (
+        <ZStack modifiers={[widgetURL("durus://barakah")]}>
+          {sky_}
+          <VStack alignment="leading" modifiers={[padding({ all: 16 })]}>
+            <HStack>
+              {placeRow}
+              <Spacer />
+            </HStack>
+            <Spacer />
+            <HStack>
+              <Spacer />
+              <VStack alignment="center" spacing={fam === "systemLarge" ? 12 : 6}>
+                {nameBlock}
+                {fx.noDots ? null : p.day ? tapDots : dots}
+              </VStack>
+              <Spacer />
+            </HStack>
+            {fam === "systemLarge" ? <Spacer /> : null}
+          </VStack>
+        </ZStack>
+      );
+    }
+
+    /* Designed without the next prayer: the day's times alone, centred. The dots need the large widget's room. */
+    if ((fam === "systemMedium" || fam === "systemLarge") && fx.noNext) {
+      return (
+        <ZStack modifiers={[widgetURL("durus://barakah")]}>
+          {sky_}
+          <VStack alignment="leading" modifiers={[padding({ all: 16 })]}>
+            <HStack>
+              {placeRow}
+              <Spacer />
+            </HStack>
+            <Spacer />
+            <HStack>
+              <Spacer />
+              <VStack alignment="center" spacing={12}>
+                {list}
+                {fam === "systemLarge" && !fx.noDots ? (p.day ? tapDots : dots) : null}
+              </VStack>
+              <Spacer />
+            </HStack>
+            <Spacer />
+          </VStack>
+        </ZStack>
+      );
+    }
 
     if (fam === "systemMedium" || fam === "systemLarge") {
       return (
@@ -333,14 +447,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
               </VStack>
             </VStack>
             <Spacer />
-            <VStack alignment="trailing" spacing={5}>
-              {p.names.map((n, i) => (
-                <HStack key={n} spacing={10} modifiers={[opacity(i === focus ? 1 : i <= p.current ? 0.55 : 0.85)]}>
-                  <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{shown(i)}</Text>
-                  <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink), monospacedDigit()]} />
-                </HStack>
-              ))}
-            </VStack>
+            {list}
           </HStack>
         </ZStack>
       );
@@ -416,15 +523,17 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             }),
           ]}
         />
-        {fx.motif ? <Image systemName={fx.motif as never} size={104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
+        {fx.motif ? <Image systemName={(fx.motif === "hour" ? SYMBOLS[p.next] : fx.motif) as never} size={104} color={sky.glow} modifiers={[opacity(fx.strong ? 0.26 : 0.13)]} /> : null}
         <VStack spacing={4} modifiers={[padding({ all: 14 })]}>
-          <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />
+          {fx.noIcon ? null : <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />}
           <Text modifiers={[font({ size: wide ? 46 : 38, weight: "semibold" }), foregroundStyle(sky.ink), lineLimit(1)]}>{p.arabic[p.next]}</Text>
-          <HStack spacing={6}>
-            <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]}>{p.names[p.next]}</Text>
-            <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} />
-          </HStack>
-          <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: wide ? 22 : 18, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), multilineTextAlignment("center")]} />
+          {fx.noSub ? null : (
+            <HStack spacing={6}>
+              <Text modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]}>{p.names[p.next]}</Text>
+              <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} />
+            </HStack>
+          )}
+          {fx.noCount ? null : <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: wide ? 22 : 18, weight: "semibold", design: "rounded" }), foregroundStyle(sky.glow), monospacedDigit(), multilineTextAlignment("center")]} />}
         </VStack>
       </ZStack>
     );
@@ -513,7 +622,7 @@ export type HadithWidgetProps = {
   looks?: Record<string, Sky>;
   look?: string;
   pick?: string;
-  fx?: { blend?: string; motif?: string };
+  fx?: Fx;
 };
 
 export const dailyHadithLayout = (p: HadithWidgetProps, env: WidgetEnvironment) => {
@@ -542,11 +651,11 @@ export const dailyHadithLayout = (p: HadithWidgetProps, env: WidgetEnvironment) 
               }),
             ]}
           />
-          {fx.motif ? <Image systemName={fx.motif as never} size={fam === "systemLarge" ? 170 : 104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
+          {fx.motif && fx.motif !== "hour" ? <Image systemName={fx.motif as never} size={fam === "systemLarge" ? 170 : 104} color={sky.glow} modifiers={[opacity(fx.strong ? 0.26 : 0.13)]} /> : null}
           <VStack spacing={small ? 5 : 7} modifiers={[padding({ all: small ? 12 : 16 })]}>
-            {small ? null : <Text modifiers={[font({ size: 10, weight: "semibold" }), foregroundStyle(sky.glow), lineLimit(1)]}>HADITH OF THE DAY</Text>}
-            <Text modifiers={[font({ size: big, weight: "semibold", design: "serif" }), foregroundStyle(sky.ink), multilineTextAlignment("center"), lineLimit(small ? 7 : 5)]}>{text}</Text>
-            {has && p.source ? <Text modifiers={[font({ size: 10, weight: "medium" }), foregroundStyle(sky.soft), lineLimit(1)]}>{String(p.source)}</Text> : null}
+            {small || fx.noTitle ? null : <Text modifiers={[font({ size: 10, weight: "semibold" }), foregroundStyle(sky.glow), lineLimit(1)]}>HADITH OF THE DAY</Text>}
+            <Text modifiers={[font({ size: big, weight: "semibold", design: fx.font === "rounded" ? "rounded" : fx.font === "default" ? "default" : "serif" }), foregroundStyle(sky.ink), multilineTextAlignment("center"), lineLimit(small ? 7 : 5)]}>{text}</Text>
+            {has && p.source && !fx.noSource ? <Text modifiers={[font({ size: 10, weight: "medium" }), foregroundStyle(sky.soft), lineLimit(1)]}>{String(p.source)}</Text> : null}
           </VStack>
         </ZStack>
       );

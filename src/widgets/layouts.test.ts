@@ -134,7 +134,7 @@ describe("prayer widget dots", () => {
   it("draws late as a half filled ring and on time as a full dot with a tick", () => {
     const p: PrayerProps = { ...base, marks: [0.5, 1, 0, 0, 0] };
     const [late, done, empty] = buttons(layout(p, { widgetFamily: "systemMedium" })).map((b) => (b.props.children as Node).props.children as (Node | null)[]);
-    expect(late.some((n) => n?.type === "Image" && n.props.systemName === "circle.bottomhalf.filled")).toBe(true);
+    expect(late.some((n) => n?.type === "Image" && n.props.systemName === "circle.tophalf.filled")).toBe(true);
     expect(done.some((n) => n?.type === "Image" && n.props.systemName === "checkmark")).toBe(true);
     expect(empty.filter(Boolean).map((n) => n?.type)).toEqual(["Rectangle", "Circle"]);
   });

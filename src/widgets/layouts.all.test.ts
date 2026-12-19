@@ -81,6 +81,8 @@ const DESIGNS: [string | null, WidgetStyle | null][] = [
   [CUSTOM, { paint: "sand", accent: "rose", blend: "slant", motif: "stars", hideDots: true, hidePlace: true, arabic: true }],
   [CUSTOM, { paint: "plum", accent: "plain", blend: "solid", motif: "crescent" }],
   [null, { motif: "sun", blend: "fade", hideDots: true }],
+  [null, { lockTop: "both", lockArabic: true, lockNoCount: true, lockCircle: "count", lockInline: "hijri", hideList: true, hijri: true, font: "serif", big: true, motif: "hour", strong: true }],
+  [CUSTOM, { paint: "ocean", lockTop: "none", lockCircle: "symbol", lockInline: "city", hideNext: true, hideIcon: true, hideCount: true, hideSub: true, hideTitle: true, hideSource: true }],
 ];
 
 function realProps(name: keyof typeof SOURCES): { at: number; props: unknown }[] {
@@ -188,7 +190,8 @@ describe("prayer times, home screen sizes", () => {
   const entries = realProps("times");
 
   it.each(["systemSmall", "systemMedium", "systemLarge"])("%s: the countdown is held by a frame of a real width, on a gradient", (family) => {
-    for (const e of entries) {
+    /* As the widget is out of the box: a design from the studio may take the countdown off. */
+    for (const e of entries.filter((x) => !(x.props as { fx?: unknown }).fx)) {
       const tree = layout(plain(e.props), { widgetFamily: family, date: new Date(e.at) });
       const timers: Node[] = [];
       let gradients = 0;
@@ -226,7 +229,7 @@ describe("prayer times, home screen sizes", () => {
 describe("the round Lock Screen widget", () => {
   it("shows the time without AM or PM, digits whole", () => {
     const layout = runtime(withFallbackColours(SOURCES.times));
-    for (const e of realProps("times")) {
+    for (const e of realProps("times").filter((x) => !(x.props as { fx?: unknown }).fx)) {
       const t = texts(layout(plain(e.props), { widgetFamily: "accessoryCircular", date: new Date(e.at) }));
       expect(t.length).toBe(2);
       expect(t[1]).toMatch(/^[0-9]{1,2}:[0-9]{2}$/);

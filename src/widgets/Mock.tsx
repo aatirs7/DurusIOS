@@ -91,7 +91,7 @@ function T({ children, style }: { children: string; style: TextStyle }) {
   );
 }
 
-function SkyFill({ sky, style }: { sky: WidgetSky; style?: WidgetStyle | null }) {
+function SkyFill({ sky, style, hour = 0 }: { sky: WidgetSky; style?: WidgetStyle | null; /* The prayer in focus, for the Hour mark. */ hour?: number }) {
   const blend = style?.blend ?? "fade";
   const id = `mock${sky.top}${sky.low}${blend}`.replace(/#/g, "");
   return (
@@ -106,8 +106,8 @@ function SkyFill({ sky, style }: { sky: WidgetSky; style?: WidgetStyle | null })
         <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
       </Svg>
       {style?.motif && style.motif !== "none" ? (
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: 0.13 }}>
-          <Motif kind={style.motif} color={sky.glow} />
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", opacity: style.strong ? 0.26 : 0.13 }}>
+          <Motif kind={style.motif} color={sky.glow} hour={hour} />
         </View>
       ) : null}
     </>
@@ -115,7 +115,30 @@ function SkyFill({ sky, style }: { sky: WidgetSky; style?: WidgetStyle | null })
 }
 
 /* The large faint mark behind a widget's text, sized to the widget's height. */
-function Motif({ kind, color }: { kind: string; color: string }) {
+function Motif({ kind, color, hour }: { kind: string; color: string; hour: number }) {
+  if (kind === "hour") {
+    return (
+      <View style={{ height: "74%", aspectRatio: 1, alignItems: "center", justifyContent: "center" }}>
+        <HourGlyph i={hour} color={color} size={120} />
+      </View>
+    );
+  }
+  if (kind === "star") {
+    return (
+      <Svg height="74%" style={{ aspectRatio: 1 }} viewBox="0 0 24 24">
+        <Path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill={color} />
+      </Svg>
+    );
+  }
+  if (kind === "night") {
+    return (
+      <Svg height="74%" style={{ aspectRatio: 1 }} viewBox="0 0 24 24">
+        <Path d="M17 15.5A7.5 7.5 0 0 1 8.5 5a7.5 7.5 0 1 0 8.5 10.5z" fill={color} />
+        <Path d="M18 3l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill={color} />
+        <Path d="M21 9l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z" fill={color} />
+      </Svg>
+    );
+  }
   if (kind === "stars") {
     const star = "M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z";
     return (
@@ -236,20 +259,49 @@ function Dots({ m, sky, marks, k }: { m: PrayerProps; sky: WidgetSky; marks: num
 type Shown = { m: PrayerProps; sky: WidgetSky; now: number; style?: WidgetStyle | null };
 
 /* The name, "in 1:51:42" under it, centred, as on the widget. */
-function NextBlock({ m, sky, now, k }: Shown & { k: number }) {
+/* The letters chosen in the studio, as near as the app can draw them. */
+export function letters(font: string | undefined, fallback: "rounded" | "serif" = "rounded"): TextStyle {
+  const f = font ?? fallback;
+  if (f === "serif") return { fontFamily: "Georgia", fontWeight: "700" };
+  if (f === "default") return { fontWeight: "700" };
+  return { fontFamily: FONTS.uiMedium };
+}
+
+function NextBlock({ m, sky, now, k, style, size = 28 }: Shown & { k: number; size?: number }) {
+  const face = letters(style?.font);
+  const name = size * (style?.big ? 1.17 : 1);
   return (
     <View style={{ alignItems: "center" }}>
-      <T style={{ fontFamily: FONTS.uiMedium, fontSize: 28 * k, color: sky.ink }}>{m.names[m.next]}</T>
-      <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{`in ${countdown(m.nextAt - now)}`}</T>
+      <T style={{ ...face, fontSize: name * k, color: sky.ink }}>{m.names[m.next]}</T>
+      {style?.hideCount ? null : <T style={{ ...face, fontSize: 15 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{`in ${countdown(m.nextAt - now)}`}</T>}
+      {style?.hijri && m.hijri ? <T style={{ fontFamily: FONTS.uiRegular, fontSize: 10.5 * k, color: sky.soft }}>{m.hijri}</T> : null}
     </View>
   );
 }
 
-function PlaceRow({ m, sky, k, bare }: { m: PrayerProps; sky: WidgetSky; k: number; bare?: boolean }) {
+function PlaceRow({ m, sky, k, bare, noIcon }: { m: PrayerProps; sky: WidgetSky; k: number; bare?: boolean; noIcon?: boolean }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 * k }}>
-      <HourGlyph i={m.next} color={sky.glow} size={14 * k} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 * k, minHeight: 14 * k }}>
+      {noIcon ? null : <HourGlyph i={m.next} color={sky.glow} size={14 * k} />}
       {bare ? null : <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10.5 * k, letterSpacing: 0.6, color: sky.soft }}>{(m.place || "").toUpperCase()}</T>}
+    </View>
+  );
+}
+
+/* The day's five times, the next in the glow colour. */
+function Times({ m, sky, k }: { m: PrayerProps; sky: WidgetSky; k: number }) {
+  return (
+    <View style={{ alignItems: "flex-end", gap: 4 * k }}>
+      {m.names.map((n, i) => {
+        const focus = i === m.next;
+        const style: TextStyle = { fontFamily: focus ? FONTS.uiMedium : FONTS.uiRegular, fontSize: 13.5 * k, color: focus ? sky.glow : sky.ink, opacity: focus ? 1 : 0.85, fontVariant: ["tabular-nums"] };
+        return (
+          <View key={n} style={{ flexDirection: "row", gap: 10 * k }}>
+            <T style={style}>{n}</T>
+            <T style={{ ...style, minWidth: 62 * k, textAlign: "right" }}>{clock(m.times[i] ?? m.nextAt)}</T>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -259,28 +311,38 @@ export function MockMedium({ m, sky, now, w, marks, style }: Shown & { w: number
   const k = w / 330;
   return (
     <Card label={`Prayer times widget. ${m.names[m.next]} at ${clock(m.nextAt)}`} w={w} h={w * 0.47} r={22 * k} sky={sky}>
-      <SkyFill sky={sky} style={style} />
-      <View style={{ flex: 1, flexDirection: "row", padding: 15 * k }}>
-        <View style={{ justifyContent: "space-between" }}>
-          <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} />
-          <View style={{ alignItems: "center", gap: 7 * k }}>
-            <NextBlock m={m} sky={sky} now={now} k={k} />
+      <SkyFill sky={sky} style={style} hour={m.next} />
+      {style?.hideList ? (
+        /* Without the list: the next prayer alone, centred and larger. */
+        <View style={{ flex: 1, padding: 15 * k }}>
+          <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} noIcon={style?.hideIcon} />
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k }}>
+            <NextBlock m={m} sky={sky} now={now} k={k} style={style} size={36} />
             {style?.hideDots ? null : <Dots m={m} sky={sky} marks={marks} k={k} />}
           </View>
         </View>
-        <View style={{ flex: 1, alignItems: "flex-end", justifyContent: "center", gap: 4 * k }}>
-          {m.names.map((n, i) => {
-            const focus = i === m.next;
-            const style: TextStyle = { fontFamily: focus ? FONTS.uiMedium : FONTS.uiRegular, fontSize: 13.5 * k, color: focus ? sky.glow : sky.ink, opacity: focus ? 1 : 0.85, fontVariant: ["tabular-nums"] };
-            return (
-              <View key={n} style={{ flexDirection: "row", gap: 10 * k }}>
-                <T style={style}>{n}</T>
-                <T style={{ ...style, minWidth: 62 * k, textAlign: "right" }}>{clock(m.times[i] ?? m.nextAt)}</T>
-              </View>
-            );
-          })}
+      ) : style?.hideNext ? (
+        /* Without the next prayer: the day's times alone, centred. */
+        <View style={{ flex: 1, padding: 15 * k }}>
+          <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} noIcon={style?.hideIcon} />
+          <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+            <Times m={m} sky={sky} k={k} />
+          </View>
         </View>
-      </View>
+      ) : (
+        <View style={{ flex: 1, flexDirection: "row", padding: 15 * k }}>
+          <View style={{ justifyContent: "space-between" }}>
+            <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} noIcon={style?.hideIcon} />
+            <View style={{ alignItems: "center", gap: 7 * k }}>
+              <NextBlock m={m} sky={sky} now={now} k={k} style={style} />
+              {style?.hideDots ? null : <Dots m={m} sky={sky} marks={marks} k={k} />}
+            </View>
+          </View>
+          <View style={{ flex: 1, alignItems: "flex-end", justifyContent: "center" }}>
+            <Times m={m} sky={sky} k={k} />
+          </View>
+        </View>
+      )}
     </Card>
   );
 }
@@ -290,11 +352,11 @@ export function MockSmall({ m, sky, now, w, marks, style }: Shown & { w: number;
   const k = w / 158;
   return (
     <Card label="Small prayer times widget" w={w} h={w} r={22 * k} sky={sky}>
-      <SkyFill sky={sky} style={style} />
+      <SkyFill sky={sky} style={style} hour={m.next} />
       <View style={{ flex: 1, padding: 14 * k, justifyContent: "space-between" }}>
-        <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} />
+        <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} noIcon={style?.hideIcon} />
         <View style={{ alignItems: "center", gap: 2 * k }}>
-          <NextBlock m={m} sky={sky} now={now} k={k * 0.92} />
+          <NextBlock m={m} sky={sky} now={now} k={k * 0.92} style={style} />
           <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{clock(m.nextAt)}</T>
         </View>
         <View style={{ alignItems: "center", minHeight: 14 * k }}>{style?.hideDots ? null : <Dots m={m} sky={sky} marks={marks} k={k * 0.82} />}</View>
@@ -308,40 +370,61 @@ export function MockSky({ m, sky, now, w, h, style }: Shown & { w: number; h?: n
   const k = Math.min(w, h ?? w) / 158;
   return (
     <Card label="Prayer sky widget" w={w} h={h ?? w} r={22 * k} sky={sky}>
-      <SkyFill sky={sky} style={style} />
+      <SkyFill sky={sky} style={style} hour={m.next} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 10 * k }}>
+        {style?.hideIcon ? null : <HourGlyph i={m.next} color={sky.glow} size={18 * k} />}
         {/* Arabic alone in its node, no tracking (the rules in components/Arabic.tsx). */}
         <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: arabicStyles.title.fontFamily, fontSize: 38 * k, lineHeight: 38 * k * 1.8, color: sky.ink, writingDirection: "rtl", textAlign: "center" }}>
           {(m.arabic && m.arabic[m.next]) || ARABIC[m.next]}
         </RNText>
         {/* The English name always: this widget already carries the Arabic one above. */}
-        <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{`${PRAYER_NAMES[m.next] ?? ""} at ${clock(m.nextAt)}`}</T>
-        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 18 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
+        {style?.hideSub ? null : <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{`${PRAYER_NAMES[m.next] ?? ""} at ${clock(m.nextAt)}`}</T>}
+        {style?.hideCount ? null : <T style={{ fontFamily: FONTS.uiMedium, fontSize: 18 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>}
       </View>
     </Card>
   );
 }
 
 /* A Lock Screen, with the three widgets it can carry: the line by the date, the rectangle and the circle. */
-export function MockLock({ m, now, w, h, city }: { m: PrayerProps; now: number; w: number; h: number; /* The card's first line is the city, not the Hijri date. */ city?: boolean }) {
+export function MockLock({ m, now, w, h, style }: { m: PrayerProps; now: number; w: number; h: number; /* The shared design, where the Lock Screen choices live. */ style?: WidgetStyle | null }) {
   const sky = WIDGET_LOOKS.ink;
+  const name = m.names[m.next];
+  const top = style?.lockTop ?? "hijri";
+  const first = top === "none" ? "" : top === "city" ? m.place || m.hijri : top === "both" ? [m.hijri, m.place].filter(Boolean).join(", ") : m.hijri || "Today";
+  const inline = style?.lockInline === "hijri" && m.hijri ? `${m.hijri}, ${name} ${clock(m.nextAt)}` : style?.lockInline === "city" && m.place ? `${m.place}, ${name} ${clock(m.nextAt)}` : `${name} at ${clock(m.nextAt)}`;
+  const circle = style?.lockCircle ?? "time";
   const k = w / 330;
   const glass = withAlpha(sky.ink, 0.14);
   return (
     <Card label="Lock Screen widgets: the next prayer by the date, a card with the countdown, and a small circle" w={w} h={h} r={30 * k} sky={sky}>
       <SkyFill sky={sky} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k, padding: 14 * k }}>
-        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.ink, opacity: 0.9 }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
+        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.ink, opacity: 0.9 }}>{inline}</T>
         <T style={{ fontFamily: FONTS.uiMedium, fontSize: 62 * k, lineHeight: 66 * k, color: sky.ink, fontVariant: ["tabular-nums"] }}>{clock(now).replace(/\s?[AP]M$/i, "")}</T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 * k, marginTop: 4 * k }}>
           <View style={{ backgroundColor: glass, borderRadius: 14 * k, paddingVertical: 9 * k, paddingHorizontal: 14 * k, minWidth: 168 * k }}>
-            <T style={{ fontFamily: FONTS.uiRegular, fontSize: 11.5 * k, color: sky.soft }}>{(city && m.place) || m.hijri || "Today"}</T>
-            <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.ink }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
-            <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
+            {first ? <T style={{ fontFamily: FONTS.uiRegular, fontSize: 11.5 * k, color: sky.soft }}>{first}</T> : null}
+            {style?.lockArabic && m.arabic && m.arabic[m.next] ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 * k }}>
+                <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: arabicStyles.title.fontFamily, fontSize: 16 * k, lineHeight: 16 * k * 1.7, color: sky.ink, writingDirection: "rtl" }}>
+                  {m.arabic[m.next]}
+                </RNText>
+                <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.ink }}>{clock(m.nextAt)}</T>
+              </View>
+            ) : (
+              <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.ink }}>{`${name} at ${clock(m.nextAt)}`}</T>
+            )}
+            {style?.lockNoCount ? null : <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>}
           </View>
           <View style={{ width: 62 * k, height: 62 * k, borderRadius: 31 * k, backgroundColor: glass, alignItems: "center", justifyContent: "center" }}>
-            <HourGlyph i={m.next} color={sky.ink} size={15 * k} />
-            <T style={{ fontFamily: FONTS.uiMedium, fontSize: 11.5 * k, color: sky.ink }}>{clock(m.nextAt).replace(/\s?[AP]M$/i, "")}</T>
+            <HourGlyph i={m.next} color={sky.ink} size={(circle === "symbol" ? 24 : 15) * k} />
+            {circle === "symbol" ? (
+              <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10.5 * k, color: sky.ink }}>{name}</T>
+            ) : circle === "count" ? (
+              <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10 * k, color: sky.ink, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
+            ) : (
+              <T style={{ fontFamily: FONTS.uiMedium, fontSize: 11.5 * k, color: sky.ink }}>{clock(m.nextAt).replace(/\s?[AP]M$/i, "")}</T>
+            )}
           </View>
         </View>
       </View>
@@ -356,11 +439,11 @@ export function MockHadith({ text, source, sky, w, h, style }: { text: string; s
     <Card label={`Daily hadith widget. ${text} ${source}`} w={w} h={h} r={22 * k} sky={sky}>
       <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k, padding: 16 * k }}>
-        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10 * k, letterSpacing: 0.6, color: sky.glow }}>HADITH OF THE DAY</T>
-        <RNText allowFontScaling={false} numberOfLines={4} style={{ fontFamily: FONTS.uiMedium, fontSize: (text.length <= 40 ? 20 : text.length <= 70 ? 17 : 15) * k, lineHeight: (text.length <= 40 ? 26 : text.length <= 70 ? 22 : 20) * k, color: sky.ink, textAlign: "center" }}>
+        {style?.hideTitle ? null : <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10 * k, letterSpacing: 0.6, color: sky.glow }}>HADITH OF THE DAY</T>}
+        <RNText allowFontScaling={false} numberOfLines={4} style={{ ...letters(style?.font, "serif"), fontSize: (text.length <= 40 ? 20 : text.length <= 70 ? 17 : 15) * k, lineHeight: (text.length <= 40 ? 26 : text.length <= 70 ? 22 : 20) * k, color: sky.ink, textAlign: "center" }}>
           {text}
         </RNText>
-        <T style={{ fontFamily: FONTS.uiRegular, fontSize: 10.5 * k, color: sky.soft }}>{source}</T>
+        {style?.hideSource ? null : <T style={{ fontFamily: FONTS.uiRegular, fontSize: 10.5 * k, color: sky.soft }}>{source}</T>}
       </View>
     </Card>
   );

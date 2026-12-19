@@ -46,12 +46,14 @@ it("walks its pages by itself and stops at the steps", async () => {
   expect(screen.getByText("It takes ten seconds")).toBeTruthy();
 });
 
-it("goes straight to the steps from the button, and closes from there", async () => {
+it("holds the button back until every page has been seen, then closes from it", async () => {
   await act(async () => usePrayer.setState({ place: { name: "Leesburg", lat: 39.1, lng: -77.5, country: "US" } }));
   await render(<WidgetsIntro />);
   await act(async () => useWidgetsIntro.getState().show());
   expect(screen.getAllByText("LEESBURG").length).toBeGreaterThan(0);
-  await act(async () => fireEvent.press(screen.getByLabelText("How to add one")));
+  expect(screen.queryByLabelText("How to add one")).toBeNull();
+  expect(screen.queryByLabelText("Got it")).toBeNull();
+  for (let i = 0; i < 5; i++) await act(async () => jest.advanceTimersByTime(4300));
   expect(screen.getByText("Search for Durus and pick a size.")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Got it")));
   expect(useWidgetsIntro.getState().open).toBe(false);

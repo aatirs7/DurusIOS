@@ -48,7 +48,7 @@ describe("what the widgets are sent", () => {
 
   it("carries the effects, and Arabic names as a flag that leaves the names alone", () => {
     const out = styled(base, null, { blend: "slant", motif: "stars", hideDots: true, arabic: true }) as typeof base & { fx: unknown };
-    expect(out.fx).toEqual({ blend: "slant", motif: "sparkles", noDots: true, noPlace: false, ar: true, lockCity: false });
+    expect(out.fx).toMatchObject({ blend: "slant", motif: "sparkles", noDots: true, noPlace: false, ar: true });
     /* The Lock Screen lines, the Live Activity and VoiceOver read `names`. */
     expect(out.names).toEqual(["Fajr", "Dhuhr"]);
     expect(styled(base, null, { arabic: true })).toMatchObject({ fx: { ar: true } });
@@ -65,7 +65,7 @@ describe("what the widgets are sent", () => {
     const own = hadithDress(CUSTOM, { paint: "wine", motif: "crescent" }) as { pick?: string; looks: Record<string, unknown>; fx: unknown };
     expect(own.pick).toBe(CUSTOM);
     expect(own.looks.custom).toEqual(customSky({ paint: "wine" }));
-    expect(own.fx).toEqual({ blend: "fade", motif: "moon.fill" });
+    expect(own.fx).toMatchObject({ blend: "fade", motif: "moon.fill" });
   });
 });
 
@@ -90,7 +90,9 @@ describe("a design for each kind of widget", () => {
   });
 
   it("puts the city on the Lock Screen card when asked, in the shared design", () => {
-    expect(widgetFx({ lockTop: "city" })).toMatchObject({ lockCity: true });
+    expect(widgetFx({ lockTop: "city" })).toMatchObject({ lockTop: "city" });
     expect(widgetFx({ lockTop: "hijri" })).toBeNull();
+    expect(widgetFx({ lockCircle: "count", lockInline: "city", lockArabic: true })).toMatchObject({ lockCircle: "count", lockInline: "city", lockAr: true });
+    expect(widgetFx({ lockCircle: "time", lockInline: "time" })).toBeNull();
   });
 });

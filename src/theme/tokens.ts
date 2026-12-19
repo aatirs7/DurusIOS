@@ -374,6 +374,12 @@ export const WIDGET_PAINTS: Readonly<Record<string, WidgetPaint>> = {
   blush: { label: "Blush", top: "#f6dfe0", low: "#e9c3c8", ink: "#3a1e26", soft: "#7a5560", light: true },
   mint: { label: "Mint", top: "#dff0e6", low: "#bfdccb", ink: "#17302a", soft: "#4d6a5f", light: true },
   sky: { label: "Sky", top: "#dbe9f8", low: "#b7d0ee", ink: "#16263e", soft: "#4c5f7c", light: true },
+  ocean: { label: "Ocean", top: "#0d2f4f", low: "#1f5d8a", ink: "#f1f6fb", soft: "#b4cde3", light: false },
+  olive: { label: "Olive", top: "#2c3015", low: "#565c2a", ink: "#f6f5ea", soft: "#cdcfae", light: false },
+  slate: { label: "Slate", top: "#27303a", low: "#465463", ink: "#f2f5f8", soft: "#b9c5d1", light: false },
+  cocoa: { label: "Cocoa", top: "#33211a", low: "#5e4034", ink: "#f9f2ec", soft: "#d8c2b4", light: false },
+  lavender: { label: "Lavender", top: "#e9e2f6", low: "#cfc2ea", ink: "#261d3a", soft: "#5b5075", light: true },
+  peach: { label: "Peach", top: "#fbe6d6", low: "#f2c9ae", ink: "#3a2216", soft: "#7a5a48", light: true },
 };
 /* null: the accent is the text colour itself. */
 export const WIDGET_ACCENTS: Readonly<Record<string, Readonly<{ label: string; dark: Hex; light: Hex }> | null>> = {
