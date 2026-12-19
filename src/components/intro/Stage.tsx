@@ -22,7 +22,7 @@ import { ADD_STEPS, FilmPage, Finger, Foot, Layer, LOCK_HOW, MADE, momentFor, No
   the day passing across the widget's sky from Fajr to Isha.
 */
 
-export const STAGE_DWELL = [3800, 2600, 5800, 3000, 2400, 4200, 2200, 2600];
+export const STAGE_DWELL = [3800, 2600, 5800, 3000, 2400, 4200, 2200, 3000];
 
 const NIGHT = WIDGET_SKIES[0];
 const GOLD = WIDGET_ACCENTS.gold!.dark;
@@ -156,8 +156,8 @@ export function StageFilm() {
   const dotX = (i: number) => tapW / 2 - row / 2 + d / 2 + i * (d + gap);
   const dotY = tapW - 14 * k - 7 * k;
 
-  const day = useRun(4.999, 5200, 500, b.step, "inOut");
-  const made = useRun(MADE.length - 0.001, MADE.length * 650, 300, b.step, "inOut");
+  const day = useRun(4.999, 5200, 500, b.step, "inOut", true);
+  const made = useRun(MADE.length - 0.001, MADE.length * 650, 300, b.step, "inOut", true);
 
   useCues(b.step, {
     3: [
@@ -224,7 +224,7 @@ export function StageFilm() {
             <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
               {ARABIC.map((a, j) => (
                 <Layer key={a} j={j} at={day}>
-                  <Arabic variant="title" style={{ color: withAlpha(GOLD, 0.16), fontSize: 120, lineHeight: 210 }} maxFontSizeMultiplier={1}>
+                  <Arabic variant="title" numberOfLines={1} style={{ color: withAlpha(GOLD, 0.16), fontSize: Math.min(120, width * 0.28), lineHeight: Math.min(120, width * 0.28) * 1.75 }} maxFontSizeMultiplier={1}>
                     {a}
                   </Arabic>
                 </Layer>

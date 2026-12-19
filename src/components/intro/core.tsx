@@ -198,9 +198,13 @@ export function Rise({ delay = 0, children, from = 16, scale = 1, dur = 560, x =
   return <Animated.View style={[style, a]}>{children}</Animated.View>;
 }
 
-/* A value that runs 0 to `to` over `dur` after `delay`, once, for a beat. */
-export function useRun(to: number, dur: number, delay = 0, key: unknown = 0, ease: "out" | "inOut" | "linear" = "inOut"): SharedValue<number> {
-  const still = useReducedMotion();
+/*
+  A value that runs 0 to `to` over `dur` after `delay`, once, for a beat.
+  `fade`: it only crossfades pictures, so it runs with Reduce Motion on
+  too (jumping to the end would show only the last picture).
+*/
+export function useRun(to: number, dur: number, delay = 0, key: unknown = 0, ease: "out" | "inOut" | "linear" = "inOut", fade = false): SharedValue<number> {
+  const still = useReducedMotion() && !fade;
   const v = useSharedValue(still ? to : 0);
   useEffect(() => {
     cancelAnimation(v);

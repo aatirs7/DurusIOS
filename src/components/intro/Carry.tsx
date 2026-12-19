@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
@@ -21,7 +21,7 @@ import { ADD_STEPS, FilmPage, Foot, Layer, LOCK_HOW, MADE, NotNow, Point, Rise, 
   and carried to the Lock Screen.
 */
 
-export const CARRY_DWELL = [3800, 2400, 2800, 4000, 4600, 2200, 2600];
+export const CARRY_DWELL = [3800, 2400, 2800, 4000, 4600, 2200, 2400];
 
 const PAGE = WIDGET_PAINTS.cream;
 const BLUE = WIDGET_ACCENTS.blue!.light;
@@ -85,6 +85,19 @@ function Swatches({ at, size }: { at: SharedValue<number>; size: number }) {
   );
 }
 
+/* Which picture each chapter shows: the wide widget (read, then marked), the sizes, the designs, the Lock Screen, the steps. */
+const SCENE = [0, 0, 0, 1, 2, 3, 4];
+const HEAD_H = 124;
+
+/* One of the pictures in the middle, in view while the chapter is its own. */
+function Scene({ i, at, children }: { i: number; at: SharedValue<number>; children: ReactNode }) {
+  const a = useAnimatedStyle(() => {
+    const d = Math.abs(at.value - i);
+    return { opacity: Math.max(0, 1 - d * 1.4), transform: [{ scale: 1 - Math.min(1, d) * 0.06 }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }, a]}>{children}</Animated.View>;
+}
+
 export function CarryFilm() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -101,12 +114,18 @@ export function CarryFilm() {
   const arch = designFor("sky", designs, sharedLook, sharedStyle);
   const room = height - insets.top - insets.bottom - 380;
   const w = Math.max(230, Math.min(width - MARGIN * 2, 340, room * 1.9));
-  const sq = Math.min(w * 0.56, room * 0.9);
+  const sq = Math.min(w * 0.56, room * 0.62);
 
-  const sizes = useRun(2, 2800, 700, b.step, "inOut");
-  const made = useRun(MADE.length - 1, (MADE.length - 1) * 680, 500, b.step, "inOut");
+  const sizes = useRun(2, 2800, 700, b.step, "inOut", true);
+  const made = useRun(MADE.length - 1, (MADE.length - 1) * 680, 500, b.step, "inOut", true);
+  /* The picture in the middle stays; only what it shows changes, crossfading from one to the next. */
+  const scene = useSharedValue(SCENE[b.step]);
+  useEffect(() => {
+    scene.value = withTiming(SCENE[b.step], { duration: 700, easing: Easing.inOut(Easing.cubic) });
+  }, [b.step, scene]);
 
   useCues(b.step, {
+    1: [[0, () => setMarks([0, 0, 0, 0, 0])]],
     2: [
       [0, () => setMarks([0, 0, 0, 0, 0])],
       [900, () => setMarks([1, 0, 0, 0, 0])],
@@ -116,17 +135,24 @@ export function CarryFilm() {
   });
 
   const ch = CHAPTERS[b.step];
+  const captions = [
+    "",
+    "Its name, a countdown and today's five times, on your Home Screen.",
+    "Mark each prayer as prayed, right from the widget.",
+    "The Prayer sky shows the next prayer's name in Arabic.",
+    "Colors, a background, a crescent or stars, and what each one shows.",
+    "The next prayer by the clock, as a card, or in a small circle.",
+    b.hasPlace ? "Your city is set, so the times are ready." : "Set your city first, so the times are yours.",
+  ];
 
-  const hero = (() => {
-    if (b.step === 1 || b.step === 2) {
-      return (
-        <Rise delay={b.step === 1 ? 350 : 0} from={b.step === 1 ? 26 : 0} scale={b.step === 1 ? 0.94 : 1} dur={800}>
-          <MockMedium m={mockDressed(m, wide.style)} sky={mockSky(m, wide.look, wide.style)} now={now} w={w} marks={b.step === 2 ? marks : [0, 0, 0, 0, 0]} style={wide.style} />
+  const scenes = (
+    <View style={{ flex: 1 }}>
+      <Scene i={0} at={scene}>
+        <Rise delay={350} from={26} scale={0.94} dur={800}>
+          <MockMedium m={mockDressed(m, wide.style)} sky={mockSky(m, wide.look, wide.style)} now={now} w={w} marks={marks} style={wide.style} />
         </Rise>
-      );
-    }
-    if (b.step === 3) {
-      return (
+      </Scene>
+      <Scene i={1} at={scene}>
         <View style={{ alignItems: "center", gap: space(2) }}>
           <View style={{ width: w, height: Math.max(w * 0.47, sq), alignItems: "center", justifyContent: "center" }}>
             <Layer j={0} at={sizes}>
@@ -151,10 +177,8 @@ export function CarryFilm() {
             </SizeName>
           </View>
         </View>
-      );
-    }
-    if (b.step === 4) {
-      return (
+      </Scene>
+      <Scene i={2} at={scene}>
         <View style={{ alignItems: "center", gap: space(2) }}>
           <View>
             {MADE.map((st, j) => (
@@ -164,51 +188,31 @@ export function CarryFilm() {
             ))}
           </View>
           <Swatches at={made} size={Math.min(30, (w - 60) / MADE.length)} />
-          <Rise delay={3300} from={8}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
-              <Text style={{ color: PAGE.soft, fontSize: 15 }} maxFontSizeMultiplier={1.15}>
-                On Barakah, tap
-              </Text>
-              <WidgetsPill ink={BLUE} fill={withAlpha(PAGE.top, 0.9)} />
-            </View>
-          </Rise>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
+            <Text style={{ color: PAGE.soft, fontSize: 15 }} maxFontSizeMultiplier={1.15}>
+              On Barakah, tap
+            </Text>
+            <WidgetsPill ink={BLUE} fill={withAlpha(PAGE.top, 0.9)} />
+          </View>
         </View>
-      );
-    }
-    if (b.step === 5) {
-      return (
-        <Rise delay={350} from={26} scale={0.94} dur={800}>
-          <MockLock m={m} now={now} w={w} h={Math.min(w * 0.62, room)} style={sharedStyle} />
-        </Rise>
-      );
-    }
-    return (
-      <View style={{ gap: space(2), width: Math.min(width - MARGIN * 2, 360) }}>
-        {ADD_STEPS.map((t, i) => (
-          <Rise key={t} delay={300 + i * 550} from={14}>
-            <Point n={i + 1} p={P}>
+      </Scene>
+      <Scene i={3} at={scene}>
+        <MockLock m={m} now={now} w={w} h={Math.min(w * 0.62, room)} style={sharedStyle} />
+      </Scene>
+      <Scene i={4} at={scene}>
+        <View style={{ gap: space(2), width: Math.min(width - MARGIN * 2, 360) }}>
+          {ADD_STEPS.map((t, i) => (
+            <Point key={t} n={i + 1} p={P}>
               {t}
             </Point>
-          </Rise>
-        ))}
-        <Rise delay={2000} from={8}>
+          ))}
           <Text style={{ color: PAGE.soft, textAlign: "center", fontSize: 15 }} maxFontSizeMultiplier={1.15}>
             {LOCK_HOW}
           </Text>
-        </Rise>
-      </View>
-    );
-  })();
-
-  const captions = [
-    "",
-    "Its name, a countdown and today's five times, on your Home Screen.",
-    "Mark each prayer as prayed, right from the widget.",
-    "The Prayer sky shows the next prayer's name in Arabic.",
-    "Colors, a background, a crescent or stars, and what each one shows.",
-    "The next prayer by the clock, as a card, or in a small circle.",
-    b.hasPlace ? "Your city is set, so the times are ready." : "Set your city first, so the times are yours.",
-  ];
+        </View>
+      </Scene>
+    </View>
+  );
 
   return (
     <FilmPage dark={false} background={<Page width={width} height={height} />}>
@@ -219,62 +223,62 @@ export function CarryFilm() {
         <NotNow p={P} onPress={b.close} />
       </View>
 
-      <View key={b.step} style={{ flex: 1 }}>
-        {b.step === 0 ? (
-          <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(4), paddingHorizontal: MARGIN }}>
-            <View style={{ alignItems: "center", gap: space(0.75) }}>
-              <Rise delay={400} from={8}>
-                <Text style={{ color: PAGE.soft, fontFamily: FONTS.uiMedium, fontSize: 14, letterSpacing: 4, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
-                  INTRODUCING
-                </Text>
-              </Rise>
-              <Rise delay={900} from={18} scale={0.94} dur={1200}>
-                <Text accessibilityRole="header" style={{ color: PAGE.ink, fontFamily: SERIF, fontStyle: "italic", fontSize: 76, lineHeight: 88, letterSpacing: -1.5, textAlign: "center" }} maxFontSizeMultiplier={1}>
-                  Widgets
-                </Text>
-              </Rise>
-              <Rule w={120} delay={1900} />
-              <Rise delay={2300} from={8}>
-                <Text style={{ color: BLUE, fontFamily: SERIF, fontSize: 22, textAlign: "center", marginTop: space(0.75) }} maxFontSizeMultiplier={1.1}>
-                  for Durus.
-                </Text>
-              </Rise>
-            </View>
-            <Rise delay={2700} from={40} scale={0.9} dur={900}>
-              <MockSmall m={mockDressed(m, MADE[0])} sky={customSky(MADE[0])} now={now} w={Math.min(150, room * 0.5)} marks={[1, 1, 0, 0, 0]} style={MADE[0]} />
+      {b.step === 0 ? (
+        <View key="opening" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(4), paddingHorizontal: MARGIN }}>
+          <View style={{ alignItems: "center", gap: space(0.75) }}>
+            <Rise delay={400} from={8}>
+              <Text style={{ color: PAGE.soft, fontFamily: FONTS.uiMedium, fontSize: 14, letterSpacing: 4, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
+                INTRODUCING
+              </Text>
+            </Rise>
+            <Rise delay={900} from={18} scale={0.94} dur={1200}>
+              <Text accessibilityRole="header" style={{ color: PAGE.ink, fontFamily: SERIF, fontStyle: "italic", fontSize: 76, lineHeight: 88, letterSpacing: -1.5, textAlign: "center" }} maxFontSizeMultiplier={1}>
+                Widgets
+              </Text>
+            </Rise>
+            <Rule w={120} delay={1900} />
+            <Rise delay={2300} from={8}>
+              <Text style={{ color: BLUE, fontFamily: SERIF, fontSize: 22, textAlign: "center", marginTop: space(0.75) }} maxFontSizeMultiplier={1.1}>
+                for Durus.
+              </Text>
             </Rise>
           </View>
-        ) : (
-          <>
-            {/* The chapter's number, very large and faint, behind everything. */}
-            <View pointerEvents="none" style={{ position: "absolute", right: MARGIN * 0.5, top: -space(2) }}>
+          <Rise delay={2700} from={40} scale={0.9} dur={900}>
+            <MockSmall m={mockDressed(m, MADE[0])} sky={customSky(MADE[0])} now={now} w={Math.min(150, room * 0.5)} marks={[1, 1, 0, 0, 0]} style={MADE[0]} />
+          </Rise>
+        </View>
+      ) : (
+        <View style={{ flex: 1 }}>
+          {/* The words are drawn fresh each chapter; the picture under them stays. */}
+          <View key={`words${b.step}`} style={{ height: HEAD_H, paddingHorizontal: MARGIN, paddingTop: space(2), gap: space(0.75) }}>
+            <View pointerEvents="none" style={{ position: "absolute", right: MARGIN * 0.5, top: -space(3) }}>
               <Rise delay={0} x={40} from={0} dur={900}>
                 <Text style={{ color: withAlpha(PAGE.ink, 0.06), fontFamily: SERIF, fontSize: 190, lineHeight: 210 }} maxFontSizeMultiplier={1}>
                   {ch.n}
                 </Text>
               </Rise>
             </View>
-            <View style={{ paddingHorizontal: MARGIN, paddingTop: space(2), gap: space(0.75) }}>
-              <Rise delay={0} x={-16} from={0}>
-                <Text style={{ color: BLUE, fontFamily: FONTS.uiMedium, fontSize: 13, letterSpacing: 2, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
-                  {`${ch.n}  ${ch.name.toUpperCase()}`}
-                </Text>
-              </Rise>
-              <Rise delay={120} from={16} dur={700}>
-                <Text accessibilityRole="header" style={{ color: PAGE.ink, fontFamily: SERIF, fontSize: 32, lineHeight: 39, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
-                  {ch.title}
-                </Text>
-              </Rise>
-            </View>
-            <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: MARGIN }}>{hero}</View>
-            <Rise delay={b.step === 6 ? 2300 : 1000} from={8}>
-              <Text style={{ color: PAGE.soft, fontSize: 16, lineHeight: 23, textAlign: "center", paddingHorizontal: MARGIN * 1.4, paddingBottom: space(1.5) }} maxFontSizeMultiplier={1.15}>
+            <Rise delay={0} x={-16} from={0}>
+              <Text style={{ color: BLUE, fontFamily: FONTS.uiMedium, fontSize: 13, letterSpacing: 2, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
+                {`${ch.n}  ${ch.name.toUpperCase()}`}
+              </Text>
+            </Rise>
+            <Rise delay={120} from={16} dur={700}>
+              <Text accessibilityRole="header" numberOfLines={2} style={{ color: PAGE.ink, fontFamily: SERIF, fontSize: 30, lineHeight: 37, textAlign: "center" }} maxFontSizeMultiplier={1}>
+                {ch.title}
+              </Text>
+            </Rise>
+          </View>
+          {scenes}
+          <View key={`caption${b.step}`} style={{ minHeight: 70, justifyContent: "center", paddingBottom: space(1) }}>
+            <Rise delay={b.step === 6 ? 1200 : 1000} from={8}>
+              <Text style={{ color: PAGE.soft, fontSize: 16, lineHeight: 23, textAlign: "center", paddingHorizontal: MARGIN * 1.4 }} maxFontSizeMultiplier={1.15}>
                 {captions[b.step]}
               </Text>
             </Rise>
-          </>
-        )}
-      </View>
+          </View>
+        </View>
+      )}
 
       <Foot p={P} b={b} dwell={CARRY_DWELL} />
     </FilmPage>

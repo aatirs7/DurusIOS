@@ -137,6 +137,23 @@ function Swap({ at, i, children }: { at: SharedValue<number>; i: number; childre
   return <Animated.View style={[i === 0 ? null : { position: "absolute", left: 0, right: 0, top: 0 }, a]}>{children}</Animated.View>;
 }
 
+/* A step of adding one, brightest while it is the one being done. */
+function Step({ at, i, n, floor, children }: { at: SharedValue<number>; i: number; n: number; /* Raised to 1 at the end, when all three are lit. */ floor: SharedValue<number>; children: string }) {
+  const a = useAnimatedStyle(() => ({ opacity: Math.max(floor.value, 1 - Math.abs(at.value - i) * 0.62) }));
+  return (
+    <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: space(0.75) }, a]}>
+      <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: BLUE, alignItems: "center", justifyContent: "center" }}>
+        <Text style={{ color: PAGE.top, fontFamily: FONTS.uiMedium, fontSize: 12, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
+          {String(n)}
+        </Text>
+      </View>
+      <Text style={{ color: PAGE.ink, fontSize: 14, lineHeight: 19 }} maxFontSizeMultiplier={1.1}>
+        {children}
+      </Text>
+    </Animated.View>
+  );
+}
+
 function Line({ children, n }: { children: string; n?: number }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1), paddingHorizontal: MARGIN }}>
@@ -173,7 +190,7 @@ export function HomeFilm() {
   const [marks, setMarks] = useState<number[]>([1, 0, 0, 0, 0]);
   const [mode, setMode] = useState<"home" | "edit" | "menu" | "sheet">("home");
 
-  const room = height - insets.top - insets.bottom - 300;
+  const room = height - insets.top - insets.bottom - 336;
   let ph = Math.min(room, 560);
   let pw = ph * 0.47;
   if (pw > width * 0.64) {
@@ -194,12 +211,14 @@ export function HomeFilm() {
   const shift = useEase(1);
   const widgetIn = useEase(1);
   const sheet = useEase(0);
-  const zoomIn = useRun(1, 900, 300, b.step, "inOut");
-  const parts = useRun(2, 2400, 1100, b.step, "inOut");
-  const sizes = useRun(1, 900, 900, b.step, "inOut");
-  const made = useRun(MADE.length - 1, (MADE.length - 1) * 520, 400, b.step, "inOut");
-  const lock = useRun(1, 700, 500, b.step, "inOut");
+  /* In close from reading the widget until the designs, so its words are big enough to read. */
+  const zoom = useEase(0);
+  const parts = useRun(2, 2400, 1100, b.step, "inOut", true);
+  const sizes = useRun(1, 900, 900, b.step, "inOut", true);
+  const made = useRun(MADE.length - 1, (MADE.length - 1) * 520, 400, b.step, "inOut", true);
+  const lock = useRun(1, 700, 500, b.step, "inOut", true);
   const add = useEase(0);
+  const lit = useEase(0.38);
   const rise = useRun(1, 1100, 1300, 0, "out");
 
   /* Each beat starts from its own picture, whatever the last one left (Back can come mid-beat). */
@@ -209,9 +228,11 @@ export function HomeFilm() {
     widgetIn.v.value = placed;
     sheet.v.value = 0;
     add.v.value = 0;
+    lit.v.value = 0.38;
     finger.reset();
     setMode("home");
     if (b.step < 3) setMarks([1, 0, 0, 0, 0]);
+    zoom.to(b.step >= 2 && b.step <= 5 ? 1 : 0, 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.step]);
 
@@ -248,20 +269,20 @@ export function HomeFilm() {
       [4600, () => finger.tap()],
       [4750, () => { sheet.to(0, 420); setMode("home"); }],
       [4950, () => { shift.to(1, 600); widgetIn.to(1, 600); finger.away(); }],
+      [5400, () => lit.to(1, 500)],
     ],
   });
 
   /* The zoom is about the widget's middle. */
   const zx = bezel + g.wx + g.ww / 2;
   const zy = bezel + g.top + g.wh / 2;
-  const zoomed = b.step === 2 || b.step === 3;
+  /* One transform for the phone: its rise at the opening, and the move in close about the widget, brought to the middle. */
+  const first = b.step === 0;
   const z = useAnimatedStyle(() => {
-    const t = b.step === 2 ? zoomIn.value : zoomed ? 1 : 0;
-    const s = 1 + (ZOOM - 1) * t;
-    /* Moved in about the widget, and the widget brought to the middle. */
-    return { transform: [{ translateY: (ph / 2 - zy) * t }, { scale: s }] };
+    const t = zoom.v.value;
+    const up = first ? (1 - rise.value) * 120 : 0;
+    return { opacity: first ? rise.value : 1, transform: [{ translateY: up + (ph / 2 - zy) * t }, { scale: 1 + (ZOOM - 1) * t }] };
   });
-  const rise0 = useAnimatedStyle(() => ({ opacity: b.step === 0 ? rise.value : 1, transform: [{ translateY: b.step === 0 ? (1 - rise.value) * 120 : 0 }] }));
   const widgetStyle = useAnimatedStyle(() => ({ opacity: widgetIn.v.value, transform: [{ scale: 0.7 + 0.3 * widgetIn.v.value }] }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - sheet.v.value) * sh }] }));
   const lockStyle = useAnimatedStyle(() => ({ opacity: b.step === 6 ? lock.value : 0 }));
@@ -381,17 +402,18 @@ export function HomeFilm() {
     { title: "Even when it is locked.", line: <Line>The next prayer by the clock, as a card, or in a small circle.</Line> },
     {
       title: "Add yours.",
+      /* All three stay on screen, the one being acted out brightest, so nothing is gone before it is read. */
       line: (
-        <View>
-          <Swap at={add.v} i={0}>
-            <Line n={1}>Press and hold an empty spot.</Line>
-          </Swap>
-          <Swap at={add.v} i={1}>
-            <Line n={2}>Tap Edit, then Add Widget.</Line>
-          </Swap>
-          <Swap at={add.v} i={2}>
-            <Line n={3}>Search for Durus and pick a size.</Line>
-          </Swap>
+        <View style={{ gap: 4, alignSelf: "center" }}>
+          <Step floor={lit.v} at={add.v} i={0} n={1}>
+            Press and hold an empty spot.
+          </Step>
+          <Step floor={lit.v} at={add.v} i={1} n={2}>
+            Tap Edit, then Add Widget.
+          </Step>
+          <Step floor={lit.v} at={add.v} i={2} n={3}>
+            Search for Durus and pick a size.
+          </Step>
         </View>
       ),
     },
@@ -435,14 +457,14 @@ export function HomeFilm() {
 
         {/* The phone, cut off below the screen's middle so the view can move in close. */}
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          <Animated.View style={[{ transformOrigin: [zx, zy, 0] }, z, rise0]}>
+          <Animated.View style={[{ transformOrigin: [zx, zy, 0] }, z]}>
             <Phone pw={pw} ph={ph} now={now} dark={b.step === 6}>
               {screen}
             </Phone>
           </Animated.View>
         </View>
 
-        <View style={{ minHeight: 56, justifyContent: "center", paddingTop: space(1), paddingBottom: space(1) }}>
+        <View style={{ height: 84, justifyContent: "center" }}>
           {b.step === 0 ? (
             <Rise delay={1900} from={8}>
               <Text style={{ color: BLUE, fontFamily: FONTS.uiMedium, fontSize: 20, textAlign: "center" }} maxFontSizeMultiplier={1.1}>
