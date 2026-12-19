@@ -16,6 +16,8 @@ import { highestBookLesson } from "@/data/drills";
 import { lessonLabel } from "@/engine/books";
 import { GiftLinks } from "@/gift/GiftHost";
 import { PrivateLooks, plainLook } from "@/scenes/PrivateLooks";
+import { findSettings } from "@/settings/find";
+import { reciterName } from "@/quran/reciters";
 import { hourLabel, SettingsPage, syncLine, useFocusTick, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { usePrayer } from "@/state/prayer";
 import { usePrefs } from "@/state/prefs";
@@ -51,10 +53,14 @@ const useStyles = makeStyles((t) => ({
   texts: { flex: 1, gap: 1 },
   label: { fontFamily: FONTS.uiMedium, fontSize: 16, lineHeight: 22, color: t.colors.ink },
   rule: { height: 1, backgroundColor: t.colors.rule, marginLeft: space(2.25) + 26 + space(1.75) },
+  find: { height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(2), overflow: "hidden" },
+  findInput: { flex: 1, fontFamily: FONTS.uiRegular, fontSize: 16, color: t.colors.ink, paddingVertical: 0 },
+  part: { gap: space(0.75) },
+  partTitle: { textAlign: "center" },
 }));
 
 /* Flat line glyphs, drawn like the gear and the moon in the top bar. */
-type GlyphName = "book" | "bell" | "sunrise" | "phone" | "person" | "info";
+type GlyphName = "book" | "bell" | "sunrise" | "phone" | "person" | "info" | "down";
 function Glyph({ name, color, size = 22 }: { name: GlyphName; color: string; size?: number }) {
   const p = { stroke: color, strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
   return (
@@ -63,6 +69,11 @@ function Glyph({ name, color, size = 22 }: { name: GlyphName; color: string; siz
         <>
           <Path d="M12 6.5C10.5 5.3 8.2 4.8 4 5v13c4.2-.2 6.5.3 8 1.5 1.5-1.2 3.8-1.7 8-1.5V5c-4.2-.2-6.5.3-8 1.5z" {...p} />
           <Path d="M12 6.5v13" {...p} />
+        </>
+      ) : name === "down" ? (
+        <>
+          <Path d="M12 4v10M7.5 10.5L12 15l4.5-4.5" {...p} />
+          <Path d="M5 19.5h14" {...p} />
         </>
       ) : name === "bell" ? (
         <>
@@ -104,7 +115,7 @@ function Chevron({ color }: { color: string }) {
   );
 }
 
-type Row = { glyph: GlyphName; label: string; hint: string; href: Href };
+type Row = { glyph?: GlyphName; label: string; hint: string; href: Href };
 
 /* A card of rows on glass: glyph, name, a line of what is inside, a chevron. A tap you can feel. */
 function RowCard({ rows }: { rows: Row[] }) {
@@ -124,9 +135,11 @@ function RowCard({ rows }: { rows: Row[] }) {
         }}
         style={({ pressed }) => [s.row, pressed && { backgroundColor: withAlpha(theme.colors.lapis, 0.08) }]}
       >
-        <View style={s.glyph}>
-          <Glyph name={r.glyph} color={theme.colors.lapis} />
-        </View>
+        {r.glyph ? (
+          <View style={s.glyph}>
+            <Glyph name={r.glyph} color={theme.colors.lapis} />
+          </View>
+        ) : null}
         <View style={s.texts}>
           <Text style={s.label}>{r.label}</Text>
           {/* The line has about 241 points on a 393 wide phone; "Privacy, report a problem, version 1.2.3" is about
@@ -165,6 +178,8 @@ export default function SettingsHub() {
   const place = usePrayer((st) => st.place);
   const method = usePrayer((st) => st.method);
   const [nameDraft, setNameDraft] = useState(name);
+  const [find, setFind] = useState("");
+  const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const { isSignedIn } = useAuth();
   const { user } = useUser();
   /* Fresh each time the hub is back in view, so the sync line is current after Sync now. */
@@ -184,16 +199,20 @@ export default function SettingsHub() {
   ].filter(Boolean);
   const methodShort = place ? (METHODS.find((m) => m.value === (method ?? methodFor(place.country)))?.label ?? "").split(" (")[0] : "";
   const version = Constants.expoConfig?.version;
+  const found = findSettings(find);
 
-  const learn: Row[] = [
-    { glyph: "book", label: "Learning", hint: `${lessonLabel(config.currentLesson, highestBookLesson(db))}, ${config.newPerDay} new a day`, href: "/settings/learning" },
-    { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" },
+  const quran: Row[] = [
+    { glyph: "down", label: "Offline and recitation", hint: `${reciterName(reciterId)}, ${offlineAudio ? "saved for offline" : "not downloaded yet"}`, href: "/settings/offline" as Href },
     ...(canLocate()
       ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const }]
       : []),
+    { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders" },
+  ];
+  const learn: Row[] = [
+    { glyph: "book", label: "Arabic course", hint: `${lessonLabel(config.currentLesson, highestBookLesson(db))}, ${config.newPerDay} new a day`, href: "/settings/learning" },
   ];
   const rest: Row[] = [
-    { glyph: "phone", label: "This phone", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}${offlineAudio ? ", recitation saved" : ""}`, href: "/settings/phone" },
+    { glyph: "phone", label: "Backup, haptics and motion", hint: `Haptics ${config.hapticsEnabled ? "on" : "off"}, tips, problem report`, href: "/settings/phone" },
     { glyph: "person", label: "Account and data", hint: isSignedIn ? "Sync, export, delete account" : "Sign in, export your data", href: "/settings/account" },
     { glyph: "info", label: "About and help", hint: `Privacy, report a problem${version ? `, version ${version}` : ""}`, href: "/settings/help" },
   ];
@@ -249,7 +268,34 @@ export default function SettingsHub() {
         )}
       </View>
 
-      <View style={s.looks}>
+      {/* Find any setting by name (owner, 18 Dec: "everything is so hidden"). */}
+      <Glass interactive style={s.find}>
+        <Svg width={17} height={17} viewBox="0 0 24 24">
+          <Circle cx={11} cy={11} r={6.5} stroke={theme.colors.inkSoft} strokeWidth={2} fill="none" />
+          <Path d="M16 16l4.5 4.5" stroke={theme.colors.inkSoft} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+        <TextInput
+          value={find}
+          onChangeText={setFind}
+          placeholder="Search settings: offline, reciter, reminders"
+          placeholderTextColor={theme.colors.inkFaint}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          accessibilityLabel="Search settings"
+          style={s.findInput}
+        />
+      </Glass>
+      {found.length > 0 ? (
+        <RowCard rows={found.map((x) => ({ label: x.label, hint: x.where, href: x.href as Href }))} />
+      ) : find.trim() ? (
+        <Text color="inkSoft" style={{ textAlign: "center" }}>
+          Nothing by that name. Try another word.
+        </Text>
+      ) : null}
+
+      <View style={[s.looks, find.trim() ? { display: "none" } : null]}>
         <ThemeCards value={(plainLook(theme.key) ?? "") as never} onPick={setThemeChoice} w={cardW} lines={false} repick={themeChoice === "system"} />
         <PrivateLooks />
         <GiftLinks />
@@ -272,8 +318,28 @@ export default function SettingsHub() {
         </View>
       </View>
 
-      <RowCard rows={learn} />
-      <RowCard rows={rest} />
+      {found.length > 0 || find.trim() ? null : (
+        <>
+          <View style={s.part}>
+            <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
+              Quran
+            </Text>
+            <RowCard rows={quran} />
+          </View>
+          <View style={s.part}>
+            <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
+              Learning Arabic
+            </Text>
+            <RowCard rows={learn} />
+          </View>
+          <View style={s.part}>
+            <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
+              You and this phone
+            </Text>
+            <RowCard rows={rest} />
+          </View>
+        </>
+      )}
     </SettingsPage>
   );
 }

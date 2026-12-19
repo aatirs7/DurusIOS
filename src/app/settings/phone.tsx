@@ -8,8 +8,6 @@ import { setHapticsEnabled } from "@/lib/haptics";
 import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
-import { ReciterPicker } from "@/settings/ReciterPicker";
-import { OfflineRecitation } from "@/settings/OfflineRecitation";
 import { ago } from "@/quran/progress";
 import { usePrefs } from "@/state/prefs";
 import { backupProgress, deleteBackup, useLastBackup } from "@/sync/progressBackup";
@@ -31,7 +29,7 @@ export default function PhoneSettings() {
   if (!config) return null;
 
   return (
-    <SettingsPage title="This phone" fallback="/settings">
+    <SettingsPage title="Backup, haptics and motion" fallback="/settings">
       {/* Progress backup (src/sync/progressBackup.ts). */}
       <Group>
         <Field
@@ -119,8 +117,10 @@ export default function PhoneSettings() {
         {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
       </Group>
 
-      <ReciterPicker />
-      <OfflineRecitation />
+      {/* Offline recitation and the reciter moved to a page of their own, where they can be found (18 Dec): settings/offline. */}
+      <Group>
+        <LinkRow label="Offline and recitation" hint="Download the recitation, choose a reciter" onPress={() => router.push("/settings/offline" as Href)} />
+      </Group>
     </SettingsPage>
   );
 }

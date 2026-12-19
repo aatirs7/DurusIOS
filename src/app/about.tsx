@@ -229,7 +229,7 @@ export default function About() {
           delayLongPress={800}
           onLongPress={() => {
             setDevTools(!devTools);
-            Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, This phone.");
+            Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, under Backup, haptics and motion.");
           }}
         >
           <Text variant="eyebrow" color="inkSoft">
