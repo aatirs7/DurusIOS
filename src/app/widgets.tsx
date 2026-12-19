@@ -34,6 +34,9 @@ import { hadithWidgetAvailable } from "@/widgets/sync";
 */
 
 type Tab = Slot | "lock";
+
+/* The pages of choices are this tall, whatever is on them, so nothing jumps as they are swiped; the widget above takes the rest. */
+const PAGER_H = 300;
 type Page = "colors" | "effects" | "show" | "letters" | "card" | "circle" | "line";
 
 const PAGE_NAMES: Record<Page, string> = { colors: "Colors", effects: "Effects", show: "Show", letters: "Letters", card: "Card", circle: "Circle", line: "Line" };
@@ -444,7 +447,7 @@ export default function WidgetStudio() {
 
       {/* Which widget: on glass, the chosen one filled, so the bar reads over any background (owner: "the top is hard to see"). */}
       <View style={{ paddingHorizontal: MARGIN }}>
-        <Glass style={{ flexDirection: "row", borderRadius: 22, padding: 4, gap: 4, overflow: "hidden" }}>
+        <View style={{ flexDirection: "row", borderRadius: 22, padding: 4, gap: 4, borderWidth: 1, borderColor: theme.colors.rule, backgroundColor: withAlpha(theme.colors.paper, 0.75) }}>
           {kinds.map((k) => {
             const on = k.value === tab;
             return (
@@ -456,17 +459,18 @@ export default function WidgetStudio() {
                 onPress={() => pickTab(k.value)}
                 style={{ flex: 1, minHeight: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? theme.colors.lapis : "transparent" }}
               >
-                <Text variant="label" color={on ? "paper" : "ink"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={{ textAlign: "center", fontFamily: FONTS.uiMedium }}>
+                <Text color={on ? "paper" : "ink"} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ textAlign: "center", fontFamily: FONTS.uiMedium, fontSize: kinds.length > 4 ? 13 : 14, lineHeight: 18 }}>
                   {k.label}
                 </Text>
               </Pressable>
             );
           })}
-        </Glass>
+        </View>
       </View>
 
       {/* The widget as designed. */}
-      <View style={{ height: h + 36, alignItems: "center", justifyContent: "center" }} testID="studio-preview">
+      {/* The widget takes the room left over, centred in it; the choices below are only as tall as they need. */}
+      <View style={{ flex: 1, minHeight: h + 24, alignItems: "center", justifyContent: "center" }} testID="studio-preview">
         {tab === "wide" ? <MockMedium m={m} sky={sky} now={now} w={w} marks={marks} style={style} /> : null}
         {tab === "small" ? <MockSmall m={m} sky={sky} now={now} w={h} marks={marks} style={style} /> : null}
         {tab === "sky" ? <MockSky m={raw} sky={sky} now={now} w={h} style={style} /> : null}
@@ -491,15 +495,15 @@ export default function WidgetStudio() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        style={{ flex: 1 }}
+        style={{ height: PAGER_H, flexGrow: 0 }}
         onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, width)))}
       >
         {pages.map((p) => (
           <View key={`${tab}-${p}`} style={{ width, paddingHorizontal: MARGIN }}>
-            <Glass style={{ flex: 1, borderRadius: 26, overflow: "hidden" }}>
+            <View style={{ flex: 1, borderRadius: 26, borderWidth: 1, borderColor: theme.colors.rule, backgroundColor: withAlpha(theme.colors.paper, 0.72), overflow: "hidden" }}>
               {/* Scrolls only on a phone too short for the page (FitScroll). */}
-              <FitScroll contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: space(2) }}>{page(p)}</FitScroll>
-            </Glass>
+              <FitScroll contentContainerStyle={{ padding: space(2) }}>{page(p)}</FitScroll>
+            </View>
           </View>
         ))}
       </ScrollView>
