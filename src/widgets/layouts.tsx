@@ -82,7 +82,9 @@ export type PrayerProps = {
   /* The colours chosen in the app (Settings, Prayer times), a key of `looks`. Edit Widget's choice, where a build has it, comes first. */
   pick?: string;
   /* Effects chosen in the app (src/widgets/style.ts widgetFx). */
-  fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean; ar?: boolean };
+  fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean; ar?: boolean; lockCity?: boolean };
+  /* A design of its own for a size of this widget, by widgetFamily (style.ts byFamily). No `sky` in it means the sky of the hour. */
+  by?: Record<string, { sky?: Sky; fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean; ar?: boolean } }>;
   /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
   day?: string;
   marks?: number[];
@@ -136,7 +138,9 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const focus = due ? p.current : p.next;
     const at = new Date(due ? p.times[p.current] : p.nextAt);
     const name = p.names[focus];
-    const sky = (p.look && p.looks && p.looks[p.look]) || (p.pick && p.looks && p.looks[p.pick]) || p.sky;
+    /* Edit Widget's choice first; then this size's own design; then the shared one; then the sky of the hour. */
+    const own = p.by && fam ? p.by[fam] : null;
+    const sky = (p.look && p.looks && p.looks[p.look]) || (own ? own.sky || p.sky : (p.pick && p.looks && p.looks[p.pick]) || p.sky);
 
     if (fam === "accessoryInline") {
       /* One line of text only: the time is written out here, in the phone's own format. */
@@ -162,7 +166,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       /* Owner's reference (14 Dec): the Hijri date, "Fajr at 06:00", then how long until it. */
       return (
         <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
-          <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{p.hijri || name}</Text>
+          <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>{(p.fx && p.fx.lockCity && p.place) || p.hijri || name}</Text>
           <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{`${name} at ${at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</Text>
           {due ? (
             <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>Now, not yet marked</Text>
@@ -174,7 +178,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     }
 
     /* The background as designed in the app: a fade down, a slant across, or one flat colour; and a large faint mark behind the text. */
-    const fx = p.fx || {};
+    const fx = (own && own.fx) || p.fx || {};
     const slant = fx.blend === "slant";
     /* Arabic names, on the Home Screen card only: each alone in its own Text. */
     const shown = (i: number) => (fx.ar && p.arabic && p.arabic[i] ? p.arabic[i] : p.names[i]);
@@ -395,7 +399,9 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     return open("Tap to set up prayer times", "durus://barakah?setup=prayer");
   }
   try {
-    const sky = (p.look && p.looks && p.looks[p.look]) || (p.pick && p.looks && p.looks[p.pick]) || p.sky;
+    const own = p.by && env.widgetFamily ? p.by[env.widgetFamily] : null;
+    const sky = (p.look && p.looks && p.looks[p.look]) || (own ? own.sky || p.sky : (p.pick && p.looks && p.looks[p.pick]) || p.sky);
+    const fx = (own && own.fx) || p.fx || {};
     const at = new Date(p.nextAt);
     const wide = env.widgetFamily === "systemMedium";
     return (
@@ -404,13 +410,13 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           modifiers={[
             foregroundStyle({
               type: "linearGradient",
-              colors: [sky.top, p.fx && p.fx.blend === "solid" ? sky.top : sky.low],
-              startPoint: { x: p.fx && p.fx.blend === "slant" ? 0 : 0.2, y: 0 },
-              endPoint: { x: p.fx && p.fx.blend === "slant" ? 1 : 0.8, y: 1 },
+              colors: [sky.top, fx.blend === "solid" ? sky.top : sky.low],
+              startPoint: { x: fx.blend === "slant" ? 0 : 0.2, y: 0 },
+              endPoint: { x: fx.blend === "slant" ? 1 : 0.8, y: 1 },
             }),
           ]}
         />
-        {p.fx && p.fx.motif ? <Image systemName={p.fx.motif as never} size={104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
+        {fx.motif ? <Image systemName={fx.motif as never} size={104} color={sky.glow} modifiers={[opacity(0.13)]} /> : null}
         <VStack spacing={4} modifiers={[padding({ all: 14 })]}>
           <Image systemName={SYMBOLS[p.next] as never} size={wide ? 22 : 18} color={sky.glow} />
           <Text modifiers={[font({ size: wide ? 46 : 38, weight: "semibold" }), foregroundStyle(sky.ink), lineLimit(1)]}>{p.arabic[p.next]}</Text>

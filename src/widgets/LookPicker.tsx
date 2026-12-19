@@ -29,9 +29,15 @@ export const LOOK_NAMES: { key: string | null; label: string }[] = [
   { key: "sage", label: "Sage" },
 ];
 
-export function LookPicker({ size = 38, onPick }: { size?: number; onPick?: (key: string | null) => void }) {
+/*
+  With `value` given, the picker shows that choice and only reports a tap
+  (the widget studio, one design per kind of widget). Without it, it reads
+  and writes the shared choice.
+*/
+export function LookPicker({ size = 38, onPick, value }: { size?: number; onPick?: (key: string | null) => void; value?: string | null }) {
   const theme = useTheme();
-  const pick = usePrayer((s) => s.widgetLook ?? null);
+  const shared = usePrayer((s) => s.widgetLook ?? null);
+  const pick = value === undefined ? shared : value;
   /* Colours painted by hand in the widget studio are none of these. */
   const own = pick === CUSTOM;
   const chosen = own ? null : (LOOK_NAMES.find((l) => l.key === pick) ?? LOOK_NAMES[0]);
@@ -53,7 +59,7 @@ export function LookPicker({ size = 38, onPick }: { size?: number; onPick?: (key
               hitSlop={4}
               onPress={() => {
                 haptics.select();
-                usePrayer.getState().setWidgetLook(l.key);
+                if (value === undefined) usePrayer.getState().setWidgetLook(l.key);
                 onPick?.(l.key);
               }}
               style={{ padding: 3, borderRadius: size, borderWidth: 2, borderColor: on ? theme.colors.lapis : "transparent" }}

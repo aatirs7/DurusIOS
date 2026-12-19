@@ -11,7 +11,7 @@ import { dayNumber, hadithTimeline } from "./hadith";
 import { dailyHadithLayout, nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
 import { marksFor, widgetTaps } from "./marks";
 import { withFallbackColours } from "./splice";
-import { CUSTOM, hadithDress, styled } from "./style";
+import { byFamily, CUSTOM, designFor, hadithDress, styled } from "./style";
 
 /*
   Feeds the prayer widgets and the Live Activity (owner, 14 Dec).
@@ -170,7 +170,8 @@ export function syncHadithWidget(now: number = Date.now()): void {
   try {
     if (!hadithWidgetAvailable()) return;
     /* The Home Screen card wears the colours chosen in the app, so a change there writes it again. */
-    const dress = hadithDress(widgetPick(), usePrayer.getState().widgetStyle ?? null);
+    const mine = designFor("hadith", usePrayer.getState().widgetDesigns ?? null, widgetPick(), usePrayer.getState().widgetStyle ?? null);
+    const dress = hadithDress(mine.look, mine.style);
     const day = `${dayNumber(new Date(now))}:${JSON.stringify(dress)}`;
     if (hadithDay === day) return;
     const w = widgets();
@@ -220,11 +221,17 @@ async function syncOnce(now: number): Promise<void> {
     /* The colours chosen in the app ride along on every entry. */
     const pick = widgetPick();
     const style = usePrayer.getState().widgetStyle ?? null;
-    const entries = plain.map((e) => ({ date: e.date, props: styled(e.props, pick, style) }));
-    const marked = entries.map((e) => withMarks(e.date, e.props));
-    if (!sameAsWritten(marked, now)) {
+    const shared = plain.map((e) => ({ date: e.date, props: styled(e.props, pick, style) }));
+    /* Each kind of widget's own design rides along, by the size it is drawn at. */
+    const designs = usePrayer.getState().widgetDesigns ?? null;
+    const timesBy = byFamily("times", designs);
+    const skyBy = byFamily("sky", designs);
+    const marked = shared.map((e) => withMarks(e.date, (timesBy ? { ...e.props, by: timesBy } : e.props) as PrayerProps));
+    const entries = skyBy ? shared.map((e) => ({ date: e.date, props: { ...e.props, by: skyBy } })) : shared;
+    /* Both widgets are written together, so the Prayer sky's design counts in what is compared. */
+    if (!sameAsWritten([{ date: new Date(0), props: { first: marked[0]?.props, skyBy } }, ...marked], now)) {
       h.times.updateTimeline(marked);
-      h.sky.updateTimeline(entries);
+      h.sky.updateTimeline(entries as never);
     }
   } catch {
     forgetWritten();

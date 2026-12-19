@@ -1,6 +1,6 @@
 import { WIDGET_ACCENTS, WIDGET_LOOKS, WIDGET_PAINTS } from "@/theme/tokens";
 
-import { CUSTOM, chosenSky, customSky, hadithDress, styled, widgetFx } from "./style";
+import { byFamily, CUSTOM, chosenSky, customSky, designFor, hadithDress, styled, widgetFx } from "./style";
 
 /* The widget designed in the app (owner, 19 Dec). */
 
@@ -48,7 +48,7 @@ describe("what the widgets are sent", () => {
 
   it("carries the effects, and Arabic names as a flag that leaves the names alone", () => {
     const out = styled(base, null, { blend: "slant", motif: "stars", hideDots: true, arabic: true }) as typeof base & { fx: unknown };
-    expect(out.fx).toEqual({ blend: "slant", motif: "sparkles", noDots: true, noPlace: false, ar: true });
+    expect(out.fx).toEqual({ blend: "slant", motif: "sparkles", noDots: true, noPlace: false, ar: true, lockCity: false });
     /* The Lock Screen lines, the Live Activity and VoiceOver read `names`. */
     expect(out.names).toEqual(["Fajr", "Dhuhr"]);
     expect(styled(base, null, { arabic: true })).toMatchObject({ fx: { ar: true } });
@@ -66,5 +66,31 @@ describe("what the widgets are sent", () => {
     expect(own.pick).toBe(CUSTOM);
     expect(own.looks.custom).toEqual(customSky({ paint: "wine" }));
     expect(own.fx).toEqual({ blend: "fade", motif: "moon.fill" });
+  });
+});
+
+describe("a design for each kind of widget", () => {
+  it("wears its own, or the shared one when it has none", () => {
+    const designs = { small: { look: "rose", style: { blend: "solid" as const } } };
+    expect(designFor("small", designs, "lapis", null)).toEqual({ look: "rose", style: { blend: "solid" } });
+    expect(designFor("wide", designs, "lapis", { motif: "sun" })).toEqual({ look: "lapis", style: { motif: "sun" } });
+    expect(designFor("sky", null, "gone", null)).toEqual({ look: null, style: null });
+  });
+
+  it("is sent by the size the widget is drawn at", () => {
+    expect(byFamily("times", null)).toBeNull();
+    expect(byFamily("times", { sky: { look: "rose", style: null } })).toBeNull();
+    const by = byFamily("times", { small: { look: "rose", style: null }, wide: { look: null, style: { motif: "stars" } } }) as Record<string, { sky?: unknown; fx: Record<string, unknown> }>;
+    expect(Object.keys(by).sort()).toEqual(["systemLarge", "systemMedium", "systemSmall"]);
+    expect(by.systemSmall.sky).toEqual({ ...WIDGET_LOOKS.rose });
+    /* No colours of its own means the sky of the hour, not the shared look. */
+    expect(by.systemMedium.sky).toBeUndefined();
+    expect(by.systemMedium.fx).toMatchObject({ motif: "sparkles" });
+    expect(Object.keys(byFamily("sky", { sky: { look: "ink", style: null } }) ?? {}).sort()).toEqual(["systemMedium", "systemSmall"]);
+  });
+
+  it("puts the city on the Lock Screen card when asked, in the shared design", () => {
+    expect(widgetFx({ lockTop: "city" })).toMatchObject({ lockCity: true });
+    expect(widgetFx({ lockTop: "hijri" })).toBeNull();
   });
 });

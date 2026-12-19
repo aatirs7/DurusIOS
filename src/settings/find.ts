@@ -15,6 +15,7 @@ const PAGE = {
   phone: { where: "Backup, haptics and motion", href: "/settings/phone" },
   account: { where: "Account and data", href: "/settings/account" },
   help: { where: "About and help", href: "/settings/help" },
+  studio: { where: "Barakah, Widgets", href: "/widgets" },
   reader: { where: "In the reader: open a surah and tap Aa", href: "/read" },
 } as const;
 
@@ -42,8 +43,7 @@ export const SETTINGS_INDEX: readonly Found[] = [
   e("Calculation method", "prayer", "isna mwl umm al qura fajr angle"),
   e("Asr", "prayer", "hanafi shafi"),
   e("Next prayer on the Lock Screen", "prayer", "live activity countdown widget"),
-  e("Widget colors", "prayer", "widget colour color theme look home screen lock screen"),
-  e("Widget studio", "prayer", "widget design build your own custom colors effects background arabic dots"),
+  e("Widget studio", "studio", "widget widgets colour color colors theme look design build your own custom effects background arabic dots home screen lock screen hadith"),
   e("Back up my progress", "phone", "backup restore reinstall new phone"),
   e("Haptics", "phone", "vibration vibrate tap feel"),
   e("Reduce motion", "phone", "animation"),

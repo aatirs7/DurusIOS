@@ -1,13 +1,12 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { Pressable, Switch } from "react-native";
 
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
-import { LookPicker } from "@/widgets/LookPicker";
 import { hadithWidgetAvailable, liveAvailable, widgetsAvailable } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
@@ -76,19 +75,8 @@ export function PrayerSettings() {
               onChange={(v) => setAsr(v === asrFor(place.country) ? null : v)}
             />
           </Field>
-          {widgetsAvailable() ? (
-            <>
-              {/* One row, centred, so the heading, the hint and the swatches are not ruled apart. */}
-              <View style={{ alignItems: "center", paddingVertical: 14, gap: 4 }}>
-                <Text style={{ textAlign: "center" }}>Widget colors</Text>
-                <Text variant="label" color="inkSoft" style={{ textAlign: "center", paddingBottom: 8 }}>
-                  For every Durus widget on your Home Screen.
-                </Text>
-                <LookPicker />
-              </View>
-              <LinkRow label="Widget studio" hint="Paint your own colors, add effects, choose what shows" onPress={() => router.push("/widgets" as never)} />
-            </>
-          ) : null}
+          {/* Everything about how the widgets look is in the widget studio (owner, 19 Dec). */}
+          {widgetsAvailable() ? <LinkRow label="Widget studio" hint="Colors, effects and what each widget shows" onPress={() => router.push("/widgets" as never)} /> : null}
           {liveAvailable() ? (
             <Field label="Next prayer on the Lock Screen" hint="A Live Activity with a countdown, updated each time you open Durus">
               <Switch value={live} onValueChange={setLive} trackColor={sw} />

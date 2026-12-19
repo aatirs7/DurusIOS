@@ -45,6 +45,7 @@ import { gregorianDate, hijriDate } from "@/lib/time";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { PrayerLine } from "@/prayer/PrayerLine";
+import { widgetsAvailable } from "@/widgets/sync";
 import { clock, usePrayerDay } from "@/prayer/usePrayerDay";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -186,7 +187,7 @@ const useStyles = makeStyles((t) => ({
     overflow: "hidden",
     marginTop: space(0.75),
   },
-  tools: { flexDirection: "row", justifyContent: "center", gap: space(1) },
+  tools: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1) },
   tool: {
     flexDirection: "row",
     alignItems: "center",
@@ -777,6 +778,19 @@ export default function Barakah() {
               </Text>
             </Glass>
           </Pressable>
+          {/* The widget studio (owner, 19 Dec: reached from Barakah, where the prayer times are). */}
+          {widgetsAvailable() ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Widgets" onPress={() => router.push("/widgets" as never)}>
+              <Glass interactive style={s.tool}>
+                <Svg width={15} height={15} viewBox="0 0 24 24">
+                  <Path d="M5.5 4h5A1.5 1.5 0 0112 5.5v5A1.5 1.5 0 0110.5 12h-5A1.5 1.5 0 014 10.5v-5A1.5 1.5 0 015.5 4zM16 4h2.5A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5H16a1.5 1.5 0 01-1.5-1.5v-13A1.5 1.5 0 0116 4zM5.5 15h5a1.5 1.5 0 011.5 1.5v2a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 014 18.5v-2A1.5 1.5 0 015.5 15z" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
+                </Svg>
+                <Text variant="label" color="lapis">
+                  Widgets
+                </Text>
+              </Glass>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Scrolls only when so many practices are chosen that they cannot fit. */}

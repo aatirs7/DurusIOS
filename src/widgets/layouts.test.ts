@@ -226,4 +226,16 @@ describe("the colours picked in Edit Widget", () => {
     /* Without the flag nothing changes. */
     expect(texts(layout(base, { widgetFamily: "systemMedium" }))).toContain(base.names[0]);
   });
+
+  it("gives a size its own design, apart from the shared one", () => {
+    const own = { ...ink, top: base.sky.glow };
+    const p = { ...base, looks: { ink }, pick: "ink", by: { systemSmall: { sky: own, fx: {} }, systemLarge: { fx: {} } } };
+    /* Small wears its own; medium has none, so the shared look; large has its own with no colours, so the sky of the hour. */
+    expect(fills(layout(p, { widgetFamily: "systemSmall" })).join()).toContain(own.top);
+    expect(fills(layout(p, { widgetFamily: "systemSmall" })).join()).not.toContain(ink.top);
+    expect(fills(layout(p, { widgetFamily: "systemMedium" })).join()).toContain(ink.top);
+    expect(fills(layout(p, { widgetFamily: "systemLarge" })).join()).toContain(base.sky.top);
+    /* Edit Widget's choice, on a build that has it, still comes first. */
+    expect(fills(layout({ ...p, look: "ink" }, { widgetFamily: "systemSmall" })).join()).toContain(ink.top);
+  });
 });

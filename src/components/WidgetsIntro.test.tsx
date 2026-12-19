@@ -19,7 +19,7 @@ beforeEach(async () => {
   jest.useFakeTimers();
   await act(async () => {
     useWidgetsIntro.setState({ open: false });
-    usePrayer.setState({ place: null, widgetLook: null });
+    usePrayer.setState({ place: null, widgetLook: null, widgetStyle: null, widgetDesigns: null });
   });
 });
 afterEach(() => jest.useRealTimers());
@@ -36,6 +36,8 @@ it("walks its pages by itself and stops at the steps", async () => {
   expect(screen.getByText("Prayer times on your Home Screen")).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(4300));
   expect(screen.getByText("It wears the sky of the hour")).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(4300));
+  expect(screen.getByText("Or build your own")).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(4300));
   expect(screen.getByText("There before you unlock")).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(4300));

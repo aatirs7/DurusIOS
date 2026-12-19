@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Text as RNText, View, type TextStyle } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop } from "react-native-svg";
 
@@ -144,6 +145,42 @@ function Motif({ kind, color }: { kind: string; color: string }) {
   );
 }
 
+/* Brightness of a colour, 0 to 255. */
+function bright(hex: string): number {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+}
+
+/*
+  A widget's card, as glass (owner, 19 Dec: "make the models look more
+  glassier"): it stands off the page on a soft shadow, light falls across
+  its top, and a bright hairline runs round its edge. Plain views and one
+  gradient, so it can fade and move like any other picture.
+*/
+function Card({ label, w, h, r, sky, children }: { label: string; w: number; h: number; r: number; sky: WidgetSky; children: ReactNode }) {
+  const dark = bright(sky.top) < 140;
+  const light = dark ? sky.ink : sky.top;
+  const id = `gloss${light}`.replace(/#/g, "");
+  return (
+    <View accessible accessibilityLabel={label} style={{ width: w, height: h, borderRadius: r, shadowColor: dark ? sky.top : sky.ink, shadowOpacity: 0.34, shadowRadius: 18, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+      <View style={{ flex: 1, borderRadius: r, overflow: "hidden" }}>
+        {children}
+        <Svg pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0.35" y2="1">
+              <Stop offset="0" stopColor={light} stopOpacity={dark ? 0.3 : 0.7} />
+              <Stop offset="0.42" stopColor={light} stopOpacity={dark ? 0.05 : 0.12} />
+              <Stop offset="1" stopColor={light} stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
+        </Svg>
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, borderRadius: r, borderWidth: 1, borderColor: withAlpha(sky.ink, dark ? 0.26 : 0.12) }} />
+      </View>
+    </View>
+  );
+}
+
 /* A small sun, or a crescent for the night prayers. */
 function HourGlyph({ i, color, size }: { i: number; color: string; size: number }) {
   if (i === 4) {
@@ -221,7 +258,7 @@ function PlaceRow({ m, sky, k, bare }: { m: PrayerProps; sky: WidgetSky; k: numb
 export function MockMedium({ m, sky, now, w, marks, style }: Shown & { w: number; marks: number[] }) {
   const k = w / 330;
   return (
-    <View accessible accessibilityLabel={`Prayer times widget. ${m.names[m.next]} at ${clock(m.nextAt)}`} style={{ width: w, height: w * 0.47, borderRadius: 22 * k, overflow: "hidden" }}>
+    <Card label={`Prayer times widget. ${m.names[m.next]} at ${clock(m.nextAt)}`} w={w} h={w * 0.47} r={22 * k} sky={sky}>
       <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, flexDirection: "row", padding: 15 * k }}>
         <View style={{ justifyContent: "space-between" }}>
@@ -244,7 +281,7 @@ export function MockMedium({ m, sky, now, w, marks, style }: Shown & { w: number
           })}
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -252,7 +289,7 @@ export function MockMedium({ m, sky, now, w, marks, style }: Shown & { w: number
 export function MockSmall({ m, sky, now, w, marks, style }: Shown & { w: number; marks: number[] }) {
   const k = w / 158;
   return (
-    <View accessible accessibilityLabel="Small prayer times widget" style={{ width: w, height: w, borderRadius: 22 * k, overflow: "hidden" }}>
+    <Card label="Small prayer times widget" w={w} h={w} r={22 * k} sky={sky}>
       <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, padding: 14 * k, justifyContent: "space-between" }}>
         <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} />
@@ -262,7 +299,7 @@ export function MockSmall({ m, sky, now, w, marks, style }: Shown & { w: number;
         </View>
         <View style={{ alignItems: "center", minHeight: 14 * k }}>{style?.hideDots ? null : <Dots m={m} sky={sky} marks={marks} k={k * 0.82} />}</View>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -270,7 +307,7 @@ export function MockSmall({ m, sky, now, w, marks, style }: Shown & { w: number;
 export function MockSky({ m, sky, now, w, h, style }: Shown & { w: number; h?: number }) {
   const k = Math.min(w, h ?? w) / 158;
   return (
-    <View accessible accessibilityLabel="Prayer sky widget" style={{ width: w, height: h ?? w, borderRadius: 22 * k, overflow: "hidden" }}>
+    <Card label="Prayer sky widget" w={w} h={h ?? w} r={22 * k} sky={sky}>
       <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 10 * k }}>
         {/* Arabic alone in its node, no tracking (the rules in components/Arabic.tsx). */}
@@ -281,24 +318,24 @@ export function MockSky({ m, sky, now, w, h, style }: Shown & { w: number; h?: n
         <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{`${PRAYER_NAMES[m.next] ?? ""} at ${clock(m.nextAt)}`}</T>
         <T style={{ fontFamily: FONTS.uiMedium, fontSize: 18 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
       </View>
-    </View>
+    </Card>
   );
 }
 
 /* A Lock Screen, with the three widgets it can carry: the line by the date, the rectangle and the circle. */
-export function MockLock({ m, now, w, h }: { m: PrayerProps; now: number; w: number; h: number }) {
+export function MockLock({ m, now, w, h, city }: { m: PrayerProps; now: number; w: number; h: number; /* The card's first line is the city, not the Hijri date. */ city?: boolean }) {
   const sky = WIDGET_LOOKS.ink;
   const k = w / 330;
   const glass = withAlpha(sky.ink, 0.14);
   return (
-    <View accessible accessibilityLabel="Lock Screen widgets: the next prayer by the date, a card with the countdown, and a small circle" style={{ width: w, height: h, borderRadius: 30 * k, overflow: "hidden" }}>
+    <Card label="Lock Screen widgets: the next prayer by the date, a card with the countdown, and a small circle" w={w} h={h} r={30 * k} sky={sky}>
       <SkyFill sky={sky} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k, padding: 14 * k }}>
         <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.ink, opacity: 0.9 }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
         <T style={{ fontFamily: FONTS.uiMedium, fontSize: 62 * k, lineHeight: 66 * k, color: sky.ink, fontVariant: ["tabular-nums"] }}>{clock(now).replace(/\s?[AP]M$/i, "")}</T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 * k, marginTop: 4 * k }}>
           <View style={{ backgroundColor: glass, borderRadius: 14 * k, paddingVertical: 9 * k, paddingHorizontal: 14 * k, minWidth: 168 * k }}>
-            <T style={{ fontFamily: FONTS.uiRegular, fontSize: 11.5 * k, color: sky.soft }}>{m.hijri || "Today"}</T>
+            <T style={{ fontFamily: FONTS.uiRegular, fontSize: 11.5 * k, color: sky.soft }}>{(city && m.place) || m.hijri || "Today"}</T>
             <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.ink }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
             <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
           </View>
@@ -308,7 +345,7 @@ export function MockLock({ m, now, w, h }: { m: PrayerProps; now: number; w: num
           </View>
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -316,7 +353,7 @@ export function MockLock({ m, now, w, h }: { m: PrayerProps; now: number; w: num
 export function MockHadith({ text, source, sky, w, h, style }: { text: string; source: string; sky: WidgetSky; w: number; h: number; style?: WidgetStyle | null }) {
   const k = w / 330;
   return (
-    <View accessible accessibilityLabel={`Daily hadith widget. ${text} ${source}`} style={{ width: w, height: h, borderRadius: 22 * k, overflow: "hidden" }}>
+    <Card label={`Daily hadith widget. ${text} ${source}`} w={w} h={h} r={22 * k} sky={sky}>
       <SkyFill sky={sky} style={style} />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k, padding: 16 * k }}>
         <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10 * k, letterSpacing: 0.6, color: sky.glow }}>HADITH OF THE DAY</T>
@@ -325,7 +362,7 @@ export function MockHadith({ text, source, sky, w, h, style }: { text: string; s
         </RNText>
         <T style={{ fontFamily: FONTS.uiRegular, fontSize: 10.5 * k, color: sky.soft }}>{source}</T>
       </View>
-    </View>
+    </Card>
   );
 }
 

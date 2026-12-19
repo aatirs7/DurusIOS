@@ -11,10 +11,11 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { usePrayer } from "@/state/prayer";
 import { MARGIN, space } from "@/theme/layout";
-import { WIDGET_SKIES } from "@/theme/tokens";
+import { WIDGET_SKIES, withAlpha } from "@/theme/tokens";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 import { LookPicker } from "@/widgets/LookPicker";
-import { MockLock, MockMedium, MockSky, MockSmall, mockMoment, mockSky } from "@/widgets/Mock";
+import { MockLock, MockMedium, MockSky, MockSmall, mockDressed, mockMoment, mockSky } from "@/widgets/Mock";
+import { CUSTOM, customSky, designFor, type WidgetStyle } from "@/widgets/style";
 import { liveAvailable } from "@/widgets/sync";
 
 /*
@@ -35,7 +36,18 @@ export const useWidgetsIntro = create<{ open: boolean; show: () => void; hide: (
   hide: () => set({ open: false }),
 }));
 
-const PAGES = 4;
+const PAGES = 5;
+/* The page that shows the widget studio. */
+const STUDIO = 2;
+
+/* A few widgets made in the studio, shown one after another. */
+const MADE: [string, WidgetStyle][] = [
+  [CUSTOM, { paint: "forest", accent: "gold", motif: "crescent" }],
+  [CUSTOM, { paint: "blush", accent: "rose", blend: "slant", motif: "stars" }],
+  [CUSTOM, { paint: "midnight", accent: "blue", motif: "stars", arabic: true }],
+  [CUSTOM, { paint: "sand", accent: "gold", blend: "solid", motif: "sun", hidePlace: true }],
+  [CUSTOM, { paint: "plum", accent: "plain", blend: "slant", hideDots: true }],
+];
 const STAY_MS = 4200;
 const EASE = Easing.inOut(Easing.cubic);
 
@@ -50,6 +62,9 @@ const useStyles = makeStyles((t) => ({
   foot: { paddingHorizontal: MARGIN, gap: space(0.5) },
   later: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   step: { flexDirection: "row", alignItems: "center", gap: space(1.5), alignSelf: "stretch" },
+  /* Frosted: a pane of light over the page, with a bright edge. */
+  steps: { gap: space(2), padding: space(2.5), borderRadius: 26, borderWidth: 1, borderColor: withAlpha(t.colors.paper, 0.9), backgroundColor: withAlpha(t.colors.paper, 0.55), shadowColor: t.colors.ink, shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: 12 } },
+  pill: { minHeight: 44, paddingHorizontal: space(3), borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center", backgroundColor: withAlpha(t.colors.paper, 0.55) },
   num: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
 }));
 
@@ -132,6 +147,7 @@ function Shown() {
 
   const at = useSharedValue(0);
   const hour = useSharedValue(0);
+  const made = useSharedValue(0);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -173,9 +189,24 @@ function Shown() {
     return () => cancelAnimation(hour);
   }, [walking, hour]);
 
+  /* On the studio page, widgets made there follow one another. */
+  const making = page === STUDIO && !still;
+  useEffect(() => {
+    cancelAnimation(made);
+    made.value = 0;
+    if (!making) return;
+    made.value = withRepeat(withTiming(MADE.length, { duration: MADE.length * 2200, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(made);
+  }, [making, made]);
+
   const m = mockMoment(now);
-  const design = usePrayer.getState().widgetStyle ?? null;
-  const sky = mockSky(m, pick, design);
+  /* Each picture wears the design its kind of widget has now. */
+  const sharedStyle = usePrayer((st) => st.widgetStyle ?? null);
+  const designs = usePrayer((st) => st.widgetDesigns ?? null);
+  const wide = designFor("wide", designs, pick, sharedStyle);
+  const tiny = designFor("small", designs, pick, sharedStyle);
+  const arch = designFor("sky", designs, pick, sharedStyle);
+  const sky = mockSky(m, wide.look, wide.style);
   const stageH = Math.max(220, height - insets.top - insets.bottom - 400);
   const w = Math.min(width - MARGIN * 2, 340, stageH * 1.02);
   const small = (w - 12) / 2;
@@ -190,6 +221,7 @@ function Shown() {
   const WORDS: { eyebrow: string; title: string; body: string }[] = [
     { eyebrow: "New in Durus", title: "Prayer times on your Home Screen", body: "The next prayer, a live countdown and the day's times. Tap a dot to mark a prayer without opening the app." },
     { eyebrow: "Colors", title: "It wears the sky of the hour", body: "Dawn, midday, golden hour, sunset, night. Or choose one look and keep it." },
+    { eyebrow: "Widget studio", title: "Or build your own", body: "Each widget can have its own colors, a background effect, a crescent or stars, and what it shows. It lives on Barakah: tap Widgets." },
     { eyebrow: "Lock Screen", title: "There before you unlock", body: live ? "By the date, as a card, or a small circle. A live countdown can be switched on in Settings." : "By the date, as a card, or a small circle." },
     { eyebrow: "Add one", title: "It takes ten seconds", body: hasPlace ? "Your city is set, so the times are ready." : "Set your city first, so the times are yours." },
   ];
@@ -217,14 +249,14 @@ function Shown() {
         <Pressable style={s.stage} accessibilityLabel="Next" accessibilityRole="button" onPress={() => go(last ? 0 : page + 1)}>
           <Scene i={0} at={at} on={page === 0}>
             <Rise on={page === 0} delay={80} still={still}>
-              <MockMedium m={m} sky={sky} now={now} w={w} marks={marks} />
+              <MockMedium m={mockDressed(m, wide.style)} sky={sky} now={now} w={w} marks={marks} style={wide.style} />
             </Rise>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Rise on={page === 0} delay={260} still={still}>
-                <MockSmall m={m} sky={sky} now={now} w={small} marks={marks} />
+                <MockSmall m={mockDressed(m, tiny.style)} sky={mockSky(m, tiny.look, tiny.style)} now={now} w={small} marks={marks} style={tiny.style} />
               </Rise>
               <Rise on={page === 0} delay={420} still={still}>
-                <MockSky m={m} sky={sky} now={now} w={small} />
+                <MockSky m={m} sky={mockSky(m, arch.look, arch.style)} now={now} w={small} style={arch.style} />
               </Rise>
             </View>
           </Scene>
@@ -245,46 +277,67 @@ function Shown() {
             </Rise>
             <Rise on={page === 1} delay={300} still={still}>
               <View style={{ width: w }}>
-                <LookPicker size={Math.min(36, (w - 8 * 5) / 6 - 10)} onPick={() => setAuto(false)} />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Design your own"
-                  hitSlop={8}
-                  onPress={() => {
-                    haptics.select();
-                    hide();
-                    router.push("/widgets" as never);
+                <LookPicker
+                  size={Math.min(36, (w - 8 * 5) / 6 - 10)}
+                  onPick={() => {
+                    setAuto(false);
+                    /* A look picked here is for every widget. */
+                    usePrayer.getState().setWidgetDesigns(null);
                   }}
-                  style={{ minHeight: 36, alignItems: "center", justifyContent: "center" }}
-                >
-                  <Text color="lapis" style={{ textAlign: "center" }}>
-                    Design your own
-                  </Text>
-                </Pressable>
+                />
               </View>
             </Rise>
           </Scene>
 
-          <Scene i={2} at={at} on={page === 2}>
-            <Rise on={page === 2} delay={80} still={still}>
-              <MockLock m={m} now={now} w={w} h={Math.min(stageH - 8, w * 0.86)} />
+          <Scene i={STUDIO} at={at} on={page === STUDIO}>
+            <Rise on={page === STUDIO} delay={80} still={still}>
+              <View>
+                {[...MADE, MADE[0]].map(([look, style], j) => (
+                  <SkyLayer key={j} j={j} hour={made}>
+                    <MockMedium m={mockDressed(m, style)} sky={look === CUSTOM ? customSky(style) : sky} now={now} w={w} marks={[1, 1, 0, 0, 0]} style={style} />
+                  </SkyLayer>
+                ))}
+              </View>
+            </Rise>
+            <Rise on={page === STUDIO} delay={300} still={still}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open the widget studio"
+                hitSlop={8}
+                onPress={() => {
+                  haptics.select();
+                  hide();
+                  router.push("/widgets" as never);
+                }}
+                style={[s.pill, { borderColor: theme.colors.lapis }]}
+              >
+                <Text color="lapis" style={{ textAlign: "center" }}>
+                  Open the widget studio
+                </Text>
+              </Pressable>
             </Rise>
           </Scene>
 
           <Scene i={3} at={at} on={page === 3}>
-            <View style={{ width: w, gap: space(2) }}>
-              <Rise on={page === 3} delay={80} still={still}>
+            <Rise on={page === 3} delay={80} still={still}>
+              <MockLock m={m} now={now} w={w} h={Math.min(stageH - 8, w * 0.86)} />
+            </Rise>
+          </Scene>
+
+          <Scene i={4} at={at} on={page === 4}>
+            <View style={[s.steps, { width: w }]}>
+              <Rise on={page === 4} delay={80} still={still}>
                 <Step n={1}>Press and hold an empty spot on your Home Screen.</Step>
               </Rise>
-              <Rise on={page === 3} delay={220} still={still}>
+              <Rise on={page === 4} delay={220} still={still}>
                 <Step n={2}>Tap Edit at the top, then Add Widget.</Step>
               </Rise>
-              <Rise on={page === 3} delay={360} still={still}>
+              <Rise on={page === 4} delay={360} still={still}>
                 <Step n={3}>Search for Durus and pick a size.</Step>
               </Rise>
-              <Rise on={page === 3} delay={500} still={still}>
+              <Rise on={page === 4} delay={500} still={still}>
                 <Text color="inkSoft" style={{ textAlign: "center" }}>
-                  For the Lock Screen: press and hold it, then tap Customize.
+                  For the Lock Screen: press and hold it, then tap Customize. To change how they look: Barakah, then Widgets.
                 </Text>
               </Rise>
             </View>
