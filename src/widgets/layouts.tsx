@@ -82,7 +82,7 @@ export type PrayerProps = {
   /* The colours chosen in the app (Settings, Prayer times), a key of `looks`. Edit Widget's choice, where a build has it, comes first. */
   pick?: string;
   /* Effects chosen in the app (src/widgets/style.ts widgetFx). */
-  fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean };
+  fx?: { blend?: string; motif?: string; noDots?: boolean; noPlace?: boolean; ar?: boolean };
   /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
   day?: string;
   marks?: number[];
@@ -176,6 +176,8 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* The background as designed in the app: a fade down, a slant across, or one flat colour; and a large faint mark behind the text. */
     const fx = p.fx || {};
     const slant = fx.blend === "slant";
+    /* Arabic names, on the Home Screen card only: each alone in its own Text. */
+    const shown = (i: number) => (fx.ar && p.arabic && p.arabic[i] ? p.arabic[i] : p.names[i]);
     const sky_ = (
       <ZStack>
         <Rectangle
@@ -286,7 +288,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     /* The countdown sits centred under the prayer's name, whatever its length (owner, 15 Dec). */
     const nameBlock = (
         <VStack alignment="center" spacing={2}>
-          <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{name}</Text>
+          <Text modifiers={[font({ size: 30, weight: "bold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{shown(focus)}</Text>
           {/* Medium and large list the times on the right, so only small repeats it here (owner, 15 Dec). */}
           {fam === "systemSmall" ? <Text date={at} dateStyle="time" modifiers={[font({ size: 13, weight: "medium" }), foregroundStyle(sky.soft)]} /> : null}
           {/*
@@ -330,7 +332,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
             <VStack alignment="trailing" spacing={5}>
               {p.names.map((n, i) => (
                 <HStack key={n} spacing={10} modifiers={[opacity(i === focus ? 1 : i <= p.current ? 0.55 : 0.85)]}>
-                  <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{n}</Text>
+                  <Text modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink)]}>{shown(i)}</Text>
                   <Text date={new Date(p.times[i])} dateStyle="time" modifiers={[font({ size: 14, weight: i === focus ? "bold" : "regular" }), foregroundStyle(i === focus ? sky.glow : sky.ink), monospacedDigit()]} />
                 </HStack>
               ))}

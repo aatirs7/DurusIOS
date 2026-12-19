@@ -202,4 +202,28 @@ describe("the colours picked in Edit Widget", () => {
     expect(fills(layout({ ...base, looks: { ink, other: { ...ink, top: base.sky.low } }, look: "other", pick: "ink" }, { widgetFamily: "systemMedium" })).join()).not.toContain(ink.top);
     expect(fills(layout({ ...base, looks: { ink }, pick: "gone" }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
   });
+
+  it("shows Arabic names on the Home Screen card only, each alone in its Text", () => {
+    const texts = (tree: Node): string[] => {
+      const out: string[] = [];
+      walk(tree, (n) => {
+        if (n.type === "Text" && typeof n.props.children === "string") out.push(n.props.children);
+      });
+      return out;
+    };
+    const arabic = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"];
+    const ar = { ...base, arabic, fx: { ar: true } };
+    const home = texts(layout(ar, { widgetFamily: "systemMedium" }));
+    for (const n of arabic) expect(home).toContain(n);
+    for (const n of base.names) expect(home).not.toContain(n);
+    /* No Arabic joined to English or digits in one string. */
+    for (const t of home) if (arabic.some((n) => t.includes(n))) expect(arabic).toContain(t);
+    /* The Lock Screen lines keep the English names. */
+    for (const family of ["accessoryRectangular", "accessoryInline", "accessoryCircular"]) {
+      const lock = texts(layout(ar, { widgetFamily: family })).join(" ");
+      for (const n of arabic) expect(lock).not.toContain(n);
+    }
+    /* Without the flag nothing changes. */
+    expect(texts(layout(base, { widgetFamily: "systemMedium" }))).toContain(base.names[0]);
+  });
 });

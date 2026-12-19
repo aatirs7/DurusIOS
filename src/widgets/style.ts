@@ -49,14 +49,15 @@ export function customSky(style: WidgetStyle | null | undefined): WidgetSky {
 }
 
 /* What the layouts are told about the effects. Plain values only. */
-export type WidgetFx = { blend: string; motif: string; noDots: boolean; noPlace: boolean };
+export type WidgetFx = { blend: string; motif: string; noDots: boolean; noPlace: boolean; ar: boolean };
 
 export function widgetFx(style: WidgetStyle | null | undefined): WidgetFx | null {
   if (!style) return null;
   const blend = BLENDS.some((b) => b.value === style.blend) ? (style.blend as string) : "fade";
   const motif = MOTIFS.find((m) => m.value === style.motif)?.symbol ?? "";
-  const fx = { blend, motif, noDots: style.hideDots === true, noPlace: style.hidePlace === true };
-  return fx.blend === "fade" && !fx.motif && !fx.noDots && !fx.noPlace ? null : fx;
+  /* Arabic names are a flag, not a swap of `names`: the Lock Screen lines, the Live Activity and VoiceOver keep the English ones. */
+  const fx = { blend, motif, noDots: style.hideDots === true, noPlace: style.hidePlace === true, ar: style.arabic === true };
+  return fx.blend === "fade" && !fx.motif && !fx.noDots && !fx.noPlace && !fx.ar ? null : fx;
 }
 
 /* The colours a widget wears for a choice made in the app, or null for the sky of the hour. */
@@ -81,19 +82,18 @@ export function hadithDress(look: string | null | undefined, style: WidgetStyle 
 
 /*
   What is added to every entry's props for the choices made in the app:
-  `pick` names the look, `looks.custom` carries hand-picked colours, `fx`
-  the effects, and the names are swapped for the Arabic ones when asked.
+  `pick` names the look, `looks.custom` carries hand-picked colours, and
+  `fx` the effects.
 */
-export function styled<P extends { names: string[]; arabic: string[]; looks?: Record<string, unknown> }>(props: P, look: string | null | undefined, style: WidgetStyle | null | undefined): P {
+export function styled<P extends { looks?: Record<string, unknown> }>(props: P, look: string | null | undefined, style: WidgetStyle | null | undefined): P {
   const sky = chosenSky(look, style);
   const fx = widgetFx(style);
-  if (!sky && !fx && !style?.arabic) return props;
+  if (!sky && !fx) return props;
   const out: Record<string, unknown> = { ...props };
   if (sky && look) {
     out.pick = look;
     if (look === CUSTOM) out.looks = { ...(props.looks ?? {}), [CUSTOM]: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow } };
   }
   if (fx) out.fx = fx;
-  if (style?.arabic && props.arabic.length === props.names.length) out.names = [...props.arabic];
   return out as P;
 }

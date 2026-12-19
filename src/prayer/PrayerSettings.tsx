@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, Switch } from "react-native";
+import { Pressable, Switch, View } from "react-native";
 
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
@@ -78,11 +78,14 @@ export function PrayerSettings() {
           </Field>
           {widgetsAvailable() ? (
             <>
-              <Text style={{ paddingTop: 14 }}>Widget colors</Text>
-              <Text variant="label" color="inkSoft" style={{ paddingBottom: 10 }}>
-                For every Durus widget on your Home Screen.
-              </Text>
-              <LookPicker />
+              {/* One row, centred, so the heading, the hint and the swatches are not ruled apart. */}
+              <View style={{ alignItems: "center", paddingVertical: 14, gap: 4 }}>
+                <Text style={{ textAlign: "center" }}>Widget colors</Text>
+                <Text variant="label" color="inkSoft" style={{ textAlign: "center", paddingBottom: 8 }}>
+                  For every Durus widget on your Home Screen.
+                </Text>
+                <LookPicker />
+              </View>
               <LinkRow label="Widget studio" hint="Paint your own colors, add effects, choose what shows" onPress={() => router.push("/widgets" as never)} />
             </>
           ) : null}

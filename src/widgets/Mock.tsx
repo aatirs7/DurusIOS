@@ -277,7 +277,8 @@ export function MockSky({ m, sky, now, w, h, style }: Shown & { w: number; h?: n
         <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: arabicStyles.title.fontFamily, fontSize: 38 * k, lineHeight: 38 * k * 1.8, color: sky.ink, writingDirection: "rtl", textAlign: "center" }}>
           {(m.arabic && m.arabic[m.next]) || ARABIC[m.next]}
         </RNText>
-        <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
+        {/* The English name always: this widget already carries the Arabic one above. */}
+        <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{`${PRAYER_NAMES[m.next] ?? ""} at ${clock(m.nextAt)}`}</T>
         <T style={{ fontFamily: FONTS.uiMedium, fontSize: 18 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
       </View>
     </View>

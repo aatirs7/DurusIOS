@@ -46,10 +46,12 @@ describe("what the widgets are sent", () => {
     expect(own.looks.lapis).toBe(WIDGET_LOOKS.lapis);
   });
 
-  it("carries the effects, and Arabic names in place of the English ones", () => {
+  it("carries the effects, and Arabic names as a flag that leaves the names alone", () => {
     const out = styled(base, null, { blend: "slant", motif: "stars", hideDots: true, arabic: true }) as typeof base & { fx: unknown };
-    expect(out.fx).toEqual({ blend: "slant", motif: "sparkles", noDots: true, noPlace: false });
-    expect(out.names).toEqual(["a", "b"]);
+    expect(out.fx).toEqual({ blend: "slant", motif: "sparkles", noDots: true, noPlace: false, ar: true });
+    /* The Lock Screen lines, the Live Activity and VoiceOver read `names`. */
+    expect(out.names).toEqual(["Fajr", "Dhuhr"]);
+    expect(styled(base, null, { arabic: true })).toMatchObject({ fx: { ar: true } });
     expect(widgetFx({ blend: "fade", motif: "none" })).toBeNull();
     /* Anything unknown is the plain widget, not a broken one. */
     expect(widgetFx({ blend: "swirl" as never, motif: "comet" as never })).toBeNull();
