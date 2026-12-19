@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, FlatList, Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, FlatList, Pressable, ScrollView, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { AyahCard } from "@/components/AyahCard";
@@ -9,6 +9,7 @@ import { BookmarkGlyph } from "@/components/BookmarkGlyph";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
+import { ShareSheet } from "@/components/ShareSheet";
 import { Text } from "@/components/Text";
 import { TextField } from "@/components/TextField";
 import { haptics } from "@/lib/haptics";
@@ -18,6 +19,7 @@ import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf } from "@/quran/text";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
+import { withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
@@ -74,6 +76,7 @@ const useStyles = makeStyles((t) => ({
   title: { alignItems: "center", gap: 2 },
   picks: { flexDirection: "row", alignItems: "stretch", gap: space(1.25), paddingVertical: 2 },
   tile: { width: 132, borderRadius: 22, paddingVertical: space(1.5), paddingHorizontal: space(1.25), alignItems: "center", justifyContent: "center", gap: 3, overflow: "hidden", flexGrow: 1 },
+  ghost: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: 1, borderStyle: "dashed", paddingVertical: 9, paddingHorizontal: space(1.75) },
   tileTop: { height: 30, alignItems: "center", justifyContent: "center" },
   tileAr: { fontFamily: FONTS.quran, fontSize: 17, lineHeight: 30, color: t.colors.ink, writingDirection: "rtl", textAlign: "center" },
   pickText: { maxWidth: 112, textAlign: "center" },
@@ -173,6 +176,9 @@ export default function Bookmarks() {
   const [find, setFind] = useState("");
   /* The ayah opened to read, over the page (owner, 18 Dec: read one, close it, on to the next, without leaving for the reader). */
   const [reading, setReading] = useState<number | null>(null);
+  const [sharing, setSharing] = useState<number | null>(null);
+  /* Kept while the sheet slides away. */
+  const [shared, setShared] = useState<number | null>(null);
   const [order, setOrder] = useState<"new" | "quran">("new");
 
   const kept = new Set(bookmarks);
@@ -235,7 +241,7 @@ export default function Bookmarks() {
   };
 
   const ayahsLine = (n: number) => `${n} ${n === 1 ? "ayah" : "ayahs"}`;
-  const pick = (label: string, on: boolean, onPress: () => void, hint?: string, top?: React.ReactNode, sub?: string) => (
+  const pick = (label: string, on: boolean, onPress: () => void, hint?: string, top?: React.ReactNode, sub?: string, ghost = false) => (
     <Pressable
       key={label + (hint ?? "")}
       accessibilityRole="button"
@@ -246,19 +252,29 @@ export default function Bookmarks() {
         haptics.select();
         onPress();
       }}
-      style={{ flexDirection: "row" }}
+      style={{ flexDirection: "row", alignItems: ghost ? "center" : "stretch" }}
     >
-      <Glass interactive tint={on ? theme.colors.lapisWash : undefined} style={s.tile}>
-        <View style={s.tileTop}>{top}</View>
-        <Text color={on ? "lapis" : "ink"} numberOfLines={1} style={s.pickText}>
-          {label}
-        </Text>
-        {sub ? (
-          <Text variant="label" color="inkSoft" numberOfLines={1} style={s.pickText}>
-            {sub}
+      {ghost ? (
+        /* Making one is the quiet choice beside the collections: an outline, see-through, no glass (owner, 18 Dec: the glass tile was too heavy). */
+        <View style={[s.ghost, { borderColor: withAlpha(theme.colors.lapis, 0.4) }]}>
+          {top}
+          <Text variant="label" color="lapis" numberOfLines={1}>
+            {label}
           </Text>
-        ) : null}
-      </Glass>
+        </View>
+      ) : (
+        <Glass interactive tint={on ? theme.colors.lapisWash : undefined} style={s.tile}>
+          <View style={s.tileTop}>{top}</View>
+          <Text color={on ? "lapis" : "ink"} numberOfLines={1} style={s.pickText}>
+            {label}
+          </Text>
+          {sub ? (
+            <Text variant="label" color="inkSoft" numberOfLines={1} style={s.pickText}>
+              {sub}
+            </Text>
+          ) : null}
+        </Glass>
+      )}
     </Pressable>
   );
   /* A glimpse of a collection: the opening words of the ayah saved to it last. */
@@ -349,9 +365,11 @@ export default function Bookmarks() {
               false,
               () => setNaming({ kind: "new", ayah: null }),
               "Names a new collection",
-              <Svg width={22} height={22} viewBox="0 0 24 24">
+              <Svg width={16} height={16} viewBox="0 0 24 24">
                 <Path d="M12 5v14M5 12h14" stroke={theme.colors.lapis} strokeWidth={2} strokeLinecap="round" />
               </Svg>,
+              undefined,
+              true,
             )}
           </ScrollView>
         </View>
@@ -415,10 +433,13 @@ export default function Bookmarks() {
     </View>
   );
 
-  const share = (g: number, place: string) => {
+  /* Share opens the same sheet as the reader's, where the look of what is shared is chosen (owner, 18 Dec). */
+  const share = (g: number) => {
     haptics.select();
-    void Share.share({ message: `${ayahForDisplay(g)}\n\n${place}` }).catch(() => undefined);
+    setShared(g);
+    setSharing(g);
   };
+  const lastShare = shared === null ? null : refOf(shared);
 
   return (
     <Screen>
@@ -516,7 +537,7 @@ export default function Bookmarks() {
                   </Text>
                 </Pressable>
               ) : null}
-                <Pressable accessibilityRole="button" accessibilityLabel={`Share ${place}`} onPress={() => share(g, place)} style={s.act}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Share ${place}`} onPress={() => share(g)} style={s.act}>
                   <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
                     Share
                   </Text>
@@ -576,6 +597,7 @@ export default function Bookmarks() {
         }}
       />
       <AyahCard g={reading} onClose={() => setReading(null)} />
+      {lastShare ? <ShareSheet visible={sharing !== null} onClose={() => setSharing(null)} surah={lastShare.surah} from={lastShare.ayah} /> : null}
     </Screen>
   );
 }
