@@ -62,6 +62,8 @@ const useStyles = makeStyles((t) => ({
   rule: { height: 1, backgroundColor: t.colors.rule, marginLeft: space(2.25) + 26 + space(1.75) },
   find: { height: 46, borderRadius: 23, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(2), overflow: "hidden" },
   findInput: { flex: 1, fontFamily: FONTS.uiRegular, fontSize: 16, color: t.colors.ink, paddingVertical: 0 },
+  panel: { borderRadius: 26, borderWidth: 1, padding: 3 },
+  panelBody: { paddingHorizontal: space(1), paddingBottom: space(1) },
   part: { gap: space(0.75) },
   partTitle: { textAlign: "center" },
 }));
@@ -137,7 +139,8 @@ function Section({ part, open, onToggle, onLayoutY }: { part: Part; open: boolea
   const theme = useTheme();
   const Body = part.Body;
   return (
-    <View onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} style={{ gap: space(1) }}>
+    /* Open, the row and what it holds share one tinted panel, so it reads as one thing that has opened (owner, 18 Dec: the topic was not attached to its drop down). The panel is a plain view; only the row and the groups inside are glass. */
+    <View onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} style={open ? [s.panel, { backgroundColor: withAlpha(theme.colors.lapis, 0.08), borderColor: withAlpha(theme.colors.lapis, 0.28) }] : null}>
       <Pressable accessibilityRole="button" accessibilityLabel={part.label} accessibilityHint={part.hint} accessibilityState={{ expanded: open }} onPress={onToggle}>
         <Glass interactive tint={open ? theme.colors.lapisWash : undefined} style={[s.card, s.row, { paddingVertical: space(1.5) }]}>
           <View style={s.glyph}>
@@ -155,9 +158,11 @@ function Section({ part, open, onToggle, onLayoutY }: { part: Part; open: boolea
         </Glass>
       </Pressable>
       {open ? (
-        <Embedded.Provider value>
-          <Body />
-        </Embedded.Provider>
+        <View style={s.panelBody}>
+          <Embedded.Provider value>
+            <Body />
+          </Embedded.Provider>
+        </View>
       ) : null}
     </View>
   );
