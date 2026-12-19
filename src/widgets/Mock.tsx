@@ -435,10 +435,9 @@ export function MockLock({ m, now, w, h, style }: { m: PrayerProps; now: number;
         <Rect x="0" y="0" width={w} height={h} fill="url(#lockWall)" />
       </Svg>
       <View style={{ alignItems: "center", paddingTop: tall ? h * 0.085 : 14 * u }}>
-        {/* The date, and the one line widget beside it. */}
+        {/* The date, and the one line widget beside it (text only, as iOS draws it). */}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 * u }}>
           <T style={{ fontSize: 17 * u, fontWeight: "600", color: soft }}>{day}</T>
-          <HourGlyph i={m.next} color={soft} size={13 * u} />
           <T style={{ fontSize: 17 * u, fontWeight: "600", color: soft }}>{inline}</T>
         </View>
         <T style={{ fontSize: 92 * u, lineHeight: 100 * u, fontWeight: "700", letterSpacing: -2 * u, color: withAlpha(ink, 0.96), fontVariant: ["tabular-nums"] }}>{clock(now).replace(/\s?[AP]M$/i, "")}</T>

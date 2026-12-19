@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Image, useWindowDimensions, View } from "react-native";
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
@@ -12,6 +12,9 @@ import { clock, LookSwatch, MockLock, MockMedium, MockSky, MockSmall, mockDresse
 import { customSky, type WidgetStyle } from "@/widgets/style";
 
 import { FilmPage, Finger, Foot, Layer, NotNow, Rise, skyOf, useBeats, useCues, useFinger, useNow, useRun, type Palette } from "./core";
+
+/* Reduce Motion settings, read with a fallback (the test mock of Reanimated lacks the enum). */
+const NEVER = (ReduceMotion?.Never ?? "never") as ReduceMotion;
 
 /*
   The widgets announcement (owner, 19 Dec: of three takes, "the third one
@@ -30,7 +33,10 @@ const PAGE = WIDGET_PAINTS.lavender;
 const BLUE = WIDGET_ACCENTS.blue!.light;
 const P: Palette = { ink: PAGE.ink, soft: PAGE.soft, faint: PAGE.low, accent: BLUE, button: PAGE.ink, buttonInk: PAGE.top, dark: false };
 const BODY = WIDGET_PAINTS.charcoal.top;
-const WALL = WIDGET_SKIES[1];
+/* The phone's wallpaper: deep blue to plum, none of the widget's own skies, so a widget never sinks into it. */
+const WALL = { top: WIDGET_PAINTS.ocean.top, low: WIDGET_PAINTS.plum.low };
+/* Dark words on the white chips and the gallery. */
+const CHIP_INK = WIDGET_PAINTS.cream.ink;
 const WHITE = WIDGET_SKIES[0].ink;
 /* Durus itself, drawn in its light look. */
 const APP = WIDGET_LOOKS.paper;
@@ -131,7 +137,7 @@ function Apps({ g, sw, shift }: { g: G; sw: number; shift: SharedValue<number> }
           return (
             <View key={i} style={{ position: "absolute", left: g.pad + c * g.cell + (g.cell - g.icon) / 2, top: g.top + r * g.rowH, alignItems: "center", gap: g.icon * 0.1 }}>
               <View style={{ width: g.icon, height: g.icon, borderRadius: g.icon * 0.24, backgroundColor: TINTS[i % TINTS.length] }} />
-              <View style={{ width: g.icon * 0.6, height: Math.max(2, g.icon * 0.08), borderRadius: 2, backgroundColor: withAlpha(WALL.ink, 0.22) }} />
+              <View style={{ width: g.icon * 0.6, height: Math.max(2, g.icon * 0.08), borderRadius: 2, backgroundColor: withAlpha(WHITE, 0.35) }} />
             </View>
           );
         })}
@@ -172,7 +178,7 @@ function Phone({ pw, ph, now, children, dark = false }: { pw: number; ph: number
         </Svg>
         {children}
         {dark ? null : (
-          <Text style={{ position: "absolute", left: sw * 0.1, top: sh * 0.022, color: WALL.ink, fontFamily: FONTS.uiMedium, fontSize: 11 * (sw / 300) + 2 }} allowFontScaling={false}>
+          <Text style={{ position: "absolute", left: sw * 0.1, top: sh * 0.022, color: WHITE, fontFamily: FONTS.uiMedium, fontSize: 11 * (sw / 300) + 2 }} allowFontScaling={false}>
             {clock(now).replace(/\s?[AP]M$/i, "")}
           </Text>
         )}
@@ -402,7 +408,8 @@ export function HomeFilm() {
     cancelAnimation(loop);
     loop.value = 0;
     if (b.step !== 5) return;
-    loop.value = withRepeat(withTiming(DESIGNS.length, { duration: DESIGNS.length * 2000, easing: Easing.linear }), -1, false);
+    /* Only fades, so it plays with Reduce Motion on too. */
+    loop.value = withRepeat(withTiming(DESIGNS.length, { duration: DESIGNS.length * 2000, easing: Easing.linear, reduceMotion: NEVER }), -1, false, undefined, NEVER);
     return () => cancelAnimation(loop);
   }, [b.step, loop]);
 
@@ -429,6 +436,9 @@ export function HomeFilm() {
   /* Dots of the wide widget, as MockMedium lays them out: 28 wide cells, in from the padding, near the bottom. */
   const dot = (i: number) => ({ x: g.wx + 16 * k + 14 * k + i * 28 * k, y: g.top + g.wh - 16 * k - 12 * k });
   const emptyY = g.top + 4.5 * g.rowH;
+  /* The finger marks the prayer whose time has begun (Fajr before dawn), those before it already marked. */
+  const tapAt = Math.max(0, m.current);
+  const before = (t: number) => [0, 1, 2, 3, 4].map((i) => (i < t ? 1 : 0));
 
   useCues(b.step, {
     1: [
@@ -436,14 +446,14 @@ export function HomeFilm() {
       [1300, () => widgetIn.to(1, 700)],
     ],
     3: [
-      [0, () => setMarks([1, 0, 0, 0, 0])],
-      [500, () => finger.go(dot(1).x, dot(1).y + 16)],
+      [0, () => setMarks(before(tapAt))],
+      [500, () => finger.go(dot(tapAt).x, dot(tapAt).y + 3)],
       [1050, () => finger.tap()],
-      [1170, () => setMarks([1, 0.5, 0, 0, 0])],
+      [1170, () => setMarks(before(tapAt).map((v, i) => (i === tapAt ? 0.5 : v)))],
       [1350, () => add.to(1, 400)],
       [2000, () => finger.tap()],
-      [2120, () => setMarks([1, 1, 0, 0, 0])],
-      [2700, () => finger.away()],
+      [2120, () => setMarks(before(tapAt).map((v, i) => (i === tapAt ? 1 : v)))],
+      [2700, () => { finger.away(); lit.to(1, 400); }],
     ],
     6: [
       [1000, () => finger.go(at.durus.x, at.durus.y)],
@@ -451,7 +461,7 @@ export function HomeFilm() {
       [1650, () => app.to(1, 450)],
       [2250, () => finger.go(at.barakah.x, at.barakah.y, 480)],
       [2750, () => finger.tap()],
-      [2850, () => page.to(1, 450)],
+      [2850, () => { page.to(1, 450); zoom.to(0.55, 700); }],
       [3350, () => { add.to(1, 400); finger.go(at.widgets.x, at.widgets.y, 480); }],
       [3850, () => finger.tap()],
       [3950, () => studio.to(1, 520)],
@@ -540,13 +550,13 @@ export function HomeFilm() {
           {mode !== "home" ? (
             <View style={{ position: "absolute", left: g.pad, top: sh * 0.045, gap: 6 * g.s }}>
               <View style={{ alignSelf: "flex-start", paddingHorizontal: 10 * g.s, height: 22 * g.s, borderRadius: 11 * g.s, justifyContent: "center", backgroundColor: withAlpha(WHITE, 0.6) }}>
-                <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 11 * g.s, color: WALL.ink }}>
+                <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 11 * g.s, color: CHIP_INK }}>
                   Edit
                 </Text>
               </View>
               {mode === "menu" || mode === "sheet" ? (
                 <View style={{ paddingHorizontal: 12 * g.s, height: 26 * g.s, borderRadius: 9 * g.s, justifyContent: "center", backgroundColor: withAlpha(WHITE, 0.92) }}>
-                  <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 11 * g.s, color: WALL.ink }}>
+                  <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 11 * g.s, color: CHIP_INK }}>
                     Add Widget
                   </Text>
                 </View>
@@ -554,15 +564,15 @@ export function HomeFilm() {
             </View>
           ) : null}
           <Animated.View style={[{ position: "absolute", left: 0, right: 0, top: sh * 0.24, height: sh * 0.76, borderTopLeftRadius: 22 * g.s, borderTopRightRadius: 22 * g.s, backgroundColor: WIDGET_PAINTS.cream.top, padding: 14 * g.s, gap: 12 * g.s }, sheetStyle]}>
-            <View style={{ alignSelf: "center", width: 36 * g.s, height: 4 * g.s, borderRadius: 2 * g.s, backgroundColor: withAlpha(WALL.ink, 0.2) }} />
+            <View style={{ alignSelf: "center", width: 36 * g.s, height: 4 * g.s, borderRadius: 2 * g.s, backgroundColor: withAlpha(CHIP_INK, 0.2) }} />
             <View style={{ height: 30 * g.s, borderRadius: 10 * g.s, backgroundColor: WIDGET_PAINTS.cream.low, justifyContent: "center", paddingHorizontal: 10 * g.s }}>
-              <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * g.s, color: WALL.ink }}>
+              <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * g.s, color: CHIP_INK }}>
                 Durus
               </Text>
             </View>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 * g.s, padding: 8 * g.s, borderRadius: 12 * g.s, backgroundColor: withAlpha(BLUE, 0.1) }}>
               <Image source={ICON} accessibilityIgnoresInvertColors style={{ width: 30 * g.s, height: 30 * g.s, borderRadius: 7 * g.s }} />
-              <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * g.s, color: WALL.ink }}>
+              <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * g.s, color: CHIP_INK }}>
                 Durus
               </Text>
             </View>
@@ -617,7 +627,7 @@ export function HomeFilm() {
         </View>
       ),
     },
-    { title: "Even when it is locked.", line: <Line>The next prayer by the clock, as a card, or in a small circle.</Line> },
+    { title: "Even when it is locked.", line: <Line>Press and hold the Lock Screen, tap Customize, and add Durus there.</Line> },
     { title: "Add yours.", line: steps(["Press and hold an empty spot.", "Tap Edit, then Add Widget.", "Search for Durus and pick a size."]) },
   ];
   const h = heads[b.step];

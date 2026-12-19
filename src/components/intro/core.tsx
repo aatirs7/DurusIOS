@@ -2,24 +2,26 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, ReduceMotion, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 import { create } from "zustand";
 
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { usePrayer } from "@/state/prayer";
 import { MARGIN, space } from "@/theme/layout";
-import { WIDGET_SKIES, withAlpha, type Hex, type WidgetSky } from "@/theme/tokens";
+import { withAlpha, type Hex, type WidgetSky } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import type { PrayerProps } from "@/widgets/layouts";
-import type { WidgetStyle } from "@/widgets/style";
+
+/* Reduce Motion settings, read with a fallback (the test mock of Reanimated lacks the enum). */
+const NEVER = (ReduceMotion?.Never ?? "never") as ReduceMotion;
+const SYSTEM = (ReduceMotion?.System ?? "system") as ReduceMotion;
 
 /*
-  Three takes on the widgets announcement (owner, 19 Dec: "3 unique diff
-  styled widget announcements ... a statement piece ... preview all 3 on my
-  phone"). They share this core so the owner's rules hold in all three:
+  The widgets announcement's shared parts (owner, 19 Dec: three takes were
+  made; the owner chose the Home Screen one, in Home.tsx). The owner's
+  rules live here:
   it opens on the word itself, it goes at the reader's pace, and Next only
   wakes once a beat has played (the button fills while it does), so a
   quick tap skips nothing. Each film owns its colours, so a light or a
@@ -40,27 +42,6 @@ export const useIntroFilm = create<{ film: Film | null; show: (f: Film) => void;
 /* The colours a film is drawn in, whatever the app's own look. */
 export type Palette = { ink: Hex; soft: Hex; faint: Hex; accent: Hex; button: Hex; buttonInk: Hex; dark: boolean };
 
-/* A few widgets made in the studio, the same in every film. */
-export const MADE: WidgetStyle[] = [
-  { paint: "forest", accent: "gold", motif: "crescent" },
-  { paint: "blush", accent: "rose", blend: "slant", motif: "stars" },
-  { paint: "midnight", accent: "blue", motif: "night", arabic: true },
-  { paint: "sand", accent: "gold", blend: "solid", motif: "sun", hideList: true, big: true },
-  { paint: "teal", accent: "green", blend: "slant", motif: "star" },
-  { paint: "lavender", accent: "blue", motif: "hour" },
-];
-
-export const ADD_STEPS = ["Press and hold an empty spot on your Home Screen.", "Tap Edit at the top, then Add Widget.", "Search for Durus and pick a size."];
-export const LOCK_HOW = "For the Lock Screen: press and hold it, then tap Customize.";
-
-/*
-  The moment as it would be with prayer i next: its sky, its name, and a
-  countdown that looks alive. For the films that walk the day.
-*/
-export function momentFor(m: PrayerProps, i: number, now: number): PrayerProps {
-  const ahead = [47, 83, 26, 64, 38][i] ?? 40;
-  return { ...m, next: i, current: i - 1, nextAt: now + ahead * 60_000 + 17_000, sky: (WIDGET_SKIES[i] ?? WIDGET_SKIES[0]) as PrayerProps["sky"] };
-}
 export function skyOf(m: PrayerProps): WidgetSky {
   return m.sky as WidgetSky;
 }
@@ -210,9 +191,9 @@ export function useRun(to: number, dur: number, delay = 0, key: unknown = 0, eas
     }
     v.value = 0;
     const easing = ease === "out" ? Easing.out(Easing.cubic) : ease === "linear" ? Easing.linear : Easing.inOut(Easing.cubic);
-    v.value = withDelay(delay, withTiming(to, { duration: dur, easing }));
+    v.value = withDelay(delay, withTiming(to, { duration: dur, easing, reduceMotion: fade ? NEVER : SYSTEM }), fade ? NEVER : SYSTEM);
     return () => cancelAnimation(v);
-  }, [to, dur, delay, key, still, v, ease]);
+  }, [to, dur, delay, key, still, v, ease, fade]);
   return v;
 }
 
@@ -279,32 +260,3 @@ export function Finger({ f, color, size = 34 }: { f: ReturnType<typeof useFinger
   );
 }
 
-/* The Barakah pill that opens the studio, drawn as it looks there. */
-export function WidgetsPill({ ink, fill }: { ink: Hex; fill: string }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, minHeight: 36, borderRadius: 18, borderWidth: 1, borderColor: withAlpha(ink, 0.35), backgroundColor: fill }}>
-      <Svg width={15} height={15} viewBox="0 0 24 24">
-        <Path d="M5.5 4h5A1.5 1.5 0 0112 5.5v5A1.5 1.5 0 0110.5 12h-5A1.5 1.5 0 014 10.5v-5A1.5 1.5 0 015.5 4zM16 4h2.5A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5H16a1.5 1.5 0 01-1.5-1.5v-13A1.5 1.5 0 0116 4zM5.5 15h5a1.5 1.5 0 011.5 1.5v2a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 014 18.5v-2A1.5 1.5 0 015.5 15z" stroke={ink} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
-      </Svg>
-      <Text variant="label" style={{ color: ink }} maxFontSizeMultiplier={1.15}>
-        Widgets
-      </Text>
-    </View>
-  );
-}
-
-/* A numbered line, the number in a disc. */
-export function Point({ n, children, p, on = true }: { n: number; children: string; p: Palette; on?: boolean }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: space(1.25), alignSelf: "stretch", opacity: on ? 1 : 0.4 }}>
-      <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: p.accent }}>
-        <Text variant="label" style={{ color: p.buttonInk, textAlign: "center", fontFamily: FONTS.uiMedium }} maxFontSizeMultiplier={1.1}>
-          {String(n)}
-        </Text>
-      </View>
-      <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: p.ink }} maxFontSizeMultiplier={1.15}>
-        {children}
-      </Text>
-    </View>
-  );
-}
