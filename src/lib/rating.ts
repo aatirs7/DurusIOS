@@ -57,3 +57,48 @@ export async function maybeAskForRating(now = Date.now()): Promise<boolean> {
     return false;
   }
 }
+
+/*
+  The ask for a review, in the app's own words (owner, 18 Dec: "prompt all
+  users ... we don't use ads or paywalls so we really need your reviews").
+  It works on build 20 too: it opens the App Store's review page by a link,
+  with no native code. Everyone is asked once they have opened Durus on two
+  different days; "Not now" brings it back once, two weeks later; writing a
+  review ends it for good.
+*/
+export const REVIEW_URL = "https://apps.apple.com/app/id6805107973?action=write-review";
+const ASK = "durus:reviewAsk";
+const ASK_MIN_DAYS = 2;
+const ASK_AGAIN_MS = 14 * 86_400_000;
+const ASK_TIMES = 2;
+
+export type ReviewAsk = { times: number; at: number | null; done: boolean };
+
+export function reviewAskDue(s: ReviewAsk, days: number, now: number): boolean {
+  if (s.done || days < ASK_MIN_DAYS || s.times >= ASK_TIMES) return false;
+  return s.at === null || now - s.at >= ASK_AGAIN_MS;
+}
+
+async function readAsk(): Promise<ReviewAsk> {
+  try {
+    const s = JSON.parse((await AsyncStorage.getItem(ASK)) ?? "null") as Partial<ReviewAsk> | null;
+    return { times: typeof s?.times === "number" ? s.times : 0, at: typeof s?.at === "number" ? s.at : null, done: s?.done === true };
+  } catch {
+    return { times: 0, at: null, done: false };
+  }
+}
+
+/* Whether to ask now. Never throws. */
+export async function shouldAskForReview(now = Date.now()): Promise<boolean> {
+  try {
+    return reviewAskDue(await readAsk(), (await read()).days.length, now);
+  } catch {
+    return false;
+  }
+}
+
+/* The ask was shown; `wrote`: they went to write one. */
+export async function noteReviewAsk(wrote: boolean, now = Date.now()): Promise<void> {
+  const s = await readAsk();
+  await AsyncStorage.setItem(ASK, JSON.stringify({ times: s.times + 1, at: now, done: s.done || wrote })).catch(() => {});
+}
