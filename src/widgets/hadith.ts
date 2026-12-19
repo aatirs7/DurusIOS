@@ -18,8 +18,14 @@
   - Kept out: anything on rulings, anything that could be misread without
     its setting, and anything longer than a Lock Screen can hold.
 
-  Add to the end only, and only the same way. The widget shows these in turn
-  by date (pickHadith below), so every phone shows the same one each day.
+  - Tone (owner, 19 Dec: "lighter tones ... happier type hadiths"): hopeful
+    and warm. Seven sterner sayings were taken out that day (on oppression,
+    suspicion, and those without mercy or faith); no phone had shown the
+    list yet, so the order could still change.
+
+  From now on add to the end only, and only the same way. The widget shows
+  these in turn by date (pickHadith below), so every phone shows the same
+  one each day.
 */
 export type Hadith = { text: string; source: string; url: string };
 
@@ -40,7 +46,6 @@ export const HADITHS: readonly Hadith[] = [
   { text: "Be in this world as if you were a stranger or a traveler.", source: "Bukhari 6416", url: "https://sunnah.com/bukhari:6416" },
   { text: "Anybody who believes in Allah and the Last Day should talk what is good or keep quiet.", source: "Bukhari 6018", url: "https://sunnah.com/bukhari:6018" },
   { text: "Strange are the ways of a believer for there is good in every affair of his.", source: "Muslim 2999", url: "https://sunnah.com/muslim:2999" },
-  { text: "Allah will not be merciful to those who are not merciful to mankind.", source: "Bukhari 7376", url: "https://sunnah.com/bukhari:7376" },
   { text: "Truthfulness leads to righteousness, and righteousness leads to Paradise.", source: "Bukhari 6094", url: "https://sunnah.com/bukhari:6094" },
   { text: "Verily, Allah is Graceful and He loves Grace.", source: "Muslim 91a", url: "https://sunnah.com/muslim:91a" },
   { text: "The best amongst you are those who have the best manners and character.", source: "Bukhari 3559", url: "https://sunnah.com/bukhari:3559" },
@@ -51,20 +56,27 @@ export const HADITHS: readonly Hadith[] = [
   { text: "Allah is kind and lenient and likes that one should be kind and lenient in all matters.", source: "Bukhari 6927", url: "https://sunnah.com/bukhari:6927" },
   { text: "Virtue is a kind disposition.", source: "Muslim 2553a", url: "https://sunnah.com/muslim:2553a" },
   { text: "Whoever fulfilled the needs of his brother, Allah will fulfill his needs.", source: "Bukhari 2442", url: "https://sunnah.com/bukhari:2442" },
-  { text: "Oppression will be a darkness on the Day of Resurrection.", source: "Bukhari 2447", url: "https://sunnah.com/bukhari:2447" },
   { text: "The nearest a servant comes to his Lord is when he is prostrating himself.", source: "Muslim 482", url: "https://sunnah.com/muslim:482" },
   { text: "Modesty is a branch of faith.", source: "Muslim 35b", url: "https://sunnah.com/muslim:35b" },
-  { text: "Beware of suspicion, for suspicion is the worst of false tales.", source: "Bukhari 6064", url: "https://sunnah.com/bukhari:6064" },
   { text: "Allah is Good and He therefore, accepts only that which is good.", source: "Muslim 1015", url: "https://sunnah.com/muslim:1015" },
   { text: "Allah is at the back of a servant so long as the servant is at the back of his brother.", source: "Muslim 2699a", url: "https://sunnah.com/muslim:2699a" },
   { text: "Convey (my teachings) to the people even if it were a single sentence.", source: "Bukhari 3461", url: "https://sunnah.com/bukhari:3461" },
   { text: "Verily Allah has enjoined goodness to everything.", source: "Muslim 1955a", url: "https://sunnah.com/muslim:1955a" },
-  { text: "Whoever is not merciful to others will not be treated mercifully.", source: "Bukhari 5997", url: "https://sunnah.com/bukhari:5997" },
-  { text: "You will not believe as long as you do not love one another.", source: "Muslim 54a", url: "https://sunnah.com/muslim:54a" },
   { text: "There is no disease that Allah has created, except that He also has created its treatment.", source: "Bukhari 5678", url: "https://sunnah.com/bukhari:5678" },
-  { text: "He who is deprived of tenderly feelings is in fact deprived of good.", source: "Muslim 2592a", url: "https://sunnah.com/muslim:2592a" },
   { text: "A faithful believer to a faithful believer is like the bricks of a wall, enforcing each other.", source: "Bukhari 481", url: "https://sunnah.com/bukhari:481" },
-  { text: "A believer is not stung twice (by something) out of one and the same hole.", source: "Bukhari 6133", url: "https://sunnah.com/bukhari:6133" },
+  /* Added 19 Dec (owner: lighter, happier sayings), checked word for word against the saved sunnah.com pages by a script. */
+  { text: "Everyone will be with those whom he loves.", source: "Bukhari 6168", url: "https://sunnah.com/bukhari:6168" },
+  { text: "Every act of goodness is sadaqa.", source: "Muslim 1005", url: "https://sunnah.com/muslim:1005" },
+  { text: "Feed the hungry, visit the sick, and set free the captives.", source: "Bukhari 5649", url: "https://sunnah.com/bukhari:5649" },
+  { text: "Feed the people, and greet those whom you know and those whom you do not know.", source: "Bukhari 6236", url: "https://sunnah.com/bukhari:6236" },
+  { text: "There is a reward for service to every living animal.", source: "Muslim 2244", url: "https://sunnah.com/muslim:2244" },
+  { text: "Verily, you are calling One who is All-Hearing (and) Near to you and is with you.", source: "Muslim 2704a", url: "https://sunnah.com/muslim:2704a" },
+  { text: "Verily, Allah does not treat a believer unjustly in regard to his virtues.", source: "Muslim 2808a", url: "https://sunnah.com/muslim:2808a" },
+  { text: "Every utterance of Allah's glorification is an act of charity.", source: "Muslim 720", url: "https://sunnah.com/muslim:720" },
+  { text: "Modesty brings forth nothing but goodness.", source: "Muslim 37a", url: "https://sunnah.com/muslim:37a" },
+  { text: "No calamity befalls a Muslim but that Allah expiates some of his sins because of it.", source: "Bukhari 5640", url: "https://sunnah.com/bukhari:5640" },
+  { text: "When you prepare the broth, add water to that and give that (as a present) to your neighbour.", source: "Muslim 2625b", url: "https://sunnah.com/muslim:2625b" },
+  { text: "Food for two persons suffices three persons and food for three persons suffices four persons.", source: "Muslim 2058", url: "https://sunnah.com/muslim:2058" },
 ];
 
 /* What the widget is handed for one day. */
