@@ -3,6 +3,7 @@
 Updated: 2026-12-18
 
 ## Now
+- **18 Dec, night. OTA 01a28bf7.** Home has the bookmarks button beside the "?" in its top bar, the same one as on Read (src/components/BookmarksButton.tsx; Read still draws its own copy). Not seen on a phone.
 - **18 Dec, night. OTA 01a28bf1.** Bookmarks: Share opens the reader's share sheet (src/components/ShareSheet.tsx), where the look of what is shared is chosen, instead of sending plain text. "New collection" is now a small see-through pill with a dashed outline in place of the glass tile. 1369 tests pass. Not seen on a phone.
 - **18 Dec, night. OTA 01a28bee.** Bookmarks: tapping an ayah opens it over the page in the reader's ayah card (Arabic, translation, play, speed, repeat, marks), so one can be read, closed, and the next opened without leaving. The button under each ayah that goes to the reader now reads "Go to surah". 1369 tests pass. Not seen on a phone.
 - **18 Dec, night. OTA 01a28bea: Bookmarks page made plainer** (the owner: "idk how to use it"). Two views now. Home: a labelled Collections part with a line saying what collections are for, the collections as tiles and New collection, then a labelled Saved ayahs part with "Tap an ayah to read it". A collection opened: a link back to All bookmarks, its name as the title, Rename and Delete collection. Under each ayah, outlined buttons Read, Add to collection (or Change collections) and Share; the collection picker says what to do. The "All" tile that filtered the list is gone. 1369 tests pass. Not seen on a phone.
