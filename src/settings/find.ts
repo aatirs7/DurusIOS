@@ -1,3 +1,5 @@
+import { studioOpen } from "@/widgets/sync";
+
 /*
   Every setting, by the words someone would look for it with (owner, 18 Dec:
   "everything is so hidden", after a friend could not find how to use Durus
@@ -66,6 +68,8 @@ export function findSettings(typed: string, index: readonly Found[] = SETTINGS_I
   const parts = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return [];
   const hit = index.filter((x) => {
+    /* Hidden with the widget studio (src/widgets/sync.ts studioOpen). */
+    if (x.href === "/widgets" && !studioOpen()) return false;
     const hay = `${x.label} ${x.words} ${x.where}`.toLowerCase();
     return parts.every((p) => hay.includes(p));
   });

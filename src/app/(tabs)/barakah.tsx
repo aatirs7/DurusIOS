@@ -45,7 +45,7 @@ import { gregorianDate, hijriDate } from "@/lib/time";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { PrayerLine } from "@/prayer/PrayerLine";
-import { widgetsAvailable } from "@/widgets/sync";
+import { studioOpen } from "@/widgets/sync";
 import { clock, usePrayerDay } from "@/prayer/usePrayerDay";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -779,7 +779,7 @@ export default function Barakah() {
             </Glass>
           </Pressable>
           {/* The widget studio (owner, 19 Dec: reached from Barakah, where the prayer times are). */}
-          {widgetsAvailable() ? (
+          {studioOpen() ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Widgets" onPress={() => router.push("/widgets" as never)}>
               <Glass interactive style={s.tool}>
                 <Svg width={15} height={15} viewBox="0 0 24 24">

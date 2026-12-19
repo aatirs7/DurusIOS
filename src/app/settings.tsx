@@ -1,7 +1,7 @@
 import { useAuth, useUser } from "@clerk/clerk-expo";
 import { BlurView } from "expo-blur";
 import { StudioTeaser } from "@/widgets/StudioTeaser";
-import { widgetsAvailable } from "@/widgets/sync";
+import { studioOpen } from "@/widgets/sync";
 import Constants from "expo-constants";
 import { useRouter, type Href } from "expo-router";
 import { Fragment, useRef, useState, type ComponentType, type ReactNode } from "react";
@@ -281,7 +281,7 @@ export default function SettingsHub() {
       ? [{ glyph: "sunrise" as const, label: "Prayer times", hint: place ? [place.name, methodShort].filter(Boolean).join(", ") : "Set your location", href: "/settings/prayer" as const, Body: PrayerTimesSettings }]
       : []),
     /* The widget studio has a row of its own (owner, 19 Dec: "Where do I see widget studio"). */
-    ...(widgetsAvailable() ? [{ glyph: "sunrise" as const, label: "Widget studio", hint: "Design your Home Screen widgets", href: "/widgets" as Href, Body: StudioTeaser }] : []),
+    ...(studioOpen() ? [{ glyph: "sunrise" as const, label: "Widget studio", hint: "Design your Home Screen widgets", href: "/widgets" as Href, Body: StudioTeaser }] : []),
     { glyph: "bell", label: "Reminders", hint: reminders.length ? reminders.join(", ") : "Off", href: "/settings/reminders", Body: RemindersSettings },
   ];
   const learn: Part[] = [
