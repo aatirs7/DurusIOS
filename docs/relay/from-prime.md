@@ -3,6 +3,7 @@
 Updated: 2026-12-18
 
 ## Now
+- **18 Dec, night. OTA 01a28bee.** Bookmarks: tapping an ayah opens it over the page in the reader's ayah card (Arabic, translation, play, speed, repeat, marks), so one can be read, closed, and the next opened without leaving. The button under each ayah that goes to the reader now reads "Go to surah". 1369 tests pass. Not seen on a phone.
 - **18 Dec, night. OTA 01a28bea: Bookmarks page made plainer** (the owner: "idk how to use it"). Two views now. Home: a labelled Collections part with a line saying what collections are for, the collections as tiles and New collection, then a labelled Saved ayahs part with "Tap an ayah to read it". A collection opened: a link back to All bookmarks, its name as the title, Rename and Delete collection. Under each ayah, outlined buttons Read, Add to collection (or Change collections) and Share; the collection picker says what to do. The "All" tile that filtered the list is gone. 1369 tests pass. Not seen on a phone.
 - **18 Dec, night. OTA 01a28bcf.** Settings: the panel behind an open section blurs the ground under it (expo-blur, already in build 20) with a light tint. Not seen on a phone; if the owner meant the whole page behind, that is a small change.
 - **18 Dec, night. OTA 01a28bcc.** Settings: an open section and its row now share one tinted, outlined panel, so it reads as the row having opened (the owner: the topic was not attached to its drop down). Not seen on a phone.
