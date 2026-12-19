@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Alert, FlatList, Pressable, ScrollView, Share, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { AyahCard } from "@/components/AyahCard";
 import { BackBar } from "@/components/BackBar";
 import { BookmarkGlyph } from "@/components/BookmarkGlyph";
 import { Breath } from "@/components/Breath";
@@ -170,6 +171,8 @@ export default function Bookmarks() {
   const [back, setBack] = useState<Record<number, string[]>>({});
 
   const [find, setFind] = useState("");
+  /* The ayah opened to read, over the page (owner, 18 Dec: read one, close it, on to the next, without leaving for the reader). */
+  const [reading, setReading] = useState<number | null>(null);
   const [order, setOrder] = useState<"new" | "quran">("new");
 
   const kept = new Set(bookmarks);
@@ -405,7 +408,7 @@ export default function Bookmarks() {
             Saved ayahs
           </Text>
           <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-            Tap an ayah to read it. Use the buttons under it to file or share it.
+            Tap an ayah to read it here with its translation. The buttons under it file it, share it, or take you to its surah.
           </Text>
         </View>
       )}
@@ -459,8 +462,11 @@ export default function Bookmarks() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={place}
-                accessibilityHint="Opens the reader at this ayah"
-                onPress={() => router.push(`/surah/${at.surah}?ayah=${at.ayah}`)}
+                accessibilityHint="Opens this ayah to read, with its translation"
+                onPress={() => {
+                  haptics.select();
+                  setReading(g);
+                }}
                 style={({ pressed }) => [s.open, { opacity: pressed ? 0.7 : here ? 1 : 0.5 }]}
               >
                 <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
@@ -490,7 +496,7 @@ export default function Bookmarks() {
               <View style={s.acts}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Open ${place} in the reader`} onPress={() => router.push(`/surah/${at.surah}?ayah=${at.ayah}`)} style={s.act}>
                   <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
-                    Read
+                    Go to surah
                   </Text>
                 </Pressable>
               {isKept ? (
@@ -569,6 +575,7 @@ export default function Bookmarks() {
           );
         }}
       />
+      <AyahCard g={reading} onClose={() => setReading(null)} />
     </Screen>
   );
 }

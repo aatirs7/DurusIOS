@@ -62,10 +62,12 @@ describe("the bookmarks page", () => {
     expect(screen.getByText(quranText()[kursi])).toBeTruthy();
   });
 
-  it("opens the reader at the ayah", async () => {
+  it("opens the ayah to read over the page, and the button under it goes to its surah", async () => {
     three();
     await render(<Bookmarks />);
     await fireEvent.press(screen.getByLabelText("Al-Kahf 18:10"));
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText("Open Al-Kahf 18:10 in the reader"));
     expect(mockPush).toHaveBeenCalledWith("/surah/18?ayah=10");
   });
 
