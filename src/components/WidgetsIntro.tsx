@@ -25,7 +25,9 @@ import { customSky, designFor, type WidgetStyle } from "@/widgets/style";
 
   Now it goes at the reader's pace, one step at a time, and never moves by
   itself. Each step plays (a bar at the top fills while it does) and only
-  then can Next be pressed, so nothing is skipped by a quick tap. Each step
+  then can Next be pressed, so nothing is skipped by a quick tap. It opens
+  like a product film (owner: "like an apple ad ... introducing widgets"):
+  the word itself, large, with widgets arriving under it. Then each step
   says one thing: what a widget is, what each part of it means, the sizes,
   the widget studio and where to find it, the Lock Screen, and how to add
   one.
@@ -40,9 +42,9 @@ export const useWidgetsIntro = create<{ open: boolean; show: () => void; hide: (
   hide: () => set({ open: false }),
 }));
 
-const STEPS = 6;
-/* How long each step plays before Next can be pressed. */
-export const DWELL_MS = [2200, 3400, 2400, 3200, 2200, 2600];
+const STEPS = 7;
+/* How long each step plays before Next can be pressed. The first is the opening. */
+export const DWELL_MS = [3600, 2200, 3400, 2400, 3200, 2200, 2600];
 
 /* A few widgets made in the studio, shown one after another on its step. */
 const MADE: WidgetStyle[] = [
@@ -92,12 +94,12 @@ function Segment({ i, step, still }: { i: number; step: number; still: boolean }
 }
 
 /* Something on a step arriving in its turn: up a little, and into view. */
-function Rise({ delay, still, children }: { delay: number; still: boolean; children: ReactNode }) {
+function Rise({ delay, still, children, grow = false, slow = false }: { delay: number; still: boolean; children: ReactNode; /* Comes up from a little smaller. */ grow?: boolean; slow?: boolean }) {
   const v = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    if (!still) v.value = withDelay(delay, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) }));
-  }, [delay, still, v]);
-  const style = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: (1 - v.value) * 16 }] }));
+    if (!still) v.value = withDelay(delay, withTiming(1, { duration: slow ? 1100 : 520, easing: Easing.out(Easing.cubic) }));
+  }, [delay, still, v, slow]);
+  const style = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: (1 - v.value) * (grow ? 8 : 16) }, { scale: grow ? 0.86 + 0.14 * v.value : 1 }] }));
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
@@ -165,7 +167,7 @@ function Shown() {
   /* On the step about the parts, the dots are marked as the third point arrives, as a tap on the widget does. */
   useEffect(() => {
     setMarks([0, 0, 0, 0, 0]);
-    if (step !== 1) return;
+    if (step !== 2) return;
     const a = setTimeout(() => setMarks([1, 0, 0, 0, 0]), 2500);
     const b = setTimeout(() => setMarks([1, 1, 0, 0, 0]), 3000);
     return () => {
@@ -178,7 +180,7 @@ function Shown() {
   useEffect(() => {
     cancelAnimation(made);
     made.value = 0;
-    if (step !== 3 || still) return;
+    if (step !== 4 || still) return;
     made.value = withRepeat(withTiming(MADE.length, { duration: MADE.length * 1800, easing: Easing.inOut(Easing.quad) }), -1, false);
     return () => cancelAnimation(made);
   }, [step, still, made]);
@@ -207,7 +209,8 @@ function Shown() {
   };
 
   const WORDS: { eyebrow: string; title: string; body: string }[] = [
-    { eyebrow: "New in Durus", title: "Prayer times on your Home Screen", body: "A widget is a small window of Durus that sits on your Home Screen and keeps itself up to date." },
+    { eyebrow: "", title: "Introducing widgets", body: "" },
+    { eyebrow: "Prayer times", title: "Right on your Home Screen", body: "A widget is a small window of Durus that sits on your Home Screen and keeps itself up to date." },
     { eyebrow: "Reading it", title: "What it tells you", body: "Everything updates by itself through the day." },
     { eyebrow: "Sizes", title: "Small, wide or large", body: "Pick the one that fits your Home Screen. The Prayer sky shows the next prayer's name in Arabic." },
     { eyebrow: "Widget studio", title: "Make it yours", body: "Choose colors, a background effect, a crescent or stars, and what each widget shows." },
@@ -216,15 +219,49 @@ function Shown() {
   ];
   const words = WORDS[step];
 
+  /* The opening: the word, large, and widgets arriving under it. */
+  const opening = (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(4), paddingHorizontal: MARGIN }}>
+      <View style={{ alignItems: "center", gap: space(0.5) }}>
+        <Rise delay={250} still={still}>
+          <Text color="inkSoft" style={{ textAlign: "center", fontSize: 20, lineHeight: 26 }} maxFontSizeMultiplier={1.1}>
+            Introducing
+          </Text>
+        </Rise>
+        <Rise delay={700} still={still} grow slow>
+          <Text accessibilityRole="header" style={{ textAlign: "center", fontFamily: FONTS.uiMedium, fontSize: 64, lineHeight: 72, letterSpacing: -1.5 }} maxFontSizeMultiplier={1}>
+            Widgets
+          </Text>
+        </Rise>
+        <Rise delay={1500} still={still}>
+          <Text color="lapis" style={{ textAlign: "center", fontSize: 20, lineHeight: 26, fontFamily: FONTS.uiMedium }} maxFontSizeMultiplier={1.1}>
+            for Durus.
+          </Text>
+        </Rise>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
+        <Rise delay={2100} still={still} grow slow>
+          <MockSmall m={mockDressed(m, MADE[0])} sky={customSky(MADE[0])} now={now} w={small * 0.82} marks={[1, 1, 0, 0, 0]} style={MADE[0]} />
+        </Rise>
+        <Rise delay={2400} still={still} grow slow>
+          <MockSky m={m} sky={mockSky(m, arch.look, arch.style)} now={now} w={small} style={arch.style} />
+        </Rise>
+        <Rise delay={2700} still={still} grow slow>
+          <MockSmall m={mockDressed(m, MADE[1])} sky={customSky(MADE[1])} now={now} w={small * 0.82} marks={[1, 0, 0, 0, 0]} style={MADE[1]} />
+        </Rise>
+      </View>
+    </View>
+  );
+
   const stage = (() => {
-    if (step === 0) {
+    if (step === 1) {
       return (
         <Rise delay={150} still={still}>
           <MockMedium m={mockDressed(m, wide.style)} sky={mockSky(m, wide.look, wide.style)} now={now} w={w} marks={[0, 0, 0, 0, 0]} style={wide.style} />
         </Rise>
       );
     }
-    if (step === 1) {
+    if (step === 2) {
       return (
         <>
           <Rise delay={0} still={still}>
@@ -244,7 +281,7 @@ function Shown() {
         </>
       );
     }
-    if (step === 2) {
+    if (step === 3) {
       return (
         <View style={{ alignItems: "center", gap: 12 }}>
           <Rise delay={100} still={still}>
@@ -261,7 +298,7 @@ function Shown() {
         </View>
       );
     }
-    if (step === 3) {
+    if (step === 4) {
       return (
         <>
           <Rise delay={100} still={still}>
@@ -292,7 +329,7 @@ function Shown() {
         </>
       );
     }
-    if (step === 4) {
+    if (step === 5) {
       return (
         <Rise delay={150} still={still}>
           <MockLock m={m} now={now} w={w} h={w * 0.62} style={sharedStyle} />
@@ -345,6 +382,11 @@ function Shown() {
         </View>
 
         {/* Each step is drawn fresh, so it plays from its start. */}
+        {step === 0 ? (
+          <View key={step} style={{ flex: 1 }}>
+            {opening}
+          </View>
+        ) : (
         <View key={step} style={{ flex: 1 }}>
           <View style={s.head}>
             <Rise delay={0} still={still}>
@@ -365,6 +407,7 @@ function Shown() {
           </View>
           <View style={s.stage}>{stage}</View>
         </View>
+        )}
 
         <View style={s.foot}>
           {/* Next is there from the start but wakes only when the step has played: a quick tap cannot skip it. */}
