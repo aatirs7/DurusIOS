@@ -67,7 +67,8 @@ export async function maybeAskForRating(now = Date.now()): Promise<boolean> {
   review ends it for good.
 */
 export const REVIEW_URL = "https://apps.apple.com/app/id6805107973?action=write-review";
-const ASK = "durus:reviewAsk";
+/* A new key with the full screen ask (18 Dec, later the same day), so those who saw the small sheet are asked properly once. */
+const ASK = "durus:reviewAsk2";
 const ASK_MIN_DAYS = 2;
 const ASK_AGAIN_MS = 14 * 86_400_000;
 const ASK_TIMES = 2;
