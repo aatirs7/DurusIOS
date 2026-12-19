@@ -181,7 +181,7 @@ index 4cbe4da..770ca53 100644
 +enum DurusLook: String, AppEnum {
 +  case sky, dawn, midday, golden, sunset, night, paper, ink, lapis, rose, sage
 +
-+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Colours"
++  static var typeDisplayRepresentation: TypeDisplayRepresentation = "Colors"
 +  static var caseDisplayRepresentations: [DurusLook: DisplayRepresentation] = [
 +    .sky: "Sky of the hour",
 +    .dawn: "Dawn",
@@ -198,10 +198,10 @@ index 4cbe4da..770ca53 100644
 +}
 +
 +struct DurusLookIntent: WidgetConfigurationIntent {
-+  static var title: LocalizedStringResource = "Colours"
-+  static var description = IntentDescription("Choose the widget's colours.")
++  static var title: LocalizedStringResource = "Colors"
++  static var description = IntentDescription("Choose the widget's colors.")
 +
-+  @Parameter(title: "Colours", default: .sky)
++  @Parameter(title: "Colors", default: .sky)
 +  var look: DurusLook
 +
 +  init() {}

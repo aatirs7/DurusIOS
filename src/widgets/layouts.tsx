@@ -79,6 +79,8 @@ export type PrayerProps = {
   */
   looks?: Record<string, Sky>;
   look?: string;
+  /* The colours chosen in the app (Settings, Prayer times), a key of `looks`. Edit Widget's choice, where a build has it, comes first. */
+  pick?: string;
   /* The prayer dots (marks.ts): the Barakah day, each prayer's mark (0, 0.5 late, 1), and when each was last tapped here. */
   day?: string;
   marks?: number[];
@@ -132,7 +134,7 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const focus = due ? p.current : p.next;
     const at = new Date(due ? p.times[p.current] : p.nextAt);
     const name = p.names[focus];
-    const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
+    const sky = (p.look && p.looks && p.looks[p.look]) || (p.pick && p.looks && p.looks[p.pick]) || p.sky;
 
     if (fam === "accessoryInline") {
       /* One line of text only: the time is written out here, in the phone's own format. */
@@ -378,7 +380,7 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     return open("Tap to set up prayer times", "durus://barakah?setup=prayer");
   }
   try {
-    const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
+    const sky = (p.look && p.looks && p.looks[p.look]) || (p.pick && p.looks && p.looks[p.pick]) || p.sky;
     const at = new Date(p.nextAt);
     const wide = env.widgetFamily === "systemMedium";
     return (
@@ -410,7 +412,7 @@ export const prayerSkyLayout = (p: PrayerProps, env: WidgetEnvironment) => {
 export const nextPrayerActivity = (p: PrayerProps) => {
   "widget";
   const SYMBOLS = ["sunrise.fill", "sun.max.fill", "sun.haze.fill", "sunset.fill", "moon.stars.fill"];
-  const sky = (p.look && p.looks && p.looks[p.look]) || p.sky;
+  const sky = (p.look && p.looks && p.looks[p.look]) || (p.pick && p.looks && p.looks[p.pick]) || p.sky;
   const at = new Date(p.nextAt);
   const range = { lower: new Date(p.prevAt), upper: at };
   const symbol = SYMBOLS[p.next] as never;

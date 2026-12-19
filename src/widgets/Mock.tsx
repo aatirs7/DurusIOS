@@ -1,0 +1,279 @@
+import { Text as RNText, View, type TextStyle } from "react-native";
+import Svg, { Circle, Defs, LinearGradient, Line, Path, Rect, Stop } from "react-native-svg";
+
+import { hijriDate } from "@/lib/time";
+import { momentAt } from "@/prayer/timeline";
+import { asrFor, methodFor, PRAYER_NAMES } from "@/prayer/times";
+import { usePrayer } from "@/state/prayer";
+import { WIDGET_LOOKS, WIDGET_SKIES, withAlpha, type WidgetSky } from "@/theme/tokens";
+import { arabicStyles, FONTS } from "@/theme/typography";
+
+import type { PrayerProps } from "./layouts";
+
+/*
+  Pictures of the widgets, drawn in the app (owner, 19 Dec, for the
+  announcement). The real widgets are SwiftUI drawn by the widget extension
+  and cannot be shown inside the app, so these follow their layouts by hand:
+  the same words, places and colours (the colours are the widget tokens).
+  They show the phone's own city and times when a place is set.
+*/
+
+const ARABIC = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"];
+
+/* What the pictures show now: the real times, or an example day before a place is set. */
+export function mockMoment(now: number): PrayerProps {
+  const st = usePrayer.getState();
+  if (st.place) {
+    try {
+      return momentAt(st.place, st.method ?? methodFor(st.place.country), st.asr ?? asrFor(st.place.country), now);
+    } catch {
+      /* Fall through to the example. */
+    }
+  }
+  const d = new Date(now);
+  const at = (h: number, m: number, plus = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + plus, h, m).getTime();
+  const times = [at(5, 42), at(12, 8), at(14, 32), at(16, 50), at(18, 10)];
+  let next = times.findIndex((t) => t > now);
+  const nextAt = next < 0 ? at(5, 42, 1) : times[next];
+  if (next < 0) next = 0;
+  const current = nextAt === times[next] ? next - 1 : 4;
+  const sky = WIDGET_SKIES[current + 1] ?? WIDGET_SKIES[0];
+  return {
+    place: "Your city",
+    names: [...PRAYER_NAMES],
+    arabic: ARABIC,
+    times,
+    current: current === 4 ? -1 : current,
+    next,
+    nextAt,
+    prevAt: now,
+    sky: { top: sky.top, low: sky.low, ink: sky.ink, soft: sky.soft, glow: sky.glow },
+    looks: {},
+    hijri: hijriDate(d) ?? "",
+  };
+}
+
+/* The colours a picture wears: the ones chosen in the app, or the sky of its hour. */
+export function mockSky(m: PrayerProps, pick: string | null): WidgetSky {
+  return ((pick && WIDGET_LOOKS[pick]) || m.sky) as WidgetSky;
+}
+
+export function clock(t: number): string {
+  try {
+    return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  } catch {
+    const d = new Date(t);
+    return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+}
+
+export function countdown(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+function T({ children, style }: { children: string; style: TextStyle }) {
+  /* A picture of a widget: its text does not grow with the phone's text size, as the real one's would not here. */
+  return (
+    <RNText allowFontScaling={false} numberOfLines={1} style={style}>
+      {children}
+    </RNText>
+  );
+}
+
+function SkyFill({ sky }: { sky: WidgetSky }) {
+  const id = `mock${sky.top}${sky.low}`.replace(/#/g, "");
+  return (
+    <Svg style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }} width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none">
+      <Defs>
+        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={sky.top} />
+          <Stop offset="1" stopColor={sky.low} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="1" height="1" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+/* A small sun, or a crescent for the night prayers. */
+function HourGlyph({ i, color, size }: { i: number; color: string; size: number }) {
+  if (i === 4) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill={color} />
+      </Svg>
+    );
+  }
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315];
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="4.6" fill={color} />
+      {rays.map((a) => {
+        const r = (a * Math.PI) / 180;
+        return <Line key={a} x1={12 + Math.cos(r) * 7.4} y1={12 + Math.sin(r) * 7.4} x2={12 + Math.cos(r) * 10.2} y2={12 + Math.sin(r) * 10.2} stroke={color} strokeWidth="1.8" strokeLinecap="round" />;
+      })}
+    </Svg>
+  );
+}
+
+function Dots({ m, sky, marks, k }: { m: PrayerProps; sky: WidgetSky; marks: number[]; k: number }) {
+  const d = Math.round(17 * k);
+  return (
+    <View style={{ flexDirection: "row", gap: Math.round(9 * k) }}>
+      {m.names.map((n, i) => {
+        const done = (marks[i] ?? 0) >= 1;
+        const focus = i === m.next;
+        return (
+          <View
+            key={n}
+            style={{
+              width: d,
+              height: d,
+              borderRadius: d / 2,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: done ? withAlpha(sky.ink, 0.9) : focus ? withAlpha(sky.glow, 0.5) : withAlpha(sky.ink, 0.18),
+            }}
+          >
+            {done ? (
+              <Svg width={d * 0.6} height={d * 0.6} viewBox="0 0 24 24">
+                <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={sky.top} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </Svg>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+type Shown = { m: PrayerProps; sky: WidgetSky; now: number };
+
+/* The name, "in 1:51:42" under it, centred, as on the widget. */
+function NextBlock({ m, sky, now, k }: Shown & { k: number }) {
+  return (
+    <View style={{ alignItems: "center" }}>
+      <T style={{ fontFamily: FONTS.uiMedium, fontSize: 28 * k, color: sky.ink }}>{m.names[m.next]}</T>
+      <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{`in ${countdown(m.nextAt - now)}`}</T>
+    </View>
+  );
+}
+
+function PlaceRow({ m, sky, k }: { m: PrayerProps; sky: WidgetSky; k: number }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 * k }}>
+      <HourGlyph i={m.next} color={sky.glow} size={14 * k} />
+      <T style={{ fontFamily: FONTS.uiMedium, fontSize: 10.5 * k, letterSpacing: 0.6, color: sky.soft }}>{(m.place || "").toUpperCase()}</T>
+    </View>
+  );
+}
+
+/* Prayer times, medium: the next prayer over the dots, the day's times on the right. */
+export function MockMedium({ m, sky, now, w, marks }: Shown & { w: number; marks: number[] }) {
+  const k = w / 330;
+  return (
+    <View accessible accessibilityLabel={`Prayer times widget. ${m.names[m.next]} at ${clock(m.nextAt)}`} style={{ width: w, height: w * 0.47, borderRadius: 22 * k, overflow: "hidden" }}>
+      <SkyFill sky={sky} />
+      <View style={{ flex: 1, flexDirection: "row", padding: 15 * k }}>
+        <View style={{ justifyContent: "space-between" }}>
+          <PlaceRow m={m} sky={sky} k={k} />
+          <View style={{ alignItems: "center", gap: 7 * k }}>
+            <NextBlock m={m} sky={sky} now={now} k={k} />
+            <Dots m={m} sky={sky} marks={marks} k={k} />
+          </View>
+        </View>
+        <View style={{ flex: 1, alignItems: "flex-end", justifyContent: "center", gap: 4 * k }}>
+          {m.names.map((n, i) => {
+            const focus = i === m.next;
+            const style: TextStyle = { fontFamily: focus ? FONTS.uiMedium : FONTS.uiRegular, fontSize: 13.5 * k, color: focus ? sky.glow : sky.ink, opacity: focus ? 1 : 0.85, fontVariant: ["tabular-nums"] };
+            return (
+              <View key={n} style={{ flexDirection: "row", gap: 10 * k }}>
+                <T style={style}>{n}</T>
+                <T style={{ ...style, minWidth: 62 * k, textAlign: "right" }}>{clock(m.times[i] ?? m.nextAt)}</T>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/* Prayer times, small: the next prayer, its time, the countdown and the dots. */
+export function MockSmall({ m, sky, now, w, marks }: Shown & { w: number; marks: number[] }) {
+  const k = w / 158;
+  return (
+    <View accessible accessibilityLabel="Small prayer times widget" style={{ width: w, height: w, borderRadius: 22 * k, overflow: "hidden" }}>
+      <SkyFill sky={sky} />
+      <View style={{ flex: 1, padding: 14 * k, justifyContent: "space-between" }}>
+        <PlaceRow m={m} sky={sky} k={k} />
+        <View style={{ alignItems: "center", gap: 2 * k }}>
+          <NextBlock m={m} sky={sky} now={now} k={k * 0.92} />
+          <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{clock(m.nextAt)}</T>
+        </View>
+        <View style={{ alignItems: "center" }}>
+          <Dots m={m} sky={sky} marks={marks} k={k * 0.82} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/* Prayer sky: the next prayer's name in Arabic, large, with its countdown. */
+export function MockSky({ m, sky, now, w, h }: Shown & { w: number; h?: number }) {
+  const k = Math.min(w, h ?? w) / 158;
+  return (
+    <View accessible accessibilityLabel="Prayer sky widget" style={{ width: w, height: h ?? w, borderRadius: 22 * k, overflow: "hidden" }}>
+      <SkyFill sky={sky} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 10 * k }}>
+        {/* Arabic alone in its node, no tracking (the rules in components/Arabic.tsx). */}
+        <RNText allowFontScaling={false} numberOfLines={1} style={{ fontFamily: arabicStyles.title.fontFamily, fontSize: 38 * k, lineHeight: 38 * k * 1.8, color: sky.ink, writingDirection: "rtl", textAlign: "center" }}>
+          {(m.arabic && m.arabic[m.next]) || ARABIC[m.next]}
+        </RNText>
+        <T style={{ fontFamily: FONTS.uiRegular, fontSize: 12 * k, color: sky.soft }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
+        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 18 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
+      </View>
+    </View>
+  );
+}
+
+/* A Lock Screen, with the three widgets it can carry: the line by the date, the rectangle and the circle. */
+export function MockLock({ m, now, w, h }: { m: PrayerProps; now: number; w: number; h: number }) {
+  const sky = WIDGET_LOOKS.ink;
+  const k = w / 330;
+  const glass = withAlpha(sky.ink, 0.14);
+  return (
+    <View accessible accessibilityLabel="Lock Screen widgets: the next prayer by the date, a card with the countdown, and a small circle" style={{ width: w, height: h, borderRadius: 30 * k, overflow: "hidden" }}>
+      <SkyFill sky={sky} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k, padding: 14 * k }}>
+        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.ink, opacity: 0.9 }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
+        <T style={{ fontFamily: FONTS.uiMedium, fontSize: 62 * k, lineHeight: 66 * k, color: sky.ink, fontVariant: ["tabular-nums"] }}>{clock(now).replace(/\s?[AP]M$/i, "")}</T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 * k, marginTop: 4 * k }}>
+          <View style={{ backgroundColor: glass, borderRadius: 14 * k, paddingVertical: 9 * k, paddingHorizontal: 14 * k, minWidth: 168 * k }}>
+            <T style={{ fontFamily: FONTS.uiRegular, fontSize: 11.5 * k, color: sky.soft }}>{m.hijri || "Today"}</T>
+            <T style={{ fontFamily: FONTS.uiMedium, fontSize: 15 * k, color: sky.ink }}>{`${m.names[m.next]} at ${clock(m.nextAt)}`}</T>
+            <T style={{ fontFamily: FONTS.uiMedium, fontSize: 13 * k, color: sky.glow, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
+          </View>
+          <View style={{ width: 62 * k, height: 62 * k, borderRadius: 31 * k, backgroundColor: glass, alignItems: "center", justifyContent: "center" }}>
+            <HourGlyph i={m.next} color={sky.ink} size={15 * k} />
+            <T style={{ fontFamily: FONTS.uiMedium, fontSize: 11.5 * k, color: sky.ink }}>{clock(m.nextAt).replace(/\s?[AP]M$/i, "")}</T>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/* A round swatch of a look: its sky above, its lower sky below, its glow in the middle. */
+export function LookSwatch({ sky, size }: { sky: WidgetSky; size: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+      <SkyFill sky={sky} />
+      <View style={{ width: size * 0.26, height: size * 0.26, borderRadius: size * 0.13, backgroundColor: sky.glow }} />
+    </View>
+  );
+}

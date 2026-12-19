@@ -6,7 +6,8 @@ import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
-import { hadithWidgetAvailable, liveAvailable } from "@/widgets/sync";
+import { LookPicker } from "@/widgets/LookPicker";
+import { hadithWidgetAvailable, liveAvailable, widgetsAvailable } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
 import { asrFor, METHODS, methodFor } from "./times";
@@ -74,6 +75,15 @@ export function PrayerSettings() {
               onChange={(v) => setAsr(v === asrFor(place.country) ? null : v)}
             />
           </Field>
+          {widgetsAvailable() ? (
+            <>
+              <Text style={{ paddingTop: 14 }}>Widget colors</Text>
+              <Text variant="label" color="inkSoft" style={{ paddingBottom: 10 }}>
+                For every Durus widget on your Home Screen.
+              </Text>
+              <LookPicker />
+            </>
+          ) : null}
           {liveAvailable() ? (
             <Field label="Next prayer on the Lock Screen" hint="A Live Activity with a countdown, updated each time you open Durus">
               <Switch value={live} onValueChange={setLive} trackColor={sw} />

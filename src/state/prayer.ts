@@ -16,6 +16,9 @@ type PrayerState = Hydratable & {
   method: Method | null;
   asr: AsrRule | null;
   live: boolean;
+  /* The widgets' colours, a key of WIDGET_LOOKS (19 Dec). Absent or null: the sky of the hour. Added without a new store version. */
+  widgetLook?: string | null;
+  setWidgetLook: (look: string | null) => void;
   setPlace: (p: Place | null) => void;
   setMethod: (m: Method | null) => void;
   setAsr: (a: AsrRule | null) => void;
@@ -35,6 +38,8 @@ export const usePrayer = create<PrayerState>()(
       setMethod: (method) => set({ method }),
       setAsr: (asr) => set({ asr }),
       setLive: (live) => set({ live }),
+      widgetLook: null,
+      setWidgetLook: (widgetLook) => set({ widgetLook }),
     }),
     {
       name: "durus:prayer",

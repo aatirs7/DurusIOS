@@ -4,6 +4,7 @@ import { asrFor, methodFor, type AsrRule, type Method, type Place } from "@/pray
 import { momentAt, placeholder, timeline } from "@/prayer/timeline";
 import { dayKey } from "@/lib/time";
 import { useBarakah } from "@/state/barakah";
+import { WIDGET_LOOKS } from "@/theme/tokens";
 import { usePrayer } from "@/state/prayer";
 
 import { dayNumber, hadithTimeline } from "./hadith";
@@ -71,6 +72,12 @@ function settings(): { place: Place; method: Method; asr: AsrRule } | null {
   const st = usePrayer.getState();
   if (!st.place) return null;
   return { place: st.place, method: st.method ?? methodFor(st.place.country), asr: st.asr ?? asrFor(st.place.country) };
+}
+
+/* The colours chosen in Settings, or nothing for the sky of the hour. */
+function widgetPick(): string | null {
+  const k = usePrayer.getState().widgetLook ?? null;
+  return k && WIDGET_LOOKS[k] ? k : null;
 }
 
 function zone(): string {
@@ -206,7 +213,10 @@ async function syncOnce(now: number): Promise<void> {
   };
   try {
     /* With no place set the card only asks for one; its one entry is made once a day. */
-    const entries = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: { ...placeholder(now), prevAt: new Date(now).setHours(0, 0, 0, 0) } }];
+    const plain = s ? timeline(s.place, s.method, s.asr, now) : [{ date: new Date(now), props: { ...placeholder(now), prevAt: new Date(now).setHours(0, 0, 0, 0) } }];
+    /* The colours chosen in the app ride along on every entry. */
+    const pick = widgetPick();
+    const entries = pick ? plain.map((e) => ({ date: e.date, props: { ...e.props, pick } })) : plain;
     const marked = entries.map((e) => withMarks(e.date, e.props));
     if (!sameAsWritten(marked, now)) {
       h.times.updateTimeline(marked);
@@ -242,7 +252,9 @@ async function syncLive(now: number): Promise<void> {
       await Promise.all(running.map((a) => a.end("immediate")));
       return;
     }
-    const props = momentAt(s.place, s.method, s.asr, now);
+    const pick = widgetPick();
+    const moment = momentAt(s.place, s.method, s.asr, now);
+    const props = pick ? { ...moment, pick } : moment;
     if (running.length === 0) h.live.start(props, "durus://barakah");
     else {
       await running[0].update(props);

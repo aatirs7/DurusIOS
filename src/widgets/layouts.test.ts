@@ -193,4 +193,13 @@ describe("the colours picked in Edit Widget", () => {
     expect(fills(layout({ ...base, looks: { ink } }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
     expect(fills(layout({ ...base, looks: { ink }, look: "sky" }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
   });
+
+  it("wears the colours chosen in the app, with Edit Widget's choice first", () => {
+    /* The App Store build has no Edit Widget: the app's own choice rides in `pick`. */
+    expect(fills(layout({ ...base, looks: { ink }, pick: "ink" }, { widgetFamily: "systemMedium" })).join()).toContain(ink.top);
+    /* A build with Edit Widget sends look "sky" when nothing is chosen there: the app's choice still shows. */
+    expect(fills(layout({ ...base, looks: { ink }, look: "sky", pick: "ink" }, { widgetFamily: "systemMedium" })).join()).toContain(ink.top);
+    expect(fills(layout({ ...base, looks: { ink, other: { ...ink, top: base.sky.low } }, look: "other", pick: "ink" }, { widgetFamily: "systemMedium" })).join()).not.toContain(ink.top);
+    expect(fills(layout({ ...base, looks: { ink }, pick: "gone" }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
+  });
 });

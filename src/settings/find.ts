@@ -42,6 +42,7 @@ export const SETTINGS_INDEX: readonly Found[] = [
   e("Calculation method", "prayer", "isna mwl umm al qura fajr angle"),
   e("Asr", "prayer", "hanafi shafi"),
   e("Next prayer on the Lock Screen", "prayer", "live activity countdown widget"),
+  e("Widget colors", "prayer", "widget colour color theme look home screen lock screen"),
   e("Back up my progress", "phone", "backup restore reinstall new phone"),
   e("Haptics", "phone", "vibration vibrate tap feel"),
   e("Reduce motion", "phone", "animation"),
