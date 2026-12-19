@@ -18,6 +18,7 @@ import { ResultPreview, type Preview } from "@/components/ResultPreview";
 import { Seeking } from "@/components/Seeking";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
+import { BookmarksButton } from "@/components/BookmarksButton";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
@@ -804,7 +805,7 @@ export default function Home() {
         onStartShouldSetResponder={() => focused}
         onResponderRelease={() => Keyboard.dismiss()}
       >
-        <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" />
+        <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" left={<BookmarksButton />} />
         <Animated.View style={spacer} />
         {/* Today's chip, centred in the room above the mark. Glass, so it grows in by scale, never by opacity. */}
         {!active && idleTop > CHIP_H + space(4) ? (
