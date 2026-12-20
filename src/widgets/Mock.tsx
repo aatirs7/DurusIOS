@@ -357,13 +357,22 @@ export function MockSmall({ m, sky, now, w, style }: Shown & { w: number; marks?
   return (
     <Card label="Small prayer times widget" w={w} h={w} r={22 * k} sky={sky}>
       <SkyFill sky={sky} style={style} hour={m.next} />
-      <View style={{ flex: 1, padding: 15 * k, gap: 8 * k }}>
-        <View style={{ flex: 1, alignItems: "flex-start", justifyContent: "space-between" }}>
+      {style?.left ? (
+        <View style={{ flex: 1, padding: 15 * k, gap: 8 * k }}>
+          <View style={{ flex: 1, alignItems: "flex-start", justifyContent: "space-between" }}>
+            <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} noIcon={style?.hideIcon} />
+            <NextBlock m={m} sky={sky} now={now} k={k} style={style} size={30} time />
+          </View>
+          {style?.hideDots ? null : <SmallDots m={m} sky={sky} k={k} />}
+        </View>
+      ) : (
+        /* Centered, as the real widget is unless the left edge is chosen. */
+        <View style={{ flex: 1, padding: 15 * k, alignItems: "center", justifyContent: "space-between" }}>
           <PlaceRow m={m} sky={sky} k={k} bare={style?.hidePlace} noIcon={style?.hideIcon} />
           <NextBlock m={m} sky={sky} now={now} k={k} style={style} size={30} time />
+          {style?.hideDots ? <View /> : <SmallDots m={m} sky={sky} k={k} />}
         </View>
-        {style?.hideDots ? null : <SmallDots m={m} sky={sky} k={k} />}
-      </View>
+      )}
     </Card>
   );
 }

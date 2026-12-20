@@ -95,4 +95,8 @@ describe("a design for each kind of widget", () => {
     expect(widgetFx({ lockCircle: "count", lockInline: "city", lockArabic: true })).toMatchObject({ lockCircle: "count", lockInline: "city", lockAr: true });
     expect(widgetFx({ lockCircle: "time", lockInline: "time" })).toBeNull();
   });
+  it("centers the small widget unless the left edge is chosen", () => {
+    expect(widgetFx({ left: false })).toBeNull();
+    expect(widgetFx({ left: true })).toMatchObject({ left: true });
+  });
 });

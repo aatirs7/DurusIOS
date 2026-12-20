@@ -24,6 +24,8 @@ export type WidgetStyle = {
   font?: "rounded" | "default" | "serif";
   /* A larger name. */
   big?: boolean;
+  /* The small widget against its left edge; centered when absent (owner, 19 Dec: "the whole content should be centered"). */
+  left?: boolean;
   hideDots?: boolean;
   hidePlace?: boolean;
   /* The small symbol of the hour in the corner. */
@@ -101,6 +103,7 @@ export type WidgetFx = {
   /* Empty: the widget's own letters. */
   font: string;
   big: boolean;
+  left: boolean;
   noDots: boolean;
   noPlace: boolean;
   noIcon: boolean;
@@ -131,6 +134,7 @@ export function widgetFx(style: WidgetStyle | null | undefined): WidgetFx | null
     strong: style.strong === true,
     font: LETTERS.some((l) => l.value === style.font) ? (style.font as string) : "",
     big: style.big === true,
+    left: style.left === true,
     noDots: style.hideDots === true,
     noPlace: style.hidePlace === true,
     noIcon: style.hideIcon === true,

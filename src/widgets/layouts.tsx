@@ -56,7 +56,7 @@ export type Sky = { top: string; low: string; ink: string; soft: string; glow: s
 
 /* One moment's view of the day, computed in the app (sync.ts) for each timeline entry. */
 /* The effects and choices made in the widget studio (src/widgets/style.ts widgetFx). Every part is optional. */
-export type Fx = { blend?: string; motif?: string; strong?: boolean; font?: string; big?: boolean; noDots?: boolean; noPlace?: boolean; noIcon?: boolean; noList?: boolean; noNext?: boolean; noCount?: boolean; hijri?: boolean; noSub?: boolean; noTitle?: boolean; noSource?: boolean; ar?: boolean; lockTop?: string; lockAr?: boolean; lockNoCount?: boolean; lockCircle?: string; lockInline?: string };
+export type Fx = { blend?: string; motif?: string; strong?: boolean; font?: string; big?: boolean; left?: boolean; noDots?: boolean; noPlace?: boolean; noIcon?: boolean; noList?: boolean; noNext?: boolean; noCount?: boolean; hijri?: boolean; noSub?: boolean; noTitle?: boolean; noSource?: boolean; ar?: boolean; lockTop?: string; lockAr?: boolean; lockNoCount?: boolean; lockCircle?: string; lockInline?: string };
 
 export type PrayerProps = {
   place: string;
@@ -453,6 +453,21 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
       );
     }
 
+    /* Centered unless the left edge is chosen (owner, 19 Dec): the place at the top, the prayer in the middle, the dots at the foot. */
+    if (!fx.left) {
+      return (
+        <ZStack modifiers={[widgetURL("durus://barakah")]}>
+          {sky_}
+          <VStack alignment="center" spacing={6} modifiers={[padding({ all: 15 })]}>
+            {placeRow}
+            <Spacer />
+            {nameBlock}
+            <Spacer />
+            {fx.noDots ? null : dots}
+          </VStack>
+        </ZStack>
+      );
+    }
     return (
       <ZStack modifiers={[widgetURL("durus://barakah")]}>
         {sky_}

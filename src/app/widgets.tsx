@@ -422,6 +422,20 @@ export default function WidgetStudio() {
             />
           </>
         ) : null}
+        {tab === "small" ? (
+          <>
+            <Label>Position</Label>
+            <Segmented
+              fill
+              value={style?.left ? "left" : "center"}
+              options={[
+                { value: "center", label: "Centered" },
+                { value: "left", label: "Left" },
+              ]}
+              onChange={(v) => set({ left: v === "left" })}
+            />
+          </>
+        ) : null}
       </View>
     );
   };
