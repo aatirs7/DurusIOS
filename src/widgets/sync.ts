@@ -278,20 +278,7 @@ export function liveAvailable(): boolean {
   return made() !== null;
 }
 
-/*
-  The widget studio is hidden while it is being finished (owner, 19 Dec:
-  "Hide widget studio for now ... bring it back when announcement is
-  ready"). Only the owner's account (the gift's giver) still sees the ways
-  in, to keep working on it. To bring it back for everyone, return
-  widgetsAvailable() here.
-*/
+/* The widget studio, open to everyone with widgets (owner, 19 Dec: "let's launch widget studio and the announcement"). */
 export function studioOpen(): boolean {
-  if (!widgetsAvailable()) return false;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- read lazily so this file stays free of the gift's store at load
-    const { useExtras } = require("@/state/extras") as typeof import("@/state/extras");
-    return useExtras.getState().gift?.role === "giver";
-  } catch {
-    return false;
-  }
+  return widgetsAvailable();
 }

@@ -1,6 +1,6 @@
 import { usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Linking, Modal, Pressable, View } from "react-native";
+import { AppState, Linking, Modal, Pressable, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -9,6 +9,7 @@ import { Breath } from "@/components/Breath";
 import { GlassButton } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
+import { claimFullScreen, MAIN_TABS } from "@/lib/fullScreen";
 import { REVIEW_URL, noteReviewAsk, shouldAskForReview } from "@/lib/rating";
 import { count } from "@/lib/usage";
 import { useExtras } from "@/state/extras";
@@ -26,7 +27,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 
 const WAIT_MS = 4000;
 const LATER_MS = 3000;
-const ON = ["/home", "/today", "/read", "/map", "/barakah"];
+const ON = MAIN_TABS;
 const STAR = "M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z";
 
 const useStyles = makeStyles((t) => ({
@@ -68,16 +69,29 @@ export function ReviewAsk() {
   const [open, setOpen] = useState(false);
   const [later, setLater] = useState(false);
 
+  /* On opening, and on coming back to Durus; never in the same sitting as the widgets announcement (src/lib/fullScreen.ts). */
   useEffect(() => {
-    const id = setTimeout(() => {
-      if (busyRef.current || !ON.includes(at.current)) return;
-      void shouldAskForReview().then((due) => {
-        if (!due || busyRef.current || !ON.includes(at.current)) return;
-        count("review:asked");
-        setOpen(true);
-      });
-    }, WAIT_MS);
-    return () => clearTimeout(id);
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(id);
+      id = setTimeout(() => {
+        if (busyRef.current || !ON.includes(at.current)) return;
+        void shouldAskForReview().then((due) => {
+          if (!due || busyRef.current || !ON.includes(at.current) || !claimFullScreen()) return;
+          count("review:asked");
+          setOpen(true);
+        });
+      }, WAIT_MS);
+    };
+    look();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") look();
+      else clearTimeout(id);
+    });
+    return () => {
+      clearTimeout(id);
+      sub.remove();
+    };
   }, []);
 
   useEffect(() => {
