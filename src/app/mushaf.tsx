@@ -447,7 +447,7 @@ export default function Mushaf() {
         /* Still on the page it opened at: the reader keeps the ayah it was on. */
         if (pageRef.current !== start) setMushafReturn({ surah, ayah });
         router.back();
-      } else router.replace(`/surah/${surah}?ayah=${ayah}&top=1`);
+      } else router.replace(`/surah/${surah}?ayah=${ayah}&top=1&stay=1`);
     });
   };
   const counted = useRef(false);

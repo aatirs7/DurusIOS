@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -214,7 +214,21 @@ export default function SurahReader() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ n: string; ayah?: string; top?: string }>();
+  const params = useLocalSearchParams<{ n: string; ayah?: string; top?: string; stay?: string }>();
+  /*
+    Every opening of the Quran starts on the Arabic with its translation,
+    ayah by ayah (owner, 20 Dec: "always. as default"). `stay` is a move
+    within the reader (the next surah, back from the mushaf pages), which
+    keeps what the reader chose.
+  */
+  const [fresh] = useState(() => params.stay !== "1");
+  useLayoutEffect(() => {
+    if (!fresh) return;
+    const st = usePrefs.getState();
+    if (st.readerView !== "translation" || st.readerWords) st.setReaderView("translation");
+    if (st.reader?.layout === "flow") st.setReader({ layout: "ayah" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const n = Math.min(114, Math.max(1, Number(params.n) || 1));
   const targetAyah = params.ayah ? Number(params.ayah) : null;
   /* Where to open: the ayah asked for, else where this surah was left, else
@@ -226,7 +240,7 @@ export default function SurahReader() {
   });
   const meta = SURAHS[n - 1];
   /* Opened at an ayah asked for by itself, not where you left off (`top`). Read once, on opening. */
-  const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && usePrefs.getState().reader?.layout !== "flow");
+  const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && (fresh || usePrefs.getState().reader?.layout !== "flow"));
 
   /* The chosen script: the IndoPak text once it is on the phone, else the Uthmani. */
   const { script } = useIndopak(n, usePrefs((st) => st.reader)?.font === "indopak");
@@ -270,7 +284,7 @@ export default function SurahReader() {
   /* What the page shows, as one string: "flow" (the flowing page, always Arabic alone), "arabic",
      or one of the Translate button's steps. */
   const chosenView = look.layout === "flow" ? "flow" : readerView;
-  const [view, setShownView] = useState<"flow" | ReaderStep>(chosenView);
+  const [view, setShownView] = useState<"flow" | ReaderStep>(fresh ? "translation" : chosenView);
   const setReaderView = usePrefs((st) => st.setReaderView);
   const setReader = usePrefs((st) => st.setReader);
   const barHidden = usePrefs((st) => st.readerBarHidden) === true;
@@ -779,7 +793,7 @@ export default function SurahReader() {
       const to = takeMushafReturn();
       if (!to) return;
       if (to.surah !== n) {
-        router.replace(`/surah/${to.surah}?ayah=${to.ayah}&top=1`);
+        router.replace(`/surah/${to.surah}?ayah=${to.ayah}&top=1&stay=1`);
         return;
       }
       setHighlight(to.ayah);
@@ -842,7 +856,7 @@ export default function SurahReader() {
       scrollRow(rowOf(to.ayah), { viewPosition: 0.2, animated: true });
       return;
     }
-    router.replace(`/surah/${to.surah}?ayah=${to.ayah}`);
+    router.replace(`/surah/${to.surah}?ayah=${to.ayah}&stay=1`);
   };
 
   const quran = { fontFamily: type.fontFamily, fontSize: type.fontSize, lineHeight: type.lineHeight, color: colors.ink, textAlign: look.align, writingDirection: "rtl" as const };
@@ -988,7 +1002,7 @@ export default function SurahReader() {
         {`${script ? "IndoPak text and typeface, translation" : "Arabic text from Tanzil. Translation"} and transliteration from Quran.com, provided by Quran Foundation.${ayahWords && !flow ? ` ${WORDS_MAP_ATTRIBUTION}.` : ""}`}
       </Text>
       {n < 114 ? (
-        <Pressable accessibilityRole="button" onPress={() => router.replace(`/surah/${n + 1}`)} style={[s.next, { borderColor: colors.rule }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.replace(`/surah/${n + 1}?stay=1`)} style={[s.next, { borderColor: colors.rule }]}>
           <Text style={{ color: colors.ink }}>{`Next: ${SURAHS[n].en}`}</Text>
         </Pressable>
       ) : null}

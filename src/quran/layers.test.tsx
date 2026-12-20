@@ -43,7 +43,8 @@ jest.mock("expo-router", () => ({
   useFocusEffect: () => {},
   useSegments: () => [],
   useRouter: () => ({ push: (to: string) => mockPush(to), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
-  useLocalSearchParams: () => ({ n: "1" }),
+  /* A move within the reader, so the view each test sets is kept. */
+  useLocalSearchParams: () => ({ n: "1", stay: "1" }),
   usePathname: () => "/surah/1",
 }));
 jest.mock("react-native-safe-area-context", () => {

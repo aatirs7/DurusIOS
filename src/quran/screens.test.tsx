@@ -14,7 +14,7 @@ import { useQuranStatus } from "@/state/quranStatus";
   screen that throws.
 */
 
-const params: { n: string; ayah?: string } = { n: "1" };
+const params: { n: string; ayah?: string; stay?: string } = { n: "1" };
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useSegments: () => [],
@@ -99,10 +99,24 @@ describe("reader variants", () => {
     usePrefs.setState({ reader: { ...DEFAULT_LOOK, layout: "flow" } });
     params.n = "2";
     params.ayah = undefined;
+    /* Moving within the reader keeps the flowing page. */
+    params.stay = "1";
     await render(<SurahReader />);
+    params.stay = undefined;
     /* Al-Baqarah starts page 2; 2:6 starts page 3. */
     expect(screen.queryByLabelText("Page 2")).toBeNull();
     expect(screen.getByLabelText("Page 3")).toBeTruthy();
+  });
+
+  it("every fresh opening starts on the Arabic with its translation, ayah by ayah", async () => {
+    usePrefs.setState({ reader: { ...DEFAULT_LOOK, layout: "flow" }, readerView: "arabic", readerWords: true });
+    params.n = "21";
+    params.ayah = "87";
+    await render(<SurahReader />);
+    expect(usePrefs.getState().readerView).toBe("translation");
+    expect(usePrefs.getState().readerWords).toBe(false);
+    expect(usePrefs.getState().reader?.layout).toBe("ayah");
+    params.ayah = undefined;
   });
 
   it("opens the reading view sheet", async () => {
