@@ -6,9 +6,9 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { MARGIN, space } from "@/theme/layout";
-import { WIDGET_ACCENTS, WIDGET_LOOKS, WIDGET_PAINTS, WIDGET_SKIES, withAlpha, type Hex } from "@/theme/tokens";
+import { THEMES, WIDGET_ACCENTS, WIDGET_LOOKS, WIDGET_PAINTS, WIDGET_SKIES, withAlpha, type Hex } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
-import { clock, LookSwatch, MockLock, MockMedium, MockSky, MockSmall, mockDressed, mockMoment } from "@/widgets/Mock";
+import { clock, MockLock, MockMedium, MockSky, MockSmall, mockDressed, mockMoment } from "@/widgets/Mock";
 import { customSky, type WidgetStyle } from "@/widgets/style";
 
 import { FilmPage, Finger, Foot, Layer, NotNow, Rise, skyOf, useBeats, useCues, useFinger, useNow, useRun, type Palette } from "./core";
@@ -38,8 +38,27 @@ const WALL = { top: WIDGET_PAINTS.ocean.top, low: WIDGET_PAINTS.plum.low };
 /* Dark words on the white chips and the gallery. */
 const CHIP_INK = WIDGET_PAINTS.cream.ink;
 const WHITE = WIDGET_SKIES[0].ink;
-/* Durus itself, drawn in its light look. */
-const APP = WIDGET_LOOKS.paper;
+/*
+  Durus itself: the owner's own screenshots (19 Dec), in its light look,
+  with the name in the greeting and the city taken out. Places on them are
+  in the points of the picture as first seen, 921 wide; SHOT_K turns those
+  into its pixels.
+*/
+const SHOTS = {
+  search: require("../../../assets/intro/search.jpg"),
+  barakah: require("../../../assets/intro/barakah.jpg"),
+  studio: require("../../../assets/intro/studio.jpg"),
+};
+const SHOT_W = 1186;
+const SHOT_H = 2576;
+const SHOT_K = SHOT_W / 921;
+const APP_INK = THEMES.light.colors;
+/* The studio's ready-made looks, in its order: Sky of the hour, Dawn, Midday, Golden hour, Sunset, Night, Paper; then Ink, Lapis, Rose, Sage. */
+const LOOK_KEYS: (string | null)[] = [null, "dawn", "midday", "golden", "sunset", "night", "paper", "ink", "lapis", "rose", "sage"];
+const LOOK_LABELS = ["Sky of the hour", "Dawn", "Midday", "Golden hour", "Sunset", "Night", "Paper", "Ink", "Lapis", "Rose", "Sage"];
+const SWATCH_X = [146, 251, 355, 460, 564, 669, 773, 303, 408, 512, 617];
+/* Midday is chosen in the picture. */
+const FIRST_LOOK = 2;
 /* The other apps: plain rounded squares in soft colours, no one's logo. */
 const TINTS: Hex[] = [WIDGET_PAINTS.ocean.low, WIDGET_PAINTS.peach.low, WIDGET_PAINTS.mint.low, WIDGET_PAINTS.plum.low, WIDGET_PAINTS.sand.low, WIDGET_PAINTS.teal.low, WIDGET_PAINTS.wine.low, WIDGET_PAINTS.sky.low, WIDGET_PAINTS.olive.low, WIDGET_PAINTS.blush.low, WIDGET_PAINTS.slate.low, WIDGET_PAINTS.cocoa.low];
 const ICON = require("../../../assets/brand/icon.png");
@@ -60,7 +79,7 @@ export const DESIGNS: WidgetStyle[] = [
   { paint: "charcoal", accent: "gold", motif: "hour", arabic: true },
 ];
 /* In the studio, the finger picks these two swatches in turn. */
-const PICKS = [1, 4];
+const PICKS = [4, 7];
 
 function PageBack({ width, height }: { width: number; height: number }) {
   return (
@@ -92,36 +111,26 @@ function geometry(sw: number, sh: number) {
 }
 type G = ReturnType<typeof geometry>;
 
-/* Where the app's own parts sit, for the finger to find them. */
+/* Where the app's own parts sit, for the finger to find them: the screenshots fill the screen, cut evenly at the sides. */
 function appPlaces(g: G, sw: number, sh: number) {
-  const u = g.u;
+  const k = Math.max(sw / SHOT_W, sh / SHOT_H);
+  const ox = (sw - SHOT_W * k) / 2;
+  const oy = (sh - SHOT_H * k) / 2;
+  const pt = (x: number, y: number) => ({ x: ox + x * SHOT_K * k, y: oy + y * SHOT_K * k });
   const dockL = g.pad * 0.55 + sw * 0.03;
   const dockW = sw - g.pad * 1.1 - sw * 0.06;
-  const tabTop = sh - 24 * u - 62 * u;
-  const pillY = sh * 0.08 + 48 * u;
-  const pills = [
-    { x: 22 * u, w: 98 * u, label: "This month" },
-    { x: 128 * u, w: 90 * u, label: "Practices" },
-    { x: 226 * u, w: 92 * u, label: "Widgets" },
-  ];
-  const pvW = sw * 0.88;
-  const pvY = sh * 0.08 + 96 * u;
-  const swS = 40 * u;
-  const swGap = 14 * u;
-  const swY = pvY + pvW * 0.47 + 46 * u;
-  const swX = (i: number) => sw / 2 - (6 * swS + 5 * swGap) / 2 + swS / 2 + i * (swS + swGap);
   return {
+    k,
+    ox,
+    oy,
     durus: { x: dockL + dockW / 8, y: g.dockTop + g.dockH / 2 },
-    tabTop,
-    barakah: { x: 16 * u + (sw - 32 * u) * 0.9, y: tabTop + 31 * u },
-    pillY,
-    pills,
-    widgets: { x: pills[2].x + pills[2].w / 2, y: pillY + 15 * u },
-    pvW,
-    pvY,
-    swS,
-    swY,
-    swX,
+    barakah: pt(779, 1885),
+    widgets: pt(692, 825),
+    /* The widget in the studio, and its swatches. */
+    preview: { ...pt(105, 556), w: 711 * SHOT_K * k },
+    swatch: (i: number) => pt(SWATCH_X[i], i < 7 ? 1370 : 1475),
+    swR: 36 * SHOT_K * k,
+    label: pt(460, 1555),
   };
 }
 
@@ -188,98 +197,42 @@ function Phone({ pw, ph, now, children, dark = false }: { pw: number; ph: number
   );
 }
 
-/* Small words drawn on the phone's screen, sized to it. */
-function Tiny({ children, size, color, bold = false }: { children: string; size: number; color: string; bold?: boolean }) {
-  return (
-    <Text allowFontScaling={false} numberOfLines={1} style={{ fontSize: size, lineHeight: size * 1.25, color, fontFamily: bold ? FONTS.uiMedium : FONTS.uiRegular, textAlign: "center" }}>
-      {children}
-    </Text>
-  );
-}
-
 /*
-  Durus, drawn on the phone: it opens on Search, the finger goes to
-  Barakah, then to its Widgets pill, and the widget studio slides in.
+  Durus, as it really is (owner, 19 Dec: the drawn one "doesn't look like
+  our app"): it opens on Search, the finger goes to Barakah, then to its
+  Widgets button, and the widget studio slides in, where the live widget
+  takes the place of the one in the picture.
 */
-function AppScreens({ g, sw, sh, m, now, open, page, studio, paint, picked }: { g: G; sw: number; sh: number; m: ReturnType<typeof mockMoment>; now: number; open: SharedValue<number>; page: SharedValue<number>; studio: SharedValue<number>; paint: SharedValue<number>; picked: number }) {
-  const u = g.u;
+function AppScreens({ g, sw, sh, m, now, marks, open, page, studio, paint, picked }: { g: G; sw: number; sh: number; m: ReturnType<typeof mockMoment>; now: number; marks: number[]; open: SharedValue<number>; page: SharedValue<number>; studio: SharedValue<number>; paint: SharedValue<number>; picked: number }) {
   const at = appPlaces(g, sw, sh);
   const shown = useAnimatedStyle(() => ({ opacity: open.value }));
-  const search = useAnimatedStyle(() => ({ opacity: 1 - page.value }));
   const barakah = useAnimatedStyle(() => ({ opacity: page.value }));
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - studio.value) * sw }] }));
-  const faint = withAlpha(APP.ink, 0.07);
-  const tabs = ["Search", "Read", "Progress", "Learn", "Barakah"];
+  const shot = (src: number) => <Image source={src} accessibilityIgnoresInvertColors style={{ position: "absolute", left: at.ox, top: at.oy, width: SHOT_W * at.k, height: SHOT_H * at.k }} />;
+  const px = SHOT_K * at.k;
+  const on = picked < 0 ? FIRST_LOOK : picked;
+  const ring = at.swatch(on);
+  const r = at.swR + 7 * px;
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh, backgroundColor: APP.top }, shown]}>
-      <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh, alignItems: "center", justifyContent: "center" }, search]}>
-        <View style={{ width: sw * 0.8, height: 44 * u, borderRadius: 22 * u, backgroundColor: faint, justifyContent: "center", paddingHorizontal: 16 * u, alignItems: "flex-start" }}>
-          <Tiny size={15 * u} color={APP.soft}>
-            Search
-          </Tiny>
-        </View>
-      </Animated.View>
-      <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh }, barakah]}>
-        <View style={{ position: "absolute", left: 22 * u, top: sh * 0.08 }}>
-          <Text allowFontScaling={false} style={{ fontSize: 30 * u, lineHeight: 36 * u, color: APP.ink, fontFamily: FONTS.uiMedium }}>
-            Barakah
-          </Text>
-        </View>
-        {at.pills.map((p) => (
-          <View key={p.label} style={{ position: "absolute", left: p.x, top: at.pillY, width: p.w, height: 30 * u, borderRadius: 15 * u, borderWidth: 1, borderColor: withAlpha(APP.glow, p.label === "Widgets" ? 0.6 : 0.25), backgroundColor: p.label === "Widgets" ? withAlpha(APP.glow, 0.1) : "transparent", alignItems: "center", justifyContent: "center" }}>
-            <Tiny size={13 * u} color={APP.glow} bold={p.label === "Widgets"}>
-              {p.label}
-            </Tiny>
-          </View>
-        ))}
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <View key={i} style={{ position: "absolute", left: (i % 2 === 0 ? 22 : 201) * u, top: at.pillY + 48 * u + Math.floor(i / 2) * 118 * u, width: 167 * u, height: 106 * u, borderRadius: 18 * u, backgroundColor: faint }} />
-        ))}
-      </Animated.View>
-      {/* The tab bar, Barakah lit once it is the page. */}
-      <View style={{ position: "absolute", left: 16 * u, right: 16 * u, top: at.tabTop, height: 62 * u, borderRadius: 31 * u, backgroundColor: withAlpha(APP.low, 0.96), flexDirection: "row", alignItems: "center" }}>
-        {tabs.map((t, i) => (
-          <View key={t} style={{ flex: 1, alignItems: "center", gap: 3 * u }}>
-            <View style={{ width: 18 * u, height: 18 * u, borderRadius: 9 * u, backgroundColor: withAlpha(i === 4 ? APP.glow : APP.soft, i === 4 ? 0.8 : 0.35) }} />
-            <Tiny size={10 * u} color={i === 4 ? APP.glow : APP.soft}>
-              {t}
-            </Tiny>
-          </View>
-        ))}
-      </View>
-      {/* The widget studio, sliding in over Barakah. */}
-      <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh, backgroundColor: APP.top }, slide]}>
-        <View style={{ position: "absolute", left: 0, right: 0, top: sh * 0.075, alignItems: "center" }}>
-          <Text allowFontScaling={false} style={{ fontSize: 20 * u, lineHeight: 26 * u, color: APP.ink, fontFamily: FONTS.uiMedium }}>
-            Widget studio
-          </Text>
-          <View style={{ flexDirection: "row", marginTop: 12 * u, borderRadius: 16 * u, backgroundColor: withAlpha(APP.ink, 0.06), padding: 3 * u }}>
-            {["Wide", "Small", "Sky", "Lock Screen"].map((k, i) => (
-              <View key={k} style={{ paddingHorizontal: 12 * u, height: 28 * u, borderRadius: 14 * u, justifyContent: "center", backgroundColor: i === 0 ? APP.glow : "transparent" }}>
-                <Tiny size={12 * u} color={i === 0 ? APP.top : APP.ink}>
-                  {k}
-                </Tiny>
-              </View>
-            ))}
-          </View>
-        </View>
-        <View style={{ position: "absolute", left: (sw - at.pvW) / 2, top: at.pvY }}>
-          {[null, DESIGNS[PICKS[0]], DESIGNS[PICKS[1]]].map((st, j) => (
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh, overflow: "hidden" }, shown]}>
+      {shot(SHOTS.search)}
+      <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh }, barakah]}>{shot(SHOTS.barakah)}</Animated.View>
+      {/* The widget studio, pushed in over Barakah. */}
+      <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh }, slide]}>
+        {shot(SHOTS.studio)}
+        <View style={{ position: "absolute", left: at.preview.x, top: at.preview.y }}>
+          {[FIRST_LOOK, ...PICKS].map((li, j) => (
             <Layer key={j} j={j} at={paint}>
-              <MockMedium m={st ? mockDressed(m, st) : m} sky={st ? customSky(st) : skyOf(m)} now={now} w={at.pvW} marks={[1, 0, 0, 0, 0]} style={st} />
+              <MockMedium m={m} sky={WIDGET_LOOKS[LOOK_KEYS[li]!]} now={now} w={at.preview.w} marks={marks} />
             </Layer>
           ))}
         </View>
-        <View style={{ position: "absolute", left: 0, right: 0, top: at.swY - 26 * u, alignItems: "center" }}>
-          <Tiny size={13 * u} color={APP.ink} bold>
-            Colors
-          </Tiny>
+        <View style={{ position: "absolute", left: ring.x - r, top: ring.y - r, width: r * 2, height: r * 2, borderRadius: r, borderWidth: Math.max(1, 3.5 * px), borderColor: APP_INK.lapis }} />
+        <View style={{ position: "absolute", left: 0, width: sw, top: at.label.y - 15 * px, alignItems: "center" }}>
+          <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiRegular, fontSize: 26 * px, lineHeight: 30 * px, color: APP_INK.inkSoft, textAlign: "center" }}>
+            {LOOK_LABELS[on]}
+          </Text>
         </View>
-        {DESIGNS.slice(0, 6).map((st, i) => (
-          <View key={i} style={{ position: "absolute", left: at.swX(i) - at.swS / 2 - 3 * u, top: at.swY - 3 * u, padding: 2 * u, borderRadius: at.swS, borderWidth: 1.5 * u, borderColor: picked === i ? APP.ink : "transparent" }}>
-            <LookSwatch sky={customSky(st)} size={at.swS - 2 * u} />
-          </View>
-        ))}
       </Animated.View>
     </Animated.View>
   );
@@ -392,6 +345,8 @@ export function HomeFilm() {
   const sheet = useEase(0);
   /* In close from reading the widget until the designs, so its words are big enough to read. */
   const zoom = useEase(0);
+  /* What the view moves in on, down from the widget's middle: in the app, the Widgets button, then the studio. */
+  const focus = useEase(0);
   const parts = useRun(2, 2400, 1100, b.step, "inOut", true);
   const sizes = useRun(1, 900, 900, b.step, "inOut", true);
   const lock = useRun(1, 700, 500, b.step, "inOut", true);
@@ -429,6 +384,7 @@ export function HomeFilm() {
     setMode("home");
     setPicked(-1);
     if (b.step < 3) setMarks([1, 0, 0, 0, 0]);
+    focus.v.value = 0;
     zoom.to(b.step >= 2 && b.step <= 5 ? 1 : 0, 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.step]);
@@ -461,14 +417,14 @@ export function HomeFilm() {
       [1650, () => app.to(1, 450)],
       [2250, () => finger.go(at.barakah.x, at.barakah.y, 480)],
       [2750, () => finger.tap()],
-      [2850, () => { page.to(1, 450); zoom.to(0.55, 700); }],
+      [2850, () => { page.to(1, 450); focus.to(bezel + at.widgets.y - zy, 700); zoom.to(0.55, 700); }],
       [3350, () => { add.to(1, 400); finger.go(at.widgets.x, at.widgets.y, 480); }],
       [3850, () => finger.tap()],
-      [3950, () => studio.to(1, 520)],
-      [4600, () => { add.to(2, 400); finger.go(at.swX(PICKS[0]), at.swY + at.swS / 2, 480); }],
+      [3950, () => { studio.to(1, 520); focus.to(bezel + (at.preview.y + at.label.y) / 2 - zy, 700); }],
+      [4600, () => { add.to(2, 400); finger.go(at.swatch(PICKS[0]).x, at.swatch(PICKS[0]).y, 480); }],
       [5050, () => finger.tap()],
       [5150, () => { setPicked(PICKS[0]); paint.to(1, 800); }],
-      [5600, () => finger.go(at.swX(PICKS[1]), at.swY + at.swS / 2, 420)],
+      [5600, () => finger.go(at.swatch(PICKS[1]).x, at.swatch(PICKS[1]).y, 420)],
       [6000, () => finger.tap()],
       [6100, () => { setPicked(PICKS[1]); paint.to(2, 800); }],
       [6500, () => { finger.away(); lit.to(1, 400); }],
@@ -499,7 +455,10 @@ export function HomeFilm() {
   const z = useAnimatedStyle(() => {
     const t = zoom.v.value;
     const up = first ? (1 - rise.value) * 120 : 0;
-    return { opacity: first ? rise.value : 1, transform: [{ translateY: up + (ph / 2 - zy) * t }, { scale: 1 + (ZOOM - 1) * t }] };
+    const k = 1 + (ZOOM - 1) * t;
+    /* The point in focus goes to the middle as the view moves in; at rest it is the widget's middle. */
+    const f = zy + focus.v.value;
+    return { opacity: first ? rise.value : 1, transform: [{ translateY: up + f + (ph / 2 - f) * t - zy - (f - zy) * k }, { scale: k }] };
   });
   const widgetStyle = useAnimatedStyle(() => ({ opacity: widgetIn.v.value, transform: [{ scale: 0.7 + 0.3 * widgetIn.v.value }] }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - sheet.v.value) * sh }] }));
@@ -543,7 +502,7 @@ export function HomeFilm() {
           <Ring at={parts} i={2} box={{ x: g.wx + g.ww * 0.55, y: g.top + g.wh * 0.1, w: g.ww * 0.42, h: g.wh * 0.8 }} />
         </>
       ) : null}
-      {b.step === 6 ? <AppScreens g={g} sw={sw} sh={sh} m={m} now={now} open={app.v} page={page.v} studio={studio.v} paint={paint.v} picked={picked} /> : null}
+      {b.step === 6 ? <AppScreens g={g} sw={sw} sh={sh} m={m} now={now} marks={marks} open={app.v} page={page.v} studio={studio.v} paint={paint.v} picked={picked} /> : null}
       {b.step === 8 ? (
         <>
           {/* Editing the Home Screen: Edit at the top, its menu, and the widget gallery. */}
@@ -582,7 +541,7 @@ export function HomeFilm() {
       <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: sw, height: sh }, lockStyle]}>
         {b.step === 7 ? <MockLock m={m} now={now} w={sw} h={sh} /> : null}
       </Animated.View>
-      <Finger f={finger} color={b.step === 6 ? APP.glow : WHITE} size={30 * g.s} />
+      <Finger f={finger} color={b.step === 6 ? APP_INK.lapis : WHITE} size={30 * g.s} />
     </>
   );
 

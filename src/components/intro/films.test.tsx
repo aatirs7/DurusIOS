@@ -65,7 +65,7 @@ it("walks every beat once it has played, shows where the studio is, and closes a
     if (i === 6) {
       expect(screen.getByText("Open Durus and go to Barakah.")).toBeTruthy();
       expect(screen.getByText("Tap Widgets.")).toBeTruthy();
-      expect(screen.getByText("Widget studio")).toBeTruthy();
+      expect(screen.getByText(/^(Midday|Sunset|Ink)$/)).toBeTruthy();
     }
     if (i < TITLES.length - 1) await pressNext();
   }
