@@ -232,6 +232,9 @@ function Ring({
   );
 }
 
+/* A pinch let go a hair above full size still counts as not zoomed, so the pages never seem stuck. */
+const ZOOMED = 1.04;
+
 type Part = "arabic" | "say" | "meaning" | "origin";
 const PARTS: [Part, string][] = [
   ["arabic", "Arabic"],
@@ -251,17 +254,22 @@ function DhikrPage({
   time,
   width,
   onHold,
+  onZoom,
 }: {
   d: Dhikr;
   time: Time;
   width: number;
   /* An ayah held: the reader's zoom, larger, with its words and translation (owner, 25 Dec). */
   onHold: (g: number) => void;
+  /* Pinched in or back to size: the pages do not turn while it is zoomed, as in the mushaf (owner, 25 Dec). */
+  onZoom: (id: string, zoomed: boolean) => void;
 }) {
   const s = useStyles();
   const quran = useMemo(() => quranOf(d), [d]);
   const arabic = d.arabic ? pick(d.arabic, time) : null;
   const [part, setPart] = useState<Part>("arabic");
+  const zoom = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    onZoom(d.id, (e.nativeEvent.zoomScale ?? 1) > ZOOMED);
   return (
     <View style={[s.page, { width }]}>
       <View style={{ alignItems: "center", gap: space(0.5) }}>
@@ -296,6 +304,16 @@ function DhikrPage({
         style={{ flex: 1 }}
         contentContainerStyle={s.body}
         showsVerticalScrollIndicator={false}
+        /* Pinch to zoom, like the mushaf: up to three times, nothing rebounds. */
+        maximumZoomScale={3}
+        minimumZoomScale={1}
+        bouncesZoom={false}
+        showsHorizontalScrollIndicator={false}
+        /* iOS reports a pinch as a scroll, then as the end of a drag. */
+        onScroll={zoom}
+        onScrollEndDrag={zoom}
+        onMomentumScrollEnd={zoom}
+        scrollEventThrottle={16}
       >
         {part === "arabic" ? (
           <View style={{ gap: space(1.5) }}>
@@ -337,7 +355,7 @@ function DhikrPage({
             ))}
             {quran.length > 0 ? (
               <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
-                Hold an ayah to see it larger
+                Hold an ayah to see it larger, or pinch to zoom
               </Text>
             ) : null}
             {arabic ? (
@@ -393,6 +411,10 @@ export default function AdhkarWalk() {
   const time: Time = raw === "evening" ? "evening" : "morning";
   /* The ayah held, shown in the reader's zoom. */
   const [held, setHeld] = useState<number | null>(null);
+  /* The dhikr zoomed in on, if any: the pages do not turn while there is one. */
+  const [zoomedId, setZoomedId] = useState<string | null>(null);
+  const onZoom = (id: string, zoomed: boolean) =>
+    setZoomedId((now) => (zoomed ? id : now === id ? null : now));
   const list = useMemo(() => adhkarFor(time), [time]);
 
   const log = useBarakah((st) => st.log);
@@ -427,6 +449,7 @@ export default function AdhkarWalk() {
   const goTo = (n: number) => {
     const next = Math.max(0, Math.min(list.length, n));
     setI(next);
+    setZoomedId(null);
     if (next < list.length)
       pager.current?.scrollToIndex({ index: next, animated: !still });
   };
@@ -558,9 +581,10 @@ export default function AdhkarWalk() {
             keyExtractor={(x) => x.id}
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={onSwipe}
+            scrollEnabled={zoomedId === null}
             style={{ flex: 1 }}
             renderItem={({ item }) => (
-              <DhikrPage d={item} time={time} width={width} onHold={setHeld} />
+              <DhikrPage d={item} time={time} width={width} onHold={setHeld} onZoom={onZoom} />
             )}
           />
           <View style={[s.foot, { paddingBottom: insets.bottom + space(1.5) }]}>
