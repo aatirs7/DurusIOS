@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { SURAHS } from "@/quran/tanzil";
 import { PRIVATE_KEYS, type PrivateKey } from "@/theme/tokens";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
@@ -25,7 +26,12 @@ export type Gift = {
   name: string;
   note: { eyebrow: string; title: string; body: string[]; sign: string };
   duas: GiftDua[];
+  /* Her name in Arabic, for behind the greeting. */
+  nameArabic?: string;
+  /* The latest ayah the other one chose for this home page, and when (owner, 25 Dec). A reference only, never words. */
+  ayah?: SentAyah;
 };
+export type SentAyah = { surah: number; ayah: number; at: string; by: "her" | "giver" };
 
 type ExtrasState = Hydratable & {
   looks: PrivateKey[];
@@ -35,9 +41,12 @@ type ExtrasState = Hydratable & {
   welcomed?: boolean;
   /* The Friday (a day key) whose dua has been shown. */
   duaSeen?: string | null;
+  /* The chosen ayah that was opened (its `at`), and the day it was. */
+  ayahOpened?: { at: string; day: string } | null;
   setGift: (gift: Gift | null) => void;
   markWelcomed: () => void;
   markDuaSeen: (day: string) => void;
+  markAyahOpened: (at: string, day: string) => void;
 };
 
 export const useExtras = create<ExtrasState>()(
@@ -50,9 +59,11 @@ export const useExtras = create<ExtrasState>()(
       gift: null,
       welcomed: false,
       duaSeen: null,
+      ayahOpened: null,
       setGift: (gift) => set({ gift }),
       markWelcomed: () => set({ welcomed: true }),
       markDuaSeen: (duaSeen) => set({ duaSeen }),
+      markAyahOpened: (at, day) => set({ ayahOpened: { at, day } }),
     }),
     {
       name: "durus:extras",
@@ -72,8 +83,12 @@ export function knownLooks(raw: unknown): PrivateKey[] {
   return PRIVATE_KEYS.filter((k) => raw.includes(k));
 }
 
+/* The signed-in account's token, kept from the last refresh so an ayah's card can send without knowing about sign-in. */
+let tokenOf: (() => Promise<string | null>) | null = null;
+
 /* Asks the server. A failure keeps what is stored: being offline must not take a look away. */
 export async function refreshExtras(getToken: () => Promise<string | null>): Promise<void> {
+  tokenOf = getToken;
   if (!API) return;
   try {
     const token = await getToken();
@@ -88,13 +103,52 @@ export async function refreshExtras(getToken: () => Promise<string | null>): Pro
   }
 }
 
+/* Chooses the ayah on the other one's home page. "preview": she is not switched on yet, so it came to the giver instead. */
+export async function sendAyah(surah: number, ayah: number): Promise<"sent" | "preview" | "failed"> {
+  try {
+    const token = await tokenOf?.();
+    if (!API || !token) return "failed";
+    const res = await fetch(`${API}/api/v1/extras/ayah`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ surah, ayah }),
+    });
+    if (!res.ok) return "failed";
+    const data = (await res.json()) as { sent?: unknown; ayah?: unknown };
+    if (data.sent === true) return "sent";
+    const st = useExtras.getState();
+    const kept = knownAyah(data.ayah);
+    if (st.gift && kept) st.setGift({ ...st.gift, ayah: kept });
+    return "preview";
+  } catch {
+    return "failed";
+  }
+}
+
+/* The chosen ayah to show today: until it is opened, and for the rest of the day it was. */
+export function ayahToShow(gift: Gift | null | undefined, opened: { at: string; day: string } | null | undefined, today: string): SentAyah | null {
+  const a = gift?.ayah;
+  if (!a) return null;
+  return opened?.at === a.at && opened.day !== today ? null : a;
+}
+
 export function forgetExtras(): void {
+  tokenOf = null;
   const st = useExtras.getState();
   if (st.looks.length) st.setLooks([]);
   if (st.gift) st.setGift(null);
 }
 
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");
+
+/* A reference to an ayah that exists, or nothing. */
+export function knownAyah(raw: unknown): SentAyah | undefined {
+  const a = (raw ?? {}) as Record<string, unknown>;
+  const surah = typeof a.surah === "number" ? SURAHS[a.surah - 1] : undefined;
+  if (!surah || typeof a.ayah !== "number" || !Number.isInteger(a.ayah) || a.ayah < 1 || a.ayah > surah.ayahs) return undefined;
+  const at = str(a.at, 40);
+  return at && (a.by === "her" || a.by === "giver") ? { surah: a.surah as number, ayah: a.ayah, at, by: a.by } : undefined;
+}
 
 /* The gift as this build can show it, or nothing: anything malformed is no gift at all. */
 export function knownGift(raw: unknown): Gift | null {
@@ -121,6 +175,8 @@ export function knownGift(raw: unknown): Gift | null {
     name,
     note: { eyebrow: str(n.eyebrow, 60), title: str(n.title, 80), body, sign: str(n.sign, 40) },
     duas,
+    ...(str(g.nameArabic, 40) ? { nameArabic: str(g.nameArabic, 40) } : {}),
+    ...(knownAyah(g.ayah) ? { ayah: knownAyah(g.ayah) } : {}),
   };
 }
 

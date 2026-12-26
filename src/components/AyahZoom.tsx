@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
+import { SendAyah } from "@/gift/SendAyah";
 import { ShareSheet } from "@/components/ShareSheet";
 import { TranslationLine } from "@/components/QuranLayers";
 import { Text } from "@/components/Text";
@@ -333,6 +334,8 @@ export function AyahZoom(p: Props) {
                         )}
                       </View>
                     ) : null}
+
+                    {focus ? null : <SendAyah surah={p.at.surah} ayah={p.at.ayah} />}
 
                     {p.layerState === "loading" && !p.plain ? (
                       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>

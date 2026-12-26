@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { db } from "@/data/client";
 import { clearActiveAccount, resolveProfile } from "@/data/session";
-import { forgetExtras, refreshExtras } from "@/state/extras";
+import { forgetExtras, refreshExtras, useExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
 import { useSession } from "@/state/session";
 import { bootstrapProfile } from "@/sync/bootstrap";
@@ -95,7 +95,10 @@ export function ClerkGate() {
     if (!isLoaded || !isSignedIn) return;
     void syncNow(getToken);
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") void syncNow(getToken);
+      if (state !== "active") return;
+      void syncNow(getToken);
+      /* An ayah may have been sent since; only the accounts with a gift ask. */
+      if (useExtras.getState().gift) void refreshExtras(getToken);
     });
     return () => sub.remove();
   }, [isLoaded, isSignedIn, getToken]);

@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SceneGround } from "@/scenes/SceneGround";
-import type { Gift } from "@/state/extras";
+import { useExtras, type Gift } from "@/state/extras";
 import { MARGIN, space } from "@/theme/layout";
 import { PRIVATE_KEYS, PRIVATE_NAMES, THEMES, type PrivateKey } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
@@ -16,7 +16,7 @@ import { Arrive, Pill } from "./parts";
   phone, full screen, in four parts:
 
     1. a greeting by name, in the Princess look;
-    2. the six looks that are hers alone, each fading into the next with its
+    2. the looks that are hers alone (the ones her account has), each fading into the next with its
        name, so she sees them all before she chooses;
     3. what comes every Friday: a dua the giver chose for her;
     4. the note from the one who made the app.
@@ -25,6 +25,7 @@ import { Arrive, Pill } from "./parts";
   giver can open the same thing from Settings to see what she will see.
 */
 const HOLD = 2800;
+const WORDS = ["", "One look", "Two looks", "Three looks", "Four looks", "Five looks", "Six looks", "Seven looks", "Eight looks", "Nine looks", "Ten looks", "Eleven looks", "Twelve looks"];
 const CROSS = 1100;
 
 /* One look, fading in over whatever was there. */
@@ -43,29 +44,32 @@ function Layer({ look, still }: { look: PrivateKey; still: boolean }) {
 
 function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: () => void }) {
   const insets = useSafeAreaInsets();
+  /* Only the looks this account has, so she is never shown one that is not hers. */
+  const granted = useExtras((st) => st.looks);
+  const LOOKS: readonly PrivateKey[] = granted.length ? granted : PRIVATE_KEYS;
   const [i, setI] = useState(0);
   const [under, setUnder] = useState<number | null>(null);
   const step = () =>
     setI((n) => {
       setUnder(n);
-      return (n + 1) % PRIVATE_KEYS.length;
+      return (n + 1) % LOOKS.length;
     });
   useEffect(() => {
     const id = setTimeout(step, HOLD);
     return () => clearTimeout(id);
   }, [i]);
-  const look = PRIVATE_KEYS[i];
+  const look = LOOKS[i % LOOKS.length];
   const c = THEMES[look].colors;
   return (
     <Pressable accessibilityLabel="Show the next look" onPress={step} style={{ flex: 1 }}>
-      {under !== null ? <SceneGround key={`u${under}`} look={PRIVATE_KEYS[under]} dark={THEMES[PRIVATE_KEYS[under]].dark} /> : null}
+      {under !== null ? <SceneGround key={`u${under}`} look={LOOKS[under % LOOKS.length]} dark={THEMES[LOOKS[under % LOOKS.length]].dark} /> : null}
       <Layer key={`l${i}`} look={look} still={still} />
       <View style={{ flex: 1, paddingTop: insets.top + space(5), paddingBottom: insets.bottom + space(3), paddingHorizontal: MARGIN }}>
         <Arrive still={still} style={{ alignItems: "center", gap: space(1) }}>
           <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
             ONLY FOR YOU
           </Text>
-          <Text maxFontSizeMultiplier={1.2} style={[s.title, { color: c.ink }]}>{`Six looks, made for ${gift.name}`}</Text>
+          <Text maxFontSizeMultiplier={1.2} style={[s.title, { color: c.ink }]}>{`${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`}</Text>
           <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.inkSoft }]}>
             No one else in the world has them.
           </Text>
@@ -77,7 +81,7 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
             </Text>
           </Arrive>
           <View style={{ flexDirection: "row", gap: 7 }}>
-            {PRIVATE_KEYS.map((k, n) => (
+            {LOOKS.map((k, n) => (
               <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink, opacity: n === i ? 0.9 : 0.25 }} />
             ))}
           </View>

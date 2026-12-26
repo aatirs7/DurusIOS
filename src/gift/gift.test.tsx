@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
+import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
 
 import { GiftHost, GiftLinks } from "./GiftHost";
+import { NameBehind } from "./NameBehind";
+import { SendAyah } from "./SendAyah";
 import { useGiftShow } from "./show";
 
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
@@ -35,12 +37,12 @@ it("is nothing at all for an account without the gift", async () => {
 });
 
 it("welcomes her once, through the looks to the note", async () => {
-  useExtras.setState({ gift, looks: ["princess"] });
+  useExtras.setState({ gift, looks: ["princess", "moonlit", "rose"] });
   await render(<GiftHost />);
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
   expect(screen.getByText("Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("See it")));
-  expect(screen.getByText("Six looks, made for Haya")).toBeTruthy();
+  expect(screen.getByText("Three looks, made for Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
   expect(screen.getByText("A dua, chosen for you")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
@@ -68,6 +70,42 @@ it("shows the giver nothing by itself, and each part from Settings", async () =>
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
   /* Looking at it does not use up her one time. */
   expect(useExtras.getState().welcomed).toBe(false);
+});
+
+it("lets each choose an ayah for the other, nobody else, and asks twice", async () => {
+  const none = await render(<SendAyah surah={13} ayah={28} />);
+  expect(screen.queryByText(/home page/)).toBeNull();
+  await none.unmount();
+  useExtras.setState({ gift });
+  const hers = await render(<SendAyah surah={13} ayah={28} />);
+  expect(screen.getByText("Choose for A's home page")).toBeTruthy();
+  await hers.unmount();
+  useExtras.setState({ gift: { ...gift, role: "giver" } });
+  await render(<SendAyah surah={13} ayah={28} />);
+  await act(async () => fireEvent.press(screen.getByText("Choose for Haya's home page")));
+  await act(async () => fireEvent.press(screen.getByText("Tap again to put it on Haya's home page")));
+  /* Signed out here, so it says so rather than pretending. */
+  expect(screen.getByText("Not saved. Tap to try again")).toBeTruthy();
+});
+
+it("shows a sent ayah until it is opened, and through that day", () => {
+  const sent = { surah: 13, ayah: 28, at: "a", by: "giver" as const };
+  const g = { ...gift, ayah: sent };
+  expect(ayahToShow(gift, null, "2026-12-25")).toBeNull();
+  expect(ayahToShow(g, null, "2026-12-30")).toBe(sent);
+  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-25")).toBe(sent);
+  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-26")).toBeNull();
+  expect(ayahToShow(g, { at: "older", day: "2026-12-25" }, "2026-12-26")).toBe(sent);
+  const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
+  expect(knownGift({ ...raw, ayah: sent })?.ayah).toEqual(sent);
+  expect(knownGift({ ...raw, ayah: { ...sent, ayah: 44 } })?.ayah).toBeUndefined();
+});
+
+it("draws her name only where the gift carries it", async () => {
+  await render(<NameBehind />);
+  expect(screen.queryByTestId("name-behind", { includeHiddenElements: true })).toBeNull();
+  await act(async () => useExtras.setState({ gift: { ...gift, nameArabic: "اسم" } }));
+  expect(screen.getByTestId("name-behind", { includeHiddenElements: true })).toBeTruthy();
 });
 
 it("takes only a well formed gift, and turns the duas week by week", () => {

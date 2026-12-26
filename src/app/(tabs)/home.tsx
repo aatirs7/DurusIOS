@@ -40,6 +40,9 @@ import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
 import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
+import { NameBehind } from "@/gift/NameBehind";
+import { localDay } from "@/gift/show";
+import { ayahToShow, useExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -750,7 +753,14 @@ export default function Home() {
     };
   }, []);
   const idleTop = Math.max(space(2), Math.round((bodyH - TOP_ROW - TAB_ROOM - HEAD - BAR_H) / 2));
-  const today = useMemo(() => todayPick(now), [now]);
+  /* An ayah the other one chose takes the chip's place, with a small heart and who chose it (owner, 25 Dec). */
+  const gift = useExtras((st) => st.gift ?? null);
+  const ayahOpened = useExtras((st) => st.ayahOpened ?? null);
+  const sent = ayahToShow(gift, ayahOpened, localDay(now));
+  const today = useMemo(
+    () => (sent ? { label: `Chosen by ${(sent.by === "her" ? gift?.name : gift?.note.sign) || "a friend"}: ${SURAHS[sent.surah - 1].en} ${sent.surah}:${sent.ayah}`, surah: sent.surah, ayah: sent.ayah } : todayPick(now)),
+    [now, sent, gift],
+  );
   const activeTop = space(1);
   /* The group stays centred while the bar is only tapped, lifting just
      enough to clear the keyboard. Once typing starts the mark and question
@@ -805,16 +815,21 @@ export default function Home() {
         onStartShouldSetResponder={() => focused}
         onResponderRelease={() => Keyboard.dismiss()}
       >
+        {typing ? null : <NameBehind />}
         <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" left={<BookmarksButton />} />
         <Animated.View style={spacer} />
         {/* Today's chip, centred in the room above the mark. Glass, so it grows in by scale, never by opacity. */}
         {!active && idleTop > CHIP_H + space(4) ? (
           <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
             <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
-              <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => openTo(today.surah, today.ayah)}>
+              <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => {
+                  /* Kept from the first opening, so it stays for the rest of that day only. */
+                  if (sent && ayahOpened?.at !== sent.at) useExtras.getState().markAyahOpened(sent.at, localDay(now));
+                  openTo(today.surah, today.ayah);
+                }}>
                 <Glass interactive style={[s.pill, { height: CHIP_H, paddingVertical: 0 }]}>
                   <Text variant="label" style={{ color: theme.colors.lapis }}>
-                    {"✦"}
+                    {sent ? "♥\uFE0E" : "✦"}
                   </Text>
                   <Text variant="label" color="inkSoft">
                     {today.label}
