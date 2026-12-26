@@ -172,8 +172,38 @@ describe("the prayer in focus", () => {
     expect(big.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("says it is due on the Lock Screen", () => {
-    expect(texts(layout(asrTime, { widgetFamily: "accessoryRectangular" }))).toContain("Now, not yet marked");
+  /* The Lock Screen goes by the clock alone (owner, 25 Dec): the next thing to come, whether or not the last prayer is marked. */
+  it("shows the next prayer and how long until it on the Lock Screen, marked or not", () => {
+    const tree = layout(asrTime, { widgetFamily: "accessoryRectangular" });
+    const t = texts(tree);
+    expect(t.some((x) => x.startsWith("Maghrib at "))).toBe(true);
+    expect(t.join(" ")).not.toContain("marked");
+    let relative = false;
+    walk(tree, (n) => {
+      if (n.type === "Text" && n.props.dateStyle === "relative") relative = true;
+    });
+    expect(relative).toBe(true);
+  });
+
+  it("counts down to sunrise in Fajr's time, on every Lock Screen widget", () => {
+    const fajr: PrayerProps = { ...base, current: 0, next: 1, nextAt: Date.UTC(2026, 11, 14, 6), prevAt: Date.UTC(2026, 11, 14, 1), endsAt: Date.UTC(2026, 11, 14, 2) };
+    expect(texts(layout(fajr, { widgetFamily: "accessoryRectangular" })).some((x) => x.startsWith("Sunrise at "))).toBe(true);
+    expect(texts(layout(fajr, { widgetFamily: "accessoryInline" }))[0]).toMatch(/^Sunrise /);
+    const circle = layout(fajr, { widgetFamily: "accessoryCircular" });
+    expect(texts(circle)).toContain("Sunrise");
+    let upper = 0;
+    walk(circle, (n) => {
+      if (n.type === "Text" && n.props.timerInterval) upper = (n.props.timerInterval as { upper: Date }).upper.getTime();
+    });
+    expect(upper).toBe(Date.UTC(2026, 11, 14, 2));
+  });
+
+  it("puts the countdown in the circle by default", () => {
+    let timer = false;
+    walk(layout(asrTime, { widgetFamily: "accessoryCircular" }), (n) => {
+      if (n.type === "Text" && n.props.timerInterval) timer = true;
+    });
+    expect(timer).toBe(true);
   });
 });
 

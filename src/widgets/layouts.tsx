@@ -140,32 +140,44 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
     const due = !!p.day && p.current >= 0 && (mk[p.current] ?? 0) === 0;
     const focus = due ? p.current : p.next;
     const at = new Date(due ? p.times[p.current] : p.nextAt);
-    const name = p.names[focus];
     /* Edit Widget's choice first; then this size's own design; then the shared one; then the sky of the hour. */
     const own = p.by && fam ? p.by[fam] : null;
     const sky = (p.look && p.looks && p.looks[p.look]) || (own ? own.sky || p.sky : (p.pick && p.looks && p.looks[p.pick]) || p.sky);
 
     /* What the Lock Screen widgets show, chosen in the widget studio (shared design only). */
     const lk = p.fx || {};
-    const timeOf = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+    /*
+      The Lock Screen goes by the clock alone (owner, 25 Dec, from a user):
+      the next thing to come and how long until it, sunrise included, whether
+      or not the last prayer is marked. Marking stays on the Home Screen.
+    */
+    const toSunrise = p.current === 0 && !!p.endsAt && p.endsAt < p.nextAt;
+    const lockAt = new Date(toSunrise && p.endsAt ? p.endsAt : p.nextAt);
+    const lockFrom = new Date(toSunrise ? p.times[0] : p.prevAt);
+    const lockName = toSunrise ? "Sunrise" : p.names[p.next];
+    const lockArabic = toSunrise ? "الشروق" : p.arabic ? p.arabic[p.next] : "";
+    const lockSym = SYMBOLS[toSunrise ? 0 : p.next];
+    const lockTime = lockAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
     if (fam === "accessoryInline") {
       /* One line of text only: the time is written out here, in the phone's own format. */
-      if (lk.lockInline === "hijri" && p.hijri) return <Text>{`${p.hijri}, ${name} ${timeOf}`}</Text>;
-      if (lk.lockInline === "city" && p.place) return <Text>{`${p.place}, ${name} ${timeOf}`}</Text>;
-      return <Text>{`${name} ${timeOf}`}</Text>;
+      if (lk.lockInline === "hijri" && p.hijri) return <Text>{`${p.hijri}, ${lockName} ${lockTime}`}</Text>;
+      if (lk.lockInline === "city" && p.place) return <Text>{`${p.place}, ${lockName} ${lockTime}`}</Text>;
+      return <Text>{`${lockName} ${lockTime}`}</Text>;
     }
 
     if (fam === "accessoryCircular") {
-      /* Small and round: the hour's symbol, the prayer and its time, nothing more. Or, as chosen, its countdown, or the symbol large. */
+      /* Small and round: the prayer, its time and how long until it. Or, as chosen, the symbol with the countdown, or the symbol large. */
+      const timer = <Text timerInterval={{ lower: lockFrom, upper: lockAt }} countsDown modifiers={[font({ size: 10, weight: "semibold", design: "rounded" }), monospacedDigit(), multilineTextAlignment("center"), frame({ width: 50 }), lineLimit(1)]} />;
       if (lk.lockCircle === "count") {
         return (
           <ZStack modifiers={[widgetURL("durus://barakah")]}>
             <Circle modifiers={[opacity(0.18)]} />
             <VStack spacing={0}>
-              <Image systemName={SYMBOLS[focus] as never} size={11} />
-              <Text modifiers={[font({ size: 11, weight: "bold" }), lineLimit(1)]}>{name}</Text>
-              <Text timerInterval={{ lower: new Date(p.prevAt), upper: at }} countsDown modifiers={[font({ size: 10, weight: "semibold", design: "rounded" }), monospacedDigit(), multilineTextAlignment("center"), frame({ width: 50 }), lineLimit(1)]} />
+              <Image systemName={lockSym as never} size={11} />
+              <Text modifiers={[font({ size: 11, weight: "bold" }), lineLimit(1)]}>{lockName}</Text>
+              {timer}
             </VStack>
           </ZStack>
         );
@@ -175,8 +187,8 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           <ZStack modifiers={[widgetURL("durus://barakah")]}>
             <Circle modifiers={[opacity(0.18)]} />
             <VStack spacing={2}>
-              <Image systemName={SYMBOLS[focus] as never} size={22} />
-              <Text modifiers={[font({ size: 11, weight: "semibold" }), lineLimit(1)]}>{name}</Text>
+              <Image systemName={lockSym as never} size={22} />
+              <Text modifiers={[font({ size: 11, weight: "semibold" }), lineLimit(1)]}>{lockName}</Text>
             </VStack>
           </ZStack>
         );
@@ -186,9 +198,9 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
           {/* expo-widgets 55 cannot render AccessoryWidgetBackground (it shows "Unable to get the view"), so a faint circle stands in. */}
           <Circle modifiers={[opacity(0.18)]} />
           <VStack spacing={0}>
-            <Image systemName={SYMBOLS[focus] as never} size={11} />
-            <Text modifiers={[font({ size: 12, weight: "bold" }), lineLimit(1)]}>{name}</Text>
-            <Text modifiers={[font({ size: 11, weight: "medium" }), lineLimit(1)]}>{at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/[^0-9]?[AP]M$/i, "")}</Text>
+            <Text modifiers={[font({ size: 11, weight: "bold" }), lineLimit(1)]}>{lockName}</Text>
+            <Text modifiers={[font({ size: 10, weight: "medium" }), lineLimit(1)]}>{lockTime.replace(/[^0-9]?[AP]M$/i, "")}</Text>
+            {timer}
           </VStack>
         </ZStack>
       );
@@ -200,23 +212,19 @@ export const prayerTimesLayout = (p: PrayerProps, env: WidgetEnvironment) => {
         <VStack modifiers={[widgetURL("durus://barakah")]} alignment="leading" spacing={1}>
           {lk.lockTop === "none" ? null : (
             <Text modifiers={[font({ size: 16, weight: "bold" }), lineLimit(1)]}>
-              {(lk.lockTop === "city" && p.place) || (lk.lockTop === "both" && p.place && p.hijri ? `${p.hijri}, ${p.place}` : "") || p.hijri || name}
+              {(lk.lockTop === "city" && p.place) || (lk.lockTop === "both" && p.place && p.hijri ? `${p.hijri}, ${p.place}` : "") || p.hijri || lockName}
             </Text>
           )}
           {/* The Arabic name stands in a Text of its own, never joined to English. */}
-          {lk.lockAr && p.arabic && p.arabic[focus] ? (
+          {lk.lockAr && lockArabic ? (
             <HStack spacing={6}>
-              <Text modifiers={[font({ size: lk.lockTop === "none" ? 18 : 15, weight: "semibold" }), lineLimit(1)]}>{p.arabic[focus]}</Text>
-              <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{timeOf}</Text>
+              <Text modifiers={[font({ size: lk.lockTop === "none" ? 18 : 15, weight: "semibold" }), lineLimit(1)]}>{lockArabic}</Text>
+              <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{lockTime}</Text>
             </HStack>
           ) : (
-            <Text modifiers={[font({ size: lk.lockTop === "none" ? 16 : 14, weight: lk.lockTop === "none" ? "bold" : "semibold" }), lineLimit(1)]}>{`${name} at ${timeOf}`}</Text>
+            <Text modifiers={[font({ size: lk.lockTop === "none" ? 16 : 14, weight: lk.lockTop === "none" ? "bold" : "semibold" }), lineLimit(1)]}>{`${lockName} at ${lockTime}`}</Text>
           )}
-          {lk.lockNoCount ? null : due ? (
-            <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>Now, not yet marked</Text>
-          ) : (
-            <Text date={at} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />
-          )}
+          {lk.lockNoCount ? null : <Text date={lockAt} dateStyle="relative" modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]} />}
         </VStack>
       );
     }

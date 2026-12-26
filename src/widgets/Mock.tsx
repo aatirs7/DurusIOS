@@ -417,8 +417,13 @@ export function MockLock({ m, now, w, h, style }: { m: PrayerProps; now: number;
   const ink = wall.ink;
   const tall = h > w * 1.4;
   const u = tall ? w / 390 : Math.min(w / 390, h / 250) * 1.15;
-  const name = m.names[m.next];
-  const timeOf = clock(m.nextAt);
+  /* As the real Lock Screen widgets: by the clock alone, the next thing to come, sunrise included (owner, 25 Dec). */
+  const toSunrise = m.current === 0 && !!m.endsAt && m.endsAt < m.nextAt;
+  const nextAt = toSunrise && m.endsAt ? m.endsAt : m.nextAt;
+  const name = toSunrise ? "Sunrise" : m.names[m.next];
+  const arabicName = toSunrise ? "الشروق" : m.arabic ? m.arabic[m.next] : "";
+  const glyph = toSunrise ? 0 : m.next;
+  const timeOf = clock(nextAt);
   const top = style?.lockTop ?? "hijri";
   const first = top === "none" ? "" : top === "city" ? m.place || m.hijri : top === "both" ? [m.hijri, m.place].filter(Boolean).join(", ") : m.hijri || name;
   const inline = style?.lockInline === "hijri" && m.hijri ? `${m.hijri}, ${name} ${timeOf}` : style?.lockInline === "city" && m.place ? `${m.place}, ${name} ${timeOf}` : `${name} ${timeOf}`;
@@ -454,31 +459,32 @@ export function MockLock({ m, now, w, h, style }: { m: PrayerProps; now: number;
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 * u, marginTop: 4 * u }}>
           <View style={{ width: 158 * u, gap: 1 * u }}>
             {first ? <T style={{ fontSize: 16 * u, fontWeight: "700", color: ink }}>{first}</T> : null}
-            {style?.lockArabic && m.arabic && m.arabic[m.next] ? (
+            {style?.lockArabic && arabicName ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 * u }}>
                 <RNText allowFontScaling={false} numberOfLines={1} style={{ fontSize: (top === "none" ? 18 : 15) * u, fontWeight: "600", color: ink, writingDirection: "rtl" }}>
-                  {m.arabic[m.next]}
+                  {arabicName}
                 </RNText>
                 <T style={{ fontSize: 14 * u, fontWeight: "600", color: ink }}>{timeOf}</T>
               </View>
             ) : (
               <T style={{ fontSize: (top === "none" ? 16 : 14) * u, fontWeight: top === "none" ? "700" : "600", color: ink }}>{`${name} at ${timeOf}`}</T>
             )}
-            {style?.lockNoCount ? null : <T style={{ fontSize: 14 * u, fontWeight: "600", color: soft }}>{relative(m.nextAt - now)}</T>}
+            {style?.lockNoCount ? null : <T style={{ fontSize: 14 * u, fontWeight: "600", color: soft }}>{relative(nextAt - now)}</T>}
           </View>
           <View style={{ width: 64 * u, height: 64 * u, borderRadius: 32 * u, backgroundColor: withAlpha(ink, 0.18), alignItems: "center", justifyContent: "center" }}>
-            <HourGlyph i={m.next} color={ink} size={(circle === "symbol" ? 22 : 11) * u} />
+            {circle === "time" ? null : <HourGlyph i={glyph} color={ink} size={(circle === "symbol" ? 22 : 11) * u} />}
             {circle === "symbol" ? (
               <T style={{ fontSize: 11 * u, fontWeight: "600", color: ink }}>{name}</T>
             ) : circle === "count" ? (
               <>
                 <T style={{ fontSize: 11 * u, fontWeight: "700", color: ink }}>{name}</T>
-                <T style={{ fontSize: 10 * u, fontWeight: "600", color: ink, fontVariant: ["tabular-nums"] }}>{countdown(m.nextAt - now)}</T>
+                <T style={{ fontSize: 10 * u, fontWeight: "600", color: ink, fontVariant: ["tabular-nums"] }}>{countdown(nextAt - now)}</T>
               </>
             ) : (
               <>
-                <T style={{ fontSize: 12 * u, fontWeight: "700", color: ink }}>{name}</T>
-                <T style={{ fontSize: 11 * u, fontWeight: "500", color: ink }}>{timeOf.replace(/\s?[AP]M$/i, "")}</T>
+                <T style={{ fontSize: 11 * u, fontWeight: "700", color: ink }}>{name}</T>
+                <T style={{ fontSize: 10 * u, fontWeight: "500", color: ink }}>{timeOf.replace(/\s?[AP]M$/i, "")}</T>
+                <T style={{ fontSize: 10 * u, fontWeight: "600", color: ink, fontVariant: ["tabular-nums"] }}>{countdown(nextAt - now)}</T>
               </>
             )}
           </View>
