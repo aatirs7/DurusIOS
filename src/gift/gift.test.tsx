@@ -53,6 +53,27 @@ it("welcomes her once, through the looks to the note", async () => {
   expect(useExtras.getState().welcomed).toBe(true);
 });
 
+it("opens on the sky when the gift has places, and each star can be opened in any order", async () => {
+  const places = [
+    { look: "dubai" as const, label: "One place", line: "A line." },
+    { look: "jade" as const, label: "Another", line: "B line." },
+  ];
+  useExtras.setState({ gift: { ...gift, places, nameArabic: "اسم", ending: { text: "The end", ref: "R" } }, looks: ["princess", "dubai", "jade"] });
+  await render(<GiftHost />);
+  await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
+  expect(screen.getByTestId("gift-stars")).toBeTruthy();
+  /* The second first: nothing asks for an order. */
+  await act(async () => fireEvent.press(screen.getByLabelText("Another")));
+  expect(screen.getByText("B line.")).toBeTruthy();
+  /* The way on is there before every star is opened. */
+  await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
+  expect(screen.getByText("And these, made for you")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByText("Look for the glow")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByText("To Princess Haya")).toBeTruthy();
+});
+
 it("shows the giver nothing by itself, and each part from Settings", async () => {
   useExtras.setState({ gift: { ...gift, role: "giver" } });
   await render(
@@ -106,6 +127,12 @@ it("draws her name only where the gift carries it", async () => {
   expect(screen.queryByTestId("name-behind", { includeHiddenElements: true })).toBeNull();
   await act(async () => useExtras.setState({ gift: { ...gift, nameArabic: "اسم" } }));
   expect(screen.getByTestId("name-behind", { includeHiddenElements: true })).toBeTruthy();
+});
+
+it("keeps only places this build can draw", () => {
+  const raw = { role: "her", name: "Haya", note: { body: ["x"] }, places: [{ look: "nowhere", label: "X" }, { look: "jade", label: "Y", line: "z" }, { look: "jade", label: "Twice" }], ending: { text: "t", ayah: "2:115" } };
+  expect(knownGift(raw)?.places).toEqual([{ look: "jade", label: "Y", line: "z" }]);
+  expect(knownGift(raw)?.ending).toEqual({ text: "t", ayah: "2:115" });
 });
 
 it("takes only a well formed gift, and turns the duas week by week", () => {

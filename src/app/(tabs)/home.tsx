@@ -40,6 +40,7 @@ import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
 import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
+import { CHOSEN_GLOW } from "@/theme/tokens";
 import { NameBehind } from "@/gift/NameBehind";
 import { localDay } from "@/gift/show";
 import { ayahToShow, useExtras } from "@/state/extras";
@@ -753,13 +754,13 @@ export default function Home() {
     };
   }, []);
   const idleTop = Math.max(space(2), Math.round((bodyH - TOP_ROW - TAB_ROOM - HEAD - BAR_H) / 2));
-  /* An ayah the other one chose takes the chip's place, with a small heart and who chose it (owner, 25 Dec). */
+  /* An ayah the other one chose takes the chip's place; only a glow round it says so, blue for the giver's choices and pink for hers (owner, 25 Dec). */
   const gift = useExtras((st) => st.gift ?? null);
   const ayahOpened = useExtras((st) => st.ayahOpened ?? null);
   const sent = ayahToShow(gift, ayahOpened, localDay(now));
   const today = useMemo(
-    () => (sent ? { label: `Chosen by ${(sent.by === "her" ? gift?.name : gift?.note.sign) || "a friend"}: ${SURAHS[sent.surah - 1].en} ${sent.surah}:${sent.ayah}`, surah: sent.surah, ayah: sent.ayah } : todayPick(now)),
-    [now, sent, gift],
+    () => (sent ? { label: `Today's ayah: ${SURAHS[sent.surah - 1].en} ${sent.surah}:${sent.ayah}`, surah: sent.surah, ayah: sent.ayah } : todayPick(now)),
+    [now, sent],
   );
   const activeTop = space(1);
   /* The group stays centred while the bar is only tapped, lifting just
@@ -827,9 +828,30 @@ export default function Home() {
                   if (sent && ayahOpened?.at !== sent.at) useExtras.getState().markAyahOpened(sent.at, localDay(now));
                   openTo(today.surah, today.ayah);
                 }}>
+                {/* A plain ring behind the glass, so the glass itself is untouched. */}
+                {sent ? (
+                  <View
+                    testID="chosen-glow"
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      top: -2,
+                      bottom: -2,
+                      left: -2,
+                      right: -2,
+                      borderRadius: CHIP_H,
+                      borderWidth: 2,
+                      borderColor: CHOSEN_GLOW[sent.by],
+                      shadowColor: CHOSEN_GLOW[sent.by],
+                      shadowOpacity: 0.9,
+                      shadowRadius: 10,
+                      shadowOffset: { width: 0, height: 0 },
+                    }}
+                  />
+                ) : null}
                 <Glass interactive style={[s.pill, { height: CHIP_H, paddingVertical: 0 }]}>
                   <Text variant="label" style={{ color: theme.colors.lapis }}>
-                    {sent ? "♥\uFE0E" : "✦"}
+                    {"✦"}
                   </Text>
                   <Text variant="label" color="inkSoft">
                     {today.label}

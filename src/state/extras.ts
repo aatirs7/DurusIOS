@@ -26,11 +26,15 @@ export type Gift = {
   name: string;
   note: { eyebrow: string; title: string; body: string[]; sign: string };
   duas: GiftDua[];
+  /* The places that are part of her, each a star in the welcome (owner, 25 Dec), and the ayah they end on. */
+  places?: GiftPlace[];
+  ending?: GiftDua;
   /* Her name in Arabic, for behind the greeting. */
   nameArabic?: string;
   /* The latest ayah the other one chose for this home page, and when (owner, 25 Dec). A reference only, never words. */
   ayah?: SentAyah;
 };
+export type GiftPlace = { look: PrivateKey; label: string; line: string };
 export type SentAyah = { surah: number; ayah: number; at: string; by: "her" | "giver" };
 
 type ExtrasState = Hydratable & {
@@ -170,11 +174,22 @@ export function knownGift(raw: unknown): Gift | null {
     if (str(x.ref, 80)) dua.ref = str(x.ref, 80);
     duas.push(dua);
   }
+  const places: GiftPlace[] = [];
+  for (const p of Array.isArray(g.places) ? g.places : []) {
+    const x = (p ?? {}) as Record<string, unknown>;
+    const look = knownLooks([x.look])[0];
+    const label = str(x.label, 30);
+    if (look && label && places.length < 6 && !places.some((q) => q.look === look)) places.push({ look, label, line: str(x.line, 200) });
+  }
+  const e = (g.ending ?? {}) as Record<string, unknown>;
+  const ending: GiftDua | null = str(e.text, 500) ? { text: str(e.text, 500), ...(/^\d{1,3}:\d{1,3}$/.test(str(e.ayah, 8)) ? { ayah: str(e.ayah, 8) } : {}), ...(str(e.ref, 80) ? { ref: str(e.ref, 80) } : {}) } : null;
   return {
     role: g.role,
     name,
     note: { eyebrow: str(n.eyebrow, 60), title: str(n.title, 80), body, sign: str(n.sign, 40) },
     duas,
+    ...(places.length ? { places } : {}),
+    ...(ending ? { ending } : {}),
     ...(str(g.nameArabic, 40) ? { nameArabic: str(g.nameArabic, 40) } : {}),
     ...(knownAyah(g.ayah) ? { ayah: knownAyah(g.ayah) } : {}),
   };

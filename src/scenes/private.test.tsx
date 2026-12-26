@@ -40,7 +40,7 @@ describe("the private looks", () => {
     /* The stored choice stays one every build knows. */
     expect(useThemeChoice.getState().choice).toBe("dark");
     const walk = ["flower"];
-    for (let i = 0; i < 9; i++) walk.push(nextStop(walk[walk.length - 1] as never, PRIVATE_KEYS));
+    for (let i = 0; i < PRIVATE_KEYS.length + 3; i++) walk.push(nextStop(walk[walk.length - 1] as never, PRIVATE_KEYS));
     expect(walk).toEqual(["flower", "dark", "light", ...PRIVATE_KEYS, "flower"]);
     /* Picking a plain look takes the private one off. */
     useThemeChoice.getState().setChoice("light");
