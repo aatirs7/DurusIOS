@@ -21,8 +21,7 @@ import { useTheme } from "@/theme/useTheme";
   A small announcement for pinning your place in a surah (owner, 25 Dec).
   Live for everyone: once, on a main tab, from the second day Durus is
   opened, never in the same sitting as the widgets announcement or the
-  review ask, and never over a welcome still to be seen. The owner can
-  still open it from Settings.
+  review ask, and never over a welcome still to be seen.
 */
 /* After the widgets announcement's 2.5 seconds and before the review ask's four, so they claim the screen in that order. */
 const WAIT_MS = 3200;

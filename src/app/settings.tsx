@@ -319,7 +319,7 @@ export default function SettingsHub() {
               <Text variant="label" color="inkSoft" numberOfLines={1}>
                 {user?.primaryEmailAddress?.emailAddress ?? "Signed in"}
               </Text>
-              <Text variant="label" color="inkFaint" numberOfLines={1}>
+              <Text variant="label" color="inkSoft" numberOfLines={1}>
                 {syncLine(profileId, tick)}
               </Text>
             </>
@@ -354,7 +354,7 @@ export default function SettingsHub() {
           value={find}
           onChangeText={setFind}
           placeholder="Search settings: offline, reciter, reminders"
-          placeholderTextColor={theme.colors.inkFaint}
+          placeholderTextColor={theme.colors.inkSoft}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"

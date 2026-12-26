@@ -40,7 +40,7 @@ export function PrivateLooks() {
               haptics.select();
               switchTheme(theme.key, k, () => setPrivateLook(k), still);
             }}
-            style={({ pressed }) => ({ alignItems: "center", gap: 4, minWidth: 92, paddingVertical: space(0.75), opacity: pressed ? 0.6 : on ? 1 : 0.75 })}
+            style={({ pressed }) => ({ alignItems: "center", gap: 4, minWidth: 92, paddingVertical: space(0.75), opacity: pressed ? 0.6 : 1 })}
           >
             <Glyph color={color} size={24} />
             <Text variant="label" style={{ color, textAlign: "center" }}>

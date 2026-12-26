@@ -2,8 +2,6 @@ import { usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState, Pressable, Text, View } from "react-native";
 
-import { useIntroFilm } from "@/components/intro/core";
-import { usePinIntro } from "@/components/PinIntro";
 import { haptics } from "@/lib/haptics";
 import { Guard } from "@/scenes/Guard";
 import { duaFor, useExtras } from "@/state/extras";
@@ -79,16 +77,14 @@ export function GiftLinks() {
   const theme = useTheme();
   if (!gift) return null;
   const giver = gift.role === "giver";
-  const link = (label: string, what: "welcome" | "dua" | "widgets" | "pin") => (
+  const link = (label: string, what: "welcome" | "dua") => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
       onPress={() => {
         haptics.select();
-        if (what === "widgets") useIntroFilm.getState().show("home");
-        else if (what === "pin") usePinIntro.getState().show();
-        else open(what);
+        open(what);
       }}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
@@ -102,10 +98,6 @@ export function GiftLinks() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space(2.5), rowGap: space(0.75) }}>
         {link(giver ? `Preview ${gift.name}'s welcome` : "Your welcome", "welcome")}
         {gift.duas.length ? link(giver ? "Preview the Friday dua" : "This week's dua", "dua") : null}
-        {/* The widgets announcement, before anyone else sees it (owner, 19 Dec). */}
-        {giver ? link("Preview the widgets announcement", "widgets") : null}
-        {/* The pin announcement, before anyone else sees it (owner, 25 Dec). */}
-        {giver ? link("Preview the pin announcement", "pin") : null}
       </View>
       <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: FONTS.uiRegular, fontSize: 13, color: theme.colors.inkSoft, textAlign: "center" }}>{`Made for ${gift.name}`}</Text>
     </View>

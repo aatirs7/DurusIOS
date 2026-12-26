@@ -20,7 +20,7 @@ const WAIT_MS = 2500;
   The widgets announcement, live for everyone (owner, 19 Dec): once, on a
   main tab, from the second day Durus is opened (never on the first
   opening), never over a welcome still to be seen, and never in the same
-  sitting as the review ask. The owner can still open it from Settings.
+  sitting as the review ask.
 */
 export function IntroFilms() {
   const film = useIntroFilm((s) => s.film);

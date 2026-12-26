@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type Ref } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -15,6 +15,7 @@ import { requestPermission } from "@/lib/notifications";
 import { useSession } from "@/state/session";
 import { pendingCount } from "@/sync/engine";
 import { MARGIN, space } from "@/theme/layout";
+import { isPrivateKey, withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
@@ -34,8 +35,10 @@ import { useTheme } from "@/theme/useTheme";
   Built like the tabs and the adhkar page: a bar at the top holds Back on
   glass and the title, and the page scrolls in the space below it, so
   nothing runs up under the status bar and no paper band covers the ground.
-  `hub` is the Settings hub: the garden keeps its meadow and petals there,
-  and the pages behind it keep a calm ground.
+  Every page keeps a calm ground, the hub too: only the look's own sky, with
+  no meadow or skyline behind the words (owner, 26 Dec: "for all themes make
+  sure settings is visible"). A private look also gets a wash of its own
+  paper color, since several skies are too pale or too bright for small text.
 */
 export const BAR_H = 52;
 
@@ -70,7 +73,8 @@ export function SettingsPage({
     );
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
-      <Breath calm={!hub} />
+      <Breath calm />
+      {isPrivateKey(theme.key) ? <View testID="settings-wash" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(theme.colors.paper, 0.6) }]} /> : null}
       <View style={{ height: insets.top + BAR_H, paddingTop: insets.top + 6, paddingHorizontal: MARGIN, flexDirection: "row", alignItems: "flex-start" }}>
         <Pressable
           accessibilityRole="button"

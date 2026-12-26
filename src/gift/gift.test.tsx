@@ -127,6 +127,8 @@ it("draws her name only where the gift carries it", async () => {
   expect(screen.queryByTestId("name-behind", { includeHiddenElements: true })).toBeNull();
   await act(async () => useExtras.setState({ gift: { ...gift, nameArabic: "اسم" } }));
   expect(screen.getByTestId("name-behind", { includeHiddenElements: true })).toBeTruthy();
+  await act(async () => useExtras.setState({ gift: { ...gift, role: "giver", nameArabic: "اسم" } }));
+  expect(screen.queryByTestId("name-behind", { includeHiddenElements: true })).toBeNull();
 });
 
 it("keeps only places this build can draw", () => {
