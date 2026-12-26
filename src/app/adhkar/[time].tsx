@@ -273,7 +273,7 @@ function DhikrPage({
   return (
     <View style={[s.page, { width }]}>
       <View style={{ alignItems: "center", gap: space(0.5) }}>
-        <Text variant="eyebrow" color="inkSoft">
+        <Text bare variant="eyebrow" color="inkSoft">
           {d.repeat === 1 ? "Say once" : `Say ${d.repeat} times`}
         </Text>
         <Text
@@ -328,7 +328,7 @@ function DhikrPage({
             {quran.map((q) => (
               <View key={q.surah} style={{ gap: space(0.5) }}>
                 {quran.length > 1 ? (
-                  <Text
+                  <Text bare
                     variant="label"
                     color="inkFaint"
                     style={{ textAlign: "center" }}
@@ -354,7 +354,7 @@ function DhikrPage({
               </View>
             ))}
             {quran.length > 0 ? (
-              <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+              <Text bare variant="label" color="inkFaint" style={{ textAlign: "center" }}>
                 Hold an ayah to see it larger, or pinch to zoom
               </Text>
             ) : null}
@@ -369,7 +369,7 @@ function DhikrPage({
         {part === "say" ? (
           <View style={{ gap: space(1) }}>
             {d.lead ? (
-              <Text color="inkSoft" style={s.prose}>
+              <Text bare color="inkSoft" style={s.prose}>
                 {d.lead.translit}
               </Text>
             ) : null}
@@ -385,7 +385,7 @@ function DhikrPage({
 
         {part === "origin" ? (
           <View style={{ gap: space(1.5), alignItems: "center" }}>
-            <Text color="inkSoft" style={s.prose}>
+            <Text bare color="inkSoft" style={s.prose}>
               {d.about}
             </Text>
             <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
@@ -482,7 +482,7 @@ export default function AdhkarWalk() {
 
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
-      <Breath />
+      <Breath words="page" />
       <View style={s.top}>
         <Pressable
           accessibilityRole="button"
@@ -495,7 +495,7 @@ export default function AdhkarWalk() {
         </Pressable>
         <View style={{ flex: 1, alignItems: "center" }}>
           <Text>{title}</Text>
-          <Text variant="label" color="inkSoft">
+          <Text bare variant="label" color="inkSoft">
             {finished ? "Complete" : `${i + 1} of ${list.length}`}
           </Text>
         </View>
@@ -536,7 +536,7 @@ export default function AdhkarWalk() {
           <Text variant="pageTitle" style={{ textAlign: "center" }}>
             {`${title} complete`}
           </Text>
-          <Text color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare color="inkSoft" style={{ textAlign: "center" }}>
             Marked for today in Barakah.
           </Text>
           <Pressable
@@ -553,11 +553,11 @@ export default function AdhkarWalk() {
             onPress={() => goTo(list.length - 1)}
             hitSlop={10}
           >
-            <Text variant="label" color="inkSoft">
+            <Text bare variant="label" color="inkSoft">
               Go back through them
             </Text>
           </Pressable>
-          <Text
+          <Text bare
             variant="label"
             color="inkFaint"
             style={{ textAlign: "center", paddingTop: space(3) }}

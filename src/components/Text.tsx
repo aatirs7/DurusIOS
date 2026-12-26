@@ -7,7 +7,16 @@ import { useTheme } from "@/theme/useTheme";
 export type TextProps = RNTextProps & {
   variant?: TextVariant;
   color?: ColorToken;
+  /* Words set straight on the page's ground, with no glass or card under them. */
+  bare?: boolean;
 };
+
+/*
+  On a private look the ground is a picture, and its soft inks are too close to
+  the towers and domes to read there, blurred or not (owner, 26 Dec). So bare
+  words are drawn in the full ink. Light, Dark and Flower are not touched.
+*/
+const softInk = (c: ColorToken) => c === "inkSoft" || c === "inkFaint";
 
 /*
   The one place allowed to reach react-native's Text. Everything else in the app
@@ -19,7 +28,7 @@ export type TextProps = RNTextProps & {
   rule 3: Arabic and English never share a text node, because bidi reorders them
   around each other.
 */
-export function Text({ variant = "body", color = "ink", style, ...rest }: TextProps) {
+export function Text({ variant = "body", color = "ink", bare = false, style, ...rest }: TextProps) {
   const theme = useTheme();
   return (
     /* Larger Text sizes are honoured up to 1.3x, so the one-screen layouts
@@ -27,7 +36,7 @@ export function Text({ variant = "body", color = "ink", style, ...rest }: TextPr
     <RNText
       maxFontSizeMultiplier={1.3}
       {...rest}
-      style={[textStyles[variant], { color: theme.colors[color] }, style]}
+      style={[textStyles[variant], { color: theme.colors[bare && theme.ground === "scene" && softInk(color) ? "ink" : color] }, style]}
     />
   );
 }

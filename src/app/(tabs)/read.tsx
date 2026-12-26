@@ -216,7 +216,7 @@ export default function Read() {
   const header = finding ? (
     place ? (
       place.ayah === null ? (
-        <Text color="inkSoft" style={{ textAlign: "center", paddingVertical: space(2) }}>
+        <Text bare color="inkSoft" style={{ textAlign: "center", paddingVertical: space(2) }}>
           {`${SURAHS[place.surah - 1].en} has ${SURAHS[place.surah - 1].ayahs} ayahs`}
         </Text>
       ) : (
@@ -238,7 +238,7 @@ export default function Read() {
         </Pressable>
       )
     ) : found.length === 0 ? (
-      <Text color="inkSoft" style={{ textAlign: "center", paddingTop: space(3) }}>
+      <Text bare color="inkSoft" style={{ textAlign: "center", paddingTop: space(3) }}>
         No surah by that name or number
       </Text>
     ) : (
@@ -271,7 +271,7 @@ export default function Read() {
       ) : null}
       {bookmarks.length > 0 ? (
         <View style={{ paddingBottom: space(2.5), gap: space(1) }}>
-          <Text
+          <Text bare
             variant="eyebrow"
             color="inkSoft"
             style={{ textAlign: "center" }}
@@ -326,7 +326,7 @@ export default function Read() {
   if (by === "juz" && !finding) {
     return (
       <Screen tab>
-        <Breath />
+        <Breath words="page" />
         {topBar}
         {findBar}
         <FlatList
@@ -370,7 +370,7 @@ export default function Read() {
 
   return (
     <Screen tab>
-      <Breath />
+      <Breath words="page" />
       {topBar}
       {findBar}
       <FlatList

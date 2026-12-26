@@ -622,7 +622,7 @@ export default function Barakah() {
 
   return (
     <TabSafe style={s.safe}>
-      <Breath />
+      <Breath words="page" />
       <View style={[s.body, { paddingBottom: TAB_CLEAR }]}>
         <TopBar
           title="Barakah"
@@ -641,11 +641,11 @@ export default function Barakah() {
             </Glass>
           </Pressable>
           <View style={{ alignItems: "center" }}>
-            <Text variant="eyebrow" color="inkSoft">
+            <Text bare variant="eyebrow" color="inkSoft">
               {isToday ? "Today" : gregorianDate(localDate(day))}
             </Text>
             {hijri ? (
-              <Text variant="label" color="inkFaint">
+              <Text bare variant="label" color="inkFaint">
                 {hijri}
               </Text>
             ) : null}
@@ -682,7 +682,7 @@ export default function Barakah() {
                   lineHeight: roomy ? 44 : 34,
                 }}
               >{`${summary.done}`}</Text>
-              <Text
+              <Text bare
                 variant="label"
                 color="inkSoft"
               >{`of ${summary.applicable}`}</Text>
@@ -702,7 +702,7 @@ export default function Barakah() {
                   ? `All ${summary.applicable} done ${isToday ? "today" : "that day"}`
                   : `${summary.done} of ${summary.applicable} done ${isToday ? "today" : "that day"}`}
             </Text>
-            <Text variant="label" color="inkSoft">
+            <Text bare variant="label" color="inkSoft">
               {percent === null
                 ? "Consistency starts counting today"
                 : `${percent}% consistent over 30 days`}
@@ -730,7 +730,7 @@ export default function Barakah() {
                         },
                       ]}
                     />
-                    <Text
+                    <Text bare
                       variant="label"
                       color={d === today ? "ink" : "inkFaint"}
                       style={{ fontSize: 10, lineHeight: 12 }}
@@ -807,7 +807,7 @@ export default function Barakah() {
           bounces={scrolls}
         >
           {due.length === 0 ? (
-            <Text
+            <Text bare
               color="inkSoft"
               style={{ textAlign: "center", paddingTop: space(4) }}
             >

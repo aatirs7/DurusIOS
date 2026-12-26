@@ -96,7 +96,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
         <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 38, lineHeight: 46 }}>
           {timed ? spell(secondsOf(at)) : many(at.ayahs, "ayah")}
         </Text>
-        <Text variant="label" color="inkSoft">
+        <Text bare variant="label" color="inkSoft">
           {timed && day ? `${name}, ${many(day.ayahs, "ayah")} read` : name}
         </Text>
       </View>
@@ -126,7 +126,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
                   </View>
                 )}
               </View>
-              <Text variant="label" color={d.day === today ? "ink" : "inkFaint"}>
+              <Text bare variant="label" color={d.day === today ? "ink" : "inkFaint"}>
                 {"SMTWTFS"[weekday(d.day)]}
               </Text>
             </Pressable>
@@ -140,7 +140,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
             <Text style={{ fontSize: 17, lineHeight: 23 }}>{spell(at[key])}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <View style={[s.dot, { backgroundColor: colour[key] }]} />
-              <Text variant="label" color="inkSoft">
+              <Text bare variant="label" color="inkSoft">
                 {label}
               </Text>
             </View>
@@ -148,7 +148,7 @@ export function WeekPage({ width, height }: { width: number; height: number }) {
         ))}
       </View>
       {since === null || week.days[0].day < since ? (
-        <Text variant="label" color="inkFaint" style={{ textAlign: "center", marginTop: -space(1) }}>
+        <Text bare variant="label" color="inkFaint" style={{ textAlign: "center", marginTop: -space(1) }}>
           {since === null || since === today ? "Time is counted from today" : `Time is counted from ${NAMES[weekday(since)]}`}
         </Text>
       ) : null}

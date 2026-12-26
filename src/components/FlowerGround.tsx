@@ -124,7 +124,7 @@ export function FlowerGround({ calm = false, frost = false }: { calm?: boolean; 
 /* For screens that keep a plain ground in Light and Dark but should bloom in Flower (Progress). */
 export function FlowerOnly() {
   const theme = useTheme();
-  if (isPrivateKey(theme.key)) return <SceneGround look={theme.key} dark={theme.dark} />;
+  if (isPrivateKey(theme.key)) return <SceneGround look={theme.key} dark={theme.dark} words="page" />;
   return theme.key === "flower" ? <FlowerGround /> : null;
 }
 

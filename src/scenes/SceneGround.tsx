@@ -3,11 +3,11 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { BlurView } from "expo-blur";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { useTabTop } from "@/components/TabSafe";
 import { GlassGrid } from "@/onboarding/Garden";
-import { SCENE_SKY, THEMES, type PrivateKey } from "@/theme/tokens";
+import { SCENE_SKY, THEMES, withAlpha, type PrivateKey } from "@/theme/tokens";
 
 import { Guard } from "./Guard";
 
@@ -68,7 +68,46 @@ function Veil({ on, w, h, look, dark }: { on: boolean; w: number; h: number; loo
   );
 }
 
-export function SceneGround({ look, dark, calm = false, frost = false }: { look: PrivateKey; dark: boolean; calm?: boolean; frost?: boolean }) {
+/*
+  Pages with words straight on the ground (owner, 26 Dec: "easier to read,
+  maybe blur background a little"). "page": the whole picture goes soft under a
+  wash of the look's paper. "top": the picture stays sharp and only a patch
+  behind the greeting is washed, fading out on every side (Search, whose other
+  words sit in open sky or on glass). With the full ink that Text gives bare
+  words, every look measures at least 5 to 1 on a softened page.
+  Nothing here moves, and the blur covers the whole window, so it has no edge.
+*/
+export type Words = "page" | "top";
+const WASH = 0.55;
+
+function Soften({ words, w, h, look, dark }: { words: Words; w: number; h: number; look: PrivateKey; dark: boolean }) {
+  const paper = THEMES[look].colors.paper;
+  if (words === "page")
+    return (
+      <View testID="words-page" pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <BlurView intensity={30} tint={dark ? "dark" : "light"} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(paper, WASH) }]} />
+      </View>
+    );
+  const id = `sceneWords-${look}`;
+  const tall = Math.round(h * 0.26);
+  return (
+    <View testID="words-top" pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: w, height: tall }}>
+      <Svg width={w} height={tall}>
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={paper} stopOpacity={0.78} />
+            <Stop offset="0.5" stopColor={paper} stopOpacity={0.6} />
+            <Stop offset="1" stopColor={paper} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={w} height={tall} fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+export function SceneGround({ look, dark, calm = false, frost = false, words }: { look: PrivateKey; dark: boolean; calm?: boolean; frost?: boolean; words?: Words }) {
   const still = !!useReducedMotion();
   const focused = useFocused();
   const { width: w, height: h } = useWindowDimensions();
@@ -102,6 +141,7 @@ export function SceneGround({ look, dark, calm = false, frost = false }: { look:
             <scene.Drift w={w} h={h} />
           </Guard>
         )}
+        {!calm && words ? <Soften words={words} w={w} h={h} look={look} dark={dark} /> : null}
         {calm ? null : <Veil on={frost} w={w} h={h} look={look} dark={dark} />}
         {/* The tiles are white lines made for a pale sky; on the night look they are kept faint. A still opacity, never animated. */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, dark && { opacity: 0.3 }]}>

@@ -322,23 +322,23 @@ export default function Bookmarks() {
       ) : null}
       <View style={s.title}>
         {open ? (
-          <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
             Collection
           </Text>
         ) : null}
         <Text variant="pageTitle" numberOfLines={2} style={{ textAlign: "center" }}>
           {open ? open.name : "Bookmarks"}
         </Text>
-        <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+        <Text bare variant="label" color="inkSoft" style={{ textAlign: "center" }}>
           {`${ayahsLine(count)}${open ? ` in ${open.name}` : ""}`}
         </Text>
       </View>
       {open ? null : (
         <View style={s.part}>
-          <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
             Collections
           </Text>
-          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare variant="label" color="inkSoft" style={{ textAlign: "center" }}>
             {collections.length === 0 ? "Folders for your saved ayahs, like Duas or Friday reading. Make one, then add ayahs to it." : "Tap a collection to open it."}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.picks, collections.length === 0 && { flexGrow: 1, justifyContent: "center" }]}>
@@ -422,10 +422,10 @@ export default function Bookmarks() {
       ) : null}
       {open || bookmarks.length === 0 ? null : (
         <View style={s.part}>
-          <Text variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare variant="eyebrow" color="inkSoft" style={{ textAlign: "center" }}>
             Saved ayahs
           </Text>
-          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare variant="label" color="inkSoft" style={{ textAlign: "center" }}>
             Tap an ayah to read it here with its translation. The buttons under it file it, share it, or take you to its surah.
           </Text>
         </View>
@@ -443,7 +443,7 @@ export default function Bookmarks() {
 
   return (
     <Screen>
-      <Breath />
+      <Breath words="page" />
       <BackBar fallback="/read" />
       <FlatList
         data={rows}

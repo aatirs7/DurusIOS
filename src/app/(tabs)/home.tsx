@@ -805,7 +805,7 @@ export default function Home() {
 
   return (
     <TabSafe style={s.safe}>
-      <Breath frost={typing && items.length > 0} />
+      <Breath frost={typing && items.length > 0} words="top" />
       {typing ? null : <Glyphs />}
       {/* A tap on any empty part of the screen, above the bar or below it,
           puts the keyboard away (the owner's ask, 4 Dec 2026). Buttons, the

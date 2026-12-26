@@ -1001,7 +1001,7 @@ export default function ProgressTab() {
                   variant="numeral"
                   style={{ fontSize: 30, lineHeight: 36 }}
                 >{`${pct(p.ayahsMemorized / TOTAL_AYAHS)}%`}</Text>
-                <Text variant="label" color="inkSoft">
+                <Text bare variant="label" color="inkSoft">
                   memorized
                 </Text>
               </Ring>
@@ -1014,7 +1014,7 @@ export default function ProgressTab() {
                 {p.ayahsMemorized > 0 ||
                 p.ayahsUnderstood > 0 ||
                 weekTotal > 0 ? (
-                  <Text
+                  <Text bare
                     variant="label"
                     color="inkSoft"
                     style={{ textAlign: "center" }}
@@ -1023,7 +1023,7 @@ export default function ProgressTab() {
                   </Text>
                 ) : null}
               </View>
-              <Text
+              <Text bare
                 variant="label"
                 color="inkSoft"
                 style={[s.caption, { maxWidth: 320 }]}
@@ -1073,7 +1073,7 @@ export default function ProgressTab() {
                     ? "Every ayah of the Quran"
                     : headline}
               </Text>
-              <Text variant="label" color="inkSoft" style={s.caption}>
+              <Text bare variant="label" color="inkSoft" style={s.caption}>
                 {lightWords
                   ? "Lit where you know at least 9 in 10 of an ayah's words. Al-Fatiha at the top, An-Nas at the bottom."
                   : "Each square is one ayah, all 6,236 in order: Al-Fatiha at the top, An-Nas at the bottom. Numbers on the left are juz."}
@@ -1155,7 +1155,7 @@ export default function ProgressTab() {
               <Text
                 style={s.headline}
               >{`${p.juzMemorized} of 30 juz complete`}</Text>
-              <Text variant="label" color="inkSoft" style={s.caption}>
+              <Text bare variant="label" color="inkSoft" style={s.caption}>
                 Each box is one juz. Gold fills in as you memorize. Tap a juz to
                 mark its surahs.
               </Text>
@@ -1242,7 +1242,7 @@ export default function ProgressTab() {
                         style={{ fontSize: 26, lineHeight: 30 }}
                       >{`${pct(r.value / TOTAL_AYAHS)}%`}</Text>
                     </Ring>
-                    <Text variant="eyebrow" color="inkSoft">
+                    <Text bare variant="eyebrow" color="inkSoft">
                       {r.label}
                     </Text>
                   </View>
