@@ -40,15 +40,14 @@ it("shows nothing until it is opened", async () => {
   expect(screen.queryByText("Widgets")).toBeNull();
 });
 
-it("opens on the word, and a quick tap on Next does nothing", async () => {
+/* Owner, 25 Dec: skippable at once, no waiting on a timer. */
+it("opens on the word, and Next moves on at once", async () => {
   await render(<IntroFilms />);
   await act(async () => useIntroFilm.getState().show("home"));
   expect(screen.getByText("Widgets")).toBeTruthy();
-  expect(nextOn()).toBe(false);
-  await pressNext();
-  await act(async () => jest.advanceTimersByTime(60_000));
-  expect(screen.queryByText(TITLES[1])).toBeNull();
   expect(nextOn()).toBe(true);
+  await pressNext();
+  expect(screen.getByText(TITLES[1])).toBeTruthy();
 });
 
 it("walks every beat once it has played, shows where the studio is, and closes at the end", async () => {
@@ -58,9 +57,7 @@ it("walks every beat once it has played, shows where the studio is, and closes a
   expect(TITLES.length).toBe(HOME_DWELL.length);
   for (let i = 0; i < TITLES.length; i++) {
     expect(screen.getByText(TITLES[i])).toBeTruthy();
-    await act(async () => jest.advanceTimersByTime(HOME_DWELL[i] - 100));
-    expect(nextOn()).toBe(false);
-    await act(async () => jest.advanceTimersByTime(200));
+    await act(async () => jest.advanceTimersByTime(HOME_DWELL[i]));
     expect(nextOn()).toBe(true);
     if (i === 6) {
       expect(screen.getByText("Open Durus and go to Barakah.")).toBeTruthy();

@@ -47,6 +47,9 @@ type PrefsState = Hydratable & {
   setReciteTajweed: (on: boolean) => void;
   /* Where each surah was left, so reopening one resumes it. */
   surahPos: Record<number, number>;
+  /* A place pinned in a surah by hand (owner, 25 Dec: "pin it so next time I can see where I am"). Not there until one is pinned: read with ??. */
+  pins?: Record<number, number>;
+  setPin: (surah: number, ayah: number | null) => void;
   /* The reader's view and Arabic size. */
   readerView: ReaderView;
   readerWords: boolean;
@@ -165,6 +168,13 @@ export const usePrefs = create<PrefsState>()(
       lastRead: null,
       setLastRead: (lastRead) => set((st) => ({ lastRead, surahPos: { ...st.surahPos, [lastRead.surah]: lastRead.ayah } })),
       surahPos: {},
+      setPin: (surah, ayah) =>
+        set((st) => {
+          const pins = { ...(st.pins ?? {}) };
+          if (ayah === null) delete pins[surah];
+          else pins[surah] = ayah;
+          return { pins };
+        }),
       offlineAudio: null,
       setOfflineAudio: (offlineAudio, offlineReciter) => set({ offlineAudio, ...(offlineReciter ? { offlineReciter } : {}) }),
       readerOpens: 0,

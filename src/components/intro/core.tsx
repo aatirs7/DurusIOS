@@ -68,19 +68,14 @@ export function useCues(step: number, cues: Record<number, [number, () => void][
 }
 
 /* A sequence of steps (beats) at the reader's pace, Next waking once each has played. */
+/* Next works at once on every beat (owner, 25 Dec: "skippable without the timer thing"). `ready` stays for callers, always true. */
 export function useBeats(dwell: number[]) {
   const [step, setStep] = useState(0);
-  const [ready, setReady] = useState(false);
+  const ready = true;
   const hide = useIntroFilm((s) => s.hide);
   const hasPlace = usePrayer((s) => !!s.place);
   const last = step === dwell.length - 1;
-  useEffect(() => {
-    setReady(false);
-    const id = setTimeout(() => setReady(true), dwell[step]);
-    return () => clearTimeout(id);
-  }, [step, dwell]);
   const next = () => {
-    if (!ready) return;
     haptics.select();
     if (last) {
       hide();
@@ -132,22 +127,13 @@ export function NotNow({ p, onPress }: { p: Palette; onPress: () => void }) {
   The foot: Next, which fills from the left while the beat plays and only
   then can be pressed, and Back under it.
 */
-export function Foot({ p, b, dwell }: { p: Palette; b: ReturnType<typeof useBeats>; dwell: number[] }) {
-  const still = useReducedMotion();
-  const v = useSharedValue(0);
-  useEffect(() => {
-    cancelAnimation(v);
-    v.value = 0;
-    v.value = still ? 1 : withTiming(1, { duration: dwell[b.step], easing: Easing.linear });
-  }, [b.step, still, v, dwell]);
-  const fill = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
+export function Foot({ p, b }: { p: Palette; b: ReturnType<typeof useBeats>; dwell?: number[] }) {
   const label = b.last ? (b.hasPlace ? "Got it" : "Set up prayer times") : "Next";
   return (
     <View style={{ paddingHorizontal: MARGIN, gap: space(0.25) }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !b.ready }} disabled={!b.ready} onPress={b.next}>
-        <View style={{ minHeight: 54, borderRadius: 27, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: withAlpha(p.button, 0.22) }}>
-          <Animated.View style={[{ position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: p.button, opacity: b.ready ? 1 : 0.55 }, fill]} />
-          <Text style={{ color: b.ready ? p.buttonInk : p.ink, fontFamily: FONTS.uiMedium, fontSize: 17, textAlign: "center" }} maxFontSizeMultiplier={1.15}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={b.next}>
+        <View style={{ minHeight: 54, borderRadius: 27, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: p.button }}>
+          <Text style={{ color: p.buttonInk, fontFamily: FONTS.uiMedium, fontSize: 17, textAlign: "center" }} maxFontSizeMultiplier={1.15}>
             {label}
           </Text>
         </View>

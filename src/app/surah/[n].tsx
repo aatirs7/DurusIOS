@@ -27,6 +27,7 @@ import { spot } from "@/lib/guide";
 import { ReaderRow, type RowItem } from "@/components/ReaderRow";
 import { SpeedButton } from "@/components/SpeedButton";
 import { haptics } from "@/lib/haptics";
+import { PinGlyph } from "@/components/PinGlyph";
 import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
@@ -235,6 +236,9 @@ export default function SurahReader() {
      the top. Read once, on opening. */
   const [startAyah] = useState<number | null>(() => {
     if (targetAyah) return targetAyah;
+    /* A pinned place first, then where it was left. */
+    const pinned = usePrefs.getState().pins?.[n];
+    if (pinned && pinned >= 1 && pinned <= SURAHS[n - 1].ayahs) return pinned;
     const left = usePrefs.getState().surahPos?.[n];
     return left && left > 1 ? left : null;
   });
@@ -272,6 +276,8 @@ export default function SurahReader() {
   const [test, setTest] = useState<TestRange | null>(null);
   const [replay, setReplay] = useState(false);
   const setLastRead = usePrefs((st) => st.setLastRead);
+  const pin = usePrefs((st) => st.pins?.[n]);
+  const setPin = usePrefs((st) => st.setPin);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
   const logRead = usePrefs((st) => st.logRead);
@@ -1042,16 +1048,24 @@ export default function SurahReader() {
     return (
       <Pressable
         ref={ayah === visibleAyah ? spot("reader.ayah") : undefined}
-        onPress={() => act.current.cycle(ayah)}
+        /* A tap changes nothing (owner, 25 Dec: only the toolbar changes the view); holding it zooms in. */
         onLongPress={() => act.current.zoom(ayah)}
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
-        accessibilityHint="Tap for the transliteration under each word, then each word's meaning. Long press to zoom in, with its actions."
+        accessibilityHint="Long press to zoom in, with its actions."
         style={[
           s.ayah,
           (highlight === ayah || isSel) && { backgroundColor: selColor },
         ]}
       >
+        {pin === ayah ? (
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }} accessibilityLabel="Your pinned place">
+            <PinGlyph color={theme.colors.lapis} filled />
+            <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+              Your place
+            </Text>
+          </View>
+        ) : null}
         {recited(ayah) ? (
           <>
             <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
@@ -1331,7 +1345,7 @@ export default function SurahReader() {
           centre();
           setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
         }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, heardAyah, review, translated, coloured]}
+        extraData={[selected, highlight, maps, type, bookmarks, pin, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, heardAyah, review, translated, coloured]}
         renderItem={({ item }) => {
           const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
           return centred && item === targetAyah! - 1 ? (
@@ -1356,7 +1370,7 @@ export default function SurahReader() {
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">
         {/* Both sides take the same room, so the name sits in the middle of the page, over the surah's own (owner, 17 Dec). */}
-        <View style={s.topSide} pointerEvents="box-none">
+        <View style={[s.topSide, { flexDirection: "row", gap: 6 }]} pointerEvents="box-none">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back"
@@ -1366,6 +1380,20 @@ export default function SurahReader() {
           >
             <Glass interactive style={s.round}>
               <Icon d="M15 6l-6 6 6 6" color={theme.colors.ink} size={19} />
+            </Glass>
+          </Pressable>
+          {/* Pin this place in the surah (owner, 25 Dec); it opens here next time. Again on the same ayah takes it off. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pin === visibleAyah ? `Your place is pinned at ayah ${visibleAyah}. Tap to unpin` : `Pin your place at ayah ${visibleAyah}`}
+            hitSlop={6}
+            onPress={() => {
+              haptics.select();
+              setPin(n, pin === visibleAyah ? null : visibleAyah);
+            }}
+          >
+            <Glass interactive style={s.round}>
+              <PinGlyph color={pin !== undefined ? theme.colors.lapis : theme.colors.ink} filled={pin === visibleAyah} />
             </Glass>
           </Pressable>
         </View>

@@ -23,6 +23,7 @@ import {
 } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { AyahCard } from "@/components/AyahCard";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
@@ -53,17 +54,17 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 const toArabicDigits = (n: number) =>
   String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
-/* The Quran passage of a dhikr, from the app's Tanzil text. */
+/* The Quran passage of a dhikr, from the app's Tanzil text, ayah by ayah (`g` is each ayah's place in the whole Quran, for its zoom). */
 function quranOf(
   d: Dhikr,
-): { surah: number; basmala: string | null; text: string }[] {
+): { surah: number; basmala: string | null; ayahs: { g: number; text: string }[] }[] {
   return (d.quran ?? []).map(([surah, from, to]) => {
     const { basmala, ayahs } = surahForDisplay(surah);
-    const text = ayahs
+    const start = SURAHS[surah - 1].start;
+    const list = ayahs
       .slice(from - 1, to)
-      .map((a, k) => `${a} ﴿${toArabicDigits(from + k)}﴾`)
-      .join(" ");
-    return { surah, basmala: from === 1 ? basmala : null, text };
+      .map((a, k) => ({ g: start + from - 1 + k, text: `${a} ﴿${toArabicDigits(from + k)}﴾` }));
+    return { surah, basmala: from === 1 ? basmala : null, ayahs: list };
   });
 }
 
@@ -249,10 +250,13 @@ function DhikrPage({
   d,
   time,
   width,
+  onHold,
 }: {
   d: Dhikr;
   time: Time;
   width: number;
+  /* An ayah held: the reader's zoom, larger, with its words and translation (owner, 25 Dec). */
+  onHold: (g: number) => void;
 }) {
   const s = useStyles();
   const quran = useMemo(() => quranOf(d), [d]);
@@ -323,10 +327,19 @@ function DhikrPage({
                   </Text>
                 ) : null}
                 <Text selectable={false} style={s.quran}>
-                  {q.text}
+                  {q.ayahs.map((a, k) => (
+                    <Text key={a.g} onLongPress={() => onHold(a.g)} suppressHighlighting>
+                      {k === 0 ? a.text : ` ${a.text}`}
+                    </Text>
+                  ))}
                 </Text>
               </View>
             ))}
+            {quran.length > 0 ? (
+              <Text variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+                Hold an ayah to see it larger
+              </Text>
+            ) : null}
             {arabic ? (
               <Text selectable={false} style={s.arabic}>
                 {arabic}
@@ -378,6 +391,8 @@ export default function AdhkarWalk() {
   const { width } = useWindowDimensions();
   const { time: raw } = useLocalSearchParams<{ time: string }>();
   const time: Time = raw === "evening" ? "evening" : "morning";
+  /* The ayah held, shown in the reader's zoom. */
+  const [held, setHeld] = useState<number | null>(null);
   const list = useMemo(() => adhkarFor(time), [time]);
 
   const log = useBarakah((st) => st.log);
@@ -545,7 +560,7 @@ export default function AdhkarWalk() {
             onMomentumScrollEnd={onSwipe}
             style={{ flex: 1 }}
             renderItem={({ item }) => (
-              <DhikrPage d={item} time={time} width={width} />
+              <DhikrPage d={item} time={time} width={width} onHold={setHeld} />
             )}
           />
           <View style={[s.foot, { paddingBottom: insets.bottom + space(1.5) }]}>
@@ -597,6 +612,7 @@ export default function AdhkarWalk() {
           </View>
         </>
       )}
+      <AyahCard g={held} onClose={() => setHeld(null)} />
     </SafeAreaView>
   );
 }

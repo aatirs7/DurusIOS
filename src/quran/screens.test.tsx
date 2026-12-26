@@ -108,6 +108,17 @@ describe("reader variants", () => {
     expect(screen.getByLabelText("Page 3")).toBeTruthy();
   });
 
+  it("pins a place in the surah from the top bar, marks it, and takes it off again", async () => {
+    usePrefs.setState({ pins: {} });
+    params.n = "112";
+    params.ayah = undefined;
+    await render(<SurahReader />);
+    await act(async () => fireEvent.press(screen.getByLabelText(/^Pin your place at ayah 1$/)));
+    expect(usePrefs.getState().pins?.[112]).toBe(1);
+    await act(async () => fireEvent.press(screen.getByLabelText(/Tap to unpin$/)));
+    expect(usePrefs.getState().pins?.[112]).toBeUndefined();
+  });
+
   it("every fresh opening starts on the Arabic with its translation, ayah by ayah", async () => {
     usePrefs.setState({ reader: { ...DEFAULT_LOOK, layout: "flow" }, readerView: "arabic", readerWords: true });
     params.n = "21";

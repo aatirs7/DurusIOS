@@ -153,41 +153,28 @@ it("splits a footnote into paragraphs only where it already breaks, never changi
   expect(footnoteParagraphs("One block, no breaks.")).toEqual(["One block, no breaks."]);
 });
 
-it("a tap steps that ayah on: translation, transliteration, meanings, and back", async () => {
+/* Owner, 25 Dec: tapping the Quran changes nothing; only the toolbar changes the view. */
+it("a tap on an ayah leaves the view as it is", async () => {
   usePrefs.setState({ readerView: "arabic" });
   await render(<SurahReader />);
   await act(async () => {});
   const word = mockChapter.ayahs[1].words[0];
-  const tap = () => fireEvent.press(screen.getByLabelText("Ayah 2"));
-  await tap();
-  expect(screen.getByText(LINE)).toBeTruthy();
-  await tap();
-  expect(screen.getByText(word.translit!)).toBeTruthy();
-  expect(screen.getByText(LINE)).toBeTruthy();
-  await tap();
-  expect(screen.getByText(word.meaning!)).toBeTruthy();
+  const ayah = screen.getByLabelText("Ayah 2");
+  fireEvent.press(ayah);
+  await act(async () => {});
   expect(screen.queryByText(LINE)).toBeNull();
-  await tap();
-  expect(screen.queryByText(word.meaning!)).toBeNull();
-  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.queryByText(word.translit!)).toBeNull();
 });
 
-it("with the translation showing, taps go on from it and come back to it", async () => {
+it("with the translation showing, a tap keeps it as it is", async () => {
   usePrefs.setState({ readerView: "translation" });
   await render(<SurahReader />);
   await act(async () => {});
   const word = mockChapter.ayahs[1].words[0];
-  const tap = () => fireEvent.press(screen.getByLabelText("Ayah 2"));
-  await tap();
+  fireEvent.press(screen.getByLabelText("Ayah 2"));
+  await act(async () => {});
   expect(screen.getAllByText(LINE)).toHaveLength(1);
-  expect(screen.getByText(word.translit!)).toBeTruthy();
-  await tap();
-  expect(screen.getByText(word.meaning!)).toBeTruthy();
-  await tap();
-  expect(screen.queryByText(LINE)).toBeNull();
-  expect(screen.queryByText(word.meaning!)).toBeNull();
-  await tap();
-  expect(screen.getByText(LINE)).toBeTruthy();
+  expect(screen.queryByText(word.translit!)).toBeNull();
 });
 
 it("the long-press card shows or hides each layer, and keeps the choice", async () => {

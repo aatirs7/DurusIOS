@@ -25,6 +25,7 @@ import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { ProgressBackupGate } from "@/components/ProgressBackupGate";
 import { UsageGate } from "@/components/UsageGate";
+import { AwayReminder } from "@/components/AwayReminder";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ReminderTaps } from "@/components/ReminderTaps";
@@ -33,6 +34,7 @@ import { ThemeFade } from "@/components/ThemeFade";
 import { GiftHost } from "@/gift/GiftHost";
 import { ReviewAsk } from "@/components/ReviewAsk";
 import { IntroFilms } from "@/components/intro/IntroFilms";
+import { PinIntro } from "@/components/PinIntro";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { bootOnce } from "@/data/boot";
@@ -380,6 +382,7 @@ export default function RootLayout() {
             <ClerkGate />
             <ProgressBackupGate />
             <UsageGate />
+            <AwayReminder />
             <StatusBar style={theme.dark ? "light" : "dark"} />
             <Stack
               screenOptions={{
@@ -421,6 +424,7 @@ export default function RootLayout() {
             <GiftHost />
             <ReviewAsk />
             <IntroFilms />
+            <PinIntro />
             <OfflinePrompt />
             <ReminderTaps />
             <TimeGate />

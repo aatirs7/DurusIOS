@@ -204,7 +204,55 @@ const PREFIX = "durus-slot-";
 
 /* The page a reminder is about, from its identifier (so reminders scheduled by older versions work too). Null: the app just opens. */
 export function reminderPage(identifier: string): string | null {
+  if (identifier.startsWith(AWAY)) return identifier.slice(AWAY.length) || "/home";
   return identifier.startsWith(`${PREFIX}adhkar`) ? "/adhkar/morning" : identifier.startsWith(`${PREFIX}again`) ? "/map" : null;
+}
+
+/*
+  A nudge for someone who has been away (owner, 25 Dec: "if it's been a
+  while since they opened the app send a targeted notification"). Laid
+  down each time Durus goes to the background, for AWAY_DAYS later in the
+  early evening, and taken off each time it comes back, so it only ever
+  arrives after that long away. It names what they were reading and opens
+  it. Only for those who already allowed notifications: permission is never
+  asked for here.
+*/
+const AWAY = "durus-away|";
+export const AWAY_DAYS = 3;
+const AWAY_HOUR = 18;
+
+export function awayAt(now: number): number {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + AWAY_DAYS, AWAY_HOUR, 0, 0).getTime();
+}
+
+export async function scheduleAway(body: string, page: string, now = Date.now()): Promise<boolean> {
+  const N = load();
+  if (!N) return false;
+  try {
+    if (!(await N.getPermissionsAsync()).granted) return false;
+    await cancelAway();
+    await ensureChannel(N);
+    await N.scheduleNotificationAsync({
+      identifier: `${AWAY}${page}`,
+      content: { title: "Durus", body, sound: false },
+      trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: awayAt(now), channelId: Platform.OS === "android" ? CHANNEL : undefined },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function cancelAway(): Promise<void> {
+  const N = load();
+  if (!N) return;
+  try {
+    const all = await N.getAllScheduledNotificationsAsync();
+    for (const r of all) if (r.identifier.startsWith(AWAY)) await N.cancelScheduledNotificationAsync(r.identifier);
+  } catch {
+    /* The next one replaces it. */
+  }
 }
 
 /* Calls back with the page of a tapped reminder: the tap that launched the app, then any while it runs. Each tap once. */
