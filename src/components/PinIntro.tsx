@@ -6,6 +6,8 @@ import { create } from "zustand";
 import { GlassButton } from "@/components/Glass";
 import { PinGlyph } from "@/components/PinGlyph";
 import { Text } from "@/components/Text";
+import { surahForDisplay } from "@/quran/text";
+import { FONTS } from "@/theme/typography";
 import { withAlpha } from "@/theme/tokens";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
@@ -20,7 +22,12 @@ export const usePinIntro = create<{ open: boolean; show: () => void; hide: () =>
   hide: () => set({ open: false }),
 }));
 
-/* The reader drawn small: its top bar, a few lines, and the pin going in on one of them. */
+const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+/* The surah shown: Al-Ikhlas, short enough that each ayah fits one line. From the app's own Tanzil text, never typed in (owner, 25 Dec: "Make it the Quran show"). */
+const SHOWN = 112;
+const PINNED = 3;
+
+/* The reader drawn small: its top bar, the surah's ayahs, and the pin going in above one of them. */
 function MiniReader() {
   const theme = useTheme();
   const c = theme.colors;
@@ -31,9 +38,21 @@ function MiniReader() {
   }, [still, v]);
   const mark = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: (1 - v.value) * 6 }] }));
   const ring = useAnimatedStyle(() => ({ opacity: v.value }));
-  const bar = (w: number, strong = false) => <View style={{ alignSelf: "center", width: `${w}%`, height: 8, borderRadius: 4, backgroundColor: withAlpha(c.ink, strong ? 0.28 : 0.12) }} />;
+  const ayahs = surahForDisplay(SHOWN).ayahs;
+  const line = (k: number) => (
+    <Text
+      key={k}
+      selectable={false}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.6}
+      style={{ fontFamily: FONTS.quran, fontSize: 17, lineHeight: 32, textAlign: "center", writingDirection: "rtl", color: k === PINNED ? c.ink : withAlpha(c.ink, 0.45) }}
+    >
+      {`${ayahs[k - 1]} ﴿${toArabicDigits(k)}﴾`}
+    </Text>
+  );
   return (
-    <View style={{ width: 220, borderRadius: RADIUS.card, backgroundColor: c.surface, padding: space(1.5), gap: space(1.25) }}>
+    <View style={{ width: 240, borderRadius: RADIUS.card, backgroundColor: c.surface, padding: space(1.5), gap: space(1.25) }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.surfaceSunk }} />
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.surfaceSunk, alignItems: "center", justifyContent: "center" }}>
@@ -42,21 +61,24 @@ function MiniReader() {
             <PinGlyph color={c.lapis} filled size={15} />
           </Animated.View>
         </View>
-        <View style={{ flex: 1, height: 10, marginHorizontal: space(1.5), borderRadius: 5, backgroundColor: c.surfaceSunk }} />
+        <Text variant="label" color="inkSoft" numberOfLines={1} style={{ flex: 1, textAlign: "center", marginRight: 34 }}>
+          Al-Ikhlas
+        </Text>
       </View>
-      {bar(80)}
-      {bar(64)}
-      <View style={{ gap: 6 }}>
+      <View>
+        {line(1)}
+        {line(2)}
+      </View>
+      <View style={{ gap: 2 }}>
         <Animated.View style={[{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }, mark]}>
           <PinGlyph color={c.lapis} filled size={13} />
           <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
             Your place
           </Text>
         </Animated.View>
-        {bar(86, true)}
-        {bar(58, true)}
+        {line(PINNED)}
       </View>
-      {bar(72)}
+      {line(4)}
     </View>
   );
 }
