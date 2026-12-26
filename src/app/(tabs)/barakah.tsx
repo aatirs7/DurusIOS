@@ -471,14 +471,14 @@ export default function Barakah() {
     [today],
   );
 
-  if (!hydrated) return null;
-
-  const hijri = hijriDate(localDate(day));
-
   const { height: winH } = useWindowDimensions();
   /* Less padding in the tiles where the screen is not tall. */
   const snug = winH < 900;
   const [fit, setFit] = useState({ view: 0, content: 0 });
+
+  if (!hydrated) return null;
+
+  const hijri = hijriDate(localDate(day));
 
   const tile = (p: Practice) => {
     const value = valueOn(values, day, p.id);
