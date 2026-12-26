@@ -31,9 +31,12 @@ export type Gift = {
   ending?: GiftDua;
   /* Her name in Arabic, for behind the greeting. */
   nameArabic?: string;
+  /* The same name as a drawing, for the welcome: an outline `d` in a box w by h, and a scatter of points inside it (x y x y ...). It is made outside the app and comes with the gift, so the name is never in the code. */
+  nameInk?: NameInk;
   /* The latest ayah the other one chose for this home page, and when (owner, 25 Dec). A reference only, never words. */
   ayah?: SentAyah;
 };
+export type NameInk = { w: number; h: number; d: string; p: number[] };
 export type GiftPlace = { look: PrivateKey; label: string; line: string };
 export type SentAyah = { surah: number; ayah: number; at: string; by: "her" | "giver" };
 
@@ -191,8 +194,20 @@ export function knownGift(raw: unknown): Gift | null {
     ...(places.length ? { places } : {}),
     ...(ending ? { ending } : {}),
     ...(str(g.nameArabic, 40) ? { nameArabic: str(g.nameArabic, 40) } : {}),
+    ...(knownInk(g.nameInk) ? { nameInk: knownInk(g.nameInk)! } : {}),
     ...(knownAyah(g.ayah) ? { ayah: knownAyah(g.ayah) } : {}),
   };
+}
+
+/* Only plain path commands and numbers, and points in pairs inside the box. */
+function knownInk(raw: unknown): NameInk | null {
+  const x = (raw ?? {}) as Record<string, unknown>;
+  const d = str(x.d, 8000);
+  const size = (v: unknown): v is number => typeof v === "number" && v > 0 && v <= 4000;
+  if (!size(x.w) || !size(x.h) || !/^M[MLQCZ0-9 .-]+$/.test(d)) return null;
+  const p = str(x.p, 4000).split(" ").map(Number);
+  if (p.length < 20 || p.length > 440 || p.length % 2 || !p.every((v) => Number.isFinite(v) && v >= 0 && v <= 4000)) return null;
+  return { w: x.w, h: x.h, d, p };
 }
 
 /* The dua for the week a date falls in: they take turns, one a week, in the order given. */

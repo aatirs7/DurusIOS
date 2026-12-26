@@ -1,12 +1,13 @@
 import { NavigationContext } from "@react-navigation/native";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop, SvgXml } from "react-native-svg";
 
 import { SCENE_ART } from "@/theme/tokens";
 
 import { back, beacons, BOAT, boat, BOAT_REST, BOAT_SIZE, front, GLEAM_GROUPS, gleams, glints, layout, LIGHT_GROUPS, lights, wave, WAVE_BANDS, wheel } from "./art/chicago";
+import { Fireworks, type Shell } from "./Fireworks";
 import type { Scene } from "./types";
 
 /*
@@ -20,10 +21,12 @@ import type { Scene } from "./types";
              two minutes; a sailboat crosses; the red beacons on the four
              antennas breathe. All of it runs off one clock, which stops
              where it is when the screen is left and goes on from there.
-  Drift      a few seeds of light carried on the lake breeze, and glints
-             that catch on the water.
+  Drift      a few seeds of light carried on the lake breeze, glints that
+             catch on the water, and now and then fireworks, two or three
+             and then a long quiet (owner, 26 Dec; Fireworks.tsx).
   Celebrate  the skyline lights up in a wave from left to right, with its
-             reflection, while the wheel turns a little; then it rests.
+             reflection, while the wheel turns a little and a full show of
+             fireworks goes up; then it rests.
 */
 const C = SCENE_ART.chicago;
 const TAU = 6.28319;
@@ -284,9 +287,20 @@ function Glint({ k, w, h }: { k: number; w: number; h: number }) {
   );
 }
 
+/* A few shells, then quiet for the rest of the round, so it stays a surprise behind what is being read. */
+const ROUND = 19_000;
+const SOME: readonly Shell[] = [
+  { x: 0.5, y: 0.45, r: 0.2, tint: 0, at: 2600 },
+  { x: 0.8, y: 0.5, r: 0.14, tint: 1, at: 3900 },
+  { x: 0.3, y: 0.49, r: 0.16, tint: 2, at: 11_800 },
+];
+
 function Drift({ w, h }: { w: number; h: number }) {
   return (
     <>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.75 }]}>
+        <Fireworks w={w} h={h} line={layout(w, h).horizon} shells={SOME} every={ROUND} />
+      </View>
       {SEEDS.map((_, k) => (
         <Seed key={`s${k}`} k={k} w={w} h={h} />
       ))}
@@ -300,6 +314,19 @@ function Drift({ w, h }: { w: number; h: number }) {
 /* ---------- Celebrate: the skyline lights up in a wave ---------- */
 
 const MOMENT = 4200;
+/* The full show, building to three at once. */
+const SHOW: readonly Shell[] = [
+  { x: 0.34, y: 0.44, r: 0.2, tint: 0, at: 300 },
+  { x: 0.7, y: 0.4, r: 0.24, tint: 1, at: 900 },
+  { x: 0.18, y: 0.5, r: 0.14, tint: 2, at: 1400 },
+  { x: 0.52, y: 0.36, r: 0.27, tint: 3, at: 2000 },
+  { x: 0.84, y: 0.49, r: 0.15, tint: 4, at: 2350 },
+  { x: 0.28, y: 0.4, r: 0.22, tint: 1, at: 2800 },
+  { x: 0.54, y: 0.42, r: 0.3, tint: 0, at: 3100 },
+  { x: 0.8, y: 0.41, r: 0.2, tint: 2, at: 3250 },
+];
+/* Under Reduce Motion: three, open and unmoving. */
+const HELD: readonly Shell[] = [SHOW[0], SHOW[1], SHOW[4]];
 
 /* One band of the skyline and its reflection. The wave reaches it in its turn, shines at its fullest as it passes, and leaves it lit. */
 function Band({ p, w, h, k }: { p: SharedValue<number>; w: number; h: number; k: number }) {
@@ -345,6 +372,7 @@ function Celebrate({ w, h, still }: { w: number; h: number; still: boolean }) {
       {Array.from({ length: WAVE_BANDS }, (_, k) => (
         <Band key={k} p={p} w={w} h={h} k={k} />
       ))}
+      <Fireworks w={w} h={h} line={layout(w, h).horizon} shells={still ? HELD : SHOW} still={still} />
       <Wheel w={w} h={h} deg={deg} />
       <Boat w={w} h={h} at={at} />
       <Front w={w} h={h} />

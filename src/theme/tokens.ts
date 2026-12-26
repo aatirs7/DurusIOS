@@ -223,21 +223,21 @@ const winter: Palette = {
   saffron: "#7d6a3a",
 };
 
-/* Mughal garden: rose dawn over ivory marble, plum ink, garnet and cypress accents. */
+/* Bhopal lake (its key stays `mughal`): golden hour over the Upper Lake. Honey paper, a deep lake teal for the ink, the mosque's rose for the accent. */
 const mughal: Palette = {
-  paper: "#f6e5dc",
-  surface: "#fdf8f3",
-  surfaceSunk: "#ecd4c9",
-  track: "#f9ebe3",
-  ink: "#3a1a2e",
-  inkSoft: "#5e3850",
-  inkFaint: "#a1808f",
-  rule: "#e5cabd",
-  lapis: "#9a3350",
-  lapisWash: "#f6e2e4",
-  verdigris: "#2c6450",
-  clay: "#a8492f",
-  saffron: "#9a6210",
+  paper: "#f8e9d6",
+  surface: "#fdf8f0",
+  surfaceSunk: "#eed7bd",
+  track: "#f9eedf",
+  ink: "#0f333d",
+  inkSoft: "#345057",
+  inkFaint: "#84949a",
+  rule: "#e6cfb4",
+  lapis: "#982b4a",
+  lapisWash: "#f8e2dd",
+  verdigris: "#1c5a54",
+  clay: "#98392b",
+  saffron: "#805211",
 };
 
 /* Dubai creek: golden hour over the creek. Warm apricot paper, a deep dusk plum for the ink, the creek's teal for the accent. */
@@ -363,6 +363,16 @@ const chicago: Palette = {
 export const CHOSEN_GLOW = { giver: "#4f8df0", her: "#f07fb0" } as const satisfies Record<string, Hex>;
 
 export type SceneSky = Readonly<{ top: Hex; mid: Hex; low: Hex }>;
+/* The welcome's own sky (src/gift/Opening): one horizon at night and again at sunrise. */
+export const GIFT_SKY = {
+  night: { top: "#04061a", mid: "#0b1038", low: "#2a2260", glow: "#8a4f8f", ember: "#f0a27c", far: "#1d1c52", mid2: "#141642", near: "#0a0c2a", water: "#0d1138", shine: "#5a4d94" },
+  dawn: { top: "#8fb3e2", mid: "#f3cdb9", low: "#ffe3b0", glow: "#ffd18c", ember: "#fff3d6", far: "#c9a0b4", mid2: "#94709a", near: "#5a477c", water: "#e9b79f", shine: "#fff0cf" },
+  deep: { top: "#05061c", mid: "#0a0d33", low: "#171450", violet: "#6a3fb0", rose: "#c2508f", teal: "#1f8fa6", blue: "#2f55c8", gold: "#e7a65c", dust: "#030414" },
+  light: { star: "#fdf8ea", warm: "#ffe2a6", cool: "#bcd3ff", blush: "#ffc6d8", gold: "#e9c47c", goldDeep: "#b98a45", goldPale: "#fff0c9" },
+  moon: { pale: "#fffaea", lit: "#f6e3b4", deep: "#d9b679", dark: "#171a48", crater: "#c9a566", earth: "#2a2e68" },
+  ink: { night: "#fbf5e6", soft: "#cfc9ea", dawn: "#33244f", dawnSoft: "#5c4568" },
+} as const;
+
 export const SCENE_SKY: Readonly<Record<PrivateKey, SceneSky>> = {
   princess: { top: "#c9a9d6", mid: "#f0cfdd", low: "#fbe3cf" },
   moonlit: { top: "#0c1130", mid: "#1c2452", low: "#3a3a70" },
@@ -370,7 +380,7 @@ export const SCENE_SKY: Readonly<Record<PrivateKey, SceneSky>> = {
   rose: { top: "#e9b99a", mid: "#f6d6c4", low: "#f8e6cf" },
   cherry: { top: "#b9d3ee", mid: "#f1dde8", low: "#fbe6ea" },
   winter: { top: "#a9bfe0", mid: "#d9e3f1", low: "#f2f1f5" },
-  mughal: { top: "#e2afbb", mid: "#f4d4cd", low: "#f2cfa9" },
+  mughal: { top: "#9fcfd6", mid: "#fce0bf", low: "#f8c795" },
   dubai: { top: "#b4a6d2", mid: "#f1cfc6", low: "#f7d4a6" },
   desert: { top: "#070923", mid: "#191a4a", low: "#3a2f66" },
   jade: { top: "#b4cfcb", mid: "#eef2eb", low: "#e9f0e7" },
@@ -388,14 +398,14 @@ export const SCENE_ART = {
   rose: { wall: "#e7c7ae", wallShade: "#d3ab90", leaf: "#4f7a4c", leafDeep: "#355c3a", stem: "#49683f", rose: "#c83a5c", roseDeep: "#9c2444", roseLight: "#f09aa8", bud: "#e0607a", gold: "#f4d48a", petal: "#f2a3b0", leafLight: "#86a765", blush: "#f7cfc9", cream: "#fcecd9", wallLight: "#f4dfc8", trellis: "#9a7660" },
   cherry: { bough: "#5a3a3a", twig: "#74504c", blossom: "#fbd3e0", blossomDeep: "#f09ebc", heart: "#d9608c", leaf: "#8fb58a", hill: "#d5dcc8", far: "#d6cfe8", petal: "#fbc6d8", sun: "#fff3e2", near: "#c3d4b4", mist: "#fdf0ef", glint: "#fff4f6", shade: "#a9b79c" },
   winter: { far: "#b3c5e2", hill: "#e6edf7", near: "#f7f9fd", wall: "#ecf1f9", shade: "#b2c3de", roof: "#7f9dcb", ice: "#b7d3ee", window: "#f2d691", pine: "#6c8a9c", snow: "#fdfdff", sparkle: "#fbfdff", roofDeep: "#5f7fb3", silver: "#c9d5e8", glow: "#fff0c0", pineDeep: "#57778b", pineFar: "#a3b7ca", drift: "#cbd8ec" },
-  mughal: { sun: "#fff4dc", sunGlow: "#f8c58c", cloud: "#fbe6de", cloudRose: "#efbcc0", haze: "#f1d2c8", treeFar: "#c3a9ae", treeMid: "#9d978c", sand: "#cf9682", sandDeep: "#ad7262", marble: "#fcf5ec", marbleWarm: "#fbe7d2", marbleShade: "#e6c5c6", marbleDeep: "#c29aa3", arch: "#b98f8f", archDeep: "#8f6a70", inlay: "#c7a07a", gold: "#d9a44c", water: "#e6c6c9", waterDeep: "#a9b6cc", waterLit: "#fbeee4", glint: "#fff7ea", edge: "#f3e4d6", path: "#e7cdb8", lawn: "#93a56c", lawnDeep: "#65804f", lawnLit: "#b4bf7e", cypress: "#2f5141", cypressDeep: "#203d31", cypressLit: "#4b6f55", cypressFar: "#8a9a86", marigold: "#f3a42c", marigoldDeep: "#e27b1b", bloom: "#e9899a", jaali: "#fbf0e6", jaaliLine: "#e2bcb0", diya: "#a85a36", diyaLip: "#c97a4c", flame: "#ffd466", flameCore: "#fff3c4", flameGlow: "#ffb04a", petal: "#f4a632", petalDeep: "#e2801e", dawn: "#ffd9b8" },
+  mughal: { sun: "#ffe9b4", sunLow: "#f98f5c", sunGlow: "#ffcf86", cloud: "#fdf0dc", cloudRose: "#f5b9a4", duskRose: "#f6c3b6", hillFar: "#b9c9a6", hillFarFoot: "#e6cfa4", hill: "#8bab83", hillFoot: "#c3c394", treeFar: "#6f9874", tree: "#4a7d62", treeDeep: "#2f6352", treeLit: "#9dbb7a", house: "#f6dfc4", houseRose: "#e9b29c", houseShade: "#cfa48c", houseTop: "#c9785f", pink: "#ee9f97", pinkLit: "#f9bfae", pinkShade: "#d67d80", pinkDeep: "#ad5566", pinkLine: "#c26a72", arch: "#8a3d53", archDeep: "#5d2643", archGlow: "#ffb765", marble: "#fdf6ec", marbleWarm: "#fbe3cb", marbleShade: "#e8c4bf", marbleDeep: "#b98a97", gold: "#dc9a3a", step: "#f3cdb4", stepLit: "#fce3cc", stepShade: "#cf9385", lamp: "#ffdf8e", lampCore: "#fff5d2", lampGlow: "#ffad4d", lakeTop: "#f7c08a", lakeRose: "#e3a990", lake: "#6fb0a6", lakeMid: "#3b8c8c", lakeDeep: "#1f6672", lakeFoot: "#164f5d", ripple: "#bfe0d2", glint: "#fff1cb", sunPath: "#ffd98c", hull: "#7a3f2c", hullDeep: "#4c2524", hullLit: "#c47a48", stripe: "#f2b84b", canopy: "#c9384b", canopyLit: "#ee6d5f", canopyTrim: "#ffe0a0", cushion: "#f3dcc2", bird: "#fdf5e8", birdShade: "#b9a9ac", birdFar: "#3f6670", bark: "#6d4a42", barkLit: "#a0705a", leaf: "#4f8f5a", leafDeep: "#2f6f50", leafLit: "#8cb964", flame: "#ef4a30", flameDeep: "#c92c33", flameLit: "#ff7f4a", flamePale: "#ffe3a6", pad: "#4f9a78", padDeep: "#2c7263", padLit: "#93c68c", lotus: "#f7a6b8", lotusDeep: "#df6f93", lotusLit: "#fde0df" },
   dubai: { sun: "#fff2d4", sunGlow: "#ffd08a", cloud: "#f9d3cb", cloudLit: "#fde6c2", moon: "#fdf3dc", haze: "#f5d0bc", far: "#cdbbd3", tower: "#a796bd", towerDeep: "#8c7ca6", rim: "#f6c98e", needle: "#b2a2c8", bank: "#9a89ae", window: "#ffe2a2", waterTop: "#e8c6bd", waterMid: "#b5a6c2", water: "#72a2a8", waterDeep: "#3f7882", ripple: "#f9e2cf", glint: "#fff1cc", gold: "#f4c46c", stone: "#e6c493", stoneLight: "#f2d9ae", stoneShade: "#c9a073", stoneDeep: "#9c764f", wood: "#7a5236", woodDark: "#553624", woodLight: "#a5734b", canopy: "#c9614b", canopyLight: "#e08a6a", palm: "#5c7650", palmDeep: "#435c3c", lamp: "#ffd98c", quay: "#cfa877", quayDeep: "#ad875d", mote: "#ffe7b4", spark: "#fff4d6" },
   desert: { moon: "#f7efd2", moonEdge: "#d9d6ee", halo: "#c9cdf2", star: "#f3f2ff", milk: "#c3c0ee", rift: "#0a0b26", haze: "#5e4c8e", far: "#3d3768", farLit: "#6a5f84", farShade: "#2c2a5e", mid: "#35305f", midLit: "#857490", midShade: "#1f1e50", near: "#2f2856", nearLit: "#a08b98", nearShade: "#191a46", front: "#221d44", frontLit: "#8f7987", frontShade: "#10113a", crest: "#eadce0", ripple: "#b39fa8", tent: "#141129", stripe: "#7a6488", rope: "#5c5880", lamp: "#f2a74a", lampCore: "#ffe0a0", glint: "#e9edff", meteor: "#eef0ff" },
   jade: { sun: "#fbeedd", sunBlush: "#f1b9a2", mist: "#f3f6f1", peakFar: "#c3d3d4", peakMid: "#9db6b9", peakNear: "#6f9690", peakDeep: "#4c766c", ink: "#3f5c5a", ground: "#cddcc9", groundMid: "#9dbda1", groundDeep: "#6f9a7c", water: "#dbeae4", waterDeep: "#b2cfc6", ripple: "#f7faf5", roof: "#3f8a6c", roofLight: "#78b394", roofDeep: "#285f4d", wall: "#f1ece1", wallShade: "#d6cdbb", pillar: "#b4473a", eave: "#4a4f4c", stone: "#cbc4b4", gold: "#d2aa5a", tree: "#4f7f68", treeDeep: "#33594b", treeLight: "#82ad8e", trunk: "#5e5548", bamboo: "#6f9a6a", bambooDeep: "#4a7650", branch: "#4a3d42", twig: "#6d5a5d", blossom: "#f7cdd6", blossomDeep: "#e59aac", heart: "#c25570", stamen: "#d8a34f", petal: "#f6c3cf", raft: "#a48a62", raftDeep: "#73603f", glow: "#fff3dc", ray: "#fdf1da" },
   tulips: { tile: "#f7f2e7", cobalt: "#1f4b9a", turquoise: "#2b9e9b", turquoiseLight: "#8fcfc6", coral: "#d6463a", sun: "#fff4dc", cloud: "#f7f5ef", hazeFar: "#c3cfe2", haze: "#a9b8d2", hazeDeep: "#95a7c6", hazeLit: "#cdd8e8", water: "#86afd0", waterDeep: "#5f8fbc", waterLight: "#c9dceb", glint: "#f8faf2", marble: "#efe6d4", marbleShade: "#d3c6ad", leaf: "#4d7e48", leafDeep: "#33603a", leafLight: "#7fa664", bed: "#3e5f36", red: "#d23b2f", redDeep: "#a52a2a", crimson: "#a81c3c", crimsonDeep: "#7c1430", cream: "#f6ead0", creamShade: "#e2cca2", glow: "#fff1cf" },
   jasmine: { cream: "#f1e0bf", creamLit: "#f9ecd0", basalt: "#6b5d52", basaltLit: "#8a7a6b", shade: "#c7a47a", dusk: "#9a7a5c", deep: "#3b2a20", hall: "#7b5136", copper: "#b0683a", copperDeep: "#7f4626", leaf: "#3f6b3d", leafDeep: "#28472c", leafLight: "#73985a", stem: "#5d6a3c", blossom: "#fcf7ec", blush: "#efd8c4", heart: "#e5c06a", lemon: "#ebc643", lemonDeep: "#c8992a", water: "#86b8b2", waterDeep: "#4f8784", glint: "#fff6dc", sun: "#fff1cc", amber: "#f0b660", paving: "#ead3aa", pavingDark: "#a08a74", trunk: "#6d4f37", haze: "#f5dfb6" },
   lanterns: { star: "#f3ead0", cityFar: "#241e48", city: "#131433", window: "#f2b45c", haze: "#d98a4a", stone: "#352a44", stoneLow: "#4a3640", stoneLit: "#a87a52", stoneDark: "#211a30", cornice: "#5c4852", inner: "#3a2230", innerLit: "#d0843c", innerDeep: "#211320", street: "#1c1728", cord: "#8a7254", brass: "#dcaa58", brassDeep: "#7d5528", glassDark: "#1a1224", ruby: "#c42a46", emerald: "#1f9a6c", sapphire: "#3463cc", amber: "#e8962a", rubyLit: "#ff5a70", emeraldLit: "#54e0a2", sapphireLit: "#78a4ff", amberLit: "#ffc04a", core: "#fff1c8", glow: "#ffd486", mote: "#ffd27a" },
-  chicago: { skyBlue: "#27437f", skyViolet: "#424a8c", skyMauve: "#5a4d8c", skyRose: "#a35f8a", skyCoral: "#e88a72", skyAmber: "#f6b981", cloud: "#4c5a98", cloudLit: "#8d86b8", farTop: "#554c85", farFoot: "#8a5f8b", midTop: "#262b58", midFoot: "#3a3767", near: "#232852", nearLit: "#33335f", black: "#0b1027", tubeDim: "#171d40", tube: "#10152f", tubeLit: "#222850", steel: "#4d5788", rim: "#d98f9b", antenna: "#e6e9f7", white: "#eceaf6", pale: "#8489b4", paleShade: "#666b9b", paleFoot: "#4f4d7e", glass: "#2a3264", glassTop: "#33427a", balcony: "#8b93bf", stone: "#3a3558", stoneLit: "#8b7280", gold: "#f5bf6e", giltDeep: "#c08a5c", haze: "#a7698f", trees: "#171b3b", window: "#ffdf9f", windowCool: "#d9e4ff", beacon: "#ff5a5c", lakeRose: "#b06f90", lakeMauve: "#5f5590", lakeBlue: "#2f4684", lake: "#1a3163", lakeDeep: "#10213f", lakeShadow: "#0f1a3c", swell: "#6f8bc4", pier: "#1a1f44", pierLit: "#39406f", wheelSpoke: "#c9cfec", wheelRose: "#ff9fae", wheelTeal: "#8fe0dc", sail: "#dfe3f5", sailShade: "#9aa3cd", rock: "#1b2748", rockLit: "#3d4a77", rockEdge: "#8f9cc8", grass: "#1c3546", grassDeep: "#13253a", grassLit: "#3f6169", seed: "#a47c86", cone: "#9d6f9c", mote: "#ffe6bb" },
+  chicago: { fireGold: "#ffd98a", fireRose: "#ff9fb4", fireSky: "#9fd0ff", fireViolet: "#cdb2ff", fireMint: "#a6f0d8", skyBlue: "#27437f", skyViolet: "#424a8c", skyMauve: "#5a4d8c", skyRose: "#a35f8a", skyCoral: "#e88a72", skyAmber: "#f6b981", cloud: "#4c5a98", cloudLit: "#8d86b8", farTop: "#554c85", farFoot: "#8a5f8b", midTop: "#262b58", midFoot: "#3a3767", near: "#232852", nearLit: "#33335f", black: "#0b1027", tubeDim: "#171d40", tube: "#10152f", tubeLit: "#222850", steel: "#4d5788", rim: "#d98f9b", antenna: "#e6e9f7", white: "#eceaf6", pale: "#8489b4", paleShade: "#666b9b", paleFoot: "#4f4d7e", glass: "#2a3264", glassTop: "#33427a", balcony: "#8b93bf", stone: "#3a3558", stoneLit: "#8b7280", gold: "#f5bf6e", giltDeep: "#c08a5c", haze: "#a7698f", trees: "#171b3b", window: "#ffdf9f", windowCool: "#d9e4ff", beacon: "#ff5a5c", lakeRose: "#b06f90", lakeMauve: "#5f5590", lakeBlue: "#2f4684", lake: "#1a3163", lakeDeep: "#10213f", lakeShadow: "#0f1a3c", swell: "#6f8bc4", pier: "#1a1f44", pierLit: "#39406f", wheelSpoke: "#c9cfec", wheelRose: "#ff9fae", wheelTeal: "#8fe0dc", sail: "#dfe3f5", sailShade: "#9aa3cd", rock: "#1b2748", rockLit: "#3d4a77", rockEdge: "#8f9cc8", grass: "#1c3546", grassDeep: "#13253a", grassLit: "#3f6169", seed: "#a47c86", cone: "#9d6f9c", mote: "#ffe6bb" },
 } as const satisfies Record<PrivateKey, Record<string, Hex>>;
 
 /* `ground`: what is drawn behind a breathing screen. "plain" washes, the Flower garden, or a private look's scene. */
@@ -433,7 +443,7 @@ export const PRIVATE_NAMES: Readonly<Record<PrivateKey, string>> = {
   rose: "Rose garden",
   cherry: "Cherry blossom",
   winter: "Winter palace",
-  mughal: "Mughal garden",
+  mughal: "Bhopal lake",
   dubai: "Dubai creek",
   desert: "Desert night",
   jade: "Jade mountains",

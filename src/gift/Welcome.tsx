@@ -9,17 +9,18 @@ import { MARGIN, space } from "@/theme/layout";
 import { CHOSEN_GLOW, PRIVATE_KEYS, PRIVATE_NAMES, THEMES, type PrivateKey } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
-import { NameInLight, Stars } from "./Journey";
+import { Journey } from "./Journey";
+import { Letters } from "./Letters";
 import { Arrive, Pill } from "./parts";
 
 /*
   Her welcome (owner, 18 Dec), shown once when the gift first reaches her
   phone, full screen:
 
-    1. a greeting by name, her name written in light over the desert night;
-       then the places that are part of her, each a star she can open
-       (gift/Journey; owner, 25 Dec). A gift with no places opens in the
-       Princess look instead;
+    1. her name written in light over a horizon of her places, then the sky
+       above it, where each place is a theme made for her that she can step
+       into, then sunrise (gift/Journey; owner, 25 and 26 Dec). A gift with
+       no places opens in the Princess look instead;
     2. the looks that are hers alone (the ones her account has), each fading into the next with its
        name, so she sees them all before she chooses;
     3. what will be waiting: the ayah that glows, and a dua every Friday;
@@ -75,17 +76,13 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
           <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
             ONLY FOR YOU
           </Text>
-          <Text maxFontSizeMultiplier={1.2} style={[s.title, { color: c.ink }]}>{visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`}</Text>
+          <Letters still={still} at={300} text={visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
           <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.inkSoft }]}>
             {visited.length ? "Wear any of them, the places too, from Settings." : "No one else in the world has them."}
           </Text>
         </Arrive>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(1.5), paddingBottom: space(8) }}>
-          <Arrive key={look} still={still} ms={CROSS}>
-            <Text maxFontSizeMultiplier={1.2} style={[s.name, { color: c.ink }]}>
-              {PRIVATE_NAMES[look]}
-            </Text>
-          </Arrive>
+          <Letters key={look} still={still} ms={CROSS} text={PRIVATE_NAMES[look]} style={[s.name, { color: c.ink }]} />
           <View style={{ flexDirection: "row", gap: 7 }}>
             {LOOKS.map((k, n) => (
               <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink, opacity: n === i ? 0.9 : 0.25 }} />
@@ -102,50 +99,22 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
   const still = !!useReducedMotion();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(0);
-  /* "sky" is the new opening: the name, then the stars. */
-  const [stars, setStars] = useState(false);
+  /* With places the welcome opens on her own horizon and sky (Journey); without, in the Princess look. */
   const sky = !!gift.places?.length;
-  const c = sky ? THEMES.desert.colors : THEMES.princess.colors;
+  /* No two pages share a world (owner, 26 Dec: "why every slide is the night desert"): lanterns for what is waiting, the Princess garden for the note. */
+  const ground: PrivateKey = sky && page === 2 ? "lanterns" : "princess";
+  const c = THEMES[ground].colors;
   const note = gift.note;
   return (
     <Modal visible animationType="fade" onRequestClose={onDone} statusBarTranslucent>
       <View testID="gift-welcome" style={{ flex: 1, backgroundColor: c.paper }}>
         {sky && page === 0 ? (
-          <>
-            <SceneGround look="desert" dark />
-            {stars ? (
-              <Stars gift={gift} still={still} onNext={() => setPage(1)} />
-            ) : (
-              <View style={{ flex: 1, paddingTop: insets.top + space(9), paddingBottom: insets.bottom + space(3) }}>
-                <View style={{ flex: 1, alignItems: "center", gap: space(1) }}>
-                  <Arrive at={400} still={still}>
-                    <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
-                      ASSALAMU ALAIKUM
-                    </Text>
-                  </Arrive>
-                  {gift.nameArabic ? <NameInLight name={gift.nameArabic} size={120} at={1000} still={still} /> : null}
-                  <Arrive at={3300} ms={1100} still={still}>
-                    <Text maxFontSizeMultiplier={1.2} style={[s.hero, { color: c.ink }]}>
-                      {gift.name}
-                    </Text>
-                  </Arrive>
-                  <Arrive at={4400} ms={1100} still={still}>
-                    <Text maxFontSizeMultiplier={1.2} style={[s.lead, { color: c.inkSoft, maxWidth: 300 }]}>
-                      This one was made for you.
-                    </Text>
-                  </Arrive>
-                </View>
-                <Arrive at={5400} still={still}>
-                  <Pill label="Look up" c={c} onPress={() => setStars(true)} />
-                </Arrive>
-              </View>
-            )}
-          </>
+          <Journey gift={gift} still={still} onNext={() => setPage(1)} />
         ) : page === 1 ? (
           <Looks gift={gift} still={still} onNext={() => setPage(sky || gift.duas.length ? 2 : 3)} />
         ) : (
           <>
-            <SceneGround look={sky ? "desert" : "princess"} dark={sky} calm={page === 3} />
+            <SceneGround look={ground} dark={THEMES[ground].dark} calm={page === 3} />
             {page === 0 ? (
               <View style={{ flex: 1, paddingTop: insets.top + space(10), paddingBottom: insets.bottom + space(3), paddingHorizontal: MARGIN }}>
                 <View style={{ flex: 1, alignItems: "center", gap: space(1.5) }}>
@@ -154,11 +123,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       ASSALAMU ALAYKUM
                     </Text>
                   </Arrive>
-                  <Arrive at={1100} ms={1200} still={still}>
-                    <Text maxFontSizeMultiplier={1.2} style={[s.hero, { color: c.ink }]}>
-                      {gift.name}
-                    </Text>
-                  </Arrive>
+                  <Letters at={1100} still={still} text={gift.name} style={[s.hero, { color: c.ink }]} />
                   <Arrive at={2300} ms={1100} still={still}>
                     <Text maxFontSizeMultiplier={1.2} style={[s.lead, { color: c.ink, maxWidth: 300 }]}>
                       This app exists because of you.
@@ -182,11 +147,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       {sky ? "WAITING FOR YOU" : "EVERY FRIDAY"}
                     </Text>
                   </Arrive>
-                  <Arrive at={900} ms={1200} still={still}>
-                    <Text maxFontSizeMultiplier={1.2} style={[s.title, { color: c.ink }]}>
-                      {sky ? "Look for the glow" : "A dua, chosen for you"}
-                    </Text>
-                  </Arrive>
+                  <Letters at={900} still={still} text={sky ? "Look for the glow" : "A dua, chosen for you"} style={[s.title, { color: c.ink }]} />
                   {sky ? (
                     <>
                       <Arrive at={1700} still={still}>
@@ -224,11 +185,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                         {note.eyebrow.toUpperCase()}
                       </Text>
                     ) : null}
-                    {note.title ? (
-                      <Text maxFontSizeMultiplier={1.2} style={[s.title, { color: c.ink }]}>
-                        {note.title}
-                      </Text>
-                    ) : null}
+                    {note.title ? <Letters at={300} still={still} text={note.title} style={[s.title, { color: c.ink }]} /> : null}
                   </Arrive>
                   {note.body.map((line, k) => (
                     <Arrive key={k} at={1100 + k * 1100} ms={1100} still={still}>
@@ -259,11 +216,11 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
 
 const s = StyleSheet.create({
   eyebrow: { fontFamily: FONTS.uiMedium, fontSize: 12, lineHeight: 16, letterSpacing: 1.6, textAlign: "center" },
-  hero: { fontFamily: FONTS.uiMedium, fontSize: 52, lineHeight: 60, textAlign: "center" },
-  title: { fontFamily: FONTS.uiMedium, fontSize: 26, lineHeight: 32, textAlign: "center" },
-  name: { fontFamily: FONTS.uiMedium, fontSize: 30, lineHeight: 36, textAlign: "center" },
+  hero: { fontFamily: FONTS.arabicRegular, fontSize: 56, lineHeight: 76, textAlign: "center" },
+  title: { fontFamily: FONTS.arabicRegular, fontSize: 31, lineHeight: 42, textAlign: "center" },
+  name: { fontFamily: FONTS.arabicRegular, fontSize: 36, lineHeight: 50, textAlign: "center" },
   lead: { fontFamily: FONTS.uiMedium, fontSize: 20, lineHeight: 28, textAlign: "center" },
   soft: { fontFamily: FONTS.uiRegular, fontSize: 16, lineHeight: 23, textAlign: "center" },
-  note: { fontFamily: FONTS.uiRegular, fontSize: 18, lineHeight: 28, textAlign: "center" },
-  sign: { fontFamily: FONTS.uiMedium, fontSize: 18, lineHeight: 26, textAlign: "center", marginTop: space(1) },
+  note: { fontFamily: FONTS.arabicRegular, fontSize: 20, lineHeight: 31, textAlign: "center" },
+  sign: { fontFamily: FONTS.arabicRegular, fontSize: 22, lineHeight: 32, textAlign: "center", marginTop: space(1) },
 });

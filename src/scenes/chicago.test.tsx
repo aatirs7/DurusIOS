@@ -96,6 +96,18 @@ describe("the Chicago lakefront look", () => {
     }
   });
 
+  it("sends up fireworks: a few in the drift, a full show for the celebration, three held still", async () => {
+    for (const [body, count] of [
+      [<chicago.Drift key="d" w={393} h={852} />, 3],
+      [<chicago.Celebrate key="c" w={393} h={852} still={false} />, 8],
+      [<chicago.Celebrate key="s" w={393} h={852} still />, 3],
+    ] as const) {
+      await render(body);
+      expect(screen.getAllByTestId("chicago-firework")).toHaveLength(count);
+      await cleanup();
+    }
+  });
+
   it("has its glyph", async () => {
     const { toJSON } = await render(<chicago.Icon color="red" size={24} />);
     expect(toJSON()).toBeTruthy();

@@ -4,10 +4,10 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 
 import { haptics } from "@/lib/haptics";
 import { space } from "@/theme/layout";
-import type { Palette } from "@/theme/tokens";
+import { GIFT_SKY, withAlpha, type Palette } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
-/* Something that arrives: it fades in and rises a little, after `at` ms. Under `still` it is simply there. */
+/* Something that comes into the light where it is, after `at` ms; it does not slide (owner, 26 Dec). Under `still` it is simply there. */
 export function Arrive({ at = 0, ms = 900, still, style, children }: { at?: number; ms?: number; still: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const v = useSharedValue(still ? 1 : 0);
   useEffect(() => {
@@ -17,8 +17,28 @@ export function Arrive({ at = 0, ms = 900, still, style, children }: { at?: numb
     }
     v.value = withDelay(at, withTiming(1, { duration: ms, easing: Easing.out(Easing.cubic) }));
   }, [at, ms, still, v]);
-  const st = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: (1 - v.value) * 10 }] }));
+  const st = useAnimatedStyle(() => ({ opacity: v.value }));
   return <Animated.View style={[style, st]}>{children}</Animated.View>;
+}
+
+/* The welcome's own button: a hairline of gold round dark glass, or round pale light at sunrise. */
+export function Gilt({ label, onPress, dawn = false }: { label: string; onPress: () => void; dawn?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={() => {
+        haptics.select();
+        onPress();
+      }}
+      style={({ pressed }) => ({ alignSelf: "center", minWidth: 176, height: 54, borderRadius: 27, paddingHorizontal: space(4), alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: dawn ? GIFT_SKY.ink.dawnSoft : GIFT_SKY.light.gold, backgroundColor: withAlpha(dawn ? GIFT_SKY.dawn.ember : GIFT_SKY.night.top, dawn ? 0.55 : 0.6), opacity: pressed ? 0.7 : 1 })}
+    >
+      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 30, color: dawn ? GIFT_SKY.ink.dawn : GIFT_SKY.light.goldPale, textAlign: "center" }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
 
 /* The gift's one button: a soft pill in the look's own surface and ink. */

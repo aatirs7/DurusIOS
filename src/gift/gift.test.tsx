@@ -40,38 +40,83 @@ it("welcomes her once, through the looks to the note", async () => {
   useExtras.setState({ gift, looks: ["princess", "moonlit", "rose"] });
   await render(<GiftHost />);
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
-  expect(screen.getByText("Haya")).toBeTruthy();
+  expect(screen.getByLabelText("Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("See it")));
-  expect(screen.getByText("Three looks, made for Haya")).toBeTruthy();
+  expect(screen.getByLabelText("Three looks, made for Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
-  expect(screen.getByText("A dua, chosen for you")).toBeTruthy();
+  expect(screen.getByLabelText("A dua, chosen for you")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
-  expect(screen.getByText("To Princess Haya")).toBeTruthy();
+  expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
   expect(screen.getByText("Two.")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Begin")));
   expect(screen.queryByTestId("gift-welcome")).toBeNull();
   expect(useExtras.getState().welcomed).toBe(true);
 });
 
-it("opens on the sky when the gift has places, and each star can be opened in any order", async () => {
+const pass = (ms: number) =>
+  act(async () => {
+    jest.advanceTimersByTime(ms);
+    await Promise.resolve();
+  });
+
+it("writes her name, looks up, and each place can be opened in any order", async () => {
+  jest.useFakeTimers();
   const places = [
     { look: "dubai" as const, label: "One place", line: "A line." },
     { look: "jade" as const, label: "Another", line: "B line." },
   ];
   useExtras.setState({ gift: { ...gift, places, nameArabic: "اسم", ending: { text: "The end", ref: "R" } }, looks: ["princess", "dubai", "jade"] });
   await render(<GiftHost />);
+  /* One touch writes her name; only then can she look up. */
+  expect(screen.queryByLabelText("Look up")).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Touch the light")));
+  await pass(4000);
+  expect(screen.getByLabelText("Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
+  await pass(4000);
   expect(screen.getByTestId("gift-stars")).toBeTruthy();
   /* The second first: nothing asks for an order. */
   await act(async () => fireEvent.press(screen.getByLabelText("Another")));
-  expect(screen.getByText("B line.")).toBeTruthy();
-  /* The way on is there before every star is opened. */
+  expect(screen.getByLabelText("B line.")).toBeTruthy();
+  expect(screen.getByText("Your theme: Jade mountains")).toBeTruthy();
+  /* The way on is there before every place is opened. */
   await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
-  expect(screen.getByText("And these, made for you")).toBeTruthy();
+  expect(screen.getByLabelText("And these, made for you")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
-  expect(screen.getByText("Look for the glow")).toBeTruthy();
+  expect(screen.getByLabelText("Look for the glow")).toBeTruthy();
+  /* No page of it stands on the night desert. */
+  expect(screen.queryByTestId("scene-desert", { includeHiddenElements: true })).toBeNull();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
-  expect(screen.getByText("To Princess Haya")).toBeTruthy();
+  expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
+  jest.useRealTimers();
+});
+
+it("comes down to sunrise and the ayah once every place has been opened", async () => {
+  jest.useFakeTimers();
+  const places = [{ look: "jade" as const, label: "Only", line: "" }];
+  useExtras.setState({ gift: { ...gift, places, ending: { text: "The end", ref: "R", ayah: "2:115" } }, looks: ["jade"] });
+  await render(<GiftHost />);
+  await act(async () => fireEvent.press(screen.getByLabelText("Touch the light")));
+  await pass(4000);
+  await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
+  await pass(4000);
+  await act(async () => fireEvent.press(screen.getByLabelText("Only")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Back to the sky")));
+  /* Closing, coming together, and the way down each start when the one before is over. */
+  await pass(3000);
+  await pass(5000);
+  await pass(5000);
+  expect(screen.getByTestId("gift-sunrise")).toBeTruthy();
+  expect(screen.getByLabelText("The end")).toBeTruthy();
+  jest.useRealTimers();
+});
+
+it("takes her name as a drawing only when it is one", () => {
+  const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
+  const p = Array.from({ length: 40 }, (_, k) => k).join(" ");
+  expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0L10 10Q1 2 3 4Z", p } })?.nameInk?.p).toHaveLength(40);
+  expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0<script>", p } })?.nameInk).toBeUndefined();
+  expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0Z", p: "1 2 x" } })?.nameInk).toBeUndefined();
 });
 
 it("shows the giver nothing by itself, and each part from Settings", async () => {
