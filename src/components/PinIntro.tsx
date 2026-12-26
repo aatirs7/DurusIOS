@@ -1,12 +1,17 @@
-import { useEffect } from "react";
-import { Modal, View } from "react-native";
+import { usePathname } from "expo-router";
+import { useEffect, useRef } from "react";
+import { AppState, Modal, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { create } from "zustand";
 
 import { GlassButton } from "@/components/Glass";
 import { PinGlyph } from "@/components/PinGlyph";
 import { Text } from "@/components/Text";
+import { claimFullScreen, MAIN_TABS } from "@/lib/fullScreen";
+import { notePinIntroSeen, shouldShowPinIntro } from "@/lib/rating";
+import { count } from "@/lib/usage";
 import { surahForDisplay } from "@/quran/text";
+import { useExtras } from "@/state/extras";
 import { FONTS } from "@/theme/typography";
 import { withAlpha } from "@/theme/tokens";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -14,8 +19,14 @@ import { useTheme } from "@/theme/useTheme";
 
 /*
   A small announcement for pinning your place in a surah (owner, 25 Dec).
-  Preview only for now: opened from the owner's Settings, never by itself.
+  Live for everyone: once, on a main tab, from the second day Durus is
+  opened, never in the same sitting as the widgets announcement or the
+  review ask, and never over a welcome still to be seen. The owner can
+  still open it from Settings.
 */
+/* After the widgets announcement's 2.5 seconds and before the review ask's four, so they claim the screen in that order. */
+const WAIT_MS = 3200;
+
 export const usePinIntro = create<{ open: boolean; show: () => void; hide: () => void }>((set) => ({
   open: false,
   show: () => set({ open: true }),
@@ -83,7 +94,45 @@ function MiniReader() {
   );
 }
 
+function useComesOnce() {
+  const pathname = usePathname();
+  const at = useRef(pathname);
+  at.current = pathname;
+  const busy = useExtras((st) => st.gift?.role === "her" && st.welcomed !== true);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout> | undefined;
+    let done = false;
+    const clear = () => !done && !busyRef.current && MAIN_TABS.includes(at.current) && !usePinIntro.getState().open;
+    const look = () => {
+      clearTimeout(id);
+      if (done) return;
+      id = setTimeout(() => {
+        if (!clear()) return;
+        void shouldShowPinIntro().then((due) => {
+          if (!due || !clear() || !claimFullScreen()) return;
+          done = true;
+          void notePinIntroSeen();
+          count("pinIntro:shown");
+          usePinIntro.getState().show();
+        });
+      }, WAIT_MS);
+    };
+    look();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") look();
+      else clearTimeout(id);
+    });
+    return () => {
+      clearTimeout(id);
+      sub.remove();
+    };
+  }, []);
+}
+
 export function PinIntro() {
+  useComesOnce();
   const open = usePinIntro((s) => s.open);
   const hide = usePinIntro((s) => s.hide);
   const theme = useTheme();

@@ -1,6 +1,6 @@
 /*
-  One full screen at a time (owner, 19 Dec): the widgets announcement and
-  the review ask never land on the same opening. Whoever claims first has
+  One full screen at a time (owner, 19 Dec): the widgets
+  announcement, the pin announcement and the review ask never land on the same opening. Whoever claims first has
   the screen; the other waits for a later opening (a cold start, or coming
   back to Durus after a while).
 */

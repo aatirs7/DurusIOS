@@ -114,6 +114,23 @@ export async function noteWidgetsFilmSeen(): Promise<void> {
   await AsyncStorage.setItem(FILM, "seen").catch(() => {});
 }
 
+/*
+  The pin announcement (owner, 25 Dec), live for everyone on the same
+  terms: once, on a second day of use or later.
+*/
+const PIN = "durus:pinIntro";
+export async function shouldShowPinIntro(): Promise<boolean> {
+  try {
+    if ((await AsyncStorage.getItem(PIN)) === "seen") return false;
+    return (await daysUsed()) >= FILM_MIN_DAYS;
+  } catch {
+    return false;
+  }
+}
+export async function notePinIntroSeen(): Promise<void> {
+  await AsyncStorage.setItem(PIN, "seen").catch(() => {});
+}
+
 async function readAsk(): Promise<ReviewAsk> {
   try {
     const s = JSON.parse((await AsyncStorage.getItem(ASK)) ?? "null") as Partial<ReviewAsk> | null;
