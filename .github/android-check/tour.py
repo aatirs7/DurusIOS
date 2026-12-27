@@ -86,12 +86,20 @@ def go(path, wait=4):
 adb("logcat", "-c")
 start = adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120).decode(errors="replace")
 print(start, flush=True)
-time.sleep(3)
+# The build takes the newest update on its next opening, so it is opened twice
+# more before the walk: once to fetch, once to start on it.
+for _ in range(2):
+    time.sleep(30)
+    adb("shell", "am", "force-stop", PKG)
+    time.sleep(1)
+    adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120)
+time.sleep(2)
 shot("splash")
 time.sleep(12)
 shot("first-screen")
 if not alive("launch"):
-    print("Did not survive its first launch")
+    print(adb("logcat", "-d", "-s", "AndroidRuntime:E", "ReactNativeJS:E").decode(errors="replace")[-6000:])
+    sys.exit("The app does not open")
 
 FORWARD = ["Begin", "Continue", "Continue without an account", "Not now", "Skip", "Skip for now", "Start", "Done", "Got it", "Next"]
 named = False
