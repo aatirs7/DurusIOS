@@ -130,7 +130,8 @@ for step in range(24):
         # Done puts the keyboard away: the buttons are under it.
         adb("shell", "input", "keyevent", "66")
         time.sleep(2)
-    hit = tap_words(*FORWARD)
+    # The phone's own questions (notifications, place) come first: a no is enough here.
+    hit = tap_words("Don't allow", "Don\u2019t allow") or tap_words(*FORWARD)
     print("setup", step, "tapped", hit, flush=True)
     time.sleep(3)
     shot(f"setup-{step}-{hit}")
@@ -182,6 +183,9 @@ time.sleep(12)
 shot("settings-later")
 back()
 go("settings", wait=10)
+# Pages reopened from further back in the stack, which once closed the app.
+for path in ["surah/18", "stats", "surah/1", "settings", "surah/18", "stats", "settings"]:
+    go(path)
 
 log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
 keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]
