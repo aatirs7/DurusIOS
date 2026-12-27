@@ -47,7 +47,7 @@ export function SvgArabic({ x, children, ...rest }: Omit<TextProps, "x"> & { x: 
   if (Platform.OS !== "android") return <SvgText {...rest} x={x}>{children}</SvgText>;
   return (
     <SvgText {...rest} x={x - AW / 2}>
-      <TSpan inlineSize={AW}>{children}</TSpan>
+      <TSpan inlineSize={AW}>{children as string}</TSpan>
     </SvgText>
   );
 }
