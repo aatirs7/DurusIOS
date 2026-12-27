@@ -11,8 +11,8 @@ import { ground, rnd } from "./art/sky";
 /*
   The door her welcome opens with (owner, 27 Dec), and the evening behind it.
   Two leaves turn inward on their hinges with light coming round their
-  edges; the tiled arch stays, so the view beyond is seen through her own
-  doorway until she looks up and it falls away below.
+  edges; the arch stays, so the view beyond is seen through her own
+  doorway until she goes through it.
 */
 
 /* One leaf on its hinge. */
@@ -31,24 +31,6 @@ function Leaf({ side, w, h, looks, open }: { side: "left" | "right"; w: number; 
       <Animated.View style={[{ position: "absolute", left: left ? hinge : 0, width: half - hinge, top: plan(w, h).spring * (w / 393), bottom: 60, backgroundColor: GIFT_DOOR.woodDeep }, shade]} />
     </Animated.View>
   );
-}
-
-/* Gold dust in the lamplight, rising slowly before the door. */
-function Mote({ k, w, h }: { k: number; w: number; h: number }) {
-  const v = useSharedValue(0);
-  useEffect(() => {
-    v.value = withRepeat(withTiming(1, { duration: 9000 + rnd(k + 20) * 7000, easing: Easing.linear }), -1, false);
-    return () => cancelAnimation(v);
-  }, [k, v]);
-  const x = w * (0.1 + rnd(k + 3) * 0.8);
-  const from = h * (0.45 + rnd(k + 7) * 0.45);
-  const size = 1.6 + rnd(k + 31) * 2.2;
-  const begin = rnd(k + 50);
-  const st = useAnimatedStyle(() => {
-    const q = (v.value + begin) % 1;
-    return { opacity: Math.sin(q * 3.1416) * 0.8, transform: [{ translateY: -q * h * 0.32 }, { translateX: Math.sin(q * 5 + begin * 6) * 12 }] };
-  });
-  return <Animated.View style={[{ position: "absolute", left: x, top: from, width: size, height: size, borderRadius: size / 2, backgroundColor: GIFT_DOOR.goldPale }, st]} />;
 }
 
 /* A star of light that catches on the gold for a moment, now here, now there. */
@@ -73,7 +55,7 @@ export function Glint({ k, of, x, y, size }: { k: number; of: number; x: number;
   );
 }
 
-/* The tiled arch by itself: round the door, and round the note at the end, so she finishes where she came in. */
+/* The arch in its rose wall by itself: round the door, and round the note at the end, so she finishes where she came in. */
 export function Doorway({ w, h }: { w: number; h: number }) {
   const wall = useMemo(() => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${surround(w, h)}</svg>`, [w, h]);
   return (
@@ -83,7 +65,7 @@ export function Doorway({ w, h }: { w: number; h: number }) {
   );
 }
 
-export function Door({ w, h, looks, open, cam, shut, still }: { w: number; h: number; looks: readonly PrivateKey[]; open: SharedValue<number>; cam: SharedValue<number>; /* Not touched yet. */ shut: boolean; still: boolean }) {
+export function Door({ w, h, looks, open, cam, still }: { w: number; h: number; looks: readonly PrivateKey[]; open: SharedValue<number>; cam: SharedValue<number>; still: boolean }) {
   const p = plan(w, h);
   const sides = useMemo(() => ({ left: [looks[0] ?? null, looks[2] ?? null], right: [looks[1] ?? null, looks[3] ?? null] }), [looks]);
   const b = useSharedValue(0);
@@ -92,8 +74,8 @@ export function Door({ w, h, looks, open, cam, shut, still }: { w: number; h: nu
     b.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true);
     return () => cancelAnimation(b);
   }, [b, still]);
-  /* The camera goes through the arch and up: it grows and drops away. */
-  const all = useAnimatedStyle(() => ({ opacity: cam.value > 0.6 ? 0 : 1, transform: [{ translateY: cam.value * h * 1.9 }, { scale: 1 + 0.02 * open.value + cam.value * 0.5 }] }));
+  /* She goes through: the arch grows past her. */
+  const all = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.02 * open.value + cam.value * 0.7 }] }));
   const lamp = useAnimatedStyle(() => ({ opacity: (0.1 + 0.4 * b.value) * (1 - open.value) }));
   const flood = useAnimatedStyle(() => ({ opacity: Math.min(1, open.value * 14) * (1 - open.value) * Math.max(0, 1 - open.value * 1.25), transform: [{ scaleX: 0.16 + open.value * 1.1 }] }));
   const S = w * 0.95;
@@ -127,7 +109,6 @@ export function Door({ w, h, looks, open, cam, shut, still }: { w: number; h: nu
         </Svg>
       </Animated.View>
       <Doorway w={w} h={h} />
-      {shut && !still ? Array.from({ length: 14 }, (_, k) => <Mote key={k} k={k} w={w} h={h} />) : null}
     </Animated.View>
   );
 }
@@ -154,9 +135,12 @@ function Lantern({ k, w, h, line, cam, lit, still }: { k: number; w: number; h: 
   const st = useAnimatedStyle(() => {
     const q = (v.value + begin) % 1;
     const rise = Math.min(1, Math.max(0, lit.value * 1.6 - begin * 0.6));
+    /* Faint while it passes behind the words. */
+    const away = Math.abs((line - q * reach - s * 0.4) / h - 0.55);
+    const dim = Math.max(0.12, Math.min(1, (away - 0.07) / 0.04));
     return {
-      opacity: rise * Math.min(1, q * 9) * Math.min(1, (1 - q) * 6) * Math.max(0, 1 - cam.value * 1.3),
-      transform: [{ translateX: Math.sin(q * 6 + begin * 9) * 9 }, { translateY: line - q * reach + cam.value * h * (0.7 + near) }, { scale: 1.05 - q * 0.3 }],
+      opacity: rise * dim * Math.min(1, q * 9) * Math.min(1, (1 - q) * 6) * Math.max(0, 1 - cam.value * 1.3),
+      transform: [{ translateX: Math.sin(q * 6 + begin * 9) * 9 }, { translateY: line - q * reach }, { scale: 1.05 - q * 0.3 }],
     };
   });
   return (
@@ -166,7 +150,7 @@ function Lantern({ k, w, h, line, cam, lit, still }: { k: number; w: number; h: 
   );
 }
 
-function Boat({ w, line, k, cam, h, lit, still }: { w: number; line: number; k: number; cam: SharedValue<number>; h: number; lit: SharedValue<number>; still: boolean }) {
+function Boat({ w, line, k, cam, lit, still }: { w: number; line: number; k: number; cam: SharedValue<number>; lit: SharedValue<number>; still: boolean }) {
   const s = w * (k ? 0.09 : 0.16);
   const xml = useMemo(() => `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${dhow(s)}</svg>`, [s]);
   const v = useSharedValue(0);
@@ -175,7 +159,7 @@ function Boat({ w, line, k, cam, h, lit, still }: { w: number; line: number; k: 
     v.value = withTiming(1, { duration: 90_000, easing: Easing.out(Easing.quad) });
     return () => cancelAnimation(v);
   }, [still, v]);
-  const st = useAnimatedStyle(() => ({ opacity: Math.min(1, lit.value * 1.5) * Math.max(0, 1 - cam.value * 2), transform: [{ translateX: (k ? -1 : 1) * v.value * w * 0.06 }, { translateY: cam.value * h * 0.8 }] }));
+  const st = useAnimatedStyle(() => ({ opacity: Math.min(1, lit.value * 1.5) * Math.max(0, 1 - cam.value * 2), transform: [{ translateX: (k ? -1 : 1) * v.value * w * 0.06 }] }));
   return (
     <Animated.View style={[{ position: "absolute", left: w * (k ? 0.72 : 0.09), top: line + w * (k ? 0.0 : 0.05) - s * (k ? 0.72 : 0.5), width: s, height: s }, st]}>
       <SvgXml xml={xml} width={s} height={s} />
@@ -192,8 +176,8 @@ export function Evening({ w, h, cam, lit, still }: { w: number; h: number; cam: 
       {Array.from({ length: 27 }, (_, k) => (
         <Lantern key={k} k={k} w={w} h={h} line={line} cam={cam} lit={lit} still={still} />
       ))}
-      <Boat k={1} w={w} h={h} line={line} cam={cam} lit={lit} still={still} />
-      <Boat k={0} w={w} h={h} line={line} cam={cam} lit={lit} still={still} />
+      <Boat k={1} w={w} line={line} cam={cam} lit={lit} still={still} />
+      <Boat k={0} w={w} line={line} cam={cam} lit={lit} still={still} />
     </View>
   );
 }

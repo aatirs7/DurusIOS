@@ -1,11 +1,12 @@
 import { GIFT_DOOR as D, SCENE_SKY, type PrivateKey } from "../../theme/tokens";
 
-import { emblem, rnd } from "./sky";
+import { bloom, leaf as frond, shades, type Tone } from "./garden";
+import { emblem } from "./sky";
 
 /*
   The door her welcome opens with (owner, 27 Dec: the first page was empty
-  and could have been anybody's). It fills the screen: a cusped arch in dark
-  tile, two lacquered leaves with lamplight behind their lattice, an enamel
+  and could have been anybody's). It fills the screen: a cusped arch in a
+  rose wall, two lacquered leaves with lamplight behind their lattice, an enamel
   of each of her places, and a velvet field across the seam where her name
   sits. The name itself, and which places, come with the gift.
 
@@ -24,10 +25,10 @@ export function plan(w: number, h: number) {
   const apex = Math.max(44, 66 * f);
   const foot = H - 60 * f;
   const spring = apex + 150 * f;
-  const row = 100 * f;
+  const row = 116 * f;
   const top1 = spring + 14 * f;
-  const mid = top1 + row + 96 * f;
-  const top2 = mid + 96 * f;
+  const mid = top1 + row + 102 * f;
+  const top2 = mid + 100 * f;
   const kick = top2 + row + 12 * f;
   return { u, H, f, apex, foot, spring, row, top1, mid, top2, kick, left: LEFT, right: RIGHT };
 }
@@ -74,104 +75,39 @@ const leaf = (x: number, y: number, len: number, a: number) => {
   return `M${n(x)} ${n(y)}Q${q(0.45, 0.34)} ${q(1, 0)}Q${q(0.45, -0.3)} ${n(x)} ${n(y)}z`;
 };
 
-/* A stem that curls into itself, leaves on both sides. Returns [stem, leaves, where it ends]. */
-function curl(x: number, y: number, r: number, from: number, dir: 1 | -1, turns = 1.15): [string, string, number, number] {
-  let stem = "";
-  let leaves = "";
-  let ex = x;
-  let ey = y;
-  const N = 22;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const a = from + dir * t * turns * 6.2832;
-    const q = r * (1 - 0.72 * t);
-    ex = x + Math.cos(a) * q;
-    ey = y + Math.sin(a) * q;
-    stem += `${i ? "L" : "M"}${n(ex)} ${n(ey)}`;
-    if (i % 3 === 1 && t < 0.86) leaves += leaf(ex, ey, r * 0.36 * (1 - t * 0.4), a + (i % 2 ? 0.5 : 2.4) * dir) + leaf(ex, ey, r * 0.24 * (1 - t * 0.4), a + dir * 1.4 + (i % 2 ? 0.2 : -0.9));
-  }
-  return [stem, leaves, ex, ey];
-}
+/* What the garden left on the wall: a few of its flowers in each upper corner, and nothing else (owner, 27 Dec: the door was cluttered). */
+type Head = readonly [Parameters<typeof bloom>[1], Tone, number, number, number];
+const CORNER: readonly Head[] = [["cosmos", "lilac", 74, 14, 25], ["daisy", "cream", 14, 88, 22], ["peony", "pink", 24, 34, 40], ["blossom", "coral", 62, 56, 15], ["blossom", "blush", 108, 10, 15], ["blossom", "butter", 12, 122, 12]];
 
-/* The tiled wall round the door, and the step under it. Transparent where the door stands. */
+/* The wall round the door, and the step under it. Transparent where the door stands. */
 export function surround(w: number, h: number): string {
   const p = plan(w, h);
-  const { H, f, spring, foot } = p;
+  const { H, foot } = p;
   const a = arch(p);
-  let stems = "";
-  let leaves = "";
-  let blooms = "";
-  const both = (draw: (m: (x: number) => number, s: 1 | -1) => void) => {
-    draw((x) => x, 1);
-    draw((x) => 393 - x, -1);
-  };
-  /* The corners above the arch: curling stems with a flower at the heart of each. */
-  both((m, s) => {
-    for (const [x, y, r, from, k] of [
-      [44, 62, 34, 2.4, 0],
-      [22, 122, 21, 5.2, 1],
-      [104, 38, 27, 0.6, 2],
-      [152, 24, 18, 3.6, 3],
-      [84, 6, 20, 1.4, 4],
-      [14, 14, 18, 2, 5],
-    ] as const) {
-      const [st, lv, ex, ey] = curl(m(x), y * f + 4, r * Math.min(1, f + 0.08), s > 0 ? from : 3.1416 - from, s, 1.1);
-      stems += st;
-      leaves += lv;
-      blooms += flower(ex, ey, r * 0.42, k % 2 ? 6 : 8, k % 2 ? D.tealPale : D.rosePale, D.gold, k);
-      if (r > 25) blooms += flower(ex, ey, r * 0.27, 6, k % 2 ? D.teal : D.rose, D.goldPale, k + 0.4);
-    }
-    /* Down each side, a running vine. */
-    const x = m(LEFT / 2 - 1);
-    let vine = `M${n(x)} ${n(spring - 26 * f)}`;
-    const step = 30;
-    for (let y = spring - 26 * f, i = 0; y < foot - step; y += step, i++) {
-      const o = (i % 2 ? 1 : -1) * 9 * s;
-      vine += `q${n(o)} ${step / 2} 0 ${step}`;
-      leaves += leaf(x + o * 0.4, y + 9, 9, i % 2 ? -0.4 : 3.5) + leaf(x + o * 0.4, y + 21, 9, i % 2 ? 3.5 : -0.4);
-      blooms += flower(x, y, i % 2 ? 4.2 : 5.4, i % 2 ? 5 : 8, i % 2 ? D.tealPale : D.rosePale, D.gold, i);
-    }
-    stems += vine;
-  });
-  /* The step: a gold lip, a band of arches in tile, and lamps. */
-  let band = "";
-  let buds = "";
-  const cell = 393 / 13;
-  const by = foot + 16 * f;
-  for (let i = 0; i < 13; i++) {
-    const x = i * cell;
-    band += `M${n(x + 3)} ${n(by + 30 * f)}v${n(-14 * f)}q0 ${n(-10 * f)} ${n(cell / 2 - 3)} ${n(-14 * f)}q${n(cell / 2 - 3)} ${n(4 * f)} ${n(cell / 2 - 3)} ${n(14 * f)}v${n(14 * f)}`;
-    buds += flower(x + cell / 2, by + 18 * f, 6, 6, i % 2 ? D.teal : D.rose, D.goldPale, 0.5);
-  }
+  const corner = `${frond("gdf", 90, 20, 44, 108)}${frond("gdf", 20, 100, 44, 168)}${frond("gdf", 60, 60, 38, 140)}${CORNER.map(([kind, tone, x, y, r], k) => bloom("gdf", kind, x, y, r, tone, k)).join("")}`;
   return `<defs>
-<linearGradient id="gd-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${D.tile}"/><stop offset="0.45" stop-color="${D.tileDeep}"/><stop offset="1" stop-color="${D.tile}"/></linearGradient>
-<linearGradient id="gd-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${D.goldPale}"/><stop offset="0.4" stop-color="${D.gold}"/><stop offset="0.7" stop-color="${D.goldDeep}"/><stop offset="1" stop-color="${D.gold}"/></linearGradient>
+<linearGradient id="gd-t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${D.wall}"/><stop offset="1" stop-color="${D.wallDeep}"/></linearGradient>
+<linearGradient id="gd-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${D.goldPale}"/><stop offset="0.4" stop-color="${D.gold}"/><stop offset="0.7" stop-color="${D.goldDeep}"/><stop offset="1" stop-color="${D.gold}"/></linearGradient>${shades("gdf")}
 </defs>
 <g transform="scale(${p.u})">
 <path fill-rule="evenodd" d="M0 0H393V${n(H)}H0z${a}" fill="url(#gd-t)"/>
-<path d="${stems}" stroke="${D.gold}" stroke-width="1.3" fill="none" opacity="0.85"/>
-<path d="${leaves}" fill="${D.teal}" opacity="0.8"/>
-${blooms}
-<path d="${arch(p, 5)}" fill="none" stroke="url(#gd-g)" stroke-width="1.4"/>
 <path d="${a}" fill="none" stroke="${D.goldDeep}" stroke-width="7"/>
 <path d="${a}" fill="none" stroke="url(#gd-g)" stroke-width="4"/>
-<path d="M0 ${n(foot)}H393V${n(H)}H0z" fill="${D.tileDeep}"/>
+<path d="M0 ${n(foot)}H393V${n(H)}H0z" fill="${D.wallDeep}"/>
 <path d="M0 ${n(foot - 2)}H393v7H0z" fill="url(#gd-g)"/>
-<path d="M0 ${n(foot + 5)}H393v2.4H0z" fill="${D.goldDeep}"/>
-<path d="${band}" fill="${D.tile}" stroke="${D.gold}" stroke-width="1" opacity="0.95"/>${buds}
+${corner}<g transform="translate(393 0) scale(-1 1)">${corner}</g>
 </g>`;
 }
 
 /*
   The screen in the head of the door, as jali is cut: pointed cells between
-  waving bars, a bud in each. Not the common star and cross tiling, whose
+  waving bars. Not the common star and cross tiling, whose
   gaps are crosses. Rows are counted up from the rail.
 */
-function lattice(p: Plan): { bars: string; buds: string } {
+function lattice(p: Plan): string {
   const s = 28.75;
   const v = 38;
   let bars = "";
-  let buds = "";
   for (let y = p.spring, r = 0; y > p.apex - v; y -= v / 2, r++)
     for (let k = -13; k <= 13; k++) {
       if ((k + r) % 2) continue;
@@ -179,9 +115,8 @@ function lattice(p: Plan): { bars: string; buds: string } {
       const c = y - v / 2;
       const h2 = v / 2;
       bars += `M${n(x)} ${n(c - h2)}C${n(x + 1)} ${n(c - h2 * 0.5)} ${n(x + s / 2)} ${n(c - h2 * 0.5)} ${n(x + s / 2)} ${n(c)}C${n(x + s / 2)} ${n(c + h2 * 0.5)} ${n(x + 1)} ${n(c + h2 * 0.5)} ${n(x)} ${n(c + h2)}C${n(x - 1)} ${n(c + h2 * 0.5)} ${n(x - s / 2)} ${n(c + h2 * 0.5)} ${n(x - s / 2)} ${n(c)}C${n(x - s / 2)} ${n(c - h2 * 0.5)} ${n(x - 1)} ${n(c - h2 * 0.5)} ${n(x)} ${n(c - h2)}z`;
-      for (const a of [-2.5, -2.05, -1.57, -1.09, -0.64]) buds += leaf(x, c + 6, a === -1.57 ? 13 : 9.5, a);
     }
-  return { bars, buds };
+  return bars;
 }
 
 /* What belongs to each place, set round its outline: palms and a dhow, lotus, a sail, blossom. In the enamel's own box, base at `y`. */
@@ -251,27 +186,6 @@ export function leafOf(w: number, h: number, side: "left" | "right", looks: read
   const px = x0 + (L ? 17 : 13);
   const pw = wide - 30;
   const m = (x: number) => (L ? x : 393 - x);
-  /* Sprays of flowers in the corners left by the velvet. */
-  let stems = "";
-  let leaves = "";
-  let blooms = "";
-  for (const [x, y, r, from, d, k] of [
-    [56, mid - 54 * f, 25, 1.2, 1, 0],
-    [56, mid + 54 * f, 25, -1.2, -1, 1],
-    [98, mid - 82 * f, 11, 2.2, 1, 2],
-    [98, mid + 82 * f, 11, -2.2, -1, 3],
-  ] as const) {
-    const [st, lv, ex, ey] = curl(m(x), y, r * Math.min(1, f + 0.06), L ? from : 3.1416 - from, (L ? d : -d) as 1 | -1);
-    stems += st;
-    leaves += lv;
-    blooms += flower(ex, ey, r * 0.44, 8, k % 2 ? D.tealPale : D.rosePale, D.gold, k) + flower(ex, ey, r * 0.27, 6, k % 2 ? D.teal : D.rose, D.goldPale, k);
-  }
-  /* The grain of the lacquer, barely there. */
-  let grain = "";
-  for (let i = 0; i < 26; i++) {
-    const x = x0 + rnd(i + (L ? 0 : 60)) * wide;
-    grain += `M${n(x)} ${n(spring)}q${n((rnd(i + 9) - 0.5) * 8)} ${n((foot - spring) / 2)} 0 ${n(foot - spring)}`;
-  }
   const rail = (y: number) => `<path d="M${x0} ${n(y)}h${wide}" stroke="${D.goldDeep}" stroke-width="3"/><path d="M${x0} ${n(y - 0.6)}h${wide}" stroke="url(#gl-g)" stroke-width="1.4"/>`;
   const ring = m(CX - 11);
   const a = arch(p);
@@ -284,19 +198,13 @@ export function leafOf(w: number, h: number, side: "left" | "right", looks: read
 <clipPath id="gl-a"><path d="${a}"/></clipPath></defs>
 <g transform="scale(${p.u})"><g clip-path="url(#gl-a)">
 <path d="M0 0H393V${n(foot)}H0z" fill="url(#gl-w)"/>
-<path d="${grain}" stroke="${D.woodDeep}" stroke-width="0.8" fill="none" opacity="0.4"/>
 <path d="M0 ${n(apex - 20)}H393V${n(spring)}H0z" fill="url(#gl-l)"/>
-<path d="${jali.bars}" fill="none" stroke="${D.woodDeep}" stroke-width="4.6"/>
-<path d="${jali.buds}" fill="${D.woodDeep}"/>
-<path d="${jali.bars}" fill="none" stroke="${D.gold}" stroke-width="1"/>
+<path d="${jali}" fill="none" stroke="${D.woodDeep}" stroke-width="4.6"/>
+<path d="${jali}" fill="none" stroke="${D.gold}" stroke-width="1"/>
 <path d="${a}" fill="none" stroke="${D.woodDeep}" stroke-width="20"/>
-<path d="${a}" fill="none" stroke="${D.gold}" stroke-width="1" transform="translate(${n(CX * 0.066)} ${n(mid * 0.05)}) scale(0.934 0.95)" opacity="0.55"/>
-${rail(spring)}${rail(top1 - 3 * f)}
+${rail(spring)}
 ${enamel(`gl-${side}1`, looks[0] ?? null, px, top1 + 10 * f, pw, row - 14 * f)}
-<path d="${stems}" stroke="${D.gold}" stroke-width="1.1" fill="none"/><path d="${leaves}" fill="${D.teal}" opacity="0.85"/>${blooms}
-<path d="${field(p, 6)}" fill="none" stroke="${D.gold}" stroke-width="1"/>
 <path d="${field(p)}" fill="url(#gl-v)" stroke="url(#gl-g)" stroke-width="3"/>
-<path d="${field(p, -7)}" fill="none" stroke="${D.gold}" stroke-width="0.8" stroke-dasharray="1.5 4" stroke-linecap="round"/>
 ${enamel(`gl-${side}2`, looks[1] ?? null, px, top2 + 10 * f, pw, row - 14 * f)}
 ${rail(kick)}
 <path d="M${n(x0)} ${n(kick + 2)}h${wide}V${n(foot)}h${-wide}z" fill="${D.velvet}" opacity="0.55"/>

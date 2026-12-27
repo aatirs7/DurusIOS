@@ -7,24 +7,25 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from "r
 import { haptics } from "@/lib/haptics";
 import type { Gift, NameInk } from "@/state/extras";
 import { MARGIN, space } from "@/theme/layout";
-import { GIFT_DOOR, GIFT_SKY } from "@/theme/tokens";
+import { GIFT_SKY } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
 import { plan } from "./art/door";
 import { rnd } from "./art/sky";
 import { Door, Evening, Glint } from "./Door";
-import { Letters } from "./Letters";
+import { Garden } from "./Garden";
 import { Arrive, Gilt } from "./parts";
+import { Words } from "./Words";
 import type { Tilt } from "./World";
 
 /*
-  The first thing she sees (owner, 27 Dec: it was empty, and not about her):
-  a door made for her, with an enamel of each of her places and her name in
-  gold across the middle. She touches her name: it comes off the velvet in
+  The first thing she sees (owner, 27 Dec): a pink garden with a few big
+  words (Garden). Its flowers part, and behind them stands a door made for her, with an enamel of each of her places and her name in
+  gold across the middle, and no words but the one to open it. She touches
+  it: her name comes off the velvet in
   sparks, the leaves turn, and beyond them her places stand lit on one shore
-  with lanterns going up, while the sparks write her name in the sky. "Look
-  up", by the button or by raising the phone, lets go of the name: its
-  sparks fall past as the camera climbs and the doorway drops away.
+  with lanterns going up, while the sparks write her name in the sky. "Step
+  inside" takes her through, into the garden with her places in it (Windows).
 
   The name's shape comes from the server with the gift (state/extras,
   nameInk). Without it the sparks open into a ring round the written name.
@@ -42,7 +43,7 @@ const round = (): NameInk => {
 type Spot = { x: number; y: number };
 type Box = Spot & { w: number; h: number };
 
-function Spark({ k, count, from, to, p, cam, w, h }: { k: number; count: number; from: Spot; to: Spot; p: SharedValue<number>; cam: SharedValue<number>; w: number; h: number }) {
+function Spark({ k, count, from, to, p, cam, w }: { k: number; count: number; from: Spot; to: Spot; p: SharedValue<number>; cam: SharedValue<number>; w: number }) {
   const size = 2 + rnd(k + 5) * 2.4;
   const angle = rnd(k + 40) * 6.2832;
   const reach = w * (0.16 + rnd(k + 90) * 0.34);
@@ -54,7 +55,6 @@ function Spark({ k, count, from, to, p, cam, w, h }: { k: number; count: number;
   const by = from.y + Math.sin(angle + turn) * reach * 0.95;
   /* In the order a pen would write it: the points come sorted from the right. */
   const late = (k / count) * 0.3;
-  const drop = 0.7 + rnd(k + 170) * 0.9;
   const { x: fx, y: fy } = from;
   const { x: tx, y: ty } = to;
   const st = useAnimatedStyle(() => {
@@ -63,14 +63,13 @@ function Spark({ k, count, from, to, p, cam, w, h }: { k: number; count: number;
     const n = 1 - e;
     const x = n * n * n * fx + 3 * n * n * e * ax + 3 * n * e * e * bx + e * e * e * tx;
     const y = n * n * n * fy + 3 * n * n * e * ay + 3 * n * e * e * by + e * e * e * ty;
-    /* Looking up: each lets go and streaks down past. */
     const u = cam.value;
     const lit = p.value <= 0 ? 0 : Math.min(1, q * 8);
     /* Once the name is whole its sparks rest inside it, faint. */
     const rest = 1 - 0.7 * Math.max(0, Math.min(1, (p.value - 0.9) / 0.1));
     return {
       opacity: lit * (u > 0 ? Math.max(0, 1 - u * 1.5) : rest),
-      transform: [{ translateX: x + (x - fx) * u * 0.7 }, { translateY: y + u * u * h * 1.7 * drop }, { scale: 1 + (1 - e) * 0.9 * Math.sin(q * 3.1416) }, { scaleY: 1 + u * 26 * (1 - u * 0.5) }],
+      transform: [{ translateX: x }, { translateY: y }, { scale: 1 + (1 - e) * 0.9 * Math.sin(q * 3.1416) }],
     };
   });
   return <Animated.View style={[{ position: "absolute", left: -size / 2, top: -size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: TINTS[k % TINTS.length] }, st]} />;
@@ -156,10 +155,12 @@ function Solid({ ink, name, box, p, cam, still }: { ink: NameInk; name: string; 
   );
 }
 
-export function Opening({ gift, w, h, cam, lit, tilt, still, rising, onWritten, onUp }: { gift: Gift; w: number; h: number; cam: SharedValue<number>; lit: SharedValue<number>; tilt: Tilt; still: boolean; rising: boolean; onWritten: () => void; onUp: () => void }) {
+export function Opening({ gift, w, h, cam, lit, tilt, still, leaving, onIn }: { gift: Gift; w: number; h: number; cam: SharedValue<number>; lit: SharedValue<number>; tilt: Tilt; still: boolean; leaving: boolean; onIn: () => void }) {
   const insets = useSafeAreaInsets();
   const ink = useMemo(() => gift.nameInk ?? round(), [gift.nameInk]);
   const looks = useMemo(() => (gift.places ?? []).map((x) => x.look), [gift.places]);
+  /* The door is there under the flowers from the start, so it is drawn by the time they part. */
+  const [atDoor, setAtDoor] = useState(false);
   const [touched, setTouched] = useState(false);
   const [written, setWritten] = useState(false);
   const p = useSharedValue(0);
@@ -192,59 +193,55 @@ export function Opening({ gift, w, h, cam, lit, tilt, still, rising, onWritten, 
       setTimeout(
         () => {
           setWritten(true);
-          onWritten();
           if (!still) haptics.hold();
         },
         still ? 0 : WRITE_MS,
       ),
     );
     return () => ids.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [touched, still]);
   const lean = useAnimatedStyle(() => ({ transform: [{ translateX: tilt.x.value * 10 }, { translateY: tilt.y.value * 10 }] }));
   const words = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - cam.value * 7) }));
   const lift = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.value * 9) }));
   const name = gift.nameArabic ?? gift.name;
-  const by = gift.note.sign;
   const full = { position: "absolute" as const, left: 0, top: 0, width: w, height: h };
   return (
-    <View testID="gift-opening" pointerEvents={rising ? "none" : "box-none"} style={full}>
+    <View testID="gift-opening" pointerEvents={leaving ? "none" : "box-none"} style={full}>
       <Evening w={w} h={h} cam={cam} lit={lit} still={still} />
-      <Door w={w} h={h} looks={looks} open={open} cam={cam} shut={!touched} still={still} />
-      {/* The door's own words and the name in gold inlay; the name comes off it in sparks. */}
+      <Door w={w} h={h} looks={looks} open={open} cam={cam} still={still} />
+      {/* The name in gold inlay; it comes off the door in sparks. */}
       <Animated.View pointerEvents="none" style={[full, lift]}>
         <Name ink={ink} name={name} box={gate} still={still} id="gate" />
-        {still || touched ? null : Array.from({ length: glints }, (_, k) => <Glint key={k} k={k} of={glints} size={26} {...at(gate, Math.floor(((k * 0.381 + 0.1) % 1) * (ink.p.length / 2)))} />)}
-        <View style={{ position: "absolute", left: MARGIN + space(1.5), right: MARGIN + space(1.5), top: d.kick * d.u, height: (d.foot - d.kick) * d.u, justifyContent: "center", gap: space(0.5) }}>
-          <Letters way="engrave" at={500} ms={2300} still={still} text={`Assalamu alaikum, ${gift.name}`} style={{ fontFamily: FONTS.arabicRegular, fontSize: 25, lineHeight: 36, color: GIFT_DOOR.goldPale }} />
-          {[by ? `${by} built this door for you.` : "This door was built for you.", "No one else has one."].map((line, k) => (
-            <Letters key={line} way="engrave" by="word" at={1900 + k * 800} ms={1100} still={still} text={line} style={{ fontFamily: FONTS.arabicRegular, fontSize: 16, lineHeight: 23, color: GIFT_DOOR.rosePale }} />
-          ))}
-          <Arrive at={3300} still={still}>
-            <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: FONTS.uiMedium, fontSize: 14, lineHeight: 20, color: GIFT_DOOR.gold, textAlign: "center" }}>
-              Touch your name
-            </Text>
-          </Arrive>
-        </View>
+        {still || touched || !atDoor ? null : Array.from({ length: glints }, (_, k) => <Glint key={k} k={k} of={glints} size={26} {...at(gate, Math.floor(((k * 0.381 + 0.1) % 1) * (ink.p.length / 2)))} />)}
       </Animated.View>
       <Animated.View pointerEvents="none" style={[full, lean]}>
         {touched ? <Solid ink={ink} name={name} box={box} p={p} cam={cam} still={still} /> : null}
-        {touched ? Array.from({ length: count }, (_, k) => <Spark key={k} k={k} count={count} from={at(gate, k)} to={at(box, k)} p={p} cam={cam} w={w} h={h} />) : null}
+        {touched ? Array.from({ length: count }, (_, k) => <Spark key={k} k={k} count={count} from={at(gate, k)} to={at(box, k)} p={p} cam={cam} w={w} />) : null}
       </Animated.View>
-      {touched ? null : <Pressable accessibilityRole="button" accessibilityLabel="Touch your name" onPress={touch} style={{ position: "absolute", left: w * 0.1, right: w * 0.1, top: (d.mid - 90 * d.f) * d.u, bottom: h - d.foot * d.u }} />}
+      {atDoor && !touched ? (
+        <>
+          <Pressable accessible={false} testID="gift-door-touch" onPress={touch} style={full} />
+          <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: d.kick * d.u, height: (d.foot - d.kick) * d.u, justifyContent: "center" }}>
+            <Arrive at={200} still={still}>
+              <Gilt solid label="Tap to open" onPress={touch} />
+            </Arrive>
+          </View>
+        </>
+      ) : null}
       {written ? (
         <Animated.View pointerEvents="box-none" style={[full, words]}>
           <View pointerEvents="none" style={{ position: "absolute", left: MARGIN + space(1.5), right: MARGIN + space(1.5), top: box.y + box.h + space(1) }}>
-            <Letters way="pen" ms={1100} still={still} text={gift.name} style={{ fontFamily: FONTS.arabicRegular, fontSize: 52, lineHeight: 70, color: GIFT_SKY.ink.night }} />
-            <Letters way="pen" by="word" at={1100} ms={2200} still={still} text="I put all of your places on one shore, and lit them for you." style={{ fontFamily: FONTS.arabicRegular, fontSize: 20, lineHeight: 29, color: GIFT_SKY.ink.night }} />
+            <Words still={still} text={gift.name} style={{ fontFamily: FONTS.uiMedium, fontSize: 50, lineHeight: 64, letterSpacing: -1, color: GIFT_SKY.ink.night }} />
+            <Words at={600} still={still} text="I put all of your places on one shore, and lit them for you." style={{ fontFamily: FONTS.uiMedium, fontSize: 22, lineHeight: 31, color: GIFT_SKY.ink.night }} />
           </View>
           <View style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom + space(1), h - d.foot * d.u + space(2)), gap: space(1) }}>
-            <Arrive at={3200} still={still}>
-              <Gilt label="Look up" onPress={onUp} />
+            <Arrive at={1600} still={still}>
+              <Gilt label="Step inside" onPress={onIn} />
             </Arrive>
           </View>
         </Animated.View>
       ) : null}
+      {atDoor ? null : <Garden gift={gift} tilt={tilt} w={w} h={h} still={still} onDoor={() => setAtDoor(true)} />}
     </View>
   );
 }

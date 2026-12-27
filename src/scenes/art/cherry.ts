@@ -266,14 +266,14 @@ function corners(w: number): { left: (p: P) => P; right: (p: P) => P; s: number 
   return { s, left: ([x, y]) => [x * s, y * s], right: ([x, y]) => [w - (SHEET - x) * s, y * s] };
 }
 
-function boughs(w: number, more: boolean): string {
+function boughs(w: number, more: boolean, only?: 0 | 1): string {
   const { s, left, right } = corners(w);
   let out = "";
   const each: [Limb[], (p: P) => P, number][] = [
     [LEFT, left, 5],
     [RIGHT, right, 9],
   ];
-  for (const [limbs, map, seed] of each) {
+  for (const [limbs, map, seed] of only === undefined ? each : [each[only]]) {
     const b = bough(limbs, map);
     const f = bloom(b.sites, map, s, seed + (more ? 100 : 0), more);
     if (!more) {
@@ -433,3 +433,7 @@ export function petalPath(size: number): string {
   const q = (x: number, y: number) => `${n(size / 2 + x * size * 0.5)} ${n(size * 0.96 + y * size * 0.92)}`;
   return `M${q(0, 0)}C${q(-0.62, -0.2)} ${q(-0.74, -0.82)} ${q(-0.22, -1)}L${q(0, -0.86)}L${q(0.22, -1)}C${q(0.74, -0.82)} ${q(0.62, -0.2)} ${q(0, 0)}Z`;
 }
+
+/* For the gift's garden (src/gift/art/garden): one corner's bough by itself, and a tree wherever it is wanted. */
+export const corner = (w: number, side: 0 | 1): string => defs() + boughs(w, false, side);
+export const treeAt = tree;

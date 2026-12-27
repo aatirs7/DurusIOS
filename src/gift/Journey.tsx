@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 
 import { haptics } from "@/lib/haptics";
 import { SURAHS } from "@/quran/tanzil";
@@ -12,28 +12,29 @@ import { Guard } from "@/scenes/Guard";
 import { SceneGround } from "@/scenes/SceneGround";
 import type { Gift, GiftPlace } from "@/state/extras";
 import { MARGIN, space } from "@/theme/layout";
-import { useFontsReady } from "@/theme/lazyFonts";
-import { GIFT_SKY, PRIVATE_NAMES, SCENE_SKY, THEMES, withAlpha } from "@/theme/tokens";
+import { GIFT_GARDEN, GIFT_SKY, PRIVATE_NAMES, THEMES, withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
 import { ground } from "./art/sky";
-import { Letters, PLACE_WAY } from "./Letters";
 import { Opening } from "./Opening";
 import { Arrive, Gilt, Pill } from "./parts";
-import { MOON_AT, useTilt, World } from "./World";
+import { Words } from "./Words";
+import { frames, Windows, type Frame } from "./Windows";
+import { useTilt, World } from "./World";
 
 /*
   The heart of her welcome (owner, 25 and 26 Dec), one unbroken scene:
 
-    the door      made for her, her name on it; beyond, her places on one
+    the garden    pink and full of flowers, a few big words (Garden)
+    the door      behind the flowers, made for her, her name on it; beyond, her places on one
                   shore, lit (Opening, Door)
-    looking up    the camera climbs from there into the high sky (World)
-    the sky       each place is a small lit world by the moon. She opens any
-                  of them in any order (there is no order, and nothing says
-                  there is one) and it grows into the whole theme made for it
-    the sunrise   when all have been opened they come together into one
-                  light, the camera comes down to the same skyline, and
-                  that light is the sunrise, over an ayah
+    the garden    through the door: an arched window for each place (Windows;
+                  owner, 27 Dec, in place of a night sky with a moon). She
+                  opens any of them in any order (there is no order, and
+                  nothing says there is one) and it grows into the whole
+                  theme made for it
+    the sunrise   when all have been opened, day breaks over the skyline of
+                  them all, with an ayah
 
   Which places, and every word about them, come from the server with the
   gift (state/extras). Nothing about her is written here.
@@ -41,139 +42,39 @@ import { MOON_AT, useTilt, World } from "./World";
 const L = GIFT_SKY.light;
 const OPEN_MS = 1250;
 const CLOSE_MS = 800;
-const UP_MS = 3600;
-const DOWN_MS = 4200;
-const GATHER_MS = 2000;
+const IN_MS = 1500;
+const DAWN_MS = 2600;
 export const MOST_PLACES = 6;
-const ORB = 78;
 
-/* Where the worlds sit round the moon. */
-export function spots(count: number, w: number, h: number): { x: number; y: number }[] {
-  const turns = count === 4 ? [-126, -49, 51, 128] : Array.from({ length: count }, (_, k) => -118 + (360 / Math.max(1, count)) * k);
-  return turns.map((t) => ({ x: w / 2 + Math.cos((t * Math.PI) / 180) * w * 0.33, y: h * MOON_AT + Math.sin((t * Math.PI) / 180) * h * 0.25 }));
-}
-
-/* A place as a little world: its own theme, still, inside a glass ball with a ring of light. */
-function Orb({ k, place, seen, still, x, y, to, gather, onPress }: { k: number; place: GiftPlace; seen: boolean; still: boolean; x: number; y: number; /* Where they all come together. */ to: { x: number; y: number }; gather: SharedValue<number>; onPress: () => void }) {
-  const on = useSharedValue(still ? 1 : 0);
-  const b = useSharedValue(0);
-  const f = useSharedValue(0);
-  useEffect(() => {
-    if (still) return;
-    on.value = withDelay(250 + k * 330, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }));
-    b.value = withDelay(k * 500, withRepeat(withTiming(1, { duration: 2100, easing: Easing.inOut(Easing.sin) }), -1, true));
-    f.value = withDelay(k * 700, withRepeat(withSequence(withTiming(1, { duration: 3400, easing: Easing.inOut(Easing.sin) }), withTiming(-1, { duration: 3400, easing: Easing.inOut(Easing.sin) })), -1, true));
-    const id = setTimeout(() => haptics.select(), 250 + k * 330);
-    return () => {
-      clearTimeout(id);
-      cancelAnimation(b);
-      cancelAnimation(f);
-    };
-  }, [b, f, k, on, still]);
-  const dx = to.x - x;
-  const dy = to.y - y;
-  const all = useAnimatedStyle(() => {
-    /* Coming together, each swings in on a slight curve. */
-    const q = gather.value;
-    const side = Math.sin(q * 3.1416) * 0.35;
-    return { opacity: Math.min(1, on.value * 2) * Math.max(0, Math.min(1, (1 - q) * 5)), transform: [{ translateX: dx * q - dy * side }, { translateY: dy * q + dx * side + f.value * 4 }, { scale: (0.2 + 0.8 * on.value) * (1 - 0.6 * q) }] };
-  });
-  const halo = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * b.value + (1 - on.value) * 0.5, transform: [{ scale: 1 + 0.08 * b.value + (1 - on.value) * 1.4 }] }));
-  const H = ORB * 2.1;
-  const sky = SCENE_SKY[place.look];
-  const scene = SCENES[place.look];
-  /* The theme drawn small, its skyline in the middle of the ball. */
-  const sw = 150;
-  const sh = 325;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={place.label} onPress={onPress} style={{ position: "absolute", left: x - 75, top: y - ORB / 2, width: 150, alignItems: "center" }}>
-      <Animated.View style={[{ alignItems: "center" }, all]}>
-        <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 75 - H / 2, top: ORB / 2 - H / 2, width: H, height: H }, { marginLeft: (ORB - 150) / 2 }, halo]}>
-          <Svg width={H} height={H}>
-            <Defs>
-              <RadialGradient id={`gift-o-${place.look}`} cx="50%" cy="50%" r="50%">
-                <Stop offset="0.4" stopColor={seen ? L.gold : sky.low} stopOpacity={0.75} />
-                <Stop offset="0.62" stopColor={seen ? L.gold : sky.low} stopOpacity={0.24} />
-                <Stop offset="1" stopColor={sky.low} stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={H / 2} cy={H / 2} r={H / 2} fill={`url(#gift-o-${place.look})`} />
-          </Svg>
-        </Animated.View>
-        <View style={{ width: ORB, height: ORB, borderRadius: ORB / 2, overflow: "hidden", backgroundColor: sky.mid, borderWidth: seen ? 2 : 1.2, borderColor: seen ? L.goldPale : L.gold }}>
-          <View pointerEvents="none" style={{ position: "absolute", left: (ORB - sw) / 2, top: ORB / 2 - sh * 0.68, width: sw, height: sh }}>
-            <Svg width={sw} height={sh} style={StyleSheet.absoluteFill}>
-              <Defs>
-                <LinearGradient id={`gift-os-${place.look}`} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={sky.top} />
-                  <Stop offset="0.55" stopColor={sky.mid} />
-                  <Stop offset="1" stopColor={sky.low} />
-                </LinearGradient>
-              </Defs>
-              <Rect width={sw} height={sh} fill={`url(#gift-os-${place.look})`} />
-            </Svg>
-            <Guard what={`gift orb ${place.look}`} color={GIFT_SKY.ink.night}>
-              <scene.Scenery w={sw} h={sh} still />
-            </Guard>
-          </View>
-          {/* The shine of the glass. */}
-          <Svg width={ORB} height={ORB} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Defs>
-              <RadialGradient id={`gift-og-${place.look}`} cx="32%" cy="22%" r="75%">
-                <Stop offset="0" stopColor={L.star} stopOpacity={0.5} />
-                <Stop offset="0.35" stopColor={L.star} stopOpacity={0.06} />
-                <Stop offset="0.8" stopColor={GIFT_SKY.night.top} stopOpacity={0.05} />
-                <Stop offset="1" stopColor={GIFT_SKY.night.top} stopOpacity={0.5} />
-              </RadialGradient>
-            </Defs>
-            <Circle cx={ORB / 2} cy={ORB / 2} r={ORB / 2} fill={`url(#gift-og-${place.look})`} />
-          </Svg>
-        </View>
-        <Text maxFontSizeMultiplier={1.15} style={[s.orb, { color: seen ? L.goldPale : GIFT_SKY.ink.night }]}>
-          {place.label}
-        </Text>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-/* The light the places make when they come together. It goes down with the camera to the skyline, and is the sun. */
-function Gathered({ w, h, gather, cam }: { w: number; h: number; gather: SharedValue<number>; cam: SharedValue<number> }) {
+/* The sun coming up behind the skyline. */
+function Sun({ w, h, dawn }: { w: number; h: number; dawn: SharedValue<number> }) {
   const { tall, line } = ground(w);
-  const down = h - tall + line - 26 - h * MOON_AT;
-  const S = w * 1.5;
-  const st = useAnimatedStyle(() => {
-    const q = Math.max(0, (gather.value - 0.55) / 0.45);
-    const low = 1 - cam.value;
-    return { opacity: q * (1 - 0.35 * low), transform: [{ translateY: low * down }, { scale: (0.15 + 0.85 * q) * (1 - 0.45 * low) }] };
-  });
+  const S = w * 0.9;
+  const st = useAnimatedStyle(() => ({ opacity: 0.65 * dawn.value, transform: [{ translateY: (1 - dawn.value) * 60 }] }));
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: (w - S) / 2, top: h * MOON_AT - S / 2, width: S, height: S }, st]}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: (w - S) / 2, top: h - tall + line - 26 - S / 2, width: S, height: S }, st]}>
       <Svg width={S} height={S}>
         <Defs>
-          <RadialGradient id="gift-gathered" cx="50%" cy="50%" r="50%">
+          <RadialGradient id="gift-sunrise" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor={L.star} stopOpacity={1} />
             <Stop offset="0.12" stopColor={L.goldPale} stopOpacity={0.95} />
             <Stop offset="0.35" stopColor={L.gold} stopOpacity={0.45} />
             <Stop offset="1" stopColor={L.goldDeep} stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Circle cx={S / 2} cy={S / 2} r={S / 2} fill="url(#gift-gathered)" />
+        <Circle cx={S / 2} cy={S / 2} r={S / 2} fill="url(#gift-sunrise)" />
       </Svg>
     </Animated.View>
   );
 }
 
-/* One place, growing out of its little world until it fills the screen, and closing back into it. */
-function Place({ place, from, still, onBack }: { place: GiftPlace; from: { x: number; y: number }; still: boolean; onBack: () => void }) {
+/* One place, growing out of its window until it fills the screen, and closing back into it. */
+function Place({ place, from, still, onBack }: { place: GiftPlace; from: Frame; still: boolean; onBack: () => void }) {
   const { width: w, height: h } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const c = THEMES[place.look].colors;
   const scene = SCENES[place.look];
-  const first = ORB / 2;
-  const way = PLACE_WAY[place.look] ?? "turn";
-  const full = Math.hypot(Math.max(from.x, w - from.x), Math.max(from.y, h - from.y)) + 8;
-  const { x, y } = from;
+  const { x, y, w: fw, h: fh } = from;
   const v = useSharedValue(still ? 1 : 0);
   const [closing, setClosing] = useState(false);
   useEffect(() => {
@@ -194,14 +95,14 @@ function Place({ place, from, still, onBack }: { place: GiftPlace; from: { x: nu
     const id = setTimeout(() => leave.current(), CLOSE_MS);
     return () => clearTimeout(id);
   }, [closing]);
-  /* A round window onto the place: the window grows, the place behind it keeps still. */
+  /* The window grows, the place behind it keeps still. */
   const hole = useAnimatedStyle(() => {
-    const r = first + (full - first) * v.value;
-    return { left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: r, opacity: Math.min(1, v.value * 10) };
+    const q = v.value;
+    const arch = (fw / 2) * (1 - q);
+    return { left: x * (1 - q), top: y * (1 - q), width: fw + (w - fw) * q, height: fh + (h - fh) * q, borderTopLeftRadius: arch, borderTopRightRadius: arch, borderBottomLeftRadius: 10 * (1 - q), borderBottomRightRadius: 10 * (1 - q), opacity: Math.min(1, q * 8) };
   });
   const inner = useAnimatedStyle(() => {
-    const r = first + (full - first) * v.value;
-    return { left: r - x, top: r - y };
+    return { left: -x * (1 - v.value), top: -y * (1 - v.value) };
   });
   return (
     <Animated.View testID={`gift-place-${place.look}`} style={[{ position: "absolute", overflow: "hidden" }, hole]}>
@@ -216,14 +117,14 @@ function Place({ place, from, still, onBack }: { place: GiftPlace; from: { x: nu
         </View>
         <Pressable accessible={false} onPress={back} style={{ flex: 1, paddingTop: insets.top + space(5), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(3) }}>
           <View style={{ flex: 1, alignItems: "center", gap: space(1) }}>
-            <Letters way={way} at={800} ms={1900} still={still} text={place.label} style={{ fontFamily: FONTS.arabicRegular, fontSize: 52, lineHeight: 70, color: c.ink }} />
-            {place.line ? <Letters way={way} by="word" at={1900} still={still} text={place.line} box={{ maxWidth: 322 }} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 31, color: c.ink }} /> : null}
-            <Arrive at={3400} still={still}>
-              <Text maxFontSizeMultiplier={1.15} style={[s.small, { color: c.inkSoft }]}>{`Your theme: ${PRIVATE_NAMES[place.look]}`}</Text>
+            <Words at={800} still={still} text={place.label} style={{ fontFamily: FONTS.uiMedium, fontSize: 56, lineHeight: 68, letterSpacing: -1.5, color: c.ink }} />
+            {place.line ? <Words at={1300} still={still} text={place.line} style={{ maxWidth: 345, fontFamily: FONTS.uiMedium, fontSize: 24, lineHeight: 33, color: c.ink }} /> : null}
+            <Arrive at={1900} still={still}>
+              <Text maxFontSizeMultiplier={1.15} style={[s.small, { fontSize: 17, lineHeight: 24, color: c.ink }]}>{`Your theme: ${PRIVATE_NAMES[place.look]}`}</Text>
             </Arrive>
           </View>
-          <Arrive at={2600} still={still}>
-            <Pill label="Back to the sky" c={c} onPress={back} />
+          <Arrive at={2200} still={still}>
+            <Pill label="Back to the garden" c={c} onPress={back} />
           </Arrive>
         </Pressable>
       </Animated.View>
@@ -256,7 +157,7 @@ function Sunrise({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: 
             </Text>
           </Arrive>
         ) : null}
-        {end ? <Letters way="dawn" by="word" at={1400} ms={2600} still={still} text={end.text} box={{ maxWidth: 320 }} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 31, color: GIFT_SKY.ink.dawn }} /> : null}
+        {end ? <Words at={1100} still={still} text={end.text} style={{ maxWidth: 340, fontFamily: FONTS.uiMedium, fontSize: 23, lineHeight: 32, color: GIFT_SKY.ink.dawn }} /> : null}
         {end?.ref ? (
           <Arrive at={2800} still={still}>
             <Text maxFontSizeMultiplier={1.15} style={[s.small, { color: GIFT_SKY.ink.dawnSoft }]}>
@@ -272,102 +173,83 @@ function Sunrise({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: 
   );
 }
 
-type Phase = "horizon" | "rising" | "sky" | "falling" | "sunrise";
+type Phase = "shore" | "leaving" | "garden" | "dawn" | "sunrise";
 
 export function Journey({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: () => void }) {
   const { width: w, height: h } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  /* Amiri's own slanted letters for the explanation; upright until they are here. */
-  const italic = useFontsReady(["Amiri_400Regular_Italic"]) ? "Amiri_400Regular_Italic" : FONTS.arabicRegular;
   const places = useMemo(() => (gift.places ?? []).slice(0, MOST_PLACES), [gift.places]);
-  const [phase, setPhase] = useState<Phase>("horizon");
-  const [written, setWritten] = useState(false);
+  const [phase, setPhase] = useState<Phase>("shore");
   const [seen, setSeen] = useState<number[]>([]);
   const [open, setOpen] = useState<number | null>(null);
+  /* Going through the door, 0 to 1. */
   const cam = useSharedValue(0);
   const dawn = useSharedValue(0);
   const lit = useSharedValue(0);
-  const gather = useSharedValue(0);
-
-  const rise = useCallback(() => {
-    setPhase((at) => (at === "horizon" ? "rising" : at));
-  }, []);
-  const tilt = useTilt(written && phase === "horizon" && !still, rise);
-  useEffect(() => {
-    if (phase === "rising") {
-      cam.value = withTiming(1, { duration: still ? 0 : UP_MS, easing: Easing.inOut(Easing.cubic) });
-      const id = setTimeout(() => setPhase("sky"), still ? 0 : UP_MS - 500);
-      return () => clearTimeout(id);
-    }
-    if (phase === "falling") {
-      dawn.value = withDelay(still ? 0 : 900, withTiming(1, { duration: still ? 0 : DOWN_MS - 900, easing: Easing.inOut(Easing.sin) }));
-      cam.value = withTiming(0, { duration: still ? 0 : DOWN_MS, easing: Easing.inOut(Easing.cubic) });
-      const id = setTimeout(() => setPhase("sunrise"), still ? 0 : DOWN_MS - 700);
-      return () => clearTimeout(id);
-    }
-  }, [cam, dawn, phase, still]);
-
+  const garden = useSharedValue(0);
+  const tilt = useTilt();
   const all = places.length > 0 && seen.length === places.length;
-  const joining = all && open === null && phase === "sky";
+  const done = all && open === null && phase === "garden";
   useEffect(() => {
-    if (!joining) return;
-    gather.value = withDelay(still ? 0 : 500, withTiming(1, { duration: still ? 0 : GATHER_MS, easing: Easing.inOut(Easing.cubic) }));
-    const id = setTimeout(
-      () => {
-        haptics.hold();
-        setPhase("falling");
-      },
-      still ? 0 : 500 + GATHER_MS,
-    );
+    if (phase === "leaving") {
+      cam.value = withTiming(1, { duration: still ? 0 : IN_MS, easing: Easing.in(Easing.quad) });
+      garden.value = withDelay(still ? 0 : IN_MS * 0.35, withTiming(1, { duration: still ? 0 : IN_MS * 0.65, easing: Easing.inOut(Easing.sin) }));
+      const id = setTimeout(() => setPhase("garden"), still ? 0 : IN_MS);
+      return () => clearTimeout(id);
+    }
+    if (phase === "dawn") {
+      dawn.value = 1;
+      garden.value = withTiming(0, { duration: still ? 0 : DAWN_MS, easing: Easing.inOut(Easing.sin) });
+      const id = setTimeout(() => setPhase("sunrise"), still ? 0 : DAWN_MS - 500);
+      return () => clearTimeout(id);
+    }
+  }, [cam, dawn, garden, phase, still]);
+  /* Every window has been opened: a moment, and then the day breaks. */
+  useEffect(() => {
+    if (!done) return;
+    const id = setTimeout(() => setPhase("dawn"), still ? 0 : 900);
     return () => clearTimeout(id);
-  }, [gather, joining, still]);
+  }, [done, still]);
 
-  const at = useMemo(() => spots(places.length, w, h), [places.length, w, h]);
-  const words = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (cam.value - 0.8) / 0.2)) }));
-  const title = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - gather.value * 3) }));
-  const lean = useAnimatedStyle(() => ({ transform: [{ translateX: tilt.x.value * 24 }, { translateY: tilt.y.value * 24 }] }));
-  const day = phase === "falling" || phase === "sunrise";
+  const top = insets.top + space(1.5);
+  const at = useMemo(() => frames(places.length, w, h, top + 128), [places.length, w, h, top]);
+  const air = useAnimatedStyle(() => ({ opacity: garden.value }));
+  const day = phase === "dawn" || phase === "sunrise";
   return (
     <View style={{ flex: 1 }}>
-      <World w={w} h={h} cam={cam} dawn={dawn} lit={lit} tilt={tilt} still={still} up={phase === "sky"} day={day} />
-      {phase === "horizon" || phase === "rising" ? <Opening gift={gift} w={w} h={h} cam={cam} lit={lit} tilt={tilt} still={still} rising={phase === "rising"} onWritten={() => setWritten(true)} onUp={rise} /> : null}
-      {phase === "sky" || phase === "falling" ? (
-        <Animated.View testID="gift-stars" pointerEvents={phase === "sky" ? "box-none" : "none"} style={[StyleSheet.absoluteFill, words]}>
-          <Animated.View pointerEvents="none" style={[{ paddingTop: insets.top + space(1.5), paddingHorizontal: MARGIN, alignItems: "center", gap: space(0.5) }, title]}>
-            <Letters way="stars" still={still} text="Places that are part of you" style={{ fontFamily: FONTS.arabicRegular, fontSize: 31, lineHeight: 42, color: GIFT_SKY.ink.night }} />
-            <Letters way="stars" by="word" at={900} still={still} text="I made each one into a theme, just for you. No one else has them. Touch one to step inside." box={{ maxWidth: 330 }} style={{ fontFamily: italic, fontSize: 18, lineHeight: 26, color: GIFT_SKY.ink.soft }} />
-          </Animated.View>
-          <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lean]}>
-            {places.map((p, k) => (
-              <Orb
-                key={p.look}
-                k={k}
-                place={p}
-                seen={seen.includes(k)}
-                still={still}
-                x={at[k].x}
-                y={at[k].y}
-                to={{ x: w / 2, y: h * MOON_AT }}
-                gather={gather}
-                onPress={() => {
-                  if (open !== null || phase !== "sky" || joining) return;
-                  haptics.hold();
-                  setOpen(k);
-                }}
-              />
-            ))}
-          </Animated.View>
+      <World w={w} h={h} dawn={dawn} lit={lit} tilt={tilt} still={still} day={day} />
+      {day ? <Sun w={w} h={h} dawn={dawn} /> : null}
+      {phase === "shore" || phase === "leaving" ? <Opening gift={gift} w={w} h={h} cam={cam} lit={lit} tilt={tilt} still={still} leaving={phase === "leaving"} onIn={() => setPhase((p) => (p === "shore" ? "leaving" : p))} /> : null}
+      {phase === "leaving" || phase === "garden" || phase === "dawn" ? (
+        <Animated.View testID="gift-windows" pointerEvents={phase === "garden" ? "box-none" : "none"} style={[StyleSheet.absoluteFill, air]}>
+          <Windows
+            places={places}
+            tilt={tilt}
+            at={at}
+            w={w}
+            h={h}
+            seen={seen}
+            still={still}
+            onOpen={(k) => {
+              if (open !== null || phase !== "garden" || done) return;
+              haptics.hold();
+              setOpen(k);
+            }}
+          />
+          <View pointerEvents="none" style={{ position: "absolute", left: MARGIN, right: MARGIN, top, alignItems: "center", gap: space(0.5) }}>
+            <Words still={still} at={300} text="Places that are part of you" style={{ fontFamily: FONTS.uiMedium, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: GIFT_GARDEN.ink }} />
+            <Words still={still} at={600} text={"I made each one into a theme, just for you.\nTouch one to step inside."} style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 25, color: GIFT_GARDEN.inkSoft }} />
+          </View>
           {/* Never stuck here: the way on is always there, quietly. */}
-          {!all && phase === "sky" ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={14} onPress={onNext} style={{ position: "absolute", bottom: insets.bottom + space(1.5), alignSelf: "center" }}>
-              <Text maxFontSizeMultiplier={1.15} style={[s.small, { color: withAlpha(GIFT_SKY.ink.night, 0.7) }]}>
+          {!all && phase === "garden" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={14} onPress={onNext} style={{ position: "absolute", bottom: insets.bottom + space(1), alignSelf: "center", paddingHorizontal: space(2.5), paddingVertical: space(0.75), borderRadius: 20, backgroundColor: withAlpha(GIFT_GARDEN.white, 0.9) }}>
+              <Text maxFontSizeMultiplier={1.15} style={[s.small, { fontSize: 16, lineHeight: 22, color: GIFT_GARDEN.ink }]}>
                 Skip
               </Text>
             </Pressable>
           ) : null}
         </Animated.View>
       ) : null}
-      {joining || day ? <Gathered w={w} h={h} gather={gather} cam={cam} /> : null}
       {phase === "sunrise" ? <Sunrise gift={gift} still={still} onNext={onNext} /> : null}
       {open !== null ? (
         <Place
@@ -386,7 +268,6 @@ export function Journey({ gift, still, onNext }: { gift: Gift; still: boolean; o
 }
 
 const s = StyleSheet.create({
-  orb: { fontFamily: FONTS.arabicRegular, fontSize: 19, lineHeight: 28, textAlign: "center", marginTop: 4 },
   small: { fontFamily: FONTS.uiMedium, fontSize: 14, lineHeight: 20, textAlign: "center" },
   arabic: { fontFamily: FONTS.quran, fontSize: 25, lineHeight: 52, textAlign: "center", writingDirection: "rtl" },
 });

@@ -22,7 +22,7 @@ export function Arrive({ at = 0, ms = 900, still, style, children }: { at?: numb
 }
 
 /* The welcome's own button: a hairline of gold round dark glass, or round pale light at sunrise. */
-export function Gilt({ label, onPress, dawn = false }: { label: string; onPress: () => void; dawn?: boolean }) {
+export function Gilt({ label, onPress, dawn = false, solid = false }: { label: string; onPress: () => void; dawn?: boolean; /* Nothing shows through it. */ solid?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,9 +32,9 @@ export function Gilt({ label, onPress, dawn = false }: { label: string; onPress:
         haptics.select();
         onPress();
       }}
-      style={({ pressed }) => ({ alignSelf: "center", minWidth: 176, height: 54, borderRadius: 27, paddingHorizontal: space(4), alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: dawn ? GIFT_SKY.ink.dawnSoft : GIFT_SKY.light.gold, backgroundColor: withAlpha(dawn ? GIFT_SKY.dawn.ember : GIFT_SKY.night.top, dawn ? 0.55 : 0.6), opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ alignSelf: "center", minWidth: 176, height: 54, borderRadius: 27, paddingHorizontal: space(4), alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: dawn ? GIFT_SKY.ink.dawnSoft : GIFT_SKY.light.gold, backgroundColor: withAlpha(dawn ? GIFT_SKY.dawn.ember : GIFT_SKY.night.top, solid ? 1 : dawn ? 0.55 : 0.6), opacity: pressed ? 0.7 : 1 })}
     >
-      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 30, color: dawn ? GIFT_SKY.ink.dawn : GIFT_SKY.light.goldPale, textAlign: "center" }}>
+      <Text maxFontSizeMultiplier={1.15} style={{ fontFamily: FONTS.uiMedium, fontSize: 18, lineHeight: 26, color: dawn ? GIFT_SKY.ink.dawn : GIFT_SKY.light.goldPale, textAlign: "center" }}>
         {label}
       </Text>
     </Pressable>

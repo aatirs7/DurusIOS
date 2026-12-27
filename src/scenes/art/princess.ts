@@ -56,7 +56,7 @@ function ridge(fr: Frame, y: (x: number) => number, fill: string, opacity = 1): 
 }
 
 /* A cloud: one path of overlapping rounds over a flat foot, so it fills as one soft shape. */
-function cloud(x: number, y: number, r: number, fill: string, opacity: number): string {
+export function cloud(x: number, y: number, r: number, fill: string, opacity: number): string {
   const lobes: [number, number, number][] = [
     [-1.9, 0.1, 0.62],
     [-1.05, -0.28, 0.86],
@@ -197,6 +197,14 @@ function castle(fr: Frame): string {
   return m;
 }
 
+const CASTLE_DEFS = `<linearGradient id="princessWall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${A.wall}"/><stop offset="0.42" stop-color="${A.wall}"/><stop offset="1" stop-color="${A.shade}"/></linearGradient>
+<linearGradient id="princessCurtain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A.wall}"/><stop offset="1" stop-color="${A.shade}"/></linearGradient>
+<linearGradient id="princessRoof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${A.roof}"/><stop offset="0.45" stop-color="${A.roof}"/><stop offset="1" stop-color="${A.roofDeep}"/></linearGradient>
+<radialGradient id="princessGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${A.window}" stop-opacity="0.6"/><stop offset="1" stop-color="${A.window}" stop-opacity="0"/></radialGradient>
+`;
+/* The castle by itself, its foot at (cx, foot), s points to a unit: for the gift's garden (src/gift/art/garden). */
+export const castleAt = (cx: number, foot: number, s: number): string => `<defs>${CASTLE_DEFS}</defs>${castle({ w: 0, h: 0, base: 0, band: 0, cx, s, foot })}`;
+
 /* ---------- The whole picture ---------- */
 
 export function scenery(w: number, h: number): string {
@@ -205,11 +213,7 @@ export function scenery(w: number, h: number): string {
   const u = Math.min(w, h * 0.5) / 100;
 
   const defs = `<defs>
-<linearGradient id="princessWall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${A.wall}"/><stop offset="0.42" stop-color="${A.wall}"/><stop offset="1" stop-color="${A.shade}"/></linearGradient>
-<linearGradient id="princessCurtain" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A.wall}"/><stop offset="1" stop-color="${A.shade}"/></linearGradient>
-<linearGradient id="princessRoof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${A.roof}"/><stop offset="0.45" stop-color="${A.roof}"/><stop offset="1" stop-color="${A.roofDeep}"/></linearGradient>
-<radialGradient id="princessGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${A.window}" stop-opacity="0.6"/><stop offset="1" stop-color="${A.window}" stop-opacity="0"/></radialGradient>
-<radialGradient id="princessSun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${A.sparkle}" stop-opacity="0.95"/><stop offset="0.45" stop-color="${A.sparkle}" stop-opacity="0.4"/><stop offset="1" stop-color="${A.sparkle}" stop-opacity="0"/></radialGradient>
+${CASTLE_DEFS}<radialGradient id="princessSun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${A.sparkle}" stop-opacity="0.95"/><stop offset="0.45" stop-color="${A.sparkle}" stop-opacity="0.4"/><stop offset="1" stop-color="${A.sparkle}" stop-opacity="0"/></radialGradient>
 <linearGradient id="princessFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A.far}"/><stop offset="0.5" stop-color="${A.haze}"/></linearGradient>
 <linearGradient id="princessHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A.hill}"/><stop offset="0.6" stop-color="${A.far}"/></linearGradient>
 <linearGradient id="princessNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A.near}"/><stop offset="1" stop-color="${A.front}"/></linearGradient>

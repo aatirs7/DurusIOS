@@ -9,9 +9,7 @@ import { GIFT_SKY } from "../../theme/tokens";
             needle of a tower beside a sail, and a lakefront skyline. They
             are one skyline on purpose: nothing says which comes first.
   lamps     only the lit windows of that skyline, to be uncovered.
-  deep      the clouds of light the camera comes up into.
-  moon      a crescent with its dark side faintly showing.
-  wisp      thin cloud that crosses it.
+  stars     over it at night.
 */
 const N = GIFT_SKY;
 const n = (v: number) => String(Math.round(v * 10) / 10);
@@ -217,46 +215,6 @@ export function lamps(w: number): string {
   return `<g transform="scale(${u})"><path d="${warm}" fill="${g.warm}"/><path d="${cool}" fill="${g.cool}"/><g fill="${g.goldPale}">${dots}</g><path d="${dome(160, 145, 11.5)}${dome(141.5, 158, 7.4)}${dome(178.5, 158, 7.4)}${dome(130, 93, 5.2)}${dome(190, 93, 5.2)}" fill="${g.warm}" opacity="0.38"/><g stroke="${g.warm}" stroke-width="1.3" stroke-linecap="round" fill="none">${trail}</g></g>`;
 }
 
-/* ---------- The deep sky ---------- */
-
-const puff = (id: string, color: string, o: number) => `<radialGradient id="gift-d-${id}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${color}" stop-opacity="${o}"/><stop offset="0.45" stop-color="${color}" stop-opacity="${n(o * 45) as unknown as number}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`.replace(/stop-opacity="([\d.]+)"\/><stop offset="1"/, (_, v) => `stop-opacity="${Number(v) / 100}"/><stop offset="1"`);
-
-/* A river of light from the lower left to the upper right: many soft clouds along one line, dark lanes down its middle, and star dust thick inside it. */
-export function deep(w: number, h: number): string {
-  const c = N.deep;
-  const kinds = ["violet", "rose", "teal", "blue", "gold"] as const;
-  const defs = kinds.map((k) => puff(k, c[k], k === "gold" ? 0.34 : k === "blue" ? 0.42 : 0.36)).join("") + puff("dust", c.dust, 0.6);
-  const at = (t: number, off: number) => {
-    const x = -0.15 * w + t * 1.3 * w;
-    const y = h * (0.98 - t * 0.98) + Math.sin(t * 5.2) * h * 0.05;
-    return [x + off * h * 0.52, y + off * w * 0.75] as const;
-  };
-  let clouds = "";
-  for (let i = 0; i < 46; i++) {
-    const t = i / 45;
-    const [x, y] = at(t, (rnd(i) - 0.5) * 0.52);
-    const r = w * (0.2 + rnd(i + 70) * 0.28);
-    const k = kinds[Math.floor(rnd(i + 140) * (Math.abs(t - 0.5) < 0.24 ? 5 : 4))];
-    clouds += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * (0.45 + rnd(i + 210) * 0.4))}" transform="rotate(${n(-52 + (rnd(i + 260) - 0.5) * 34)} ${n(x)} ${n(y)})" fill="url(#gift-d-${k})"/>`;
-  }
-  let lanes = "";
-  for (let i = 0; i < 20; i++) {
-    const t = 0.05 + (i / 20) * 0.95;
-    const [x, y] = at(t, (rnd(i + 300) - 0.5) * 0.12);
-    const r = w * (0.1 + rnd(i + 330) * 0.13);
-    lanes += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r)}" ry="${n(r * 0.3)}" transform="rotate(${n(-54 + (rnd(i + 360) - 0.5) * 50)} ${n(x)} ${n(y)})" fill="url(#gift-d-dust)"/>`;
-  }
-  let dust = "";
-  for (let i = 0; i < 420; i++) {
-    const s = rnd(i + 400) + rnd(i + 900) - 1;
-    const [x, y] = at(rnd(i + 1400), s * 0.42);
-    if (x < 0 || x > w || y < 0 || y > h) continue;
-    const r = 0.25 + Math.pow(rnd(i + 1900), 4) * 0.8;
-    dust += `M${n(x)} ${n(y)}h${(r * 2).toFixed(1)}v${(r * 2).toFixed(1)}h${(-r * 2).toFixed(1)}z`;
-  }
-  return `<defs>${defs}<linearGradient id="gift-d-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.top}"/><stop offset="0.6" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.low}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#gift-d-sky)"/>${clouds}${lanes}<path d="${dust}" fill="${N.light.star}" opacity="0.75"/>`;
-}
-
 /* One depth of stars over w by h. `near`: fewer, larger, with a soft halo and a cross of light on the brightest. */
 export function stars(w: number, h: number, depth: 0 | 1 | 2): string {
   const L = N.light;
@@ -279,59 +237,3 @@ export function stars(w: number, h: number, depth: 0 | 1 | 2): string {
   return Object.entries(by).map(([c, d]) => `<path d="${d}" fill="${c}" opacity="${depth ? 0.95 : 0.7}"/>`).join("") + big;
 }
 
-/* A veil of cloud the camera goes up through. */
-export function veil(w: number, h: number, seed: number): string {
-  const c = N.night;
-  let d = "";
-  for (let i = 0; i < 12; i++) {
-    const x = rnd(seed + i) * w;
-    const y = h * (0.32 + rnd(seed + i + 30) * 0.36);
-    d += `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(w * (0.3 + rnd(seed + i + 60) * 0.3))}" ry="${n(h * (0.14 + rnd(seed + i + 90) * 0.17))}" fill="url(#gift-v-${seed})"/>`;
-  }
-  return `<defs><radialGradient id="gift-v-${seed}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${c.glow}" stop-opacity="0.34"/><stop offset="0.5" stop-color="${c.shine}" stop-opacity="0.16"/><stop offset="1" stop-color="${c.shine}" stop-opacity="0"/></radialGradient></defs>${d}`;
-}
-
-/* ---------- The moon, drawn in a square of side s, and its cloud ---------- */
-
-export function moon(s: number): string {
-  const m = N.moon;
-  const c = s / 2;
-  const r = s * 0.2;
-  /* The bright limb: the disc less a larger, shifted circle. */
-  const limb = `M${n(c + r * 0.42)} ${n(c - r * 0.907)}A${n(r)} ${n(r)} 0 1 0 ${n(c + r * 0.42)} ${n(c + r * 0.907)}A${n(r * 0.985)} ${n(r * 0.985)} 0 0 1 ${n(c + r * 0.42)} ${n(c - r * 0.907)}z`;
-  const spots = [
-    [-0.72, -0.2, 0.1],
-    [-0.8, 0.14, 0.07],
-    [-0.6, 0.42, 0.12],
-    [-0.44, -0.66, 0.08],
-    [-0.62, 0.05, 0.06],
-    [-0.3, 0.8, 0.06],
-    [-0.66, -0.46, 0.05],
-  ];
-  const dark = [
-    [0.2, -0.3, 0.2],
-    [0.42, 0.2, 0.26],
-    [0.05, 0.3, 0.14],
-    [0.5, -0.42, 0.12],
-  ];
-  return `<defs>
-<radialGradient id="gift-m-halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${m.lit}" stop-opacity="0.5"/><stop offset="0.4" stop-color="${m.lit}" stop-opacity="0.26"/><stop offset="0.6" stop-color="${m.deep}" stop-opacity="0.09"/><stop offset="1" stop-color="${m.deep}" stop-opacity="0"/></radialGradient>
-<radialGradient id="gift-m-dark" cx="0.62" cy="0.5" r="0.62"><stop offset="0" stop-color="${m.dark}"/><stop offset="1" stop-color="${m.earth}"/></radialGradient>
-<linearGradient id="gift-m-lit" x1="0" y1="0" x2="1" y2="0.25"><stop offset="0" stop-color="${m.pale}"/><stop offset="0.55" stop-color="${m.lit}"/><stop offset="1" stop-color="${m.deep}"/></linearGradient></defs>
-<circle cx="${c}" cy="${c}" r="${c}" fill="url(#gift-m-halo)"/>
-<circle cx="${c}" cy="${c}" r="${n(r)}" fill="url(#gift-m-dark)"/>
-${dark.map(([x, y, q]) => `<circle cx="${n(c + x * r)}" cy="${n(c + y * r)}" r="${n(q * r)}" fill="${m.earth}" opacity="0.55"/>`).join("")}
-<path d="${limb}" fill="url(#gift-m-lit)"/>
-${spots.map(([x, y, q]) => `<circle cx="${n(c + x * r)}" cy="${n(c + y * r)}" r="${n(q * r)}" fill="${m.crater}" opacity="0.32"/><circle cx="${n(c + x * r - q * r * 0.18)}" cy="${n(c + y * r - q * r * 0.18)}" r="${n(q * r * 0.72)}" fill="${m.deep}" opacity="0.4"/>`).join("")}`;
-}
-
-/* A long thin wisp of cloud, lit by the moon it crosses. */
-export function wisp(w: number, h: number, seed: number): string {
-  let d = "";
-  for (let i = 0; i < 9; i++) {
-    const t = (i + 0.5) / 9;
-    const thick = Math.sin(t * Math.PI);
-    d += `<ellipse cx="${n(w * (0.14 + t * 0.72))}" cy="${n(h * (0.5 + (rnd(seed + i) - 0.5) * 0.3))}" rx="${n(w * 0.14)}" ry="${n(h * (0.08 + 0.2 * thick * (0.5 + rnd(seed + i + 20) * 0.5)))}" fill="url(#gift-w-${seed})"/>`;
-  }
-  return `<defs><radialGradient id="gift-w-${seed}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="${N.moon.lit}" stop-opacity="0.34"/><stop offset="0.4" stop-color="${N.night.shine}" stop-opacity="0.3"/><stop offset="1" stop-color="${N.night.shine}" stop-opacity="0"/></radialGradient></defs>${d}`;
-}

@@ -12,17 +12,17 @@ import { FONTS } from "@/theme/typography";
 import { plan } from "./art/door";
 import { Doorway } from "./Door";
 import { Journey } from "./Journey";
-import { Letters } from "./Letters";
 import { Arrive, Pill } from "./parts";
+import { Words } from "./Words";
 
 /*
   Her welcome (owner, 18 Dec), shown once when the gift first reaches her
   phone, full screen:
 
-    1. a door made for her with her name on it, which opens onto her places
-       (gift/Door, gift/Opening; owner, 27 Dec), then the sky
-       above it, where each place is a theme made for her that she can step
-       into, then sunrise (gift/Journey; owner, 25 and 26 Dec). A gift with
+    1. a pink garden whose flowers part on a door with her name on it, which
+       opens onto her places (gift/Garden, gift/Door,
+       gift/Opening), then a garden where each place is a window onto a theme
+       made for her, then sunrise (gift/Windows, gift/Journey). A gift with
        no places opens in the Princess look instead;
     2. the looks that are hers alone (the ones her account has), each fading into the next with its
        name, so she sees them all before she chooses;
@@ -79,13 +79,13 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
           <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
             ONLY FOR YOU
           </Text>
-          <Letters way="turn" still={still} at={300} text={visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
+          <Words still={still} at={300} text={visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
           <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.inkSoft }]}>
             {visited.length ? "Wear any of them, the places too, from Settings." : "No one else in the world has them."}
           </Text>
         </Arrive>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(1.5), paddingBottom: space(8) }}>
-          <Letters way="turn" key={look} still={still} ms={CROSS} text={PRIVATE_NAMES[look]} style={[s.name, { color: c.ink }]} />
+          <Words key={look} still={still} ms={CROSS} text={PRIVATE_NAMES[look]} style={[s.name, { color: c.ink }]} />
           <View style={{ flexDirection: "row", gap: 7 }}>
             {LOOKS.map((k, n) => (
               <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink, opacity: n === i ? 0.9 : 0.25 }} />
@@ -110,9 +110,6 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
   const note = gift.note;
   const { width: w, height: h } = useWindowDimensions();
   const d = plan(w, h);
-  /* The note is written a line at a time, each starting as the one before ends. */
-  const spans = note.body.map((line) => 500 + line.split(/\s+/).length * 110);
-  const begins = [0, ...spans].map((_, k) => spans.slice(0, k).reduce((a, b) => a + b, 0));
   return (
     <Modal visible animationType="fade" onRequestClose={onDone} statusBarTranslucent>
       <View testID="gift-welcome" style={{ flex: 1, backgroundColor: c.paper }}>
@@ -132,7 +129,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       ASSALAMU ALAYKUM
                     </Text>
                   </Arrive>
-                  <Letters way="pen" at={1100} still={still} text={gift.name} style={[s.hero, { color: c.ink }]} />
+                  <Words at={1100} still={still} text={gift.name} style={[s.hero, { color: c.ink }]} />
                   <Arrive at={2300} ms={1100} still={still}>
                     <Text maxFontSizeMultiplier={1.2} style={[s.lead, { color: c.ink, maxWidth: 300 }]}>
                       This app exists because of you.
@@ -156,7 +153,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       {sky ? "WAITING FOR YOU" : "EVERY FRIDAY"}
                     </Text>
                   </Arrive>
-                  <Letters way="glow" at={900} still={still} text={sky ? "Look for the glow" : "A dua, chosen for you"} style={[s.title, { color: c.ink, textShadowColor: CHOSEN_GLOW.giver, textShadowRadius: 16, textShadowOffset: { width: 0, height: 0 } }]} />
+                  <Words at={900} still={still} text={sky ? "Look for the glow" : "A dua, chosen for you"} style={[s.title, { color: c.ink, textShadowColor: CHOSEN_GLOW.giver, textShadowRadius: 16, textShadowOffset: { width: 0, height: 0 } }]} />
                   {sky ? (
                     <>
                       <Arrive at={1700} still={still}>
@@ -168,7 +165,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       </Arrive>
                       <Arrive at={2100} still={still}>
                         <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.ink, maxWidth: 300 }]}>
-                          When the ayah on your home page glows blue, it was picked for you.
+                          When the ayah on your home page glows blue, I picked it for you.
                         </Text>
                       </Arrive>
                     </>
@@ -176,7 +173,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                   {gift.duas.length ? (
                   <Arrive at={sky ? 2700 : 1900} still={still}>
                     <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.inkSoft, maxWidth: 300 }]}>
-                      {sky ? "And every Friday, a dua will be waiting." : `Each Friday when you open Durus, a dua will be waiting that ${note.sign || "the author"} picked for you that week.`}
+                      {sky ? "And every Friday, a dua will be waiting." : "Each Friday when you open Durus, a dua I picked for you will be waiting."}
                     </Text>
                   </Arrive>
                   ) : null}
@@ -195,20 +192,20 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                         {note.eyebrow.toUpperCase()}
                       </Text>
                     ) : null}
-                    {note.title ? <Letters way="pen" at={300} still={still} text={note.title} style={[s.title, { color: c.ink }]} /> : null}
+                    {note.title ? <Words at={300} still={still} text={note.title} style={[s.title, { color: c.ink }]} /> : null}
                   </Arrive>
                   {note.body.map((line, k) => (
-                    <Letters key={k} way="pen" by="word" at={1500 + begins[k]} ms={spans[k]} still={still} text={line} style={[s.note, { color: c.ink }]} />
+                    <Words key={k} at={900 + k * 700} still={still} text={line} style={[s.note, { color: c.ink }]} />
                   ))}
                   {note.sign ? (
-                    <Arrive at={1700 + begins[note.body.length]} still={still}>
+                    <Arrive at={900 + note.body.length * 700} still={still}>
                       <Text maxFontSizeMultiplier={1.3} style={[s.sign, { color: c.lapis }]}>
                         {note.sign}
                       </Text>
                     </Arrive>
                   ) : null}
                 </ScrollView>
-                <Arrive at={Math.min(6000, 1500 + begins[note.body.length])} still={still} style={{ paddingHorizontal: MARGIN }}>
+                <Arrive at={Math.min(4000, 1300 + note.body.length * 700)} still={still} style={{ paddingHorizontal: MARGIN }}>
                   <Pill label={gift.role === "her" ? "Begin" : "Done"} c={c} onPress={onDone} />
                 </Arrive>
               </View>
@@ -222,11 +219,11 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
 
 const s = StyleSheet.create({
   eyebrow: { fontFamily: FONTS.uiMedium, fontSize: 12, lineHeight: 16, letterSpacing: 1.6, textAlign: "center" },
-  hero: { fontFamily: FONTS.arabicRegular, fontSize: 56, lineHeight: 76, textAlign: "center" },
-  title: { fontFamily: FONTS.arabicRegular, fontSize: 31, lineHeight: 42, textAlign: "center" },
-  name: { fontFamily: FONTS.arabicRegular, fontSize: 36, lineHeight: 50, textAlign: "center" },
+  hero: { fontFamily: FONTS.uiMedium, fontSize: 56, lineHeight: 76, textAlign: "center" },
+  title: { fontFamily: FONTS.uiMedium, fontSize: 28, lineHeight: 37, letterSpacing: -0.5, textAlign: "center" },
+  name: { fontFamily: FONTS.uiMedium, fontSize: 38, lineHeight: 50, textAlign: "center" },
   lead: { fontFamily: FONTS.uiMedium, fontSize: 20, lineHeight: 28, textAlign: "center" },
-  soft: { fontFamily: FONTS.uiRegular, fontSize: 16, lineHeight: 23, textAlign: "center" },
-  note: { fontFamily: FONTS.arabicRegular, fontSize: 20, lineHeight: 31, textAlign: "center" },
-  sign: { fontFamily: FONTS.arabicRegular, fontSize: 22, lineHeight: 32, textAlign: "center", marginTop: space(1) },
+  soft: { fontFamily: FONTS.uiRegular, fontSize: 19, lineHeight: 27, textAlign: "center" },
+  note: { fontFamily: FONTS.uiMedium, fontSize: 20, lineHeight: 30, textAlign: "center" },
+  sign: { fontFamily: FONTS.uiMedium, fontSize: 22, lineHeight: 32, textAlign: "center", marginTop: space(1) },
 });

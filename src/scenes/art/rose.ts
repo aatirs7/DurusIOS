@@ -613,3 +613,10 @@ export const PETAL_TONES: { fill: string; fold: string }[] = [
   { fill: mix(A.rose, A.bud, 0.6), fold: A.roseDeep },
   { fill: A.cream, fold: A.blush },
 ];
+
+/* Rose bushes wherever they are wanted, back to front, for the gift's garden (src/gift/art/garden). */
+export function hedge(list: readonly { x: number; foot: number; w: number; h: number; roses: number; tone: number }[], s: number, haze: number): string {
+  const all = patch();
+  list.forEach((b, i) => bush(all, 400 + i + Math.round(b.x), b.x, b.foot, b.w, b.h, s, { far: haze > 0.3, roses: b.roses, tone: b.tone, floor: b.foot, leaf: 13 }));
+  return `<defs>${SHEEN}</defs>${paint(all, s, { haze, width: 2, fine: haze < 0.3 })}`;
+}

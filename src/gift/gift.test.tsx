@@ -3,11 +3,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
 
 import { leafOf, surround } from "./art/door";
+import { border, canopy, grove, loose, spray, vista, wing } from "./art/garden";
 import { GiftHost, GiftLinks } from "./GiftHost";
-import { PLACE_WAY } from "./Letters";
 import { NameBehind } from "./NameBehind";
 import { SendAyah } from "./SendAyah";
 import { useGiftShow } from "./show";
+import { frames } from "./Windows";
 
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
 jest.mock("react-native-safe-area-context", () => {
@@ -61,7 +62,15 @@ const pass = (ms: number) =>
     await Promise.resolve();
   });
 
-it("writes her name, looks up, and each place can be opened in any order", async () => {
+/* Through the garden, to the door. */
+const toDoor = async () => {
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(600);
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(2500);
+};
+
+it("writes her name, goes through the door, and each place can be opened in any order", async () => {
   jest.useFakeTimers();
   const places = [
     { look: "dubai" as const, label: "One place", line: "A line." },
@@ -69,17 +78,23 @@ it("writes her name, looks up, and each place can be opened in any order", async
   ];
   useExtras.setState({ gift: { ...gift, places, nameArabic: "اسم", ending: { text: "The end", ref: "R" } }, looks: ["princess", "dubai", "jade"] });
   await render(<GiftHost />);
-  /* The door is hers by name, and says who built it; one touch on her name opens it, and only then can she look up. */
+  /* The garden greets her by name and says who built it, in the giver's voice; then the flowers part and one touch opens the door, and only then can she step inside. */
+  expect(screen.getByLabelText("Assalamu alaikum,")).toBeTruthy();
+  expect(screen.queryByLabelText("Tap to open")).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(600);
+  expect(screen.getByLabelText("I built this for you.")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(2500);
+  expect(screen.queryByTestId("gift-garden")).toBeNull();
   expect(screen.getByTestId("gift-door", { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByLabelText("Assalamu alaikum, Haya")).toBeTruthy();
-  expect(screen.getByLabelText("A built this door for you.")).toBeTruthy();
-  expect(screen.queryByLabelText("Look up")).toBeNull();
-  await act(async () => fireEvent.press(screen.getByLabelText("Touch your name")));
+  expect(screen.queryByLabelText("Step inside")).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Tap to open")));
   await pass(4000);
   expect(screen.getByLabelText("Haya")).toBeTruthy();
-  await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Step inside")));
   await pass(4000);
-  expect(screen.getByTestId("gift-stars")).toBeTruthy();
+  expect(screen.getByTestId("gift-windows")).toBeTruthy();
   /* The second first: nothing asks for an order. */
   await act(async () => fireEvent.press(screen.getByLabelText("Another")));
   expect(screen.getByLabelText("B line.")).toBeTruthy();
@@ -101,13 +116,14 @@ it("comes down to sunrise and the ayah once every place has been opened", async 
   const places = [{ look: "jade" as const, label: "Only", line: "" }];
   useExtras.setState({ gift: { ...gift, places, ending: { text: "The end", ref: "R", ayah: "2:115" } }, looks: ["jade"] });
   await render(<GiftHost />);
-  await act(async () => fireEvent.press(screen.getByLabelText("Touch your name")));
+  await toDoor();
+  await act(async () => fireEvent.press(screen.getByLabelText("Tap to open")));
   await pass(4000);
-  await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Step inside")));
   await pass(4000);
   await act(async () => fireEvent.press(screen.getByLabelText("Only")));
-  await act(async () => fireEvent.press(screen.getByLabelText("Back to the sky")));
-  /* Closing, coming together, and the way down each start when the one before is over. */
+  await act(async () => fireEvent.press(screen.getByLabelText("Back to the garden")));
+  /* Closing, the pause, and the day breaking each start when the one before is over. */
   await pass(3000);
   await pass(5000);
   await pass(5000);
@@ -116,11 +132,16 @@ it("comes down to sunrise and the ayah once every place has been opened", async 
   jest.useRealTimers();
 });
 
-it("writes each place in a way of its own, and draws the door for any places", () => {
-  const ways = Object.values(PLACE_WAY);
-  expect(new Set(ways).size).toBe(ways.length);
+it("draws the garden, and the door for any places", () => {
   for (const [w, h] of [[393, 852], [375, 667], [440, 956]]) {
-    const art = surround(w, h) + leafOf(w, h, "left", ["dubai", "jade"]) + leafOf(w, h, "right", ["mughal", "chicago"]) + leafOf(w, h, "left", [null, "rose"]);
+    for (const count of [1, 3, 4, 6])
+      for (const f of frames(count, w, h, 150)) {
+        expect(f.x).toBeGreaterThanOrEqual(0);
+        expect(f.x + f.w).toBeLessThanOrEqual(w);
+        expect(f.w).toBeGreaterThan(60);
+        expect(f.y + f.h).toBeLessThan(h * 0.85);
+      }
+    const art = surround(w, h) + leafOf(w, h, "left", ["dubai", "jade"]) + leafOf(w, h, "right", ["mughal", "chicago"]) + leafOf(w, h, "left", [null, "rose"]) + vista(w, h) + (["l", "r"] as const).map((s) => grove(s, w, h) + canopy(s, w) + border(s, w, h)).join("") + loose(12, 1) + wing(15, 2) + spray(160, 200, 1);
     expect(art).not.toMatch(/NaN|undefined|Infinity/);
   }
 });

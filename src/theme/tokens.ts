@@ -367,15 +367,22 @@ export type SceneSky = Readonly<{ top: Hex; mid: Hex; low: Hex }>;
 export const GIFT_SKY = {
   night: { top: "#04061a", mid: "#0b1038", low: "#2a2260", glow: "#8a4f8f", ember: "#f0a27c", far: "#1d1c52", mid2: "#141642", near: "#0a0c2a", water: "#0d1138", shine: "#5a4d94" },
   dawn: { top: "#8fb3e2", mid: "#f3cdb9", low: "#ffe3b0", glow: "#ffd18c", ember: "#fff3d6", far: "#c9a0b4", mid2: "#94709a", near: "#5a477c", water: "#e9b79f", shine: "#fff0cf" },
-  deep: { top: "#05061c", mid: "#0a0d33", low: "#171450", violet: "#6a3fb0", rose: "#c2508f", teal: "#1f8fa6", blue: "#2f55c8", gold: "#e7a65c", dust: "#030414" },
   light: { star: "#fdf8ea", warm: "#ffe2a6", cool: "#bcd3ff", blush: "#ffc6d8", gold: "#e9c47c", goldDeep: "#b98a45", goldPale: "#fff0c9" },
-  moon: { pale: "#fffaea", lit: "#f6e3b4", deep: "#d9b679", dark: "#171a48", crater: "#c9a566", earth: "#2a2e68" },
   ink: { night: "#fbf5e6", soft: "#cfc9ea", dawn: "#33244f", dawnSoft: "#5c4568" },
 } as const;
 
-/* The door her welcome opens with (gift/art/door): dark tile, plum lacquer, gold inlay, and lamplight behind the lattice. */
+/* The garden her welcome begins in (gift/art/garden): pink air, and a meadow of every color. */
+export const GIFT_GARDEN = {
+  skyTop: "#eeb0d3", skyMid: "#f9cadb", skyLow: "#ffe3d6", light: "#fff6e4", cloud: "#fbd3e2", ink: "#5e1440", inkSoft: "#7c2c57",
+  far: "#e6bfdc", farNear: "#d9aace", haze: "#fbdce0", groundFar: "#d9d3b4", ground: "#a5c08f", groundDeep: "#4f8a5f", pathNear: "#f3cfc4", shadow: "#3d1f45",
+  berry: "#c23a72", pinkDeep: "#e4669a", pink: "#f796bb", pinkPale: "#ffd0e0", white: "#fffdfd", whiteShade: "#f1dfea", cream: "#fff6e2",
+  coralDeep: "#ea6a5e", coral: "#ff9a86", coralPale: "#ffd2c4", lilacDeep: "#9a72cf", lilac: "#c3a2ea", lilacPale: "#e9dbfb", butter: "#ffdc7c", butterPale: "#fff0b8", skyDeep: "#6d9fe0", sky: "#a3c8f5", skyPale: "#dcebff",
+  gold: "#ffc441", goldDeep: "#e2982c", leafDeep: "#4f9a6b", leaf: "#7fc08a", leafPale: "#b6dfae", stem: "#8bb07c",
+} as const;
+
+/* The door her welcome opens with (gift/art/door): a rose wall, plum lacquer, gold inlay, and lamplight behind the lattice. */
 export const GIFT_DOOR = {
-  tile: "#141a52", tileDeep: "#0a0d30", tileLine: "#2f49a0", teal: "#2fa39c", tealPale: "#8fdccf", rose: "#e58fae", rosePale: "#ffd3df", jade: "#2c6f62",
+  wall: "#f2a5c0", wallDeep: "#cf6f98", tileDeep: "#0a0d30", teal: "#2fa39c", tealPale: "#8fdccf", rose: "#e58fae", rosePale: "#ffd3df", jade: "#2c6f62",
   wood: "#6b2450", woodMid: "#491a45", woodDeep: "#260f32", velvet: "#170a26", velvetLit: "#3a1744",
   gold: "#e6bd6e", goldPale: "#fff0c4", goldDeep: "#9c6a33", lamp: "#ffcf7a", lampDeep: "#e0803c", ink: "#1b1038", paper: "#fff3d8", ember: "#ff9d4a",
 } as const;
