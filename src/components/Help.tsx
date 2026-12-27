@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { Modal, Platform, Pressable, View } from "react-native";
-import Svg, { Circle, G, Rect, Text as SvgText, type TextProps } from "react-native-svg";
+import Svg, { Circle, G, Rect, TSpan, Text as SvgText, type TextProps } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
@@ -39,10 +39,17 @@ const AMIRI = arabicStyles.inline.fontFamily;
 /*
   Arabic in a picture, centered on x. react-native-svg on Android sets text a
   letter at a time, which pulls joined letters over one another, unless it is
-  given a width: then the system lays the word out. iOS gets the plain text.
+  given a width: then the system lays the word out. The width has to be on the
+  inner span, since the library does not hand it down from the text. iOS gets
+  the plain text.
 */
-function SvgArabic({ x, ...rest }: Omit<TextProps, "x"> & { x: number }) {
-  return Platform.OS === "android" ? <SvgText {...rest} x={x - AW / 2} inlineSize={AW} /> : <SvgText {...rest} x={x} />;
+export function SvgArabic({ x, children, ...rest }: Omit<TextProps, "x"> & { x: number }) {
+  if (Platform.OS !== "android") return <SvgText {...rest} x={x}>{children}</SvgText>;
+  return (
+    <SvgText {...rest} x={x - AW / 2}>
+      <TSpan inlineSize={AW}>{children}</TSpan>
+    </SvgText>
+  );
 }
 
 type Slide = { line: string; art: (t: Theme) => React.ReactNode };
