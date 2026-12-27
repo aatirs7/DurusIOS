@@ -87,6 +87,8 @@ def go(path, wait=4):
 for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
     adb("shell", "settings", "put", "global", scale, "0")
 adb("logcat", "-c")
+# The bare phone, to tell its own faults (a clipped status bar) from the app's.
+shot("phone-itself")
 start = adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120).decode(errors="replace")
 print(start, flush=True)
 # The build takes the newest update on its next opening, so it is opened twice
@@ -165,6 +167,11 @@ shot("after-back")
 adb("shell", "cmd", "uimode", "night", "yes")
 for path in ["home", "read", "surah/1", "settings"]:
     go(path)
+# Settings was once empty here: slow to draw, or stuck?
+time.sleep(12)
+shot("settings-later")
+back()
+go("settings", wait=10)
 
 log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
 keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]
