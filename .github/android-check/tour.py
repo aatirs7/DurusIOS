@@ -186,6 +186,42 @@ for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "wo
              "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/phone", "settings/offline",
              "settings/learning", "settings/account", "settings/help", "sign-in", "welcome"]:
     go(path)
+    # The drills open on a few drawn cards: each is kept, then the drill under them.
+    if path in ("review", "cases"):
+        for card in range(6):
+            hit = tap_words("Next", "Got it")
+            if not hit:
+                break
+            time.sleep(1.5)
+            shot(f"{path}-card-{card}")
+            if hit == "Got it":
+                break
+        alive(f"{path} cards")
+
+# Reciting: loads the listening engine, listens to silence, stops, starts once
+# more and leaves mid way. The engine once took the app down as it closed.
+adb("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
+go("recite", wait=8)
+for turn in range(2):
+    hit = None
+    for _ in range(12):
+        hit = tap_words("Start reciting", "Download")
+        if hit == "Start reciting":
+            break
+        time.sleep(5)
+    time.sleep(12)
+    shot(f"reciting-{turn}-{hit}")
+    alive("reciting")
+    looks_right("reciting")
+    if turn == 0:
+        print("stop:", tap_words("Stop"), flush=True)
+        time.sleep(4)
+        shot("reciting-stopped")
+        alive("reciting stopped")
+        go("recite", wait=6)
+back()
+time.sleep(3)
+alive("left while reciting")
 
 back()
 time.sleep(2)
