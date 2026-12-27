@@ -14,6 +14,12 @@ describe("findSurahs", () => {
     expect(findSurahs("surah maryam")[0]).toBe(19);
     expect(findSurahs("baq")).toContain(2);
   });
+  /* Owner, 17 Dec: surah 30 reads Ar-Rum; the older spelling still finds it. */
+  test("Ar-Rum by either spelling", () => {
+    for (const q of ["room", "rum", "ar-rum", "ar room", "Ar-Room", "ar rum", "surah rum"]) expect(findSurahs(q)[0]).toBe(30);
+    expect(findAyah("rum 21")).toEqual({ surah: 30, ayah: 21 });
+    expect(findAyah("room 21")).toEqual({ surah: 30, ayah: 21 });
+  });
   test("by meaning and in Arabic", () => {
     expect(findSurahs("the cave")).toContain(18);
     expect(findSurahs("الكهف")).toEqual([18]);

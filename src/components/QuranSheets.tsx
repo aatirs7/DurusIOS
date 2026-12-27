@@ -391,7 +391,7 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
             <Seg
               options={[
                 { key: "right", label: "Right" },
-                { key: "center", label: "Centre" },
+                { key: "center", label: "Center" },
               ]}
               value={look.align}
               onChange={(align) => setReader({ align })}

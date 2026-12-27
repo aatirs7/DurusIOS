@@ -23,6 +23,7 @@ export function ProgressBackupGate() {
   const events = useQuranStatus((st) => st.events);
   const passed = useQuranStatus((st) => st.passed);
   const bookmarks = usePrefs((st) => st.bookmarks);
+  const collections = usePrefs((st) => st.bookmarkCollections);
   const token = isLoaded && isSignedIn ? getToken : undefined;
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export function ProgressBackupGate() {
     const id = setTimeout(() => void backupProgress(token), AFTER_CHANGE_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, passed, bookmarks]);
+  }, [events, passed, bookmarks, collections]);
 
   return null;
 }

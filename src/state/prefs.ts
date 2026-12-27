@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 
 import { jsonStorage, onRehydrate, type Hydratable } from "./storage";
 import type { GardenStyle } from "@/onboarding/Tour";
+import { addToCollection, collectionsOf, createCollection, deleteCollection, dropFromCollections, newCollectionId, removeFromCollection, renameCollection, type Collection } from "@/quran/bookmarks";
 import { DEFAULT_SHARE_PARTS, type ShareParts } from "@/quran/share";
 
 /*
@@ -46,6 +47,9 @@ type PrefsState = Hydratable & {
   setReciteTajweed: (on: boolean) => void;
   /* Where each surah was left, so reopening one resumes it. */
   surahPos: Record<number, number>;
+  /* A place pinned in a surah by hand (owner, 25 Dec: "pin it so next time I can see where I am"). Not there until one is pinned: read with ??. */
+  pins?: Record<number, number>;
+  setPin: (surah: number, ayah: number | null) => void;
   /* The reader's view and Arabic size. */
   readerView: ReaderView;
   readerWords: boolean;
@@ -59,6 +63,9 @@ type PrefsState = Hydratable & {
   translationId: number;
   reciterId: number;
   setReciter: (id: number) => void;
+  /* How fast recitations play (src/lib/listenSpeed.ts). Not there until chosen: read with ?? 1. */
+  listenSpeed?: number;
+  setListenSpeed: (speed: number) => void;
   /* Whose recitation is kept on the phone when offlineAudio is on: only one at a time, and not changed by listening to another. */
   offlineReciter: number;
   setTranslationId: (id: number) => void;
@@ -96,6 +103,19 @@ type PrefsState = Hydratable & {
   /** When each bookmark was last added or removed, so a backup merge keeps a removal (src/quran/progressMerge.ts). */
   bookmarkAt: Record<number, number>;
   toggleBookmark: (index: number) => void;
+  /**
+    Named collections of bookmarks, and the ids of deleted ones with when (src/quran/bookmarks.ts).
+    Both are missing in data saved before 18 Dec: always read with `?? []` and `?? {}`.
+  */
+  bookmarkCollections?: Collection[];
+  bookmarkCollectionsGone?: Record<string, number>;
+  /** Makes a collection, with these ayahs in it, and gives back its id (null without a name). */
+  createCollection: (name: string, ayahs?: number[]) => string | null;
+  renameCollection: (id: string, name: string) => void;
+  /** The bookmarks in it stay bookmarked. */
+  deleteCollection: (id: string) => void;
+  /** Puts a bookmarked ayah in a collection, or takes it out. */
+  setInCollection: (id: string, index: number, on: boolean) => void;
   /* What an ayah share carries, as last picked in the share sheet. */
   shareParts: ShareParts;
   setShareParts: (parts: ShareParts) => void;
@@ -138,7 +158,7 @@ export function readerStep(st: { readerView: ReaderView; readerWords?: boolean }
 
 export const usePrefs = create<PrefsState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       _hydrated: false,
       markHydrated: () => set({ _hydrated: true }),
       name: "",
@@ -148,6 +168,13 @@ export const usePrefs = create<PrefsState>()(
       lastRead: null,
       setLastRead: (lastRead) => set((st) => ({ lastRead, surahPos: { ...st.surahPos, [lastRead.surah]: lastRead.ayah } })),
       surahPos: {},
+      setPin: (surah, ayah) =>
+        set((st) => {
+          const pins = { ...(st.pins ?? {}) };
+          if (ayah === null) delete pins[surah];
+          else pins[surah] = ayah;
+          return { pins };
+        }),
       offlineAudio: null,
       setOfflineAudio: (offlineAudio, offlineReciter) => set({ offlineAudio, ...(offlineReciter ? { offlineReciter } : {}) }),
       readerOpens: 0,
@@ -171,6 +198,7 @@ export const usePrefs = create<PrefsState>()(
       translationId: 20,
       reciterId: 7,
       setReciter: (reciterId) => set({ reciterId }),
+      setListenSpeed: (listenSpeed) => set({ listenSpeed }),
       offlineReciter: 7,
       setTranslationId: (translationId) => set({ translationId }),
       reader: DEFAULT_LOOK,
@@ -211,7 +239,38 @@ export const usePrefs = create<PrefsState>()(
         set((st) => ({
           bookmarks: st.bookmarks.includes(index) ? st.bookmarks.filter((b) => b !== index) : [index, ...st.bookmarks],
           bookmarkAt: { ...st.bookmarkAt, [index]: Date.now() },
+          /* A bookmark removed leaves every collection. */
+          ...(st.bookmarks.includes(index) && collectionsOf(st.bookmarkCollections, index).length > 0
+            ? { bookmarkCollections: dropFromCollections(st.bookmarkCollections, index, Date.now()) }
+            : {}),
         })),
+      createCollection: (name, ayahs) => {
+        const now = Date.now();
+        const id = newCollectionId(now);
+        const had = get().bookmarkCollections ?? [];
+        const kept = get().bookmarks ?? [];
+        const next = createCollection(had, id, name, now, (ayahs ?? []).filter((g) => kept.includes(g)));
+        if (next === had) return null;
+        set({ bookmarkCollections: next });
+        return id;
+      },
+      renameCollection: (id, name) =>
+        set((st) => {
+          const next = renameCollection(st.bookmarkCollections, id, name, Date.now());
+          return next === (st.bookmarkCollections ?? next) ? {} : { bookmarkCollections: next };
+        }),
+      deleteCollection: (id) =>
+        set((st) => {
+          if (!(st.bookmarkCollections ?? []).some((c) => c.id === id)) return {};
+          const next = deleteCollection(st.bookmarkCollections, st.bookmarkCollectionsGone, id, Date.now());
+          return { bookmarkCollections: next.collections, bookmarkCollectionsGone: next.gone };
+        }),
+      setInCollection: (id, index, on) =>
+        set((st) => {
+          if (on && !(st.bookmarks ?? []).includes(index)) return {};
+          const next = on ? addToCollection(st.bookmarkCollections, id, index, Date.now()) : removeFromCollection(st.bookmarkCollections, id, index, Date.now());
+          return next === (st.bookmarkCollections ?? next) ? {} : { bookmarkCollections: next };
+        }),
       shareParts: DEFAULT_SHARE_PARTS,
       setShareParts: (shareParts) => set({ shareParts }),
     }),

@@ -18,7 +18,7 @@
   call this (anyone, signed-in users via Clerk, or an app key) is still the
   owner's decision; until then the key is the switch.
 */
-import { ask, flag, keptEnglish, setWordSource, type AskAnswer, type AskStore } from "./ask";
+import { ask, AskBusy, flag, keptEnglish, setWordSource, type AskAnswer, type AskStore } from "./ask";
 import { QfClient, configFromEnv } from "./qf";
 
 let client: QfClient | null = null;
@@ -33,6 +33,10 @@ const ASK_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=
 const json = (body: unknown, status = 200, cache = "public, max-age=3600") =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": cache } });
 
+/* Not now, try again in `after` seconds: never cached. */
+const retryLater = (body: unknown, status: number, after: number) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "retry-after": String(after) } });
+
 /*
   Abuse protection. The app key ships inside the app, so anyone can pull it
   out; this caps how often one address may call. Per server instance and in
@@ -42,7 +46,11 @@ const json = (body: unknown, status = 200, cache = "public, max-age=3600") =>
 
   Ask (the AI): 20 a minute, 300 a day per address. Everything else: 240 a
   minute. Over the limit: 429, never cached, and the app falls back to its
-  own search.
+  own search and says there were too many searches.
+
+  When the models cannot answer (out of allowance, down, too slow) Ask
+  answers 503 { error: "busy" }, never cached; the app says search is busy
+  and shows what it finds on its own (owner, 18 Dec).
 */
 type Bucket = { minute: number; inMinute: number; day: string; inDay: number };
 const buckets = new Map<string, Bucket>();
@@ -114,7 +122,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
   /* Accept a mount prefix such as /api. */
   const i = parts.indexOf("quran");
   const route = i >= 0 ? parts.slice(i + 1) : [];
-  if (overLimit(clientIp(req), route[0] === "ask" ? "ask" : "other")) return json({ error: "slow_down" }, 429, "no-store");
+  if (overLimit(clientIp(req), route[0] === "ask" ? "ask" : "other")) return retryLater({ error: "slow_down" }, 429, 60);
 
   try {
     if (route[0] === "resources") {
@@ -129,7 +137,14 @@ export async function handle(req: Request, env: Record<string, string | undefine
     if (route[0] === "ask") {
       const q = url.searchParams.get("q") ?? "";
       /* `not` lists the places already shown, for Show more. */
-      const answer = await ask(q, env, store, url.searchParams.get("not") ?? undefined);
+      let answer: AskAnswer;
+      try {
+        answer = await ask(q, env, store, url.searchParams.get("not") ?? undefined);
+      } catch (e) {
+        /* Busy is not "nothing found": said plainly, and never kept anywhere. */
+        if (!(e instanceof AskBusy)) console.error("[ask] failed", String((e as Error)?.message ?? e).slice(0, 200));
+        return retryLater({ error: "busy" }, 503, 20);
+      }
       /* `en=20`: the English of each place comes in the same reply, so the app
          need not fetch it after (owner, 15 Dec: search slow). Never kept with the answer. */
       const en = url.searchParams.get("en");
@@ -138,6 +153,8 @@ export async function handle(req: Request, env: Record<string, string | undefine
          the same thing after the first person gets it back in a blink. A word
          no ayah uses is kept an hour; any other empty answer is not kept, so
          the next try asks again. */
+      /* Places the checker could not read this time (it failed) are shown once and kept nowhere. */
+      if (answer.unchecked) return json(body, 200, "no-store");
       if (answer.results.length > 0) return json(body, 200, ASK_CACHE);
       return json(body, 200, answer.settled ? "public, max-age=600, s-maxage=3600" : "no-store");
     }

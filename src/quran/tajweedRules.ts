@@ -47,7 +47,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     name: "Madd tabee'i",
     ar: "مَدّ طَبِيعِي",
     color: "n",
-    what: "The natural madd: a long vowel held for two counts. Every alif, waw and yaa of madd has it. The colour points out the ones written as a small letter, which are easy to miss.",
+    what: "The natural madd: a long vowel held for two counts. Every alif, waw and yaa of madd has it. The color points out the ones written as a small letter, which are easy to miss.",
     letters: "ا و ي",
     example: { surah: 108, ayah: 1, from: 2, to: 2, text: "أَعۡطَيۡنَ{nٰ}كَ", note: "The small alif is held for two counts." },
   },
@@ -149,7 +149,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     name: "Silent letters",
     ar: "حُرُوف لَا تُنْطَق",
     color: "s",
-    what: "Letters that are written but not said, such as the alif after the waw of a plural. A letter that merges fully into the next one is grey too.",
+    what: "Letters that are written but not said, such as the alif after the waw of a plural. A letter that merges fully into the next one is gray too.",
     example: { surah: 103, ayah: 3, from: 3, to: 4, text: "ءَامَنُو{sاْ} وَعَمِلُو{sاْ}", note: "The alif at the end of each word is not said." },
   },
 ];

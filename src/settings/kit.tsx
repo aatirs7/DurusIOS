@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode, type Ref } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -16,6 +16,7 @@ import { SYSTEM_SETTINGS } from "@/lib/platformWords";
 import { useSession } from "@/state/session";
 import { pendingCount } from "@/sync/engine";
 import { MARGIN, space } from "@/theme/layout";
+import { isPrivateKey, withAlpha } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 
@@ -35,29 +36,46 @@ import { useTheme } from "@/theme/useTheme";
   Built like the tabs and the adhkar page: a bar at the top holds Back on
   glass and the title, and the page scrolls in the space below it, so
   nothing runs up under the status bar and no paper band covers the ground.
-  `hub` is the Settings hub: the garden keeps its meadow and petals there,
-  and the pages behind it keep a calm ground.
+  Every page keeps a calm ground, the hub too: only the look's own sky, with
+  no meadow or skyline behind the words (owner, 26 Dec: "for all themes make
+  sure settings is visible"). A private look also gets a wash of its own
+  paper color, since several skies are too pale or too bright for small text.
 */
 export const BAR_H = 52;
+
+/* True inside the hub, where a page's settings open in place under its row (owner, 18 Dec: no new page for each section). */
+export const Embedded = createContext(false);
 
 export function SettingsPage({
   title,
   fallback,
   hub = false,
   children,
+  scrollRef,
 }: {
   title: string;
   /* Where Back goes when there is nothing to go back to. */
   fallback: Href;
   hub?: boolean;
   children: ReactNode;
+  /* The hub's scroll, so it can bring an opened section into view. */
+  scrollRef?: Ref<ScrollView>;
 }) {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const embedded = useContext(Embedded);
+  /* In the hub: only what the page holds, no bar and no scroll of its own. */
+  if (embedded && !hub)
+    return (
+      <GroupGlass.Provider value>
+        <View style={{ gap: space(2), paddingTop: space(1), paddingBottom: space(1) }}>{children}</View>
+      </GroupGlass.Provider>
+    );
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
-      <Breath calm={!hub} />
+      <Breath calm />
+      {isPrivateKey(theme.key) ? <View testID="settings-wash" pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(theme.colors.paper, 0.6) }]} /> : null}
       <View style={{ height: insets.top + BAR_H, paddingTop: insets.top + 6, paddingHorizontal: MARGIN, flexDirection: "row", alignItems: "flex-start" }}>
         <Pressable
           accessibilityRole="button"
@@ -73,13 +91,14 @@ export function SettingsPage({
           </Glass>
         </Pressable>
         <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 6, left: 0, right: 0, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 22, maxWidth: "50%" }}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: FONTS.uiMedium, fontSize: 17, lineHeight: 22, maxWidth: "50%" }}>
             {title}
           </Text>
         </View>
       </View>
       <GroupGlass.Provider value>
         <ScrollView
+          ref={scrollRef}
           style={{ flex: 1 }}
           /* A page that fits stays still; one that does not (a small phone, large text) still scrolls. */
           alwaysBounceVertical={false}

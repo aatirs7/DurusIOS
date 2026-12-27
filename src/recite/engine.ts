@@ -1,11 +1,20 @@
 import type { EngineEvent, ReferenceAssetV3, Tilawa, TilawaSession, WordVerifier } from "@tilawa/core";
 
 import { reportError } from "@/lib/errorReport";
+import { note, noteError, sessionBeat, sessionEnded, sessionStarted } from "@/lib/problemLog";
 import { setReciting } from "@/lib/timeSpent";
 
 import { LETTER, withLetters } from "./letters";
 import { openMic, type Mic } from "./mic";
 import { modelPaths, pathFor, readReference, storedBytes, verifierReady } from "./model";
+import { TIMED_OUT, stallNow, within, type Stall } from "./watchdog";
+
+/* A model that has not loaded by now will not: let go of it, so the next try starts again rather than waiting on it for good. */
+const LOAD_MS = 60_000;
+/* Ending the engine session settles what it was unsure of; behind a long queue that could take for ever. */
+const END_MS = 6000;
+/* The microphone's own two waits (src/recite/mic.ts), and a little over. */
+const MIC_MS = 7000;
 
 /*
   The recitation engine: Tilawa (tilawa.dev), on the phone. One model is
@@ -105,8 +114,8 @@ export type Passage = { surah: number; fromAyah: number; toAyah: number };
 
 export type Listening = {
   session: TilawaSession;
-  /* Stop the microphone and decide every open mistake. */
-  stop(): Promise<void>;
+  /* Stop the microphone and decide every open mistake. False when the engine could not settle what it heard (it failed, or never answered): nothing said in that session should be marked memorized. */
+  stop(): Promise<boolean>;
   /* Engine seconds per second of audio so far (under 1 keeps up). */
   realTimeFactor(): number;
 };
@@ -115,12 +124,26 @@ export type Listening = {
   Listen from the microphone. Free recitation finds where the reciter is
   anywhere in the Quran; a passage checks it word by word.
 */
-export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void, opts: { vowels?: boolean } = {}): Promise<Listening> {
+export type ListenOptions = {
+  vowels?: boolean;
+  /* Listening cannot go on (src/recite/watchdog.ts). Called once; the caller stops the session. */
+  onStall?: (why: Stall) => void;
+};
+
+export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel?: (level: number) => void, opts: ListenOptions = {}): Promise<Listening> {
   const engine = loadEngine();
   /* Counted from here, so the engine is never swapped under a session about to start. */
   inUse++;
   try {
-    const live = await begin(await engine, passage, onEvent, onLevel, opts);
+    /* A load that fails throws here as before; only one that never answers is given up on. */
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tilawa = await Promise.race([engine, new Promise<typeof TIMED_OUT>((r) => (timer = setTimeout(() => r(TIMED_OUT), LOAD_MS)))]).finally(() => clearTimeout(timer));
+    if (tilawa === TIMED_OUT) {
+      if (loading === engine) loading = null;
+      note("recite:load-timeout", { ms: LOAD_MS });
+      throw new Error("The recitation model did not load. Try again.");
+    }
+    const live = await begin(tilawa, passage, onEvent, onLevel, opts);
     /* Finding an ayah by voice is a search, not reciting. */
     setReciting(passage !== null);
     return live;
@@ -130,7 +153,7 @@ export async function listen(passage: Passage | null, onEvent: (e: EngineEvent) 
   }
 }
 
-async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel: ((level: number) => void) | undefined, opts: { vowels?: boolean }): Promise<Listening> {
+async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: EngineEvent) => void, onLevel: ((level: number) => void) | undefined, opts: ListenOptions): Promise<Listening> {
   /* Vowels and letters: Tilawa's Pronunciation Mode with the v5 verifier, only in a passage. Its other checks (ghunna, heavy letters,
      qalqalah) marked well known reciters wrong when tested, so they stay off (docs/tilawa-v5.md). */
   const session = passage
@@ -141,36 +164,100 @@ async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: Engin
   let audioMs = 0;
   let lastDone = Date.now();
   let failed = false;
-  const mic: Mic = await openMic((samples, rate) => {
-    if (failed) return;
-    const called = Date.now();
-    audioMs += (samples.length / rate) * 1000;
-    session.pushAudio(samples, rate).then(
-      () => {
-        const now = Date.now();
-        busyMs += now - Math.max(called, lastDone);
-        lastDone = now;
-      },
-      (e) => {
-        if (!failed) reportError(e, "recite");
-        failed = true;
-      },
-    );
-  }, onLevel);
-  let stopping: Promise<void> | null = null;
+  /* Buffers handed to the engine and not yet done with, and when the last one came. */
+  let pending = 0;
+  let lastAudio = Date.now();
+  let stopping: Promise<boolean> | null = null;
+  const t0 = Date.now();
+  const mode = passage ? (opts.vowels ? "along" : "test") : "find";
+  const rtf = () => (audioMs > 0 ? busyMs / audioMs : 0);
+  /* Said once, and never once stopping has begun. */
+  let stalled = false;
+  const stall = (why: Stall) => {
+    if (stalled || stopping) return;
+    stalled = true;
+    note("recite:stall", { why, atS: (Date.now() - t0) / 1000, quietS: (Date.now() - lastAudio) / 1000, behind: pending, rtf: rtf() });
+    opts.onStall?.(why);
+  };
+  const mic: Mic = await openMic(
+    (samples, rate) => {
+      lastAudio = Date.now();
+      if (failed) return;
+      const called = lastAudio;
+      audioMs += (samples.length / rate) * 1000;
+      pending++;
+      session.pushAudio(samples, rate).then(
+        () => {
+          pending--;
+          const now = Date.now();
+          busyMs += now - Math.max(called, lastDone);
+          lastDone = now;
+        },
+        (e) => {
+          pending--;
+          if (!failed && !stopping) {
+            reportError(e, "recite");
+            noteError(e, "recite");
+          }
+          failed = true;
+          /* It used to go on "listening" and hear nothing more. */
+          stall("failed");
+        },
+      );
+    },
+    onLevel,
+    (e) => {
+      if (e.kind === "route") return note("recite:route", { reason: e.reason, atS: (Date.now() - t0) / 1000 });
+      if (e.kind === "error") {
+        note("recite:mic-error", { message: e.message });
+        return stall("failed");
+      }
+      note("recite:interruption", { type: e.type, atS: (Date.now() - t0) / 1000 });
+      /* A call, Siri or another app has the microphone. */
+      if (e.type === "began") stall("interrupted");
+    },
+  );
+  /* Counted from the microphone opening, which over car Bluetooth can itself take seconds. */
+  lastAudio = Date.now();
+  sessionStarted(passage?.surah ?? 0, mode);
+  /* Looked at once a second: no sound arriving, or the engine far behind (src/recite/watchdog.ts). */
+  let suspect = false;
+  let looks = 0;
+  const watch = setInterval(() => {
+    const seen = stallNow({ sinceAudioMs: Date.now() - lastAudio, pending, suspect });
+    suspect = seen.suspect;
+    if (++looks % 5 === 0) sessionBeat(rtf(), pending);
+    if (seen.stall) stall(seen.stall);
+  }, 1000);
   return {
     session,
-    realTimeFactor: () => (audioMs > 0 ? busyMs / audioMs : 0),
+    realTimeFactor: rtf,
     stop() {
       stopping ??= (async () => {
+        clearInterval(watch);
+        const began = Date.now();
+        let micLate = false;
+        let endLate = false;
         try {
-          await mic.stop();
-          await session.end().catch(() => undefined);
+          micLate = (await within(mic.stop(), MIC_MS)) === TIMED_OUT;
+          const micMs = Date.now() - began;
+          endLate = (await within(session.end().then(() => true, () => true), END_MS)) === TIMED_OUT;
           unsubscribe();
+          /* Still working through its queue: drop it, so the next session does not wait behind this one. */
+          if (endLate) {
+            try {
+              session.dispose();
+            } catch {
+              /* Already gone. */
+            }
+          }
+          note("recite:stop", { mode, ranS: (began - t0) / 1000, rtf: rtf(), behind: pending, micMs, stopMs: Date.now() - began, ...(micLate ? { micLate } : {}), ...(endLate ? { endLate } : {}), ...(stalled ? { stalled } : {}) });
         } finally {
           setReciting(false);
           inUse--;
+          sessionEnded();
         }
+        return !endLate && !failed;
       })();
       return stopping;
     },

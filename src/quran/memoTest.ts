@@ -83,7 +83,7 @@ const wordKey = (w: { surah: number; ayah: number; word: number }) => `${w.surah
 /*
   Strikes so far: memorization slips the checker has settled as mistakes
   (a slip the reciter corrects is taken back and never counts), plus each
-  word shown with "Show next word". Tajweed notes never count. A word still
+  word missed by going off track. Tajweed notes never count. A word still
   owed (left out, not yet settled) counts once the recitation is over.
   One word counts once. Skipping a passage ends the test on its own.
 */
@@ -223,6 +223,21 @@ export function offTrack(
     return true;
   }
   return s.tracker === "lost" && s.level > 0.05;
+}
+
+/*
+  What the test shows. Between the last word and its result the microphone
+  closes and the engine settles what it was unsure of, which takes a moment:
+  the test stays as it was, listening, until the result is in (owner, 18 Dec:
+  on a pass it flashed its opening card before the celebration). `closing`:
+  the test is ending (said through, out of slips, stopped, or listening
+  stopped by itself) and its result is on the way.
+*/
+export type TestResult = null | "passed" | "failed" | "stopped";
+export type TestView = "intro" | "live" | "passed" | "failed" | "stopped";
+export function testView(s: { result: TestResult; phase: string; closing: boolean }): TestView {
+  if (s.result !== null) return s.result;
+  return s.closing || s.phase === "listening" || s.phase === "starting" || s.phase === "stopping" ? "live" : "intro";
 }
 
 /* The slip count in words: what is left before the test ends. */

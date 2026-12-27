@@ -23,6 +23,7 @@ import {
 } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { AyahCard } from "@/components/AyahCard";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
@@ -53,17 +54,17 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 const toArabicDigits = (n: number) =>
   String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 
-/* The Quran passage of a dhikr, from the app's Tanzil text. */
+/* The Quran passage of a dhikr, from the app's Tanzil text, ayah by ayah (`g` is each ayah's place in the whole Quran, for its zoom). */
 function quranOf(
   d: Dhikr,
-): { surah: number; basmala: string | null; text: string }[] {
+): { surah: number; basmala: string | null; ayahs: { g: number; text: string }[] }[] {
   return (d.quran ?? []).map(([surah, from, to]) => {
     const { basmala, ayahs } = surahForDisplay(surah);
-    const text = ayahs
+    const start = SURAHS[surah - 1].start;
+    const list = ayahs
       .slice(from - 1, to)
-      .map((a, k) => `${a} ﴿${toArabicDigits(from + k)}﴾`)
-      .join(" ");
-    return { surah, basmala: from === 1 ? basmala : null, text };
+      .map((a, k) => ({ g: start + from - 1 + k, text: `${a} ﴿${toArabicDigits(from + k)}﴾` }));
+    return { surah, basmala: from === 1 ? basmala : null, ayahs: list };
   });
 }
 
@@ -104,7 +105,9 @@ const useStyles = makeStyles((t) => ({
     padding: 3,
     overflow: "hidden",
   },
+  /* May narrow: the four names need about 280 points, all of a 320 wide page, and more with larger text; the last was cut off. */
   partItem: {
+    flexShrink: 1,
     paddingVertical: 7,
     paddingHorizontal: space(1.75),
     borderRadius: RADIUS.pill,
@@ -229,6 +232,9 @@ function Ring({
   );
 }
 
+/* A pinch let go a hair above full size still counts as not zoomed, so the pages never seem stuck. */
+const ZOOMED = 1.04;
+
 type Part = "arabic" | "say" | "meaning" | "origin";
 const PARTS: [Part, string][] = [
   ["arabic", "Arabic"],
@@ -247,19 +253,27 @@ function DhikrPage({
   d,
   time,
   width,
+  onHold,
+  onZoom,
 }: {
   d: Dhikr;
   time: Time;
   width: number;
+  /* An ayah held: the reader's zoom, larger, with its words and translation (owner, 25 Dec). */
+  onHold: (g: number) => void;
+  /* Pinched in or back to size: the pages do not turn while it is zoomed, as in the mushaf (owner, 25 Dec). */
+  onZoom: (id: string, zoomed: boolean) => void;
 }) {
   const s = useStyles();
   const quran = useMemo(() => quranOf(d), [d]);
   const arabic = d.arabic ? pick(d.arabic, time) : null;
   const [part, setPart] = useState<Part>("arabic");
+  const zoom = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
+    onZoom(d.id, (e.nativeEvent.zoomScale ?? 1) > ZOOMED);
   return (
     <View style={[s.page, { width }]}>
       <View style={{ alignItems: "center", gap: space(0.5) }}>
-        <Text variant="eyebrow" color="inkSoft">
+        <Text bare variant="eyebrow" color="inkSoft">
           {d.repeat === 1 ? "Say once" : `Say ${d.repeat} times`}
         </Text>
         <Text
@@ -279,7 +293,7 @@ function DhikrPage({
             onPress={() => setPart(k)}
             style={[s.partItem, part === k && s.partOn]}
           >
-            <Text variant="label" color={part === k ? "lapis" : "inkSoft"}>
+            <Text variant="label" color={part === k ? "lapis" : "inkSoft"} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {label}
             </Text>
           </Pressable>
@@ -290,6 +304,16 @@ function DhikrPage({
         style={{ flex: 1 }}
         contentContainerStyle={s.body}
         showsVerticalScrollIndicator={false}
+        /* Pinch to zoom, like the mushaf: up to three times, nothing rebounds. */
+        maximumZoomScale={3}
+        minimumZoomScale={1}
+        bouncesZoom={false}
+        showsHorizontalScrollIndicator={false}
+        /* iOS reports a pinch as a scroll, then as the end of a drag. */
+        onScroll={zoom}
+        onScrollEndDrag={zoom}
+        onMomentumScrollEnd={zoom}
+        scrollEventThrottle={16}
       >
         {part === "arabic" ? (
           <View style={{ gap: space(1.5) }}>
@@ -304,7 +328,7 @@ function DhikrPage({
             {quran.map((q) => (
               <View key={q.surah} style={{ gap: space(0.5) }}>
                 {quran.length > 1 ? (
-                  <Text
+                  <Text bare
                     variant="label"
                     color="inkFaint"
                     style={{ textAlign: "center" }}
@@ -321,10 +345,19 @@ function DhikrPage({
                   </Text>
                 ) : null}
                 <Text selectable={false} style={s.quran}>
-                  {q.text}
+                  {q.ayahs.map((a, k) => (
+                    <Text key={a.g} onLongPress={() => onHold(a.g)} suppressHighlighting>
+                      {k === 0 ? a.text : ` ${a.text}`}
+                    </Text>
+                  ))}
                 </Text>
               </View>
             ))}
+            {quran.length > 0 ? (
+              <Text bare variant="label" color="inkFaint" style={{ textAlign: "center" }}>
+                Hold an ayah to see it larger, or pinch to zoom
+              </Text>
+            ) : null}
             {arabic ? (
               <Text selectable={false} style={s.arabic}>
                 {arabic}
@@ -336,7 +369,7 @@ function DhikrPage({
         {part === "say" ? (
           <View style={{ gap: space(1) }}>
             {d.lead ? (
-              <Text color="inkSoft" style={s.prose}>
+              <Text bare color="inkSoft" style={s.prose}>
                 {d.lead.translit}
               </Text>
             ) : null}
@@ -352,7 +385,7 @@ function DhikrPage({
 
         {part === "origin" ? (
           <View style={{ gap: space(1.5), alignItems: "center" }}>
-            <Text color="inkSoft" style={s.prose}>
+            <Text bare color="inkSoft" style={s.prose}>
               {d.about}
             </Text>
             <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
@@ -376,6 +409,12 @@ export default function AdhkarWalk() {
   const { width } = useWindowDimensions();
   const { time: raw } = useLocalSearchParams<{ time: string }>();
   const time: Time = raw === "evening" ? "evening" : "morning";
+  /* The ayah held, shown in the reader's zoom. */
+  const [held, setHeld] = useState<number | null>(null);
+  /* The dhikr zoomed in on, if any: the pages do not turn while there is one. */
+  const [zoomedId, setZoomedId] = useState<string | null>(null);
+  const onZoom = (id: string, zoomed: boolean) =>
+    setZoomedId((now) => (zoomed ? id : now === id ? null : now));
   const list = useMemo(() => adhkarFor(time), [time]);
 
   const log = useBarakah((st) => st.log);
@@ -410,6 +449,7 @@ export default function AdhkarWalk() {
   const goTo = (n: number) => {
     const next = Math.max(0, Math.min(list.length, n));
     setI(next);
+    setZoomedId(null);
     if (next < list.length)
       pager.current?.scrollToIndex({ index: next, animated: !still });
   };
@@ -442,7 +482,7 @@ export default function AdhkarWalk() {
 
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
-      <Breath />
+      <Breath words="page" />
       <View style={s.top}>
         <Pressable
           accessibilityRole="button"
@@ -455,7 +495,7 @@ export default function AdhkarWalk() {
         </Pressable>
         <View style={{ flex: 1, alignItems: "center" }}>
           <Text>{title}</Text>
-          <Text variant="label" color="inkSoft">
+          <Text bare variant="label" color="inkSoft">
             {finished ? "Complete" : `${i + 1} of ${list.length}`}
           </Text>
         </View>
@@ -496,7 +536,7 @@ export default function AdhkarWalk() {
           <Text variant="pageTitle" style={{ textAlign: "center" }}>
             {`${title} complete`}
           </Text>
-          <Text color="inkSoft" style={{ textAlign: "center" }}>
+          <Text bare color="inkSoft" style={{ textAlign: "center" }}>
             Marked for today in Barakah.
           </Text>
           <Pressable
@@ -513,11 +553,11 @@ export default function AdhkarWalk() {
             onPress={() => goTo(list.length - 1)}
             hitSlop={10}
           >
-            <Text variant="label" color="inkSoft">
+            <Text bare variant="label" color="inkSoft">
               Go back through them
             </Text>
           </Pressable>
-          <Text
+          <Text bare
             variant="label"
             color="inkFaint"
             style={{ textAlign: "center", paddingTop: space(3) }}
@@ -541,9 +581,10 @@ export default function AdhkarWalk() {
             keyExtractor={(x) => x.id}
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={onSwipe}
+            scrollEnabled={zoomedId === null}
             style={{ flex: 1 }}
             renderItem={({ item }) => (
-              <DhikrPage d={item} time={time} width={width} />
+              <DhikrPage d={item} time={time} width={width} onHold={setHeld} onZoom={onZoom} />
             )}
           />
           <View style={[s.foot, { paddingBottom: insets.bottom + space(1.5) }]}>
@@ -572,7 +613,8 @@ export default function AdhkarWalk() {
                   >
                     {d.repeat === 1 ? (count >= 1 ? "✓" : "1") : String(count)}
                   </Text>
-                  <Text variant="label" color="inkSoft">
+                  {/* One line inside the round counter: at the largest text "tap when said" (107 points) broke in two in its 104. */}
+                  <Text variant="label" color="inkSoft" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ alignSelf: "stretch", textAlign: "center", paddingHorizontal: space(1) }}>
                     {d.repeat === 1
                       ? count >= 1
                         ? "said"
@@ -594,6 +636,7 @@ export default function AdhkarWalk() {
           </View>
         </>
       )}
+      <AyahCard g={held} onClose={() => setHeld(null)} />
     </SafeAreaView>
   );
 }

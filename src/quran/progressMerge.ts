@@ -16,13 +16,30 @@
   - Bookmarks: per ayah, the later add or remove wins (bookmarkAt holds when
     each was last changed). One with no time on either side is kept, so an
     empty phone still cannot remove anything.
+  - Bookmark collections (optional, 18 Dec): per collection id, the copy
+    changed later wins whole (its name and its ayahs), and a delete made at
+    or after that change wins over it. A copy with no collections adds and
+    removes nothing. An ayah no longer bookmarked leaves every collection.
 */
 
 export type ProgressEvent =
   | { type: "surah_status_set"; at: number; surah: number; memorized?: boolean; understood?: boolean }
   | { type: "ayah_status_set"; at: number; index: number; memorized?: boolean; understood?: boolean };
 
-export type Progress = { events: ProgressEvent[]; passed: number[]; passedAt?: Record<number, number>; bookmarks: number[]; bookmarkAt?: Record<number, number> };
+/* A named set of bookmarked ayahs. `made` orders them and never changes; `at` is when the name or the ayahs last changed. */
+export type Collection = { id: string; name: string; ayahs: number[]; made: number; at: number };
+
+export type Progress = {
+  events: ProgressEvent[];
+  passed: number[];
+  passedAt?: Record<number, number>;
+  bookmarks: number[];
+  bookmarkAt?: Record<number, number>;
+  /* Both are left out when empty, so a copy from before collections reads the same as one with none. */
+  collections?: Collection[];
+  /* Deleted collections: id to when it was deleted. */
+  collectionsGone?: Record<string, number>;
+};
 
 /* Ayahs per surah, in order (Tanzil). */
 const COUNTS = [
@@ -71,6 +88,37 @@ export function compactEvents<E extends ProgressEvent>(events: E[]): E[] {
 const eventKey = (e: ProgressEvent) =>
   `${e.type === "surah_status_set" ? `s${e.surah}` : `a${e.index}`}|${e.at}|${e.memorized === undefined ? "" : e.memorized ? 1 : 0}|${e.understood === undefined ? "" : e.understood ? 1 : 0}`;
 
+/* Name, then ayahs: only to pick the same copy on both sides when two were changed in the same millisecond. */
+const collectionKey = (c: Collection) => JSON.stringify([c.name, c.ayahs]);
+
+/*
+  Two copies of the collections as one. `kept` is the merged bookmarks: an
+  ayah not in it is dropped from every collection (the time of the collection
+  is left alone, so both sides still agree).
+*/
+export function mergeCollections(
+  a: Pick<Progress, "collections" | "collectionsGone">,
+  b: Pick<Progress, "collections" | "collectionsGone">,
+  kept: readonly number[],
+): { collections: Collection[]; collectionsGone: Record<string, number> } {
+  const collectionsGone: Record<string, number> = { ...a.collectionsGone };
+  for (const [id, t] of Object.entries(b.collectionsGone ?? {})) if (t > (collectionsGone[id] ?? 0)) collectionsGone[id] = t;
+  const byId = new Map<string, Collection>();
+  for (const c of [...(a.collections ?? []), ...(b.collections ?? [])]) {
+    const have = byId.get(c.id);
+    if (!have || c.at > have.at || (c.at === have.at && collectionKey(c) > collectionKey(have))) byId.set(c.id, c);
+  }
+  const on = new Set(kept);
+  const collections: Collection[] = [];
+  for (const c of byId.values()) {
+    if ((collectionsGone[c.id] ?? 0) >= c.at) continue;
+    const ayahs = [...new Set(c.ayahs)].filter((i) => on.has(i));
+    collections.push(ayahs.length === c.ayahs.length ? c : { ...c, ayahs });
+  }
+  collections.sort((x, y) => x.made - y.made || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  return { collections, collectionsGone };
+}
+
 export function mergeProgress(a: Progress, b: Progress): Progress {
   const seen = new Set<string>();
   const events: ProgressEvent[] = [];
@@ -96,11 +144,24 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     if (Math.max(ta, tb) > 0) bookmarkAt[i] = Math.max(ta, tb);
     if (on) bookmarks.push(i);
   }
-  return { events: compactEvents(events), passed, ...(Object.keys(passedAt).length > 0 ? { passedAt } : {}), bookmarks, bookmarkAt };
+  const { collections, collectionsGone } = mergeCollections(a, b, bookmarks);
+  return {
+    events: compactEvents(events),
+    passed,
+    ...(Object.keys(passedAt).length > 0 ? { passedAt } : {}),
+    bookmarks,
+    bookmarkAt,
+    ...(collections.length > 0 ? { collections } : {}),
+    ...(Object.keys(collectionsGone).length > 0 ? { collectionsGone } : {}),
+  };
 }
 
 const isIndex = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < AYAHS;
 const isTime = (n: unknown, ahead = 1): n is number => typeof n === "number" && Number.isFinite(n) && n > Date.UTC(2024, 0, 1) && n < Date.now() + ahead * 86_400_000;
+/* A collection's id, as the phone makes them: letters and digits. */
+const isId = (x: unknown): x is string => typeof x === "string" && /^[a-z0-9]{6,40}$/.test(x);
+export const COLLECTIONS_MAX = 200;
+export const COLLECTION_NAME_MAX = 40;
 
 /* Whatever arrived, as a valid Progress: anything malformed is dropped, never trusted. */
 export function cleanProgress(body: unknown): Progress {
@@ -133,9 +194,32 @@ export function cleanProgress(body: unknown): Progress {
   const bookmarkAt = times((b as { bookmarkAt?: unknown }).bookmarkAt);
   /* Marks older than the month rule have their first month spread over four weeks ahead (src/quran/credit.ts). */
   const passedAt = times((b as { passedAt?: unknown }).passedAt, 30);
-  return { events, passed: list(b.passed), ...(Object.keys(passedAt).length > 0 ? { passedAt } : {}), bookmarks: list(b.bookmarks), bookmarkAt };
+  const collections: Collection[] = [];
+  const ids = new Set<string>();
+  const rawCollections = (b as { collections?: unknown }).collections;
+  for (const raw of Array.isArray(rawCollections) ? rawCollections.slice(0, COLLECTIONS_MAX) : []) {
+    const c = (raw ?? {}) as Record<string, unknown>;
+    const name = typeof c.name === "string" ? c.name.trim().slice(0, COLLECTION_NAME_MAX) : "";
+    if (!isId(c.id) || ids.has(c.id) || !name || !isTime(c.at)) continue;
+    ids.add(c.id);
+    collections.push({ id: c.id, name, ayahs: [...new Set(list(c.ayahs))], made: isTime(c.made) ? c.made : c.at, at: c.at });
+  }
+  const collectionsGone: Record<string, number> = {};
+  const rawGone = (b as { collectionsGone?: unknown }).collectionsGone;
+  if (rawGone && typeof rawGone === "object" && !Array.isArray(rawGone)) {
+    for (const [id, t] of Object.entries(rawGone).slice(0, 1000)) if (isId(id) && isTime(t)) collectionsGone[id] = t;
+  }
+  return {
+    events,
+    passed: list(b.passed),
+    ...(Object.keys(passedAt).length > 0 ? { passedAt } : {}),
+    bookmarks: list(b.bookmarks),
+    bookmarkAt,
+    ...(collections.length > 0 ? { collections } : {}),
+    ...(Object.keys(collectionsGone).length > 0 ? { collectionsGone } : {}),
+  };
 }
 
 export function isEmptyProgress(p: Progress): boolean {
-  return p.events.length === 0 && p.passed.length === 0 && p.bookmarks.length === 0;
+  return p.events.length === 0 && p.passed.length === 0 && p.bookmarks.length === 0 && (p.collections ?? []).length === 0;
 }

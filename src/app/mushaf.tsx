@@ -447,7 +447,7 @@ export default function Mushaf() {
         /* Still on the page it opened at: the reader keeps the ayah it was on. */
         if (pageRef.current !== start) setMushafReturn({ surah, ayah });
         router.back();
-      } else router.replace(`/surah/${surah}?ayah=${ayah}&top=1`);
+      } else router.replace(`/surah/${surah}?ayah=${ayah}&top=1&stay=1`);
     });
   };
   const counted = useRef(false);
@@ -713,7 +713,7 @@ export default function Mushaf() {
           </>
         )}
         </TajweedUnfold>
-        <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colours" accessibilityState={{ checked: tajweed }} onPress={tapTajweed}>
+        <Pressable accessibilityRole="switch" accessibilityLabel="Tajweed colors" accessibilityState={{ checked: tajweed }} onPress={tapTajweed}>
           <Glass interactive style={s.round}>
             <TajweedDots on={tajweed} palette={palette} />
           </Glass>

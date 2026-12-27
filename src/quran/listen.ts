@@ -2,7 +2,7 @@ import { playRecitation, fileTimes, timesFor, type Cut, type RecitationExtras, t
 import { canPlayWordAudio } from "@/lib/wordAudio";
 
 import { localAudio, localSurah } from "./offlineAudio";
-import type { QfChapter } from "./qf";
+import type { QfAyah, QfChapter } from "./qf";
 import { isCut, standInFor } from "./reciters";
 import { ayahAudioUrl, loadChapter, quranApiConfigured, surahAudio } from "./remote";
 import { SURAHS } from "./tanzil";
@@ -66,6 +66,43 @@ export function listenToAyah(surah: number, ayah: number, reciterId: number): vo
       return w && { ...w, words: w.words?.map((t, i) => (i === ayah - 1 ? timesFor(t, words) : t)) };
     },
   });
+}
+
+/*
+  One ayah, once: the speaker in the long-press card, and the play button
+  under each ayah of the reader (owner, 18 Dec). Its own file in the chosen
+  voice, the downloaded copy first; out of the surah's recording for a voice
+  that has no file for it; another voice only when the chosen one has none.
+  `audio` is the ayah's file when the page already holds it (null: it has
+  none); `page` is for the reader, whose words are the page's own.
+*/
+export function hearAyah(surah: number, ayah: number, p: { translationId: number; reciterId: number; audio?: QfAyah["audio"]; page?: boolean }): void {
+  const { translationId, reciterId, page } = p;
+  const record = records.get(`${surah}/${translationId}/${reciterId}`);
+  let audio = p.audio !== undefined ? p.audio : record ? (record.ayahs[ayah - 1]?.audio ?? null) : undefined;
+  if (isCut(reciterId) || audio === null) return listenToAyah(surah, ayah, reciterId);
+  const key = `${surah}:${ayah}`;
+  const words = ayahForDisplay(SURAHS[surah - 1].start + ayah - 1).split(" ").length;
+  const fit = (t: number[] | null | undefined) => (page ? timesFor(t, words) : (t ?? []));
+  const kept = localSurah(reciterId, surah);
+  playRecitation(
+    "ayah",
+    surah,
+    ayah,
+    ayah,
+    async () => {
+      if (audio === undefined) {
+        await Promise.race([recordsOf(surah, translationId, reciterId), new Promise((r) => setTimeout(r, RECORDS_WAIT_MS))]);
+        audio = records.get(`${surah}/${translationId}/${reciterId}`)?.ayahs[ayah - 1]?.audio ?? undefined;
+      }
+      const url = audio?.url ?? (await ayahAudioUrl(key, reciterId));
+      return url ? (localAudio(reciterId, key, url) ?? url) : standIn(key, reciterId);
+    },
+    {
+      words: () => fit(fileTimes(audio?.segments)),
+      ...(kept?.seek ? { whole: async () => ({ ...kept, words: kept.words?.map((t, i) => (i === ayah - 1 ? fit(t) : t)) }) } : {}),
+    },
+  );
 }
 
 /*

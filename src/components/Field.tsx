@@ -120,15 +120,18 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  fill = false,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (next: T) => void;
+  /* Each choice takes an equal share of the bar's whole width. */
+  fill?: boolean;
 }) {
   const s = useStyles();
   const theme = useTheme();
   return (
-    <View style={s.segment}>
+    <View style={[s.segment, fill && { alignSelf: "stretch" }]}>
       {options.map((o) => (
         <Pressable
           key={o.value}
@@ -137,11 +140,12 @@ export function Segmented<T extends string>({
           onPress={() => onChange(o.value)}
           style={[
             s.segmentItem,
+            fill && { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
             o.value === value && s.segmentOn,
             { borderLeftWidth: o.value === options[0].value ? 0 : 1, borderLeftColor: theme.colors.rule },
           ]}
         >
-          <Text variant="label" color={o.value === value ? "lapis" : "inkSoft"}>
+          <Text variant="label" color={o.value === value ? "lapis" : "inkSoft"} numberOfLines={fill ? 1 : undefined} adjustsFontSizeToFit={fill} minimumFontScale={0.8} style={fill ? { textAlign: "center" } : undefined}>
             {o.label}
           </Text>
         </Pressable>

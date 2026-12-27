@@ -1,0 +1,229 @@
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+
+import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
+
+import { leafOf, surround } from "./art/door";
+import { border, canopy, grove, loose, spray, vista, wing } from "./art/garden";
+import { GiftHost, GiftLinks } from "./GiftHost";
+import { NameBehind } from "./NameBehind";
+import { SendAyah } from "./SendAyah";
+import { useGiftShow } from "./show";
+import { frames } from "./Windows";
+
+jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
+jest.mock("react-native-safe-area-context", () => {
+  const actual = jest.requireActual("react-native-safe-area-context");
+  return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+});
+
+const gift: Gift = {
+  role: "her",
+  name: "Haya",
+  note: { eyebrow: "From the author", title: "To Princess Haya", body: ["One.", "Two."], sign: "A" },
+  duas: [{ text: "First" }, { text: "Second", ayah: "25:74" }],
+};
+
+beforeEach(() => {
+  useExtras.setState({ looks: [], gift: null, welcomed: false, duaSeen: null, _hydrated: true });
+  useGiftShow.setState({ show: null });
+});
+
+it("is nothing at all for an account without the gift", async () => {
+  await render(
+    <>
+      <GiftHost />
+      <GiftLinks />
+    </>,
+  );
+  expect(screen.queryByTestId("gift-welcome")).toBeNull();
+  expect(screen.queryByTestId("gift-links")).toBeNull();
+});
+
+it("welcomes her once, through the looks to the note", async () => {
+  useExtras.setState({ gift, looks: ["princess", "moonlit", "rose"] });
+  await render(<GiftHost />);
+  expect(screen.getByTestId("gift-welcome")).toBeTruthy();
+  expect(screen.getByLabelText("Haya")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("See it")));
+  expect(screen.getByLabelText("Three looks, made for Haya")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByLabelText("A dua, chosen for you")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
+  expect(screen.getByText("Two.")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Begin")));
+  expect(screen.queryByTestId("gift-welcome")).toBeNull();
+  expect(useExtras.getState().welcomed).toBe(true);
+});
+
+const pass = (ms: number) =>
+  act(async () => {
+    jest.advanceTimersByTime(ms);
+    await Promise.resolve();
+  });
+
+/* Through the garden, to the door. */
+const toDoor = async () => {
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(600);
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(2500);
+};
+
+it("writes her name, goes through the door, and each place can be opened in any order", async () => {
+  jest.useFakeTimers();
+  const places = [
+    { look: "dubai" as const, label: "One place", line: "A line." },
+    { look: "jade" as const, label: "Another", line: "B line." },
+  ];
+  useExtras.setState({ gift: { ...gift, places, nameArabic: "اسم", ending: { text: "The end", ref: "R" } }, looks: ["princess", "dubai", "jade"] });
+  await render(<GiftHost />);
+  /* The garden greets her by name and says who built it, in the giver's voice; then the flowers part and one touch opens the door, and only then can she step inside. */
+  expect(screen.getByLabelText("Assalamu alaikum,")).toBeTruthy();
+  expect(screen.queryByLabelText("Tap to open")).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(600);
+  expect(screen.getByLabelText("I built this for you.")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await pass(2500);
+  expect(screen.queryByTestId("gift-garden")).toBeNull();
+  expect(screen.getByTestId("gift-door", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByLabelText("Step inside")).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Tap to open")));
+  await pass(4000);
+  expect(screen.getByLabelText("Haya")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Step inside")));
+  await pass(4000);
+  expect(screen.getByTestId("gift-windows")).toBeTruthy();
+  /* The second first: nothing asks for an order. */
+  await act(async () => fireEvent.press(screen.getByLabelText("Another")));
+  expect(screen.getByLabelText("B line.")).toBeTruthy();
+  expect(screen.getByText("Your theme: Jade mountains")).toBeTruthy();
+  /* The way on is there before every place is opened. */
+  await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
+  expect(screen.getByLabelText("And these, made for you")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByLabelText("Look for the glow")).toBeTruthy();
+  /* No page of it stands on the night desert. */
+  expect(screen.queryByTestId("scene-desert", { includeHiddenElements: true })).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
+  jest.useRealTimers();
+});
+
+it("comes down to sunrise and the ayah once every place has been opened", async () => {
+  jest.useFakeTimers();
+  const places = [{ look: "jade" as const, label: "Only", line: "" }];
+  useExtras.setState({ gift: { ...gift, places, ending: { text: "The end", ref: "R", ayah: "2:115" } }, looks: ["jade"] });
+  await render(<GiftHost />);
+  await toDoor();
+  await act(async () => fireEvent.press(screen.getByLabelText("Tap to open")));
+  await pass(4000);
+  await act(async () => fireEvent.press(screen.getByLabelText("Step inside")));
+  await pass(4000);
+  await act(async () => fireEvent.press(screen.getByLabelText("Only")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Back to the garden")));
+  /* Closing, the pause, and the day breaking each start when the one before is over. */
+  await pass(3000);
+  await pass(5000);
+  await pass(5000);
+  expect(screen.getByTestId("gift-sunrise")).toBeTruthy();
+  expect(screen.getByLabelText("The end")).toBeTruthy();
+  jest.useRealTimers();
+});
+
+it("draws the garden, and the door for any places", () => {
+  for (const [w, h] of [[393, 852], [375, 667], [440, 956]]) {
+    for (const count of [1, 3, 4, 6])
+      for (const f of frames(count, w, h, 150)) {
+        expect(f.x).toBeGreaterThanOrEqual(0);
+        expect(f.x + f.w).toBeLessThanOrEqual(w);
+        expect(f.w).toBeGreaterThan(60);
+        expect(f.y + f.h).toBeLessThan(h * 0.85);
+      }
+    const art = surround(w, h) + leafOf(w, h, "left", ["dubai", "jade"]) + leafOf(w, h, "right", ["mughal", "chicago"]) + leafOf(w, h, "left", [null, "rose"]) + vista(w, h) + (["l", "r"] as const).map((s) => grove(s, w, h) + canopy(s, w) + border(s, w, h)).join("") + loose(12, 1) + wing(15, 2) + spray(160, 200, 1);
+    expect(art).not.toMatch(/NaN|undefined|Infinity/);
+  }
+});
+
+it("takes her name as a drawing only when it is one", () => {
+  const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
+  const p = Array.from({ length: 40 }, (_, k) => k).join(" ");
+  expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0L10 10Q1 2 3 4Z", p } })?.nameInk?.p).toHaveLength(40);
+  expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0<script>", p } })?.nameInk).toBeUndefined();
+  expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0Z", p: "1 2 x" } })?.nameInk).toBeUndefined();
+});
+
+it("shows the giver nothing by itself, and each part from Settings", async () => {
+  useExtras.setState({ gift: { ...gift, role: "giver" } });
+  await render(
+    <>
+      <GiftHost />
+      <GiftLinks />
+    </>,
+  );
+  expect(screen.queryByTestId("gift-welcome")).toBeNull();
+  expect(screen.getByText("Made for Haya")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Preview the Friday dua")));
+  expect(screen.getByTestId("gift-dua")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("Ameen")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Preview Haya's welcome")));
+  expect(screen.getByTestId("gift-welcome")).toBeTruthy();
+  /* Looking at it does not use up her one time. */
+  expect(useExtras.getState().welcomed).toBe(false);
+});
+
+it("lets each choose an ayah for the other, nobody else, and asks twice", async () => {
+  const none = await render(<SendAyah surah={13} ayah={28} />);
+  expect(screen.queryByText(/home page/)).toBeNull();
+  await none.unmount();
+  useExtras.setState({ gift });
+  const hers = await render(<SendAyah surah={13} ayah={28} />);
+  expect(screen.getByText("Choose for A's home page")).toBeTruthy();
+  await hers.unmount();
+  useExtras.setState({ gift: { ...gift, role: "giver" } });
+  await render(<SendAyah surah={13} ayah={28} />);
+  await act(async () => fireEvent.press(screen.getByText("Choose for Haya's home page")));
+  await act(async () => fireEvent.press(screen.getByText("Tap again to put it on Haya's home page")));
+  /* Signed out here, so it says so rather than pretending. */
+  expect(screen.getByText("Not saved. Tap to try again")).toBeTruthy();
+});
+
+it("shows a sent ayah until it is opened, and through that day", () => {
+  const sent = { surah: 13, ayah: 28, at: "a", by: "giver" as const };
+  const g = { ...gift, ayah: sent };
+  expect(ayahToShow(gift, null, "2026-12-25")).toBeNull();
+  expect(ayahToShow(g, null, "2026-12-30")).toBe(sent);
+  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-25")).toBe(sent);
+  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-26")).toBeNull();
+  expect(ayahToShow(g, { at: "older", day: "2026-12-25" }, "2026-12-26")).toBe(sent);
+  const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
+  expect(knownGift({ ...raw, ayah: sent })?.ayah).toEqual(sent);
+  expect(knownGift({ ...raw, ayah: { ...sent, ayah: 44 } })?.ayah).toBeUndefined();
+});
+
+it("draws her name only where the gift carries it", async () => {
+  await render(<NameBehind />);
+  expect(screen.queryByTestId("name-behind", { includeHiddenElements: true })).toBeNull();
+  await act(async () => useExtras.setState({ gift: { ...gift, nameArabic: "اسم" } }));
+  expect(screen.getByTestId("name-behind", { includeHiddenElements: true })).toBeTruthy();
+  await act(async () => useExtras.setState({ gift: { ...gift, role: "giver", nameArabic: "اسم" } }));
+  expect(screen.queryByTestId("name-behind", { includeHiddenElements: true })).toBeNull();
+});
+
+it("keeps only places this build can draw", () => {
+  const raw = { role: "her", name: "Haya", note: { body: ["x"] }, places: [{ look: "nowhere", label: "X" }, { look: "jade", label: "Y", line: "z" }, { look: "jade", label: "Twice" }], ending: { text: "t", ayah: "2:115" } };
+  expect(knownGift(raw)?.places).toEqual([{ look: "jade", label: "Y", line: "z" }]);
+  expect(knownGift(raw)?.ending).toEqual({ text: "t", ayah: "2:115" });
+});
+
+it("takes only a well formed gift, and turns the duas week by week", () => {
+  expect(knownGift({ role: "her", name: "Haya", note: { body: ["x"] }, duas: [{ text: "d", ayah: "999:9999" }, { nope: 1 }] })?.duas).toEqual([{ text: "d" }]);
+  expect(knownGift({ role: "other", name: "Haya", note: { body: ["x"] } })).toBeNull();
+  expect(knownGift({ role: "her", name: "Haya", note: { body: [] } })).toBeNull();
+  const a = duaFor(gift.duas, new Date(2026, 11, 18));
+  const b = duaFor(gift.duas, new Date(2026, 11, 25));
+  expect(a).not.toBe(b);
+  expect(duaFor(gift.duas, new Date(2027, 0, 1))).toBe(a);
+  expect(duaFor([], new Date())).toBeNull();
+});

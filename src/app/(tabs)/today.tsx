@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
 import { BarakahRing } from "@/components/BarakahRing";
 import { Breath } from "@/components/Breath";
+import { FitScroll } from "@/components/FitScroll";
 import { Glass, GlassButton } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { SurahWordsSheet } from "@/components/SurahWordsSheet";
@@ -219,7 +220,7 @@ export default function Today() {
 
   return (
     <Screen tab>
-      <Breath />
+      <Breath words="page" />
       <TopBar
         title={
           mode === "words"
@@ -247,14 +248,8 @@ export default function Today() {
       />
 
       {mode === "home" ? (
-        <ScrollView
-          contentContainerStyle={s.home}
-          showsVerticalScrollIndicator={false}
-          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-        >
+        /* The page stays still when it fits; it moves only if a small screen, or larger text, cannot hold it (measured, src/components/FitScroll.tsx). */
+        <FitScroll contentContainerStyle={s.home}>
           <View ref={spot("learn.ring")} collapsable={false} style={s.ringBox}>
             <BarakahRing
               fills={[words.ready ? Math.min(1, words.percent / 100) : 0]}
@@ -265,7 +260,7 @@ export default function Today() {
               <Text
                 style={s.numeral}
               >{`${words.ready ? words.percent : 0}%`}</Text>
-              <Text variant="label" color="inkSoft">
+              <Text bare variant="label" color="inkSoft">
                 of words known
               </Text>
             </View>
@@ -274,7 +269,7 @@ export default function Today() {
             <Text variant="pageTitle" style={s.center}>
               Learn the words of the Quran
             </Text>
-            <Text
+            <Text bare
               variant="bodySoft"
               color="inkSoft"
               style={[s.center, { maxWidth: 330 }]}
@@ -318,18 +313,12 @@ export default function Today() {
               </Pressable>
             ))}
           </View>
-        </ScrollView>
+        </FitScroll>
       ) : null}
 
       {mode === "words" ? (
-        <ScrollView
-          contentContainerStyle={s.scroll}
-          showsVerticalScrollIndicator={false}
-          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-        >
+        /* The page stays still when it fits; it moves only if a small screen, or larger text, cannot hold it (measured, src/components/FitScroll.tsx). */
+        <FitScroll contentContainerStyle={s.scroll}>
           {words.ready ? (
             <>
               {/* The coverage meter. Tap for how it is counted. */}
@@ -355,22 +344,22 @@ export default function Today() {
                   <View style={[s.mark, { left: "80%" }]} />
                 </View>
                 {howOpen ? (
-                  <Text variant="bodySoft" color="inkSoft" style={s.center}>
+                  <Text bare variant="bodySoft" color="inkSoft" style={s.center}>
                     {`A word counts once you have chosen its meaning correctly twice, and only when every part joined to it, such as wa-, bi- or al-, has been taught too. Every one of the Quran's ${wordsMapTotal().toLocaleString("en-US")} words is checked this way, and the figure is the share you know. The mark is at 80%. Knowing most of the words is a step toward following an ayah, not the same as understanding it. ${WORDS_MAP_ATTRIBUTION}.`}
                   </Text>
                 ) : (
-                  <Text variant="label" color="inkFaint">
+                  <Text bare variant="label" color="inkFaint">
                     How this is counted
                   </Text>
                 )}
               </Pressable>
 
               <View style={s.lines}>
-                <Text color="inkSoft" style={s.center}>
+                <Text bare color="inkSoft" style={s.center}>
                   {`Ayahs you can mostly follow: ${words.followable.toLocaleString("en-US")}`}
                 </Text>
                 {memorizedShare !== null ? (
-                  <Text color="inkSoft" style={s.center}>
+                  <Text bare color="inkSoft" style={s.center}>
                     {`Your memorized surahs: ${Math.floor(100 * memorizedShare + 1e-9)}% of words known`}
                   </Text>
                 ) : null}
@@ -417,26 +406,20 @@ export default function Today() {
               </View>
             </>
           ) : (
-            <Text color="inkSoft" style={[s.center, { paddingTop: space(4) }]}>
+            <Text bare color="inkSoft" style={[s.center, { paddingTop: space(4) }]}>
               The words are being set up. Try again in a moment.
             </Text>
           )}
-        </ScrollView>
+        </FitScroll>
       ) : null}
 
       {mode === "course" ? (
-        <ScrollView
-          contentContainerStyle={s.scroll}
-          showsVerticalScrollIndicator={false}
-          /* The page stays still when it fits; it moves only if a small screen cannot hold it. */
-          bounces={false}
-          alwaysBounceVertical={false}
-          overScrollMode="never"
-        >
+        /* The page stays still when it fits; it moves only if a small screen, or larger text, cannot hold it (measured, src/components/FitScroll.tsx). */
+        <FitScroll contentContainerStyle={s.scroll}>
           {/* The Arabic Course, every control it had. */}
           <View style={s.deeper}>
             <View style={s.lesson}>
-              <Text style={s.center} color="inkSoft">
+              <Text bare style={s.center} color="inkSoft">
                 Grammar and full sentences
               </Text>
             </View>
@@ -446,7 +429,7 @@ export default function Today() {
                 <Arabic variant="title" showHarakat={config.showHarakat}>
                   {lesson.titleAr}
                 </Arabic>
-                <Text variant="eyebrow" color="inkSoft">
+                <Text bare variant="eyebrow" color="inkSoft">
                   {lessonName}
                 </Text>
               </View>
@@ -454,11 +437,11 @@ export default function Today() {
 
             <View style={s.count}>
               <Text style={s.numeral}>{String(due + newToday)}</Text>
-              <Text variant="eyebrow" color="inkSoft">
+              <Text bare variant="eyebrow" color="inkSoft">
                 {due + newToday === 1 ? "word today" : "words today"}
               </Text>
               {due + newToday > 0 ? (
-                <Text color="inkSoft">
+                <Text bare color="inkSoft">
                   {[
                     newToday > 0 ? `${newToday} new` : null,
                     due > 0 ? `${due} coming back` : null,
@@ -468,7 +451,7 @@ export default function Today() {
                 </Text>
               ) : null}
               {clear ? (
-                <Text variant="bodySoft" color="inkFaint" style={s.center}>
+                <Text bare variant="bodySoft" color="inkFaint" style={s.center}>
                   {place.book === 1
                     ? `Nothing is waiting. A review now goes back over Lessons 1 to ${config.currentLesson} without moving anything.`
                     : `Nothing is waiting. A review now goes back over everything up to ${lessonName} without moving anything.`}
@@ -551,7 +534,7 @@ export default function Today() {
               </View>
             </View>
           </View>
-        </ScrollView>
+        </FitScroll>
       ) : null}
 
       <SurahWordsSheet

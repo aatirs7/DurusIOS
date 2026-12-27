@@ -25,11 +25,16 @@ import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { ProgressBackupGate } from "@/components/ProgressBackupGate";
 import { UsageGate } from "@/components/UsageGate";
+import { AwayReminder } from "@/components/AwayReminder";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
 import { ReminderTaps } from "@/components/ReminderTaps";
 import { TimeGate } from "@/components/TimeGate";
 import { ThemeFade } from "@/components/ThemeFade";
+import { GiftHost } from "@/gift/GiftHost";
+import { ReviewAsk } from "@/components/ReviewAsk";
+import { IntroFilms } from "@/components/intro/IntroFilms";
+import { PinIntro } from "@/components/PinIntro";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { bootOnce } from "@/data/boot";
@@ -54,6 +59,7 @@ import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
 import { tokenCache } from "@/lib/tokenCache";
 import { useLiveUpdates } from "@/lib/updates";
 import { installErrorReporting, reportError } from "@/lib/errorReport";
+import { installProblemLog, noteError } from "@/lib/problemLog";
 import { space } from "@/theme/layout";
 import { THEMES } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -83,6 +89,7 @@ const SAFE = THEMES.light.colors;
 
 /* Uncaught errors are reported to the Durus server, with nothing about the person (src/lib/errorReport.ts). */
 installErrorReporting();
+installProblemLog();
 
 export function ErrorBoundary({
   error,
@@ -93,6 +100,7 @@ export function ErrorBoundary({
 }) {
   useEffect(() => {
     reportError(error, "screen");
+    noteError(error, "screen");
   }, [error]);
   return (
     <View
@@ -185,7 +193,7 @@ export default function RootLayout() {
       Appearance.setColorScheme?.(null as unknown as "light");
     } else {
       /* Flower is a light look as far as iOS is concerned. */
-      Appearance.setColorScheme?.(choice === "flower" ? "light" : choice);
+      Appearance.setColorScheme?.(theme.ground !== "plain" ? (theme.dark ? "dark" : "light") : choice === "flower" ? "light" : choice);
     }
   }, [theme, choice]);
 
@@ -374,6 +382,7 @@ export default function RootLayout() {
             <ClerkGate />
             <ProgressBackupGate />
             <UsageGate />
+            <AwayReminder />
             <StatusBar style={theme.dark ? "light" : "dark"} />
             <Stack
               screenOptions={{
@@ -385,7 +394,7 @@ export default function RootLayout() {
             >
               {/* One copy of each page at most: a second tap while a page is still
                   opening no longer opens it twice (the owner, 13 Dec 2026). */}
-              {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "recite", "recite-lab", "prompts", "paste", "sign-in", "numbers"].map((name) => (
+              {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/offline", "widgets", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "bookmarks", "recite", "recite-lab", "prompts", "paste", "sign-in", "numbers"].map((name) => (
                 <Stack.Screen key={name} name={name} dangerouslySingular />
               ))}
               <Stack.Screen name="surah/[n]" dangerouslySingular={(_, params) => String(params.n ?? "")} />
@@ -411,6 +420,11 @@ export default function RootLayout() {
               underneath and the fade reveals a finished screen rather than an
               empty frame. */}
             <ThemeFade />
+            {/* The gift that goes with the private looks: nothing for anyone without it. */}
+            <GiftHost />
+            <ReviewAsk />
+            <IntroFilms />
+            <PinIntro />
             <OfflinePrompt />
             <ReminderTaps />
             <TimeGate />

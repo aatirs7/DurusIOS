@@ -18,6 +18,8 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
+import { FitScroll } from "@/components/FitScroll";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glass, GlassButton, GlassCard } from "@/components/Glass";
 import { GlideTabs } from "@/components/GlideTabs";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
@@ -37,6 +39,7 @@ import { quranText } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { MemorizeTest, MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
+import { ReplayCelebration } from "@/components/ReplayCelebration";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
@@ -98,11 +101,14 @@ const useStyles = makeStyles((t) => ({
     overflow: "hidden",
   },
   page: { paddingHorizontal: MARGIN },
+  /* Wraps to a second line where the three counts are wider than the page (a narrow phone, large counts, larger text): in one row the last was cut off. */
   legend: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "center",
     alignSelf: "center",
     gap: space(2.5),
+    rowGap: space(0.5),
     marginTop: space(1),
     paddingHorizontal: space(2),
     paddingVertical: space(1),
@@ -206,6 +212,24 @@ const useStyles = makeStyles((t) => ({
     paddingVertical: space(1.75),
     alignItems: "center",
     gap: 2,
+  },
+  testCard: {
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: t.colors.lapis,
+    backgroundColor: t.colors.lapisWash,
+    paddingVertical: space(2),
+    paddingHorizontal: space(2),
+    alignItems: "center",
+    gap: 4,
+  },
+  testGlass: {
+    borderRadius: 24,
+    paddingVertical: space(2.25),
+    paddingHorizontal: space(2),
+    alignItems: "center",
+    gap: 4,
+    overflow: "hidden",
   },
   dots: {
     flexDirection: "row",
@@ -386,6 +410,8 @@ function SurahSheet({
   const memorize = (from: number, to: number) => setTest(markMemorized(x.n, from, to));
   const [mode, setMode] = useState<"memorized" | "understood">("memorized");
   const [dotsW, setDotsW] = useState(0);
+  const [footH, setFootH] = useState(54);
+  const insets = useSafeAreaInsets();
   const maps = useStatusMaps();
   if (surah === null) return null;
   const x = SURAHS[surah - 1];
@@ -393,6 +419,8 @@ function SurahSheet({
   const m = countRange(maps.memorized, x.start, x.start + x.ayahs);
   const u = countRange(maps.understood, x.start, x.start + x.ayahs);
   const both = quizPool(maps.memorized, maps.understood, x.n).length;
+  const allM = m === x.ayahs;
+  const allU = u === x.ayahs;
   const color =
     mode === "memorized" ? theme.colors.saffron : theme.colors.verdigris;
 
@@ -407,7 +435,9 @@ function SurahSheet({
     <Sheet visible onClose={onClose}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: space(6) }}
+        style={{ flex: 1 }}
+        /* Room for the button floating over the end of the list, whatever the text size makes it. */
+        contentContainerStyle={{ paddingBottom: (allM ? 0 : footH + space(1.5)) + Math.max(insets.bottom, space(1.5)) + space(3) }}
       >
         <View style={{ alignItems: "center", gap: 2, paddingBottom: space(2) }}>
           <Text
@@ -422,37 +452,29 @@ function SurahSheet({
             color="inkSoft"
           >{`${x.ayahs} ayahs. ${m} memorized, ${u} understood`}</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: space(1.25) }}>
-          {(["memorized", "understood"] as const).map((f) => {
-            const all = (f === "memorized" ? m : u) === x.ayahs;
-            const c =
-              f === "memorized" ? theme.colors.saffron : theme.colors.verdigris;
-            return (
-              <Pressable
-                key={f}
-                accessibilityRole="button"
-                onPress={() => (f === "memorized" && !all ? memorize(1, x.ayahs) : setSurah(x.n, f, !all))}
-                style={[
-                  s.bigToggle,
-                  all && { backgroundColor: c, borderColor: c },
-                ]}
-              >
-                <Text color={all ? "paper" : "ink"}>
-                  {all
-                    ? f === "memorized"
-                      ? "Memorized"
-                      : "Understood"
-                    : f === "memorized"
-                      ? "Mark memorized"
-                      : "Mark understood"}
-                </Text>
-                <Text variant="label" color={all ? "paper" : "inkSoft"}>
-                  Whole surah
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* The test is how a surah gets marked memorized (owner, 18 Dec: nobody knew the old "Mark memorized" box started it). */}
+        {allM ? (
+          <View style={[s.testCard, { backgroundColor: theme.colors.saffron, borderColor: theme.colors.saffron }]}>
+            <Text color="paper" style={{ textAlign: "center" }}>
+              Memorized
+            </Text>
+            <Text variant="label" color="paper" style={{ textAlign: "center" }}>
+              You recited the whole surah from memory.
+            </Text>
+          </View>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Take the memorization test" onPress={() => memorize(1, x.ayahs)}>
+            <Glass interactive style={s.testGlass}>
+            <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
+              Memorization test
+            </Text>
+            <Text style={{ textAlign: "center", fontSize: 18, lineHeight: 25 }}>Recite it from memory to mark it memorized</Text>
+            <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+              {m > 0 ? `${x.ayahs - m} of ${x.ayahs} ayahs left. The words appear as you say them.` : "The words are hidden and appear as you say them."}
+            </Text>
+            </Glass>
+          </Pressable>
+        )}
         <View
           style={{
             flexDirection: "row",
@@ -466,7 +488,7 @@ function SurahSheet({
               Ayah by ayah
             </Text>
             <Text variant="label" color="inkFaint">
-              Tap an ayah to fill up to it
+              {mode === "memorized" ? "Tap an ayah to test up to it" : "Tap an ayah to fill up to it"}
             </Text>
           </View>
           <View style={{ flexDirection: "row", gap: space(1) }}>
@@ -537,6 +559,12 @@ function SurahSheet({
           })}
         </View>
         </View>
+        <Pressable accessibilityRole="button" onPress={() => setSurah(x.n, "understood", !allU)} style={[s.bigToggle, { flex: 0, marginBottom: space(2) }, allU && { backgroundColor: theme.colors.verdigris, borderColor: theme.colors.verdigris }]}>
+          <Text color={allU ? "paper" : "ink"}>{allU ? "Understood" : "Mark understood"}</Text>
+          <Text variant="label" color={allU ? "paper" : "inkSoft"}>
+            Whole surah
+          </Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={() => onRead(x.n)}
@@ -560,7 +588,15 @@ function SurahSheet({
             <Text color="lapis">{`Test yourself on ${both} ${both === 1 ? "ayah" : "ayahs"}`}</Text>
           </Pressable>
         ) : null}
+        {/* Memorized whole: the celebration can be seen again. Last, away from the marks. */}
+        <ReplayCelebration surah={x.n} />
       </ScrollView>
+      {/* Always in reach, however many ayahs scroll above it. */}
+      {allM ? null : (
+        <View onLayout={(e) => setFootH(e.nativeEvent.layout.height)} style={{ position: "absolute", left: MARGIN, right: MARGIN, bottom: Math.max(insets.bottom, space(1.5)) + space(1.5) }}>
+          <GlassButton primary label={m > 0 ? "Test the ayahs left" : "Take the memorization test"} onPress={() => memorize(1, x.ayahs)} />
+        </View>
+      )}
     </Sheet>
   );
 }
@@ -942,13 +978,17 @@ export default function ProgressTab() {
               )
             }
           >
+            {/* Each page is one still screen where it fits, as it always was. On a
+                shorter phone, with larger text, or under a card that asks for a
+                recital, a page that cannot hold its content scrolls instead of
+                running over the tabs above and the bar below (FitScroll). */}
             {/* Overview */}
-            <View
-              style={[
+            <FitScroll
+              style={{ width: area.w, height: h }}
+              contentContainerStyle={[
                 s.page,
                 {
-                  width: area.w,
-                  height: h,
+                  minHeight: h,
                   alignItems: "center",
                   justifyContent: "center",
                   gap: space(2.5),
@@ -965,7 +1005,7 @@ export default function ProgressTab() {
                   variant="numeral"
                   style={{ fontSize: 30, lineHeight: 36 }}
                 >{`${pct(p.ayahsMemorized / TOTAL_AYAHS)}%`}</Text>
-                <Text variant="label" color="inkSoft">
+                <Text bare variant="label" color="inkSoft">
                   memorized
                 </Text>
               </Ring>
@@ -978,7 +1018,7 @@ export default function ProgressTab() {
                 {p.ayahsMemorized > 0 ||
                 p.ayahsUnderstood > 0 ||
                 weekTotal > 0 ? (
-                  <Text
+                  <Text bare
                     variant="label"
                     color="inkSoft"
                     style={{ textAlign: "center" }}
@@ -987,7 +1027,7 @@ export default function ProgressTab() {
                   </Text>
                 ) : null}
               </View>
-              <Text
+              <Text bare
                 variant="label"
                 color="inkSoft"
                 style={[s.caption, { maxWidth: 320 }]}
@@ -1026,10 +1066,10 @@ export default function ProgressTab() {
                   </Pressable>
                 </View>
               )}
-            </View>
+            </FitScroll>
 
             {/* Wall */}
-            <View style={[s.page, { width: area.w, height: h }]}>
+            <FitScroll style={{ width: area.w, height: h }} contentContainerStyle={[s.page, { minHeight: h }]}>
               <Text style={s.headline}>
                 {lightWords
                   ? `${fmt(wordsCov.followableCount)} ayahs you can mostly follow`
@@ -1037,7 +1077,7 @@ export default function ProgressTab() {
                     ? "Every ayah of the Quran"
                     : headline}
               </Text>
-              <Text variant="label" color="inkSoft" style={s.caption}>
+              <Text bare variant="label" color="inkSoft" style={s.caption}>
                 {lightWords
                   ? "Lit where you know at least 9 in 10 of an ayah's words. Al-Fatiha at the top, An-Nas at the bottom."
                   : "Each square is one ayah, all 6,236 in order: Al-Fatiha at the top, An-Nas at the bottom. Numbers on the left are juz."}
@@ -1057,10 +1097,13 @@ export default function ProgressTab() {
                   </Glass>
                 </Pressable>
               ) : null}
+              {/* Takes the spare room, and is never shorter than the field it holds. */}
               <View
                 style={{
                   alignItems: "center",
-                  flex: 1,
+                  flexGrow: 1,
+                  flexShrink: 0,
+                  flexBasis: "auto",
                   justifyContent: "center",
                 }}
               >
@@ -1109,14 +1152,14 @@ export default function ProgressTab() {
                   </View>
                 ))}
               </GlassCard>
-            </View>
+            </FitScroll>
 
             {/* Juz */}
-            <View style={[s.page, { width: area.w, height: h }]}>
+            <FitScroll style={{ width: area.w, height: h }} contentContainerStyle={[s.page, { minHeight: h }]}>
               <Text
                 style={s.headline}
               >{`${p.juzMemorized} of 30 juz complete`}</Text>
-              <Text variant="label" color="inkSoft" style={s.caption}>
+              <Text bare variant="label" color="inkSoft" style={s.caption}>
                 Each box is one juz. Gold fills in as you memorize. Tap a juz to
                 mark its surahs.
               </Text>
@@ -1146,10 +1189,14 @@ export default function ProgressTab() {
                         understood={maps.understood}
                       />
                     </View>
+                    {/* One line: in a narrow box "30 · 100%" broke in two, over the field. */}
                     <Text
                       variant="label"
                       color={p.juz[i].memorized === 1 ? "saffron" : "inkSoft"}
-                      style={{ paddingBottom: 4 }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                      style={{ paddingBottom: 4, alignSelf: "stretch", textAlign: "center" }}
                     >
                       {p.juz[i].memorized > 0
                         ? `${i + 1} · ${pct(p.juz[i].memorized)}%`
@@ -1158,13 +1205,14 @@ export default function ProgressTab() {
                   </Pressable>
                 ))}
               </View>
-            </View>
+            </FitScroll>
 
             {/* Stats */}
-            <View
-              style={[
+            <FitScroll
+              style={{ width: area.w, height: h }}
+              contentContainerStyle={[
                 s.page,
-                { width: area.w, height: h, justifyContent: "space-evenly" },
+                { minHeight: h, justifyContent: "space-evenly" },
               ]}
             >
               <Text style={[s.headline, { paddingBottom: 0 }]}>
@@ -1198,7 +1246,7 @@ export default function ProgressTab() {
                         style={{ fontSize: 26, lineHeight: 30 }}
                       >{`${pct(r.value / TOTAL_AYAHS)}%`}</Text>
                     </Ring>
-                    <Text variant="eyebrow" color="inkSoft">
+                    <Text bare variant="eyebrow" color="inkSoft">
                       {r.label}
                     </Text>
                   </View>
@@ -1230,7 +1278,7 @@ export default function ProgressTab() {
                   </View>
                 ))}
               </View>
-            </View>
+            </FitScroll>
 
             {/* Week */}
             <View style={[s.page, { width: area.w, height: h }]}>

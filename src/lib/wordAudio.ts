@@ -1,5 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
 
+import { clockMs } from "./listenSpeed";
+
 /*
   Word audio for the Quranic Words track: the capability check, and nothing
   more yet.
@@ -79,6 +81,9 @@ type Player = {
   isLoaded?: boolean;
   isBuffering?: boolean;
   loop?: boolean;
+  /* Speed, keeping the pitch (expo-audio corrects it unless told not to). */
+  setPlaybackRate?(rate: number, pitchCorrectionQuality?: "low" | "medium" | "high"): void;
+  playbackRate?: number;
 };
 type Audio = typeof import("expo-audio");
 
@@ -108,6 +113,38 @@ let endWatch: ReturnType<typeof setInterval> | null = null;
 /* Follows where a long recording is (onTime), and notices one that never arrives (onStall). */
 let timeWatch: ReturnType<typeof setInterval> | null = null;
 const TIME_MS = 100;
+/*
+  Speed (18 Dec). Each native player keeps the speed it was last given, for
+  every sound after, so it is said again for each sound: a recitation's own,
+  and 1 for everything else (a word, a clip, a test). The pitch is kept by
+  the player; "high" is its best way of doing so, set per sound, which is why
+  a speed other than 1 is said again even when the player already has it.
+*/
+const RATE_QUALITY = "high" as const;
+const rates = new WeakMap<Player, number>();
+/* The speed of the sound that is playing. */
+let rate = 1;
+/* The native side goes back to 1 by itself in a few places (a sound repeated by the player, one replaced while playing, the media services restarting): looked for, and put right. */
+let rateWatch: ReturnType<typeof setInterval> | null = null;
+const RATE_CHECK_MS = 250;
+function setRate(p: Player, next: number, again = false) {
+  if (!again && next === 1 && (rates.get(p) ?? 1) === 1) return;
+  try {
+    p.setPlaybackRate?.(next, RATE_QUALITY);
+    rates.set(p, next);
+  } catch {
+    /* It plays at the speed it has. */
+  }
+}
+function watchRate(p: Player, my: number) {
+  if (rateWatch) clearInterval(rateWatch);
+  rateWatch = null;
+  if (rate === 1) return;
+  rateWatch = setInterval(() => {
+    if (my !== gen || !p.playing || typeof p.playbackRate !== "number") return;
+    if (Math.abs(p.playbackRate - rate) > 0.01) setRate(p, rate, true);
+  }, RATE_CHECK_MS);
+}
 /* Who started what is playing, and what to tell them when something else takes over. */
 let owner: { id: string; onLost?: () => void } | null = null;
 let micOpen = false;
@@ -134,6 +171,8 @@ function halt(next: string | null, replacing: boolean) {
   endWatch = null;
   if (timeWatch) clearInterval(timeWatch);
   timeWatch = null;
+  if (rateWatch) clearInterval(rateWatch);
+  rateWatch = null;
   if (!replacing) {
     try {
       player?.pause();
@@ -152,6 +191,8 @@ type Start = {
   toMs?: number;
   /* Over and over until stopped. */
   loop?: boolean;
+  /* How fast, 1 when not given: only a recitation is ever played faster or slower. */
+  rate?: number;
   /* Where the sound is, in milliseconds, ten times a second while it plays. */
   onTime?: (ms: number) => void;
   /* Nothing has come for a while (offline, or the link is dead). Not called for a pause or a phone call. */
@@ -193,6 +234,7 @@ export function startSound(url: string, o: Start = {}): boolean {
   halt(o.owner?.id ?? null, !dirty);
   owner = o.owner ?? null;
   const my = gen;
+  const speed = o.rate && o.rate > 0 ? o.rate : 1;
   const go = () => {
     if (my !== gen) return;
     try {
@@ -204,13 +246,16 @@ export function startSound(url: string, o: Start = {}): boolean {
         old.pause();
       } else if (!player) player = audio.createAudioPlayer(url, { keepAudioSessionActive: true }) as unknown as Player;
       else {
-        /* Starting part way: a playing player would start the new sound at its top by itself. */
-        if (o.fromMs) player.pause();
+        /* Starting part way: a playing player would start the new sound at its top by itself. And it would start it at speed 1. */
+        if (o.fromMs || speed !== 1) player.pause();
         player.replace(url);
       }
       const p = player;
       /* Shared, so a loop left on would play the next sound for ever. */
       if (p.loop || o.loop) p.loop = o.loop === true;
+      rate = speed;
+      setRate(p, speed);
+      watchRate(p, my);
       let started = false;
       const onEnd = o.onEnd;
       if (onEnd) {
@@ -297,7 +342,7 @@ export function startSound(url: string, o: Start = {}): boolean {
                 /* Already stopped. */
               }
             },
-            Math.max(200, o.toMs - (o.fromMs ?? 0) + 60),
+            Math.max(200, clockMs(o.toMs - (o.fromMs ?? 0), speed) + 60),
           );
         }
       };
@@ -340,7 +385,7 @@ export const playAudio = playWordAudio;
   Play a recording and hear back when it finishes on its own (not when it is
   stopped or replaced), so a list can move to the next ayah or reset its icon.
 */
-export function playThen(url: string, onEnd: () => void, owner?: Start["owner"], more?: Pick<Start, "fromMs" | "loop" | "onTime" | "onStall">): boolean {
+export function playThen(url: string, onEnd: () => void, owner?: Start["owner"], more?: Pick<Start, "fromMs" | "loop" | "onTime" | "onStall" | "rate">): boolean {
   return startSound(url, { ...more, onEnd, owner });
 }
 
@@ -356,6 +401,14 @@ export function seekAudio(ms: number) {
   } catch {
     /* Nothing playing. */
   }
+}
+
+/* A new speed for the sound that is playing or held, from now on; it keeps its place. */
+export function setAudioRate(next: number) {
+  if (!player || !(next > 0)) return;
+  rate = next;
+  setRate(player, next, true);
+  watchRate(player, gen);
 }
 
 /* Hold the current sound where it is, keeping its place and its end listener; a sound still loading waits. */

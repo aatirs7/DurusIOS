@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
+import { SpeedButton } from "@/components/SpeedButton";
 import { Text } from "@/components/Text";
 import { pauseRecitation, resumeRecitation, stopRecitation, type Recitation } from "@/lib/recitation";
 import { RADIUS, space } from "@/theme/layout";
@@ -11,6 +12,8 @@ const useStyles = makeStyles(() => ({
   bar: { height: 44, flexDirection: "row", alignItems: "center", borderRadius: RADIUS.pill, paddingHorizontal: 4, overflow: "hidden" },
   label: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: space(1.5), paddingRight: space(1), height: 44 },
   tool: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  /* Wide enough for "1.25x". */
+  speed: { width: 44 },
 }));
 
 /* The player on the mushaf: where the recitation is, pause and stop, in the place of the buttons that start one. */
@@ -31,6 +34,7 @@ export function ListenPill({ at, onPlace }: { at: Recitation; onPlace: () => voi
       <Pressable accessibilityRole="button" accessibilityLabel={at.playing ? "Pause" : "Play"} hitSlop={4} onPress={() => (at.playing ? pauseRecitation() : resumeRecitation())} style={[s.tool, { backgroundColor: theme.colors.lapisWash }]}>
         {icon(at.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z", theme.colors.lapis, 18)}
       </Pressable>
+      <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, s.speed]} />
       <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" hitSlop={4} onPress={stopRecitation} style={s.tool}>
         {icon("M6 6l12 12M18 6L6 18", theme.colors.inkSoft, 15)}
       </Pressable>

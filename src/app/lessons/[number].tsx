@@ -15,9 +15,8 @@ import { getDeck, highestBookLesson } from "@/data/drills";
 import { lessons } from "@/data/schema";
 import { getSettingsFor } from "@/data/settings";
 import { MATURITY_TOKEN, maturityOf } from "@/engine/constants";
-import { lessonLabel } from "@/engine/books";
 import { lessonNoteFor, type LessonPoint } from "@/engine/lessonNotes";
-import { splitNote } from "@/engine/note";
+import { lessonPages } from "@/engine/lessonPages";
 import { transliterate } from "@/engine/transliterate";
 import { useSession } from "@/state/session";
 import { RADIUS, space } from "@/theme/layout";
@@ -32,25 +31,36 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   vocabulary of grammatical terms that the lesson itself is supposed to be
   introducing.
 
-  So it is paged. One idea per screen, in plain English first, then the book's
-  own note, then the words. The book's note is never replaced or edited: it is
-  accurate and terse and it is what a teacher will refer to, so it stays
-  verbatim - it is simply no longer the first thing anyone meets.
+  So it is paged. The first page says what the lesson is: which book and
+  lesson, what it teaches, how many words it has. Then one idea per screen, in
+  plain English first, then the book's own note, then the words. The book's
+  note is never replaced or reworded: it is accurate and terse and it is what
+  a teacher will refer to - it is simply no longer the first thing anyone
+  meets. A later book has no plain English notes yet, so there the book's note
+  is the explanation: its first sentence is the topic on the first page and
+  the rest follows, a few whole sentences to a page (engine/lessonPages).
 
   Every Arabic word in the prose can be tapped for how it is said. See
   components/RichText: a sentence about ال is no use to somebody who cannot yet
   sound out ال.
 */
 
+/* A topic longer than this is a sentence to read, not a heading. */
+const TOPIC_HEADING = 90;
+
 type Step =
-  | { kind: "overview" }
+  | { kind: "intro" }
   | { kind: "point"; point: LessonPoint }
-  | { kind: "book"; sentences: string[] }
+  | { kind: "book"; text: string }
   | { kind: "words" };
 
 const useStyles = makeStyles((t) => ({
-  head: { alignItems: "center", gap: space(1), paddingBottom: space(2) },
-  titleEn: { textAlign: "center" },
+  head: { alignItems: "center", paddingBottom: space(2) },
+
+  /* The first page: everything centred, as one composed block in the middle
+     of the screen. */
+  intro: { flexGrow: 1, justifyContent: "center", alignItems: "center", gap: space(1.5), paddingVertical: space(2) },
+  introLabel: { textAlign: "center" },
 
   /* One idea, vertically centred, with room to breathe. Deliberately not a
      card: a lesson is a page being read, not a tile being browsed. */
@@ -115,30 +125,32 @@ export default function LessonDetail() {
     /* Undefined for a lesson nobody has written a plain English note for
        yet, which is every lesson of a later book for now. */
     const note = lessonNoteFor(lessonNumber);
-    const bookSteps = splitNote(lesson.grammarNote ?? "");
     const cards = getDeck(db, profileId, lessonNumber);
+    const pages = lessonPages({
+      number: lessonNumber,
+      grammarNote: lesson.grammarNote,
+      cards: cards.length,
+      highest: highestBookLesson(db),
+    });
 
     const reading: Step[] = [
-      ...(note ? ([{ kind: "overview" }] as Step[]) : []),
+      { kind: "intro" },
       ...(note ? note.points.map((point): Step => ({ kind: "point", point })) : []),
-      ...bookSteps.map((sentences): Step => ({ kind: "book", sentences })),
+      ...pages.pages.map((text): Step => ({ kind: "book", text })),
     ];
     /*
       A revision lesson has no cards: it is read, not drilled, so it gets no
-      words page (an empty list under "0 words") and no drill button. The
-      words page stays only when it is all there is, so a lesson with nothing
-      at all still says so instead of showing a blank screen.
+      words page (an empty list under "0 words") and no drill button. Its
+      first page says so.
     */
-    const steps: Step[] =
-      cards.length > 0 || reading.length === 0 ? [...reading, { kind: "words" }] : reading;
+    const steps: Step[] = cards.length > 0 ? [...reading, { kind: "words" }] : reading;
 
     return {
       config,
       lesson,
-      note,
+      pages,
       steps,
       cards,
-      highest: highestBookLesson(db),
       /* Lessons past the current one are readable but not drillable, the same
          rule the lessons list follows. */
       open: lessonNumber <= config.currentLesson,
@@ -160,7 +172,7 @@ export default function LessonDetail() {
     );
   }
 
-  const { lesson, cards, open, config, note, steps } = view;
+  const { lesson, cards, open, config, pages, steps } = view;
   const index = Math.min(at, steps.length - 1);
   const step = steps[index];
   const last = index === steps.length - 1;
@@ -170,19 +182,22 @@ export default function LessonDetail() {
       <BackBar fallback="/lessons" />
 
       {/*
-        The lesson number is in the bar above and nowhere else. It used to be
-        stated three times running - eyebrow, Arabic title, English title -
-        which reads as a stutter rather than as a heading.
+        Past the first page, a small heading: the Arabic title and which
+        lesson this is. The first page carries both itself. The stored English
+        title ("Lesson one") is not shown: it is the same in every book, so it
+        said nothing about where the reader was.
       */}
-      <View style={s.head}>
-        {/* Arabic and English as separate elements, never one node. */}
-        <Arabic variant="title" showHarakat={config.showHarakat}>
-          {lesson.titleAr}
-        </Arabic>
-        <Text variant="pageTitle" style={s.titleEn}>
-          {lesson.titleEn}
-        </Text>
-      </View>
+      {step.kind !== "intro" ? (
+        <Animated.View entering={FadeIn.duration(180)} style={s.head}>
+          {/* Arabic and English as separate elements, never one node. */}
+          <Arabic variant="title" showHarakat={config.showHarakat}>
+            {lesson.titleAr}
+          </Arabic>
+          <Text variant="eyebrow" color="inkSoft">
+            {pages.label}
+          </Text>
+        </Animated.View>
+      ) : null}
 
       {/* Keyed on the step so each one crossfades in place rather than the
           text swapping under the eye. */}
@@ -192,18 +207,28 @@ export default function LessonDetail() {
         exiting={FadeOut.duration(90)}
         style={{ flex: 1 }}
       >
-        {step.kind === "overview" && note ? (
-          <View style={s.stage}>
-            <Text variant="eyebrow" color="inkSoft">
-              What this lesson gives you
+        {step.kind === "intro" ? (
+          <ScrollView contentContainerStyle={s.intro} showsVerticalScrollIndicator={false}>
+            <Text variant="eyebrow" color="inkSoft" style={s.introLabel}>
+              {pages.label}
             </Text>
-            <Text variant="pageTitle" style={s.pointTitle}>
-              {note.summary}
-            </Text>
-            <Text color="inkSoft">
-              {`${note.points.length} ${note.points.length === 1 ? "idea" : "ideas"}, then the book's own note${cards.length > 0 ? ", then the words" : ""}.`}
-            </Text>
-          </View>
+            <Arabic variant="title" showHarakat={config.showHarakat}>
+              {lesson.titleAr}
+            </Arabic>
+            {/* The topic can open on an Arabic word, so it is drawn as mixed
+                text, not as a plain heading. A long one is set at reading
+                size, so it stays a few lines and not a wall of heading. */}
+            {pages.topic ? (
+              <RichText align="center" size={pages.topic.length > TOPIC_HEADING ? "body" : "title"}>
+                {pages.topic}
+              </RichText>
+            ) : null}
+            {pages.aside ? (
+              <RichText align="center" soft>
+                {pages.aside}
+              </RichText>
+            ) : null}
+          </ScrollView>
         ) : null}
 
         {step.kind === "point" ? (
@@ -233,16 +258,24 @@ export default function LessonDetail() {
 
         {step.kind === "book" ? (
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-            <View style={s.stage}>
-              <Text variant="eyebrow" color="inkSoft">
-                From the book
-              </Text>
-              {/* Verbatim, and set apart by a rule so it is visibly a quotation
-                  rather than more of our own prose. */}
-              <View style={s.bookNote}>
-                <RichText>{step.sentences.join(" ")}</RichText>
+            {pages.handMade ? (
+              <View style={s.stage}>
+                <Text variant="eyebrow" color="inkSoft">
+                  From the book
+                </Text>
+                {/* The book's words, set apart by a rule so they are visibly
+                    a quotation rather than more of our own prose. */}
+                <View style={s.bookNote}>
+                  <RichText>{step.text}</RichText>
+                </View>
               </View>
-            </View>
+            ) : (
+              /* No plain English notes for this lesson, so the book's note is
+                 the explanation itself and not a quotation beside one. */
+              <View style={s.stage}>
+                <RichText>{step.text}</RichText>
+              </View>
+            )}
           </ScrollView>
         ) : null}
 
@@ -252,12 +285,7 @@ export default function LessonDetail() {
               {`${cards.length} ${cards.length === 1 ? "word" : "words"}`}
             </Text>
 
-            {cards.length === 0 ? (
-              <Text color="inkSoft" style={{ paddingVertical: space(2) }}>
-                {`No cards in ${lessonLabel(lesson.number, view.highest)} yet. Add them after class.`}
-              </Text>
-            ) : (
-              cards.map((c) => (
+            {cards.map((c) => (
                 /* Tap a word for how it is said - the same offer the prose
                    makes, in the one place a reader is most likely to want it. */
                 <Pressable
@@ -283,8 +311,7 @@ export default function LessonDetail() {
                     {c.arabic}
                   </Arabic>
                 </Pressable>
-              ))
-            )}
+            ))}
           </ScrollView>
         ) : null}
       </Animated.View>

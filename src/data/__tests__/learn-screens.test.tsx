@@ -120,6 +120,6 @@ describe("a first words session", () => {
     expect(arabicRounds).toBeGreaterThanOrEqual(5);
     expect(screen.getByText("That is all for now")).toBeTruthy();
     expect(screen.getByLabelText("Learn 5 more words")).toBeTruthy();
-    expect(screen.getByLabelText("Practise words you have met")).toBeTruthy();
+    expect(screen.getByLabelText("Practice words you have met")).toBeTruthy();
   });
 });

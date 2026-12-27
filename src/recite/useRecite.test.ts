@@ -9,7 +9,7 @@ import { useRecite } from "./useRecite";
 
 let land: ((l: { stop: jest.Mock }) => void) | null = null;
 const mockListen = jest.fn(() => new Promise((r) => (land = r)));
-jest.mock("./engine", () => ({ listen: () => mockListen() }));
+jest.mock("./engine", () => ({ listen: (_p: unknown, _e: unknown, _l: unknown, o: unknown) => (mockListen as unknown as (o: unknown) => unknown)(o) }));
 jest.mock("./mic", () => ({ micPermission: async () => "granted" }));
 jest.mock("./native", () => ({ canRecite: () => true }));
 jest.mock("./model", () => ({ useModelState: () => ({ kind: "ready" }) }));
@@ -48,4 +48,30 @@ it("keeps a microphone that opens normally, and stops it on stop", async () => {
   });
   expect(mic.stop).toHaveBeenCalledTimes(1);
   expect(result.current.phase).toBe("idle");
+});
+
+it("ends the session cleanly and says so when listening stalls", async () => {
+  let stall: (() => void) | undefined;
+  mockListen.mockImplementationOnce(((o: { onStall: () => void }) => {
+    stall = o.onStall;
+    return new Promise((r) => (land = r));
+  }) as never);
+  const { result } = await renderHook(() => useRecite(null));
+  await act(async () => {
+    void result.current.start();
+  });
+  const mic = { stop: jest.fn(async () => undefined) };
+  await act(async () => land?.(mic));
+  await tick();
+  expect(result.current.stalled).toBeNull();
+  await act(async () => stall?.());
+  await tick();
+  expect(mic.stop).toHaveBeenCalledTimes(1);
+  expect(result.current.phase).toBe("idle");
+  expect(result.current.stalled).toBe("Listening stopped. Tap to carry on.");
+  /* Starting again clears it. */
+  await act(async () => {
+    void result.current.start();
+  });
+  expect(result.current.stalled).toBeNull();
 });

@@ -23,7 +23,6 @@ const MODIFIERS = [
   "frame",
   "opacity",
   "monospacedDigit",
-  "fixedSize",
   "lineLimit",
   "tint",
   "multilineTextAlignment",
@@ -135,7 +134,7 @@ describe("prayer widget dots", () => {
   it("draws late as a half filled ring and on time as a full dot with a tick", () => {
     const p: PrayerProps = { ...base, marks: [0.5, 1, 0, 0, 0] };
     const [late, done, empty] = buttons(layout(p, { widgetFamily: "systemMedium" })).map((b) => (b.props.children as Node).props.children as (Node | null)[]);
-    expect(late.some((n) => n?.type === "Image" && n.props.systemName === "circle.bottomhalf.filled")).toBe(true);
+    expect(late.some((n) => n?.type === "Image" && n.props.systemName === "circle.tophalf.filled")).toBe(true);
     expect(done.some((n) => n?.type === "Image" && n.props.systemName === "checkmark")).toBe(true);
     expect(empty.filter(Boolean).map((n) => n?.type)).toEqual(["Rectangle", "Circle"]);
   });
@@ -173,8 +172,38 @@ describe("the prayer in focus", () => {
     expect(big.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("says it is due on the Lock Screen", () => {
-    expect(texts(layout(asrTime, { widgetFamily: "accessoryRectangular" }))).toContain("Now, not yet marked");
+  /* The Lock Screen goes by the clock alone (owner, 25 Dec): the next thing to come, whether or not the last prayer is marked. */
+  it("shows the next prayer and how long until it on the Lock Screen, marked or not", () => {
+    const tree = layout(asrTime, { widgetFamily: "accessoryRectangular" });
+    const t = texts(tree);
+    expect(t.some((x) => x.startsWith("Maghrib at "))).toBe(true);
+    expect(t.join(" ")).not.toContain("marked");
+    let relative = false;
+    walk(tree, (n) => {
+      if (n.type === "Text" && n.props.dateStyle === "relative") relative = true;
+    });
+    expect(relative).toBe(true);
+  });
+
+  it("counts down to sunrise in Fajr's time, on every Lock Screen widget", () => {
+    const fajr: PrayerProps = { ...base, current: 0, next: 1, nextAt: Date.UTC(2026, 11, 14, 6), prevAt: Date.UTC(2026, 11, 14, 1), endsAt: Date.UTC(2026, 11, 14, 2) };
+    expect(texts(layout(fajr, { widgetFamily: "accessoryRectangular" })).some((x) => x.startsWith("Sunrise at "))).toBe(true);
+    expect(texts(layout(fajr, { widgetFamily: "accessoryInline" }))[0]).toMatch(/^Sunrise /);
+    const circle = layout(fajr, { widgetFamily: "accessoryCircular" });
+    expect(texts(circle)).toContain("Sunrise");
+    let upper = 0;
+    walk(circle, (n) => {
+      if (n.type === "Text" && n.props.timerInterval) upper = (n.props.timerInterval as { upper: Date }).upper.getTime();
+    });
+    expect(upper).toBe(Date.UTC(2026, 11, 14, 2));
+  });
+
+  it("puts the countdown in the circle by default", () => {
+    let timer = false;
+    walk(layout(asrTime, { widgetFamily: "accessoryCircular" }), (n) => {
+      if (n.type === "Text" && n.props.timerInterval) timer = true;
+    });
+    expect(timer).toBe(true);
   });
 });
 
@@ -193,5 +222,50 @@ describe("the colours picked in Edit Widget", () => {
     expect(fills(layout({ ...base, looks: { ink }, look: "ink" }, { widgetFamily: "systemMedium" })).join()).toContain("#000001");
     expect(fills(layout({ ...base, looks: { ink } }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
     expect(fills(layout({ ...base, looks: { ink }, look: "sky" }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
+  });
+
+  it("wears the colours chosen in the app, with Edit Widget's choice first", () => {
+    /* The App Store build has no Edit Widget: the app's own choice rides in `pick`. */
+    expect(fills(layout({ ...base, looks: { ink }, pick: "ink" }, { widgetFamily: "systemMedium" })).join()).toContain(ink.top);
+    /* A build with Edit Widget sends look "sky" when nothing is chosen there: the app's choice still shows. */
+    expect(fills(layout({ ...base, looks: { ink }, look: "sky", pick: "ink" }, { widgetFamily: "systemMedium" })).join()).toContain(ink.top);
+    expect(fills(layout({ ...base, looks: { ink, other: { ...ink, top: base.sky.low } }, look: "other", pick: "ink" }, { widgetFamily: "systemMedium" })).join()).not.toContain(ink.top);
+    expect(fills(layout({ ...base, looks: { ink }, pick: "gone" }, { widgetFamily: "systemMedium" })).join()).toContain(base.sky.top);
+  });
+
+  it("shows Arabic names on the Home Screen card only, each alone in its Text", () => {
+    const texts = (tree: Node): string[] => {
+      const out: string[] = [];
+      walk(tree, (n) => {
+        if (n.type === "Text" && typeof n.props.children === "string") out.push(n.props.children);
+      });
+      return out;
+    };
+    const arabic = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"];
+    const ar = { ...base, arabic, fx: { ar: true } };
+    const home = texts(layout(ar, { widgetFamily: "systemMedium" }));
+    for (const n of arabic) expect(home).toContain(n);
+    for (const n of base.names) expect(home).not.toContain(n);
+    /* No Arabic joined to English or digits in one string. */
+    for (const t of home) if (arabic.some((n) => t.includes(n))) expect(arabic).toContain(t);
+    /* The Lock Screen lines keep the English names. */
+    for (const family of ["accessoryRectangular", "accessoryInline", "accessoryCircular"]) {
+      const lock = texts(layout(ar, { widgetFamily: family })).join(" ");
+      for (const n of arabic) expect(lock).not.toContain(n);
+    }
+    /* Without the flag nothing changes. */
+    expect(texts(layout(base, { widgetFamily: "systemMedium" }))).toContain(base.names[0]);
+  });
+
+  it("gives a size its own design, apart from the shared one", () => {
+    const own = { ...ink, top: base.sky.glow };
+    const p = { ...base, looks: { ink }, pick: "ink", by: { systemSmall: { sky: own, fx: {} }, systemLarge: { fx: {} } } };
+    /* Small wears its own; medium has none, so the shared look; large has its own with no colours, so the sky of the hour. */
+    expect(fills(layout(p, { widgetFamily: "systemSmall" })).join()).toContain(own.top);
+    expect(fills(layout(p, { widgetFamily: "systemSmall" })).join()).not.toContain(ink.top);
+    expect(fills(layout(p, { widgetFamily: "systemMedium" })).join()).toContain(ink.top);
+    expect(fills(layout(p, { widgetFamily: "systemLarge" })).join()).toContain(base.sky.top);
+    /* Edit Widget's choice, on a build that has it, still comes first. */
+    expect(fills(layout({ ...p, look: "ink" }, { widgetFamily: "systemSmall" })).join()).toContain(ink.top);
   });
 });

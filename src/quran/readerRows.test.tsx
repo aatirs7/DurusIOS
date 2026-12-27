@@ -30,8 +30,8 @@ describe("reader rows", () => {
     rowDraws.n = 0;
     await fireEvent.press(screen.getByLabelText("Ayah 2"));
     const afterTap = rowDraws.n;
-    expect(afterTap).toBeGreaterThan(0);
-    expect(afterTap).toBeLessThanOrEqual(1);
+    /* A tap changes nothing now (owner, 25 Dec), so nothing redraws. */
+    expect(afterTap).toBe(0);
     rowDraws.n = 0;
     await act(async () => {
       useQuranStatus.getState().setAyah(6223, "memorized", true); // 112:3

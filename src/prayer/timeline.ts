@@ -47,11 +47,20 @@ export function momentAt(place: Place, method: Method, asr: AsrRule, now: number
   };
 }
 
-/* Now, then every prayer time (and each midnight) over the next ten days, so the widget stays right through a long stretch away from the app. */
+/*
+  Now, then every prayer time (and each midnight) over the next five days, so
+  the widget stays right through a stretch away from the app. It was ten
+  days (about 70 entries); iOS draws every entry ahead of time, each in a
+  fresh JavaScript context, and a widget that takes too long or too much
+  memory is shown as a grey placeholder (owner's screenshot, 19 Dec). Five
+  days halves that work.
+*/
+export const TIMELINE_DAYS = 5;
+
 export function timeline(place: Place, method: Method, asr: AsrRule, now: number): { date: Date; props: PrayerProps }[] {
   const out: { date: Date; props: PrayerProps }[] = [{ date: new Date(now), props: momentAt(place, method, asr, now) }];
   const base = new Date(now);
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < TIMELINE_DAYS; k++) {
     const day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + k, 12);
     const t = dayAt(place, method, asr, day);
     const marks = [new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 0, 0, 5).getTime(), ...t.times.map((x) => x + 1000), t.sunrise + 1000];

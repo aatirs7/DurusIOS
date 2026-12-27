@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { Arabic } from "@/components/Arabic";
 import { Button } from "@/components/Button";
 import { BackBar } from "@/components/BackBar";
+import { FitScroll } from "@/components/FitScroll";
 import { Help, HelpButton, useHelp } from "@/components/Help";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -31,7 +32,10 @@ import { makeStyles } from "@/theme/useTheme";
 
 const useStyles = makeStyles((t) => ({
   head: { alignItems: "center", gap: space(1), paddingBottom: space(2) },
-  prompt: { flex: 1, justifyContent: "center", width: "100%", gap: space(3) },
+  /* The content of a FitScroll: the word and its four answers need about 424 points and stay centred and still where
+     they fit; where they cannot (a 568 high phone, answers on two lines, larger text) the last answer ran off the
+     bottom of the screen, so there the page scrolls. */
+  prompt: { flexGrow: 1, justifyContent: "center", width: "100%", gap: space(3) },
   /* Fixed share of the height, so the options never shift between cards. A word
      that wraps would otherwise move the row about to be tapped. */
   face: { minHeight: 140, justifyContent: "center", alignItems: "center", width: "100%" },
@@ -299,7 +303,7 @@ export default function Speed() {
         </Text>
       </View>
 
-      <View style={s.prompt}>
+      <FitScroll style={{ flex: 1 }} contentContainerStyle={s.prompt}>
         <View style={s.face}>
           <Arabic variant="card" showHarakat={start.showHarakat}>
             {round.word.arabic}
@@ -320,7 +324,7 @@ export default function Speed() {
             </Pressable>
           ))}
         </View>
-      </View>
+      </FitScroll>
       <Help topic="speed" open={help.open} onClose={help.close} />
     </Screen>
   );

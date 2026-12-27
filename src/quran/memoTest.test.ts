@@ -136,3 +136,19 @@ describe("cleanAyahs: partial credit when a test ends early", () => {
     expect(ayahList([1, 2, 3, 5])).toBe("ayahs 1 to 3 and 5");
   });
 });
+
+/* Owner, 18 Dec: a pass flashed the opening card before the celebration. */
+describe("testView", () => {
+  const { testView } = jest.requireActual("./memoTest") as typeof import("./memoTest");
+  it("stays on the test while it ends, until the result is in", () => {
+    expect(testView({ result: null, phase: "listening", closing: false })).toBe("live");
+    expect(testView({ result: null, phase: "stopping", closing: true })).toBe("live");
+    expect(testView({ result: null, phase: "idle", closing: true })).toBe("live");
+    expect(testView({ result: "passed", phase: "idle", closing: true })).toBe("passed");
+  });
+  it("shows the opening card only before a start", () => {
+    expect(testView({ result: null, phase: "idle", closing: false })).toBe("intro");
+    expect(testView({ result: null, phase: "error", closing: false })).toBe("intro");
+    expect(testView({ result: "stopped", phase: "idle", closing: false })).toBe("stopped");
+  });
+});

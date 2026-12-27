@@ -75,6 +75,60 @@ export function saidTo(
   return moved ? next : heard;
 }
 
+/*
+  Reciting with the words hidden waits for the ayah that is owed (a friend's
+  ask, 18 Dec: skipping from the first ayah to the fourth took him there and
+  called it a mistake). A place more than one ayah past the furthest one said
+  is a jump: it is not followed, nothing appears and nothing is marked, until
+  the reciter is back where they were. Going back is never a jump, nor is the
+  first ayah said (start anywhere). Ayahs short enough to pass between two
+  looks at the engine may lie in between, as in saidTo.
+*/
+export function jumpsAhead(
+  heard: Record<string, number>,
+  w: { surah: number; ayah: number },
+  passage: { surah: number },
+  wordsIn: (surah: number, ayah: number) => number,
+): boolean {
+  if (w.surah !== passage.surah) return false;
+  let last = 0;
+  for (const k of Object.keys(heard)) {
+    const [s, a] = k.split(":").map(Number);
+    if (s === w.surah && heard[k] > 0 && a > last) last = a;
+  }
+  if (last === 0 || w.ayah <= last + 1) return false;
+  if (w.ayah - last > 3) return true;
+  for (let a = last + 1; a < w.ayah; a++) if (wordsIn(w.surah, a) > 3) return true;
+  return false;
+}
+
+/*
+  Saying it again (a friend's ask, 18 Dec: "I can just say the verse again,
+  and it corrects it and removes the red"). Going back at least two words, or
+  to an earlier ayah, starts a second go from there. The marks that were up
+  when it started come down as the reciter passes each one again; a word
+  still wrong is marked afresh by the checker. One word back is not enough:
+  the engine's place can waver by a word. And it has to be said through: a
+  long step forward (the place had only wavered back for a moment) ends the
+  second go, and takes nothing down.
+*/
+type Place = { surah: number; ayah: number; word: number };
+const before = (a: Place, b: Place) => a.ayah < b.ayah || (a.ayah === b.ayah && a.word < b.word);
+export function wentBack(last: Place, w: Place): boolean {
+  return w.surah === last.surah && (w.ayah < last.ayah || (w.ayah === last.ayah && w.word <= last.word - 2));
+}
+/* A step forward small enough to have been said: a few words on, or into the next ayah. */
+const STEP = 6;
+export function saidOn(last: Place, w: Place): boolean {
+  if (w.surah !== last.surah) return false;
+  if (w.ayah === last.ayah) return w.word - last.word <= STEP;
+  return w.ayah < last.ayah || (w.ayah === last.ayah + 1 && w.word <= STEP);
+}
+/* The marks left once the reciter has said again from `from` up to `to`. `old`: the ids up when the second go began. */
+export function afterResaying(marks: Mark[], old: ReadonlySet<string>, from: Place, to: Place): Mark[] {
+  return marks.filter((m) => !(old.has(m.id) && m.at.surah === from.surah && !before(m.at, from) && !before(to, m.at)));
+}
+
 /* Words the engine showed and takes back: the reciter turned out to have started at another ayah. Their ayahs go dark again. */
 export function takeBack(heard: Record<string, number>, words: WordRef[]): Record<string, number> {
   const next = { ...heard };

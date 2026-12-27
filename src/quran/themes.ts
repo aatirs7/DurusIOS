@@ -113,7 +113,7 @@ export const THEMES: Theme[] = [
   T("feeling", "doubt", "Doubt", ["2:2", "10:57", "41:53"], ["doubt", "doubts", "doubting", "questioning faith", "is islam true", "certainty", "yaqeen"]),
   T("feeling", "decision", "Making a decision", ["3:159", "2:216", "65:3"], ["decision", "decide", "choice", "choose", "istikhara", "confused", "which way", "crossroads", "dilemma"]),
   T("feeling", "exam", "Studying and exams", ["20:114", "20:25-28", "96:1-5"], ["exam", "exams", "test tomorrow", "study", "studying", "school", "university", "college", "homework", "revision"]),
-  T("feeling", "travel", "Travelling", ["43:13-14", "11:41"], ["travel", "travelling", "traveling", "journey", "trip", "flight", "flying", "driving", "road trip", "safar"]),
+  T("feeling", "travel", "Traveling", ["43:13-14", "11:41"], ["travel", "travelling", "traveling", "journey", "trip", "flight", "flying", "driving", "road trip", "safar"]),
   T("feeling", "new-start", "A new beginning", ["1", "94", "65:2-3"], ["new beginning", "new start", "new job", "moving", "new home", "new chapter", "starting over", "first day"]),
 
   /* ---------- people and family (owner to approve) ---------- */
@@ -125,7 +125,7 @@ export const THEMES: Theme[] = [
   T("topic", "family-ties", "Family and kinship", ["4:1", "4:36", "47:22"], ["family", "relatives", "kinship", "siblings", "brother", "sister", "cousins", "family problems", "silat ar rahim"]),
   T("topic", "friends", "Friends and company", ["18:28", "43:67", "25:27-29"], ["friends", "friendship", "bad friends", "good company", "peer pressure", "best friend"]),
   T("topic", "orphans", "Orphans and the needy", ["93:9-10", "107", "76:8"], ["orphan", "orphans", "needy", "poor people", "homeless", "feeding the poor"]),
-  T("topic", "neighbours", "Neighbours and kindness", ["4:36", "2:83"], ["neighbour", "neighbor", "neighbours", "neighbors", "kindness", "be kind"]),
+  T("topic", "neighbours", "Neighbors and kindness", ["4:36", "2:83"], ["neighbour", "neighbor", "neighbours", "neighbors", "kindness", "be kind"]),
 
   /* ---------- worship (owner to approve) ---------- */
   T("topic", "prayer", "Prayer", ["2:45", "29:45", "20:14", "23:1-2"], ["prayer", "salah", "salat", "namaz", "pray", "praying", "khushu", "focus in prayer", "missed prayer"]),
@@ -145,7 +145,7 @@ export const THEMES: Theme[] = [
   T("topic", "allah-near", "Allah is near", ["2:186", "50:16", "57:4"], ["allah is near", "allah is close", "does allah hear me", "is allah listening", "allah sees"]),
   T("topic", "love-of-allah", "The love of Allah", ["3:31", "2:165", "5:54", "2:222"], ["love of allah", "allah loves", "does allah love me", "loved by allah"]),
   T("topic", "death", "Death and the next life", ["3:185", "29:57", "21:35", "62:8"], ["death", "dying", "afterlife", "akhirah", "grave", "barzakh", "fear of death"]),
-  T("topic", "judgement", "The Day of Judgement", ["99", "101", "81", "82"], ["day of judgement", "judgment day", "qiyamah", "resurrection", "end of the world", "end times", "the hour"]),
+  T("topic", "judgement", "The Day of Judgment", ["99", "101", "81", "82"], ["day of judgement", "judgment day", "qiyamah", "resurrection", "end of the world", "end times", "the hour"]),
   T("topic", "paradise", "Paradise", ["55:46-78", "56:10-40", "76:5-22"], ["paradise", "jannah", "heaven", "garden", "rewards"]),
   T("topic", "hellfire", "The Fire", ["56:41-56", "67:6-11"], ["hell", "hellfire", "jahannam", "the fire", "punishment"]),
   T("topic", "angels", "Angels", ["35:1", "66:6", "2:285"], ["angels", "angel", "jibril", "gabriel", "malaika"]),

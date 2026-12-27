@@ -12,7 +12,8 @@ import { useRecite } from "./useRecite";
   Reciting along on a page of the Quran (the reader and the mushaf): the word
   you are on is lit, what to check stays marked until Done, and with the page
   hidden (Reveal) words appear as they are said. Start at any ayah after the
-  one it opened at; only what you say appears. Ayahs said with the page
+  one it opened at; only what you say appears, and skipping ahead is not
+  followed: it waits where you were (Next ayah shows what comes next). Ayahs said with the page
   hidden and no slip are marked memorized when it ends (owner, 17 Dec).
 */
 
@@ -75,7 +76,8 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
   const [ending, setEnding] = useState(false);
   const [line, setLine] = useState<string | null>(null);
   const [result, setResult] = useState<AlongResult | null>(null);
-  const raw = useRecite(passage, { said: true });
+  /* Hidden, it waits at the ayah owed instead of following a jump ahead. */
+  const raw = useRecite(passage, { said: true, wait: hide });
   const { phase, start: listen, stop: halt, latest } = raw;
   /* Kept after it ends, for the marks that stay on the page. */
   const [surah, setSurah] = useState(1);
@@ -143,6 +145,8 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     setHide((h) => !h);
   }, [latest]);
 
+  const stalledRef = useRef(raw.stalled);
+  stalledRef.current = raw.stalled;
   const stopping = useRef(false);
   const stop = useCallback(async () => {
     const p = at.current;
@@ -150,12 +154,13 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     stopping.current = true;
     setEnding(true);
     /* The engine settles what it was still unsure of as it stops. */
-    await halt();
+    const ok = await halt();
     stopping.current = false;
     if (at.current !== p) return;
     const end = latest();
     const said = Object.keys(end.heard).length > 0;
-    const { ayahs: credited, fresh } = creditRevealed(p.surah, end, blind.current, peekedRef.current);
+    /* Not settled (the engine failed or never answered): nothing is marked memorized. */
+    const { ayahs: credited, fresh } = ok === false ? { ayahs: [], fresh: false } : creditRevealed(p.surah, end, blind.current, peekedRef.current);
     const shown = sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed);
     /* A vowel or letter to check is a hint of its own: it never counts against memory. */
     const vowels = shown.filter((m) => m.kind === "tajweed").length;
@@ -169,7 +174,8 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const oldVowels = before.marks.filter((m) => m.kind === "tajweed").length;
     const all = toCheck + before.marks.length - oldVowels;
     if (before.credited > 0) setLine(`${before.credited + credited.length} ayahs memorized${all > 0 ? `, ${all} to check` : ""}${vowels + oldVowels > 0 ? `, ${vowels + oldVowels} ${vowels + oldVowels === 1 ? "sound" : "sounds"} to check` : ""}`);
-    else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah), vowels + oldVowels, looked));
+    /* Ended by itself with nothing else to say: say that, so it is not taken for a tap on Stop. */
+    else setLine(alongLine(credited, all, said && blind.current === null && !givesPartialCredit(p.surah), vowels + oldVowels, looked) ?? stalledRef.current);
     setEnding(false);
     setPassage(null);
   }, [halt, latest]);
@@ -180,11 +186,11 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
       const p = at.current;
       if (!p || stopping.current) return;
       stopping.current = true;
-      await halt();
+      const ok = await halt();
       stopping.current = false;
       if (at.current !== p) return;
       const end = latest();
-      const { ayahs } = creditRevealed(p.surah, end, blind.current, peekedRef.current);
+      const { ayahs } = ok === false ? { ayahs: [] } : creditRevealed(p.surah, end, blind.current, peekedRef.current);
       setPast((x) => ({ heard: { ...x.heard, ...end.heard }, marks: [...x.marks, ...sinceStart(p.surah, end.heard, end.marks).filter((m) => m.confirmed)], credited: x.credited + ayahs.length }));
       /* Shown part way: nothing in the new surah was unseen. */
       if (blind.current) blind.current = new Set();
@@ -202,7 +208,7 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const end = latest();
     const seen = blind.current;
     const shown = peekedRef.current;
-    void halt().then(() => p && creditRevealed(p.surah, end, seen, shown));
+    void halt().then((ok) => ok !== false && p && creditRevealed(p.surah, end, seen, shown));
     setPassage(null);
     setEnding(false);
     setLine(null);
@@ -216,6 +222,12 @@ export function useAlong(hidden = false, next?: (p: Passage) => Passage | null) 
     const id = setTimeout(() => void (to ? move(to) : stop()), to ? MOVE_MS : END_MS);
     return () => clearTimeout(id);
   }, [done, stop, move, passage]);
+
+  /* Listening stopped by itself (src/recite/watchdog.ts): end as on Stop, so what was said is still judged and kept. */
+  useEffect(() => {
+    if (raw.stalled && passage) void stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raw.stalled]);
 
   /* What shows: the words said, and all of an ayah looked at. */
   const seen = useMemo(() => {

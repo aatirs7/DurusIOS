@@ -193,7 +193,7 @@ export default function Stats() {
               about the reader - these are the hard ones, not a failing.
             */}
             <Text variant="label" color="inkFaint" style={{ paddingBottom: space(1) }}>
-              A lapse is a word you had learnt and then missed, so it went back
+              A lapse is a word you had learned and then missed, so it went back
               to the start. These are the ones worth a second look.
             </Text>
             {stats.leeches.map((l) => (

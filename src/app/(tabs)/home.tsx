@@ -18,13 +18,15 @@ import { ResultPreview, type Preview } from "@/components/ResultPreview";
 import { Seeking } from "@/components/Seeking";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
+import { BookmarksButton } from "@/components/BookmarksButton";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
 import { complete } from "@/quran/phrases";
 import { localAudio } from "@/quran/offlineAudio";
 import { correct } from "@/quran/spell";
 import { reportSearchTiming } from "@/lib/searchTiming";
-import { askKey, askMore, askQuran, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
+import { askFailureLine, worthRetry, type AskFailure } from "@/quran/askFailure";
+import { askKey, askMore, askQuran, askQuranResult, askedBefore, warmAsked, ayahAudioUrl, flagAsk, loadVerseTranslations, quranApiConfigured, type AskAnswer } from "@/quran/remote";
 import { ayahCut, standIn } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
 import { search } from "@/quran/search";
@@ -38,6 +40,10 @@ import { canRecite, canSpeak } from "@/recite/native";
 import { startVoice, type Voice } from "@/recite/voice";
 import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
+import { CHOSEN_GLOW } from "@/theme/tokens";
+import { NameBehind } from "@/gift/NameBehind";
+import { localDay } from "@/gift/show";
+import { ayahToShow, useExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -290,6 +296,8 @@ export default function Home() {
   const [ai, setAi] = useState<{ q: string; a: AskAnswer } | null>(null);
   const [asking, setAsking] = useState(false);
   const [settled, setSettled] = useState<string | null>(null);
+  /* The AI part could not answer this search (offline, busy, too many, slow): said in the line above the results, never as "Nothing found" (owner, 18 Dec). */
+  const [failed, setFailed] = useState<{ q: string; why: AskFailure } | null>(null);
   /* Sends the waiting search now (the keyboard's Search key). */
   const fireNow = useRef<(() => void) | null>(null);
   /* The first search that would go to the AI waits for a one-time notice
@@ -330,26 +338,47 @@ export default function Home() {
     let alive = true;
     let done = false;
     setAsking(true);
+    setFailed(null);
     const settle = (how?: "server" | "none" | "slow") => {
       if (how) reportSearchTiming(k, Date.now() - started, how);
       done = true;
       setAsking(false);
       setSettled(k);
     };
+    let giveUp: ReturnType<typeof setTimeout> | null = null;
+    /* After a failure the keyboard's Search key asks again. */
+    const again = () => {
+      done = false;
+      setFailed(null);
+      setAsking(true);
+      setSettled(null);
+      if (giveUp) clearTimeout(giveUp);
+      giveUp = setTimeout(tooSlow, 20000);
+      void go();
+    };
+    const tooSlow = () => {
+      if (!alive || done) return;
+      setFailed({ q: k, why: "slow" });
+      settle("slow");
+      fireNow.current = again;
+    };
     const go = async () => {
       fireNow.current = null;
       count("search:ask");
-      let a = await askQuran(k, translationId);
-      /* A failed call (offline for a moment, the server busy) is tried once
-         more. An empty answer is not: the server already asked every model it
-         should, and asking again cost "owl" eight more seconds (owner, 15 Dec). */
-      if (alive && !done && !a) {
-        await new Promise((r) => setTimeout(r, 800));
-        if (alive && !done) a = await askQuran(k, translationId);
+      let r = await askQuranResult(k, translationId);
+      /* A dropped connection or a server hiccup is tried once more. An empty
+         answer is not: the server already asked every model it should, and
+         asking again cost "owl" eight more seconds (owner, 15 Dec). Nor is
+         "busy" or "too many", where asking again only adds to the load. */
+      if (alive && !done && r.failed && worthRetry(r.failed, r.status)) {
+        await new Promise((res) => setTimeout(res, 800));
+        if (alive && !done) r = await askQuranResult(k, translationId);
       }
       if (!alive || done) return;
-      if (a) setAi({ q: k, a });
-      settle(a && a.results.length > 0 ? "server" : "none");
+      if (r.answer) setAi({ q: k, a: r.answer });
+      setFailed(r.failed ? { q: k, why: r.failed } : null);
+      settle(r.answer && r.answer.results.length > 0 ? "server" : "none");
+      if (r.failed) fireNow.current = again;
     };
     const id = setTimeout(go, 450);
     /* The keyboard's Search key asks at once, without the pause for more typing. */
@@ -364,12 +393,12 @@ export default function Home() {
       show, and a later answer then stays out of the list; it is kept, so the
       same search next time is instant.
     */
-    const giveUp = setTimeout(() => alive && !done && settle("slow"), 20000);
+    giveUp = setTimeout(tooSlow, 20000);
     return () => {
       alive = false;
       fireNow.current = null;
       clearTimeout(id);
-      clearTimeout(giveUp);
+      if (giveUp) clearTimeout(giveUp);
     };
   }, [query, askable, translationId]);
   /* The phone's saved answers load once, early, so a repeat search needs no network. */
@@ -432,6 +461,8 @@ export default function Home() {
     let cap: string | null = null;
     const first = themes[0];
     if (picks && picks.results.length > 0) cap = (picks.line || "Suggested for you").replace(/[:\s]+$/, "");
+    /* The AI part did not answer: said plainly, with whatever the app found on its own under it. */
+    else if (askable && failed && failed.q === askKey(query)) cap = askFailureLine(failed.why, out.length > 0);
     else if (first && first.kind === "theme") cap = first.theme.kind === "passage" ? first.theme.label : `For ${lower(first.theme.label)}`;
     else if (result.label) cap = result.label;
     else if (result.hits.some((h) => h.kind === "text")) cap = `${result.total} ${result.total === 1 ? "place" : "places"} with "${query.trim()}"`;
@@ -440,7 +471,7 @@ export default function Home() {
     else if (typing && out.length === 0 && picks?.settled && picks.line) cap = picks.line;
     else if (typing && out.length === 0) cap = "Nothing found";
     return { items: out, caption: cap };
-  }, [result, query, typing, picks, asking, waiting, extra]);
+  }, [result, query, typing, picks, asking, waiting, extra, askable, failed]);
 
   /*
     English under each ayah: from the phone if fetched before, else the server.
@@ -726,7 +757,14 @@ export default function Home() {
     };
   }, []);
   const idleTop = Math.max(space(2), Math.round((bodyH - TOP_ROW - TAB_ROOM - HEAD - BAR_H) / 2));
-  const today = useMemo(() => todayPick(now), [now]);
+  /* An ayah the other one chose takes the chip's place; only a glow round it says so, blue for the giver's choices and pink for hers (owner, 25 Dec). */
+  const gift = useExtras((st) => st.gift ?? null);
+  const ayahOpened = useExtras((st) => st.ayahOpened ?? null);
+  const sent = ayahToShow(gift, ayahOpened, localDay(now));
+  const today = useMemo(
+    () => (sent ? { label: `Today's ayah: ${SURAHS[sent.surah - 1].en} ${sent.surah}:${sent.ayah}`, surah: sent.surah, ayah: sent.ayah } : todayPick(now)),
+    [now, sent],
+  );
   const activeTop = space(1);
   /* The group stays centred while the bar is only tapped, lifting just
      enough to clear the keyboard. Once typing starts the mark and question
@@ -770,7 +808,7 @@ export default function Home() {
 
   return (
     <TabSafe style={s.safe}>
-      <Breath frost={typing && items.length > 0} />
+      <Breath frost={typing && items.length > 0} words="top" />
       {typing ? null : <Glyphs />}
       {/* A tap on any empty part of the screen, above the bar or below it,
           puts the keyboard away (the owner's ask, 4 Dec 2026). Buttons, the
@@ -781,13 +819,39 @@ export default function Home() {
         onStartShouldSetResponder={() => focused}
         onResponderRelease={() => Keyboard.dismiss()}
       >
-        <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" />
+        {typing ? null : <NameBehind />}
+        <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" left={<BookmarksButton />} />
         <Animated.View style={spacer} />
         {/* Today's chip, centred in the room above the mark. Glass, so it grows in by scale, never by opacity. */}
         {!active && idleTop > CHIP_H + space(4) ? (
           <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
             <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
-              <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => openTo(today.surah, today.ayah)}>
+              <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => {
+                  /* Kept from the first opening, so it stays for the rest of that day only. */
+                  if (sent && ayahOpened?.at !== sent.at) useExtras.getState().markAyahOpened(sent.at, localDay(now));
+                  openTo(today.surah, today.ayah);
+                }}>
+                {/* A plain ring behind the glass, so the glass itself is untouched. */}
+                {sent ? (
+                  <View
+                    testID="chosen-glow"
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      top: -2,
+                      bottom: -2,
+                      left: -2,
+                      right: -2,
+                      borderRadius: CHIP_H,
+                      borderWidth: 2,
+                      borderColor: CHOSEN_GLOW[sent.by],
+                      shadowColor: CHOSEN_GLOW[sent.by],
+                      shadowOpacity: 0.9,
+                      shadowRadius: 10,
+                      shadowOffset: { width: 0, height: 0 },
+                    }}
+                  />
+                ) : null}
                 <Glass interactive style={[s.pill, { height: CHIP_H, paddingVertical: 0 }]}>
                   <Text variant="label" style={{ color: theme.colors.lapis }}>
                     {"✦"}
@@ -801,10 +865,13 @@ export default function Home() {
           </View>
         ) : null}
         <Animated.View style={[s.head, head]} pointerEvents={fold ? "none" : "auto"}>
-          <Arabic variant="title" color="lapis">
+          {/* The head is a set height (HEAD) and clips: with the question on two lines (a narrow phone, larger
+              text) the mark above it was cut off. So the question keeps to one line, and both stop growing
+              where the head is full: 46 x 1.2 + 6 + 30 x 1.2 + 20 = 117 of 118. */}
+          <Arabic variant="title" color="lapis" maxFontSizeMultiplier={1.2}>
             دُرُوس
           </Arabic>
-          <Text variant="pageTitle" style={s.title}>
+          <Text variant="pageTitle" style={s.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
             What would you like to read?
           </Text>
         </Animated.View>

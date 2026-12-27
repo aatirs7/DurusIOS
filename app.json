@@ -4,7 +4,7 @@
     "slug": "durus",
     "owner": "aatirs7",
     "scheme": "durus",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -197,6 +197,17 @@
                 "systemMedium"
               ],
               "contentMarginsDisabled": true
+            },
+            {
+              "name": "DailyHadith",
+              "displayName": "Daily hadith",
+              "description": "A short saying of the Prophet, peace be upon him, each day.",
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
+                "accessoryRectangular"
+              ],
+              "contentMarginsDisabled": true
             }
           ]
         }
@@ -206,9 +217,7 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.0",
     "extra": {
       "router": {},
       "eas": {

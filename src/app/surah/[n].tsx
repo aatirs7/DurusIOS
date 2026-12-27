@@ -1,10 +1,11 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { Fragment, startTransition, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { ActionSheetIOS, Alert, FlatList, Platform, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { AyahPlay } from "@/components/AyahPlay";
 import { AyahZoom, BULB } from "@/components/AyahZoom";
 import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
 import { ShareSheet } from "@/components/ShareSheet";
@@ -24,7 +25,9 @@ import { FootnoteSheet, TranslationLine, WordGrid, type FootnoteRef } from "@/co
 import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "@/components/QuranSheets";
 import { spot } from "@/lib/guide";
 import { ReaderRow, type RowItem } from "@/components/ReaderRow";
+import { SpeedButton } from "@/components/SpeedButton";
 import { haptics } from "@/lib/haptics";
+import { PinGlyph } from "@/components/PinGlyph";
 import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { Text } from "@/components/Text";
 import { WORDS_MAP_ATTRIBUTION, wordsMap } from "@/data/wordsMap";
@@ -45,6 +48,7 @@ import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { nextStep, readerStep, usePrefs, type ReaderStep } from "@/state/prefs";
 import { MemorizeTestSheet, type TestRange } from "@/components/MemorizeTest";
+import { CelebrationReplay } from "@/components/ReplayCelebration";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { passedAndGood, useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { useWordsCoverage } from "@/state/wordsKnown";
@@ -111,7 +115,8 @@ const useStyles = makeStyles((t) => ({
   toolLabel: { paddingHorizontal: space(1.25) },
   bottomBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
   tool: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: space(1), paddingHorizontal: space(1.5), borderRadius: RADIUS.pill },
-  iconTool: { width: 38, height: 42, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.pill },
+  /* May narrow a little: the ayah bar is about 360 points, the room on a 375 wide phone is 359, and less with larger text, where the cross at its end was cut. */
+  iconTool: { width: 38, height: 42, flexShrink: 1, alignItems: "center", justifyContent: "center", borderRadius: RADIUS.pill },
   named: { width: 64, height: 42, alignItems: "center", justifyContent: "center", gap: 1, borderRadius: RADIUS.pill },
   name: { fontSize: 10, lineHeight: 13 },
   head: { alignItems: "center", gap: space(0.5), paddingTop: space(1), paddingBottom: space(3) },
@@ -129,7 +134,7 @@ const useStyles = makeStyles((t) => ({
   },
   /* The status line sits centred, small and faint under the ayah; the number keeps the right edge (the owner, 13 Dec 2026). */
   meta: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 30 },
-  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.5, paddingHorizontal: 40 },
+  chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", flexShrink: 1, gap: space(0.75), opacity: 0.5, paddingHorizontal: 64 },
   chip: { flexDirection: "row", alignItems: "center", gap: 3 },
   chipText: { fontSize: 10.5, lineHeight: 14, letterSpacing: 0.2 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
@@ -210,19 +215,36 @@ export default function SurahReader() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ n: string; ayah?: string; top?: string }>();
+  const params = useLocalSearchParams<{ n: string; ayah?: string; top?: string; stay?: string }>();
+  /*
+    Every opening of the Quran starts on the Arabic with its translation,
+    ayah by ayah (owner, 20 Dec: "always. as default"). `stay` is a move
+    within the reader (the next surah, back from the mushaf pages), which
+    keeps what the reader chose.
+  */
+  const [fresh] = useState(() => params.stay !== "1");
+  useLayoutEffect(() => {
+    if (!fresh) return;
+    const st = usePrefs.getState();
+    if (st.readerView !== "translation" || st.readerWords) st.setReaderView("translation");
+    if (st.reader?.layout === "flow") st.setReader({ layout: "ayah" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const n = Math.min(114, Math.max(1, Number(params.n) || 1));
   const targetAyah = params.ayah ? Number(params.ayah) : null;
   /* Where to open: the ayah asked for, else where this surah was left, else
      the top. Read once, on opening. */
   const [startAyah] = useState<number | null>(() => {
     if (targetAyah) return targetAyah;
+    /* A pinned place first, then where it was left. */
+    const pinned = usePrefs.getState().pins?.[n];
+    if (pinned && pinned >= 1 && pinned <= SURAHS[n - 1].ayahs) return pinned;
     const left = usePrefs.getState().surahPos?.[n];
     return left && left > 1 ? left : null;
   });
   const meta = SURAHS[n - 1];
   /* Opened at an ayah asked for by itself, not where you left off (`top`). Read once, on opening. */
-  const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && usePrefs.getState().reader?.layout !== "flow");
+  const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && (fresh || usePrefs.getState().reader?.layout !== "flow"));
 
   /* The chosen script: the IndoPak text once it is on the phone, else the Uthmani. */
   const { script } = useIndopak(n, usePrefs((st) => st.reader)?.font === "indopak");
@@ -252,7 +274,10 @@ export default function SurahReader() {
   const markMemorized = useMarkMemorized();
   /* The memorization test, on its own sheet over the reader (owner, 15 Dec). */
   const [test, setTest] = useState<TestRange | null>(null);
+  const [replay, setReplay] = useState(false);
   const setLastRead = usePrefs((st) => st.setLastRead);
+  const pin = usePrefs((st) => st.pins?.[n]);
+  const setPin = usePrefs((st) => st.setPin);
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);
   const logRead = usePrefs((st) => st.logRead);
@@ -265,7 +290,7 @@ export default function SurahReader() {
   /* What the page shows, as one string: "flow" (the flowing page, always Arabic alone), "arabic",
      or one of the Translate button's steps. */
   const chosenView = look.layout === "flow" ? "flow" : readerView;
-  const [view, setShownView] = useState<"flow" | ReaderStep>(chosenView);
+  const [view, setShownView] = useState<"flow" | ReaderStep>(fresh ? "translation" : chosenView);
   const setReaderView = usePrefs((st) => st.setReaderView);
   const setReader = usePrefs((st) => st.setReader);
   const barHidden = usePrefs((st) => st.readerBarHidden) === true;
@@ -381,6 +406,8 @@ export default function SurahReader() {
   const listening = rec && rec.mode !== "ayah" && rec.surah === n ? rec : null;
   /* 0 is the basmala before ayah 1, which is lit in the header. */
   const listenAyah = listening?.ayah ?? null;
+  /* The ayah lit: the one the surah is on, or one played alone from its own play button. */
+  const heardAyah = listenAyah ?? (rec && rec.mode === "ayah" && rec.surah === n ? rec.ayah : null);
   const repeat = listening?.mode === "loop" ? { from: listening.from, to: listening.last } : null;
   const repeats = (ayah: number) => repeat !== null && ayah >= repeat.from && ayah <= repeat.to;
   const [repeatOpen, setRepeatOpen] = useState(false);
@@ -414,8 +441,9 @@ export default function SurahReader() {
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
     () => () => {
-      const mode = getRecitation()?.mode;
-      if (mode && mode !== "ayah") stopRecitation();
+      const at = getRecitation();
+      /* An ayah played from this page stops with it too; one from elsewhere is not this page's to stop. */
+      if (at && (at.mode !== "ayah" || at.surah === n)) stopRecitation();
     },
     [n],
   );
@@ -771,7 +799,7 @@ export default function SurahReader() {
       const to = takeMushafReturn();
       if (!to) return;
       if (to.surah !== n) {
-        router.replace(`/surah/${to.surah}?ayah=${to.ayah}&top=1`);
+        router.replace(`/surah/${to.surah}?ayah=${to.ayah}&top=1&stay=1`);
         return;
       }
       setHighlight(to.ayah);
@@ -823,8 +851,8 @@ export default function SurahReader() {
     ActionSheetIOS.showActionSheetWithOptions(
 
       {
-        options: [mAll ? "Unmark surah memorized" : "Mark whole surah memorized", uAll ? "Unmark surah understood" : "Mark whole surah understood", "Cancel"],
-        cancelButtonIndex: 2,
+        options: [mAll ? "Unmark surah memorized" : "Mark whole surah memorized", uAll ? "Unmark surah understood" : "Mark whole surah understood", ...(mAll ? ["Replay celebration"] : []), "Cancel"],
+        cancelButtonIndex: mAll ? 3 : 2,
         title: meta.en,
       },
       (i) => {
@@ -833,6 +861,7 @@ export default function SurahReader() {
           else setTest(markMemorized(n, 1, meta.ayahs));
         }
         if (i === 1) setSurah(n, "understood", !uAll);
+        if (i === 2 && mAll) setReplay(true);
       },
     );
   }, [maps, meta, n, setSurah, markMemorized]);
@@ -854,7 +883,7 @@ export default function SurahReader() {
       scrollRow(rowOf(to.ayah), { viewPosition: 0.2, animated: true });
       return;
     }
-    router.replace(`/surah/${to.surah}?ayah=${to.ayah}`);
+    router.replace(`/surah/${to.surah}?ayah=${to.ayah}&stay=1`);
   };
 
   const quran = { fontFamily: type.fontFamily, fontSize: type.fontSize, lineHeight: type.lineHeight, color: colors.ink, textAlign: look.align, writingDirection: "rtl" as const };
@@ -945,6 +974,7 @@ export default function SurahReader() {
       {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} last={meta.ayahs} open={about} onToggle={toggleAbout} onAyah={goTo} /> : null}
       {/* Whoever is chosen, always named; a tap changes it (owner, 17 Dec: only a saved surah used to say). */}
       {listens ? (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1.5), paddingTop: space(1) }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Recitation by ${reciterName(reciterId)}. Change the reciter`}
@@ -953,13 +983,15 @@ export default function SurahReader() {
             haptics.select();
             setReciters(true);
           }}
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingTop: space(1) }}
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, flexShrink: 1 }}
         >
           <Text variant="label" numberOfLines={1} style={{ color: colors.soft, flexShrink: 1 }}>
             {`Recitation by ${reciterName(reciterId)}`}
           </Text>
           <Icon d="M6 9.5l6 6 6-6" color={colors.soft} size={12} />
         </Pressable>
+        <SpeedButton soft={colors.soft} on={colors.accent} />
+        </View>
       ) : null}
       {basmala ? (
         listenAyah === 0 ? (
@@ -997,7 +1029,7 @@ export default function SurahReader() {
         {`${script ? "IndoPak text and typeface, translation" : "Arabic text from Tanzil. Translation"} and transliteration from Quran.com, provided by Quran Foundation.${ayahWords && !flow ? ` ${WORDS_MAP_ATTRIBUTION}.` : ""}`}
       </Text>
       {n < 114 ? (
-        <Pressable accessibilityRole="button" onPress={() => router.replace(`/surah/${n + 1}`)} style={[s.next, { borderColor: colors.rule }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.replace(`/surah/${n + 1}?stay=1`)} style={[s.next, { borderColor: colors.rule }]}>
           <Text style={{ color: colors.ink }}>{`Next: ${SURAHS[n].en}`}</Text>
         </Pressable>
       ) : null}
@@ -1037,16 +1069,24 @@ export default function SurahReader() {
     return (
       <Pressable
         ref={ayah === visibleAyah ? spot("reader.ayah") : undefined}
-        onPress={() => act.current.cycle(ayah)}
+        /* A tap changes nothing (owner, 25 Dec: only the toolbar changes the view); holding it zooms in. */
         onLongPress={() => act.current.zoom(ayah)}
         delayLongPress={320}
         accessibilityLabel={`Ayah ${ayah}`}
-        accessibilityHint="Tap for the transliteration under each word, then each word's meaning. Long press to zoom in, with its actions."
+        accessibilityHint="Long press to zoom in, with its actions."
         style={[
           s.ayah,
           (highlight === ayah || isSel) && { backgroundColor: selColor },
         ]}
       >
+        {pin === ayah ? (
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }} accessibilityLabel="Your pinned place">
+            <PinGlyph color={theme.colors.lapis} filled />
+            <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+              Your place
+            </Text>
+          </View>
+        ) : null}
         {recited(ayah) ? (
           <>
             <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
@@ -1065,11 +1105,11 @@ export default function SurahReader() {
             quran={quran}
             soft={colors.soft}
             centred={look.align === "center"}
-            heard={listenAyah === ayah}
+            heard={heardAyah === ayah}
             lit={heard}
             known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)}
           />
-        ) : listenAyah === ayah ? (
+        ) : heardAyah === ayah ? (
           <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)} />
         ) : (
           <Text selectable={false} style={quran}>
@@ -1092,7 +1132,7 @@ export default function SurahReader() {
         <View style={veiled && { opacity: 0 }} accessibilityElementsHidden={veiled} pointerEvents={veiled ? "none" : "auto"}>
         {step === "translation" || step === "transliteration" || (step === "words" && !layer) ? (
           layer ? (
-            <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} heard={listenAyah === ayah ? { translationId, lit: heard } : null} />
+            <TranslationLine ayah={layer} colors={colors} onFootnote={setFootnote} heard={heardAyah === ayah ? { translationId, lit: heard } : null} />
           ) : quick[`${n}:${ayah}`] ? (
             <TranslationLine
               ayah={{ key: `${n}:${ayah}`, words: [], translation: [{ text: quick[`${n}:${ayah}`] }], audio: null }}
@@ -1120,7 +1160,33 @@ export default function SurahReader() {
                 <Icon d={LOOP} color={repeats(ayah) ? theme.colors.lapis : colors.soft} size={15} />
               </Pressable>
             ) : null}
-            <View style={s.chips}>
+            {listens ? <AyahPlay surah={n} ayah={ayah} audio={layer ? layer.audio : undefined} soft={colors.soft} style={[s.loop, { left: 32 }]} /> : null}
+            {/* The bookmark, beside loop and play (owner, 18 Dec): hollow, or filled when the ayah is kept. */}
+            {listens ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={bookmarks.includes(g) ? `Remove bookmark from ayah ${ayah}` : `Bookmark ayah ${ayah}`}
+                accessibilityState={{ selected: bookmarks.includes(g) }}
+                onPress={() => {
+                  haptics.select();
+                  toggleBookmark(g);
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 0, right: 10 }}
+                style={[s.loop, { left: 64 }]}
+              >
+                <Svg width={15} height={15} viewBox="0 0 24 24">
+                  <Path
+                    d="M6.5 3.5h11v17l-5.5-4-5.5 4z"
+                    stroke={bookmarks.includes(g) ? theme.colors.lapis : colors.soft}
+                    strokeWidth={1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill={bookmarks.includes(g) ? theme.colors.lapis : "none"}
+                  />
+                </Svg>
+              </Pressable>
+            ) : null}
+            <View style={[s.chips, listens && { paddingLeft: 96 }]}>
               {m ? (
                 <View style={s.chip}>
                   <View style={[s.dot, { backgroundColor: theme.colors.saffron }]} />
@@ -1137,7 +1203,7 @@ export default function SurahReader() {
                   </Text>
                 </View>
               ) : null}
-              {bookmarks.includes(g) ? <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={theme.colors.lapis} size={14} /> : null}
+              {bookmarks.includes(g) && !listens ? <Icon d="M6.5 3.5h11v17l-5.5-4-5.5 4z" color={theme.colors.lapis} size={14} /> : null}
               {aw ? (
                 <Text variant="label" color="inkFaint" style={s.chipText}>
                   {`You know ${aw.known} of ${aw.total} ${aw.total === 1 ? "word" : "words"}`}
@@ -1197,7 +1263,7 @@ export default function SurahReader() {
               {/* Reciting along: word by word, the word you are on lit (the owner, 13 Dec 2026: page view lit only the whole ayah). */}
               {recited(ayah) ? (
                 <RecitedAyah style={quran} dark={colors.dark} {...recitedProps(ayah)} />
-              ) : coloured && listenAyah === ayah ? (
+              ) : coloured && heardAyah === ayah ? (
                 <HeardColouredAyah surah={n} ayah={ayah} words={coloured[index]} style={mushafText} palette={palette} lit={heard} />
               ) : coloured && !lit ? (
                 <ColouredAyah words={coloured[index]} style={mushafText} palette={palette} />
@@ -1205,7 +1271,7 @@ export default function SurahReader() {
                 <Text selectable={false} style={[mushafText, { color: theme.colors.lapis }]}>
                   {coloured[index].map(plain).join(" ")}
                 </Text>
-              ) : listenAyah === ayah ? (
+              ) : heardAyah === ayah ? (
                 <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} />
               ) : script ? (
                 <EndedAyah text={ayahs[index]} color={lit ? undefined : markColor(g)} />
@@ -1245,7 +1311,7 @@ export default function SurahReader() {
       const { words: _words, ...rest } = recitedProps(ayah);
       rec = JSON.stringify(rest);
     }
-    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, listenAyah === ayah, repeats(ayah), bookmarks.includes(g), reveal[ayah] ?? "", ayah === visibleAyah, rec].join("|");
+    return [maps.memorized[g], maps.understood[g], selected === ayah, highlight === ayah, heardAyah === ayah, repeats(ayah), bookmarks.includes(g), reveal[ayah] ?? "", ayah === visibleAyah, rec].join("|");
   };
   const draw = (item: RowItem) => (Array.isArray(item) ? renderFlow(item) : renderAyah(item));
 
@@ -1300,7 +1366,7 @@ export default function SurahReader() {
           centre();
           setMeasured({ n, core: Math.round(h - laid.current.pad + (laid.current.tight ? TIGHT : 0)) });
         }}
-        extraData={[selected, highlight, maps, type, bookmarks, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, review, translated, coloured]}
+        extraData={[selected, highlight, maps, type, bookmarks, pin, colors, qf, view, ayahWords, followAyah, follow.word, follow.shownMarks, along.seen, listenAyah, heardAyah, review, translated, coloured]}
         renderItem={({ item }) => {
           const row = <ReaderRow item={item} draw={draw} sig={`${pageSig}#${Array.isArray(item) ? item.map(ayahSig).join(",") : ayahSig(item)}`} />;
           return centred && item === targetAyah! - 1 ? (
@@ -1325,7 +1391,7 @@ export default function SurahReader() {
       {/* Chrome floats on glass above the page. */}
       <View style={[s.topBar, { top }]} pointerEvents="box-none">
         {/* Both sides take the same room, so the name sits in the middle of the page, over the surah's own (owner, 17 Dec). */}
-        <View style={s.topSide} pointerEvents="box-none">
+        <View style={[s.topSide, { flexDirection: "row", gap: 6 }]} pointerEvents="box-none">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back"
@@ -1335,6 +1401,20 @@ export default function SurahReader() {
           >
             <Glass interactive style={s.round}>
               <Icon d="M15 6l-6 6 6 6" color={theme.colors.ink} size={19} />
+            </Glass>
+          </Pressable>
+          {/* Pin this place in the surah (owner, 25 Dec); it opens here next time. Again on the same ayah takes it off. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={pin === visibleAyah ? `Your place is pinned at ayah ${visibleAyah}. Tap to unpin` : `Pin your place at ayah ${visibleAyah}`}
+            hitSlop={6}
+            onPress={() => {
+              haptics.select();
+              setPin(n, pin === visibleAyah ? null : visibleAyah);
+            }}
+          >
+            <Glass interactive style={s.round}>
+              <PinGlyph color={pin !== undefined ? theme.colors.lapis : theme.colors.ink} filled={pin === visibleAyah} />
             </Glass>
           </Pressable>
         </View>
@@ -1457,6 +1537,7 @@ export default function SurahReader() {
             >
               <Icon d={listening.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z"} color={theme.colors.lapis} />
             </Pressable>
+            <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, { paddingHorizontal: space(0.75) }]} />
             <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" onPress={stopRecitation} style={s.tool}>
               <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
             </Pressable>
@@ -1548,6 +1629,7 @@ export default function SurahReader() {
       />
 
       <MemorizeTestSheet range={test} onClose={() => setTest(null)} />
+      {replay ? <CelebrationReplay surah={n} onClose={() => setReplay(false)} /> : null}
       <ShareSheet
         visible={sharing}
         onClose={() => setSharing(false)}

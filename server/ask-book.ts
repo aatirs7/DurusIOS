@@ -1229,7 +1229,7 @@ export const BOOK: Record<string, AskAnswer> = {
   "vetted": true
  },
  "day of judgement": {
-  "line": "These passages describe the events and realities of the Day of Judgement.",
+  "line": "These passages describe the events and realities of the Day of Judgment.",
   "results": [
    {
     "ref": "99",
@@ -4464,7 +4464,7 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "4:36",
-    "reason": "Encourages being good to relatives, neighbours, companions, and those in need."
+    "reason": "Encourages being good to relatives, neighbors, companions, and those in need."
    },
    {
     "ref": "2:83",
@@ -4610,7 +4610,7 @@ export const BOOK: Record<string, AskAnswer> = {
   "vetted": true
  },
  "loving the prophet": {
-  "line": "Here are the places the Quran speaks about honouring and loving the Prophet.",
+  "line": "Here are the places the Quran speaks about honoring and loving the Prophet.",
   "results": [
    {
     "ref": "33:56",
@@ -4832,7 +4832,7 @@ export const BOOK: Record<string, AskAnswer> = {
    },
    {
     "ref": "21:91",
-    "reason": "Honours her chastity and the divine breath placed within her."
+    "reason": "Honors her chastity and the divine breath placed within her."
    }
   ],
   "vetted": true
@@ -6642,7 +6642,7 @@ export const BOOK: Record<string, AskAnswer> = {
   "results": [
    {
     "ref": "95:4",
-    "reason": "Describes the careful and honourable design given to humanity."
+    "reason": "Describes the careful and honorable design given to humanity."
    },
    {
     "ref": "17:70",
@@ -8426,7 +8426,7 @@ export const BOOK: Record<string, AskAnswer> = {
   "vetted": true
  },
  "travel": {
-  "line": "Here are the places in the Quran where travelling is mentioned.",
+  "line": "Here are the places in the Quran where traveling is mentioned.",
   "results": [
    {
     "ref": "43:13-14",

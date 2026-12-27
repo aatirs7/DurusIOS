@@ -16,9 +16,10 @@ export const RECITE_NEEDS = android ? "Reciting is not on Android yet." : "Recit
 export const SYSTEM_SETTINGS = android ? "Settings" : "iOS Settings";
 
 /* Under Prayer times in settings. */
-export const PRAYER_FOOTER = android
-  ? "Worked out on this phone from where you are."
-  : "Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus.";
+export function prayerFooter(hadith: boolean): string {
+  if (android) return "Worked out on this phone from where you are.";
+  return `Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus.${hadith ? " The Lock Screen also has a daily hadith." : ""}`;
+}
 export const PRAYER_PLACE_HINT = android ? "For prayer times" : "For prayer times and the widgets";
 
 /*

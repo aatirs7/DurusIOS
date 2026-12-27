@@ -41,8 +41,10 @@
     "check": {
       "distribution": "internal",
       "withoutCredentials": true,
+      "environment": "production",
+      "channel": "android-check",
       "android": {
-        "gradleCommand": ":app:assembleDebug"
+        "gradleCommand": ":app:assembleRelease"
       },
       "node": "22.19.0"
     }

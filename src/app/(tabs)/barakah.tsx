@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from "react-native";
 import Animated, {
   Easing,
@@ -44,6 +45,7 @@ import { gregorianDate, hijriDate } from "@/lib/time";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { PrayerLine } from "@/prayer/PrayerLine";
+import { studioOpen } from "@/widgets/sync";
 import { clock, usePrayerDay } from "@/prayer/usePrayerDay";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -127,15 +129,24 @@ const useStyles = makeStyles((t) => ({
     paddingTop: space(1.75),
     paddingBottom: space(1.25),
   },
+  /*
+    A row shares the spare room but is never shorter than what its tiles
+    hold: squeezed, the line under each title was cut off (iPhone 15, and any
+    phone with larger text; 18 Dec). If the rows cannot all fit, they scroll.
+  */
   row: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: "auto",
     flexDirection: "row",
     gap: space(1.25),
     minHeight: 104,
     maxHeight: 160,
   },
   tile: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: "auto",
     borderRadius: 24,
     padding: space(1.75),
     justifyContent: "space-between",
@@ -176,7 +187,7 @@ const useStyles = makeStyles((t) => ({
     overflow: "hidden",
     marginTop: space(0.75),
   },
-  tools: { flexDirection: "row", justifyContent: "center", gap: space(1) },
+  tools: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1) },
   tool: {
     flexDirection: "row",
     alignItems: "center",
@@ -460,6 +471,11 @@ export default function Barakah() {
     [today],
   );
 
+  const { height: winH } = useWindowDimensions();
+  /* Less padding in the tiles where the screen is not tall. */
+  const snug = winH < 900;
+  const [fit, setFit] = useState({ view: 0, content: 0 });
+
   if (!hydrated) return null;
 
   const hijri = hijriDate(localDate(day));
@@ -522,7 +538,7 @@ export default function Barakah() {
         delayLongPress={350}
         style={{ flex: 1 }}
       >
-        <Glass interactive style={[s.tile, { flex: 1 }]}>
+        <Glass interactive style={[s.tile, snug && { padding: space(1.25) }]}>
           <View style={s.tileTop}>
             <Pressable
               accessibilityRole="checkbox"
@@ -552,7 +568,7 @@ export default function Barakah() {
             ) : null}
           </View>
           <View style={{ alignItems: "center", gap: 2 }}>
-            <View style={{ paddingBottom: space(0.5) }}>
+            <View style={{ paddingBottom: snug ? 0 : space(0.5) }}>
               <PracticeIcon
                 id={p.id}
                 color={done ? theme.colors.verdigris : theme.colors.lapis}
@@ -592,12 +608,21 @@ export default function Barakah() {
 
   const rows: Practice[][] = [];
   for (let k = 0; k < due.length; k += 2) rows.push(due.slice(k, k + 2));
-  const roomy = rows.length <= 2;
-  const ringSize = rows.length <= 2 ? 148 : rows.length === 3 ? 120 : 100;
+  /*
+    The roomy header is for tall phones only. On a 6.1 inch phone (852pt, an
+    iPhone 15) it left the tiles too little room and their second line was
+    cut off, so there the header gives its space to the tiles, and a phone
+    shorter still may scroll them.
+  */
+  const tall = winH >= 900;
+  const roomy = rows.length <= 2 && tall;
+  const ringSize = roomy ? 148 : rows.length <= 2 ? (winH >= 800 ? 120 : 104) : rows.length === 3 ? 120 : 100;
+  /* Measured, not guessed: the tiles scroll whenever they are taller than their window. */
+  const scrolls = rows.length > 2 || fit.content > fit.view + 1;
 
   return (
     <TabSafe style={s.safe}>
-      <Breath />
+      <Breath words="page" />
       <View style={[s.body, { paddingBottom: TAB_CLEAR }]}>
         <TopBar
           title="Barakah"
@@ -616,11 +641,11 @@ export default function Barakah() {
             </Glass>
           </Pressable>
           <View style={{ alignItems: "center" }}>
-            <Text variant="eyebrow" color="inkSoft">
+            <Text bare variant="eyebrow" color="inkSoft">
               {isToday ? "Today" : gregorianDate(localDate(day))}
             </Text>
             {hijri ? (
-              <Text variant="label" color="inkFaint">
+              <Text bare variant="label" color="inkFaint">
                 {hijri}
               </Text>
             ) : null}
@@ -657,7 +682,7 @@ export default function Barakah() {
                   lineHeight: roomy ? 44 : 34,
                 }}
               >{`${summary.done}`}</Text>
-              <Text
+              <Text bare
                 variant="label"
                 color="inkSoft"
               >{`of ${summary.applicable}`}</Text>
@@ -677,7 +702,7 @@ export default function Barakah() {
                   ? `All ${summary.applicable} done ${isToday ? "today" : "that day"}`
                   : `${summary.done} of ${summary.applicable} done ${isToday ? "today" : "that day"}`}
             </Text>
-            <Text variant="label" color="inkSoft">
+            <Text bare variant="label" color="inkSoft">
               {percent === null
                 ? "Consistency starts counting today"
                 : `${percent}% consistent over 30 days`}
@@ -705,7 +730,7 @@ export default function Barakah() {
                         },
                       ]}
                     />
-                    <Text
+                    <Text bare
                       variant="label"
                       color={d === today ? "ink" : "inkFaint"}
                       style={{ fontSize: 10, lineHeight: 12 }}
@@ -753,6 +778,19 @@ export default function Barakah() {
               </Text>
             </Glass>
           </Pressable>
+          {/* The widget studio (owner, 19 Dec: reached from Barakah, where the prayer times are). */}
+          {studioOpen() ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Widgets" onPress={() => router.push("/widgets" as never)}>
+              <Glass interactive style={s.tool}>
+                <Svg width={15} height={15} viewBox="0 0 24 24">
+                  <Path d="M5.5 4h5A1.5 1.5 0 0112 5.5v5A1.5 1.5 0 0110.5 12h-5A1.5 1.5 0 014 10.5v-5A1.5 1.5 0 015.5 4zM16 4h2.5A1.5 1.5 0 0120 5.5v13a1.5 1.5 0 01-1.5 1.5H16a1.5 1.5 0 01-1.5-1.5v-13A1.5 1.5 0 0116 4zM5.5 15h5a1.5 1.5 0 011.5 1.5v2a1.5 1.5 0 01-1.5 1.5h-5A1.5 1.5 0 014 18.5v-2A1.5 1.5 0 015.5 15z" stroke={theme.colors.lapis} strokeWidth={1.8} strokeLinejoin="round" fill="none" />
+                </Svg>
+                <Text variant="label" color="lapis">
+                  Widgets
+                </Text>
+              </Glass>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Scrolls only when so many practices are chosen that they cannot fit. */}
@@ -760,11 +798,16 @@ export default function Barakah() {
           style={{ flex: 1 }}
           contentContainerStyle={s.grid}
           showsVerticalScrollIndicator={false}
-          scrollEnabled={rows.length > 2}
-          bounces={rows.length > 2}
+          onLayout={(e) => {
+            const view = e.nativeEvent.layout.height;
+            setFit((f) => (Math.abs(f.view - view) < 1 ? f : { ...f, view }));
+          }}
+          onContentSizeChange={(_w, content) => setFit((f) => (Math.abs(f.content - content) < 1 ? f : { ...f, content }))}
+          scrollEnabled={scrolls}
+          bounces={scrolls}
         >
           {due.length === 0 ? (
-            <Text
+            <Text bare
               color="inkSoft"
               style={{ textAlign: "center", paddingTop: space(4) }}
             >

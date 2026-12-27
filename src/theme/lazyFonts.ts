@@ -1,3 +1,4 @@
+import { Amiri_400Regular_Italic } from "@expo-google-fonts/amiri";
 import { Lateef_400Regular } from "@expo-google-fonts/lateef";
 import { NotoNaskhArabic_400Regular } from "@expo-google-fonts/noto-naskh-arabic";
 import { ScheherazadeNew_400Regular } from "@expo-google-fonts/scheherazade-new";
@@ -10,6 +11,8 @@ import { useEffect, useState } from "react";
   one is ready the reader shows Amiri Quran, which is always loaded.
 */
 const LAZY: Record<string, number> = {
+  /* Amiri's slanted Latin, for the gift's welcome (src/gift). */
+  Amiri_400Regular_Italic,
   ScheherazadeNew_400Regular,
   NotoNaskhArabic_400Regular,
   Lateef_400Regular,

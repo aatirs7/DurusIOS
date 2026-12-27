@@ -1,13 +1,14 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch } from "react-native";
 
-import { PRAYER_FOOTER, PRAYER_PLACE_HINT } from "@/lib/platformWords";
+import { PRAYER_PLACE_HINT, prayerFooter } from "@/lib/platformWords";
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
-import { liveAvailable } from "@/widgets/sync";
+import { hadithWidgetAvailable, liveAvailable, studioOpen } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
 import { asrFor, METHODS, methodFor } from "./times";
@@ -34,7 +35,7 @@ export function PrayerSettings() {
   return (
     <Group
       title="Prayer times"
-      footer={PRAYER_FOOTER}
+      footer={prayerFooter(hadithWidgetAvailable())}
     >
       <LinkRow
         label={place ? place.name : "Use my location"}
@@ -75,6 +76,8 @@ export function PrayerSettings() {
               onChange={(v) => setAsr(v === asrFor(place.country) ? null : v)}
             />
           </Field>
+          {/* Everything about how the widgets look is in the widget studio (owner, 19 Dec). */}
+          {studioOpen() ? <LinkRow label="Widget studio" hint="Colors, effects and what each widget shows" onPress={() => router.push("/widgets" as never)} /> : null}
           {liveAvailable() ? (
             <Field label="Next prayer on the Lock Screen" hint="A Live Activity with a countdown, updated each time you open Durus">
               <Switch value={live} onValueChange={setLive} trackColor={sw} />

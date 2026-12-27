@@ -56,12 +56,46 @@ export function dueAt(e: Entry | undefined): number {
   return e.last + (e.streak === 0 ? 1 : GAPS[Math.min(e.streak, GAPS.length) - 1]) * DAY;
 }
 
+type Span = { from: number; to: number; e: Entry };
+
+function spansOf(log: Record<string, Entry>): Map<number, Span[]> {
+  const out = new Map<number, Span[]>();
+  for (const key of Object.keys(log)) {
+    const m = /^(\d+):(\d+)-(\d+)$/.exec(key);
+    if (!m) continue;
+    const n = Number(m[1]);
+    const list = out.get(n) ?? [];
+    list.push({ from: Number(m[2]), to: Number(m[3]), e: log[key] });
+    out.set(n, list);
+  }
+  return out;
+}
+
+/*
+  Recitations that between them took in every ayah of this passage count for
+  it: the least recent of them is when the passage was last gone over. The
+  memorize test recites a surah in its own pieces, which are not always the
+  pieces it is revised in, and what was recited a minute ago is not "never".
+*/
+function covering(spans: Span[] | undefined, from: number, to: number): Entry | undefined {
+  if (!spans) return undefined;
+  let oldest: Entry | undefined;
+  for (let a = from; a <= to; a++) {
+    let best: Entry | undefined;
+    for (const sp of spans) if (sp.from <= a && sp.to >= a && (!best || sp.e.last > best.last)) best = sp.e;
+    if (!best) return undefined;
+    if (!oldest || best.last < oldest.last) oldest = best;
+  }
+  return oldest;
+}
+
 /*
   The memorized ayahs as passages to revise: each unbroken run of memorized
   ayahs in a surah, cut into even pieces of at most ten. Most due first.
 */
 export function revisePassages(memorized: Uint8Array, log: Record<string, Entry>): RevisePassage[] {
   const out: RevisePassage[] = [];
+  const spans = spansOf(log);
   for (const x of SURAHS) {
     let a = 1;
     while (a <= x.ayahs) {
@@ -77,7 +111,7 @@ export function revisePassages(memorized: Uint8Array, log: Record<string, Entry>
       for (let from = a; from <= b; from += size) {
         const to = Math.min(b, from + size - 1);
         const key = passageKey(x.n, from, to);
-        const e = log[key];
+        const e = log[key] ?? covering(spans.get(x.n), from, to);
         out.push({ key, surah: x.n, from, to, due: dueAt(e), last: e?.last ?? null });
       }
       a = b + 1;

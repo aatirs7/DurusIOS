@@ -57,7 +57,7 @@ export function ReciterPicker({ onPick }: { onPick?: () => void }) {
   useEffect(() => () => void (sampling.current && stopRecitation()), []);
   if (!canListen()) return null;
   return (
-    <Group title="Reciter" footer={`Recitations provided by Quran Foundation. ${RECITERS.filter((r) => r.mp3quran).map((r) => r.name).join(", ")}: mp3quran.net, with word times made automatically.`}>
+    <Group title="Reciter" footer="Tap a name to choose it, or the arrow to hear a sample. Audio from Quran Foundation and mp3quran.net.">
       {RECITERS.map((r) => {
         const on = r.id === chosen;
         return (

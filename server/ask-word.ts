@@ -74,6 +74,12 @@ function fold(w: string): string {
   return w.replace(/aa/g, "a").replace(/ee/g, "i").replace(/oo/g, "u").replace(/ii/g, "i");
 }
 
+/* True when the words are a surah's name and nothing else ("al kahf", "yaseen", "yusuf"). */
+export function isSurahName(q: string): boolean {
+  const w = fold(q.trim().replace(/^the /, "").replace(/[\s-]/g, ""));
+  return /^[a-z]{2,20}$/.test(w) && (SURAH_NAMES.has(w) || SURAH_NAMES.has(fold(`al${w}`)));
+}
+
 /* The one word searched, or null when the search is not a single plain word (or names a surah). */
 export function singleWord(q: string): string | null {
   const w = q.trim().replace(/^(?:the|a|an) /, "");

@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Directory, File, Paths } from "expo-file-system";
 
 import type { SurahAbout } from "./about";
+import { failureForStatus, type AskFailure } from "./askFailure";
+import { ayahsFirst, needsAyahs } from "./askOrder";
 import { seedAnswer } from "./askSeed";
 import { RESYNC_MS, VERSE_AUDIO_BASE, absolute, isStale, type QfChapter } from "./qf";
 import { SURAHS } from "./tanzil";
@@ -451,7 +453,8 @@ export async function surahAudio(surah: number, reciterId: number): Promise<Sura
 /* `near`: a place only close to what was asked, listed after the rest; `related`: what those are about. */
 /* `settled`: an empty answer that is final (a word no ayah uses). `english`: each place's first ayah in
    English, sent with the answer when asked for (en=), so the list needs no second trip. */
-export type AskAnswer = { line: string; results: { ref: string; reason: string; near?: boolean }[]; related?: string; sorted?: boolean; vetted?: boolean; settled?: boolean; english?: Record<string, string> };
+/* `ayahsFirst`: made since ayahs lead and whole surahs follow (18 Dec). `unchecked`: the server's checker failed this time; shown once, never kept. */
+export type AskAnswer = { line: string; results: { ref: string; reason: string; near?: boolean }[]; related?: string; sorted?: boolean; vetted?: boolean; settled?: boolean; ayahsFirst?: boolean; unchecked?: boolean; english?: Record<string, string> };
 
 /*
   Answers already seen on this phone, kept for a week (owner, 14 Dec: as fast
@@ -478,15 +481,44 @@ const flagged = new Set<string>();
 function seeded(k: string): AskAnswer | null {
   return flagged.has(k) ? null : seedAnswer(k);
 }
+/*
+  An answer on the phone, as it is shown: ayahs first, whole surahs after
+  (askOrder.ts). One that is whole surahs only, from before ayahs led, is not
+  used; the server is asked again (`even` gives it anyway, for when the
+  server cannot be reached). The ordered copy is made once per answer, so the
+  list sees the same object every time.
+*/
+const ordered = new WeakMap<AskAnswer, AskAnswer>();
+function shown(a: AskAnswer | null | undefined, k: string, even = false): AskAnswer | null {
+  if (!a || (!even && needsAyahs(a, k))) return null;
+  let o = ordered.get(a);
+  if (!o) ordered.set(a, (o = ayahsFirst(a, k)));
+  return o;
+}
+
+/* One search request, given up after `ms` so nothing waits for ever on a dead connection. */
+async function askFetch(path: string, ms: number): Promise<Response> {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    return await fetch(`${API.replace(/\/$/, "")}/quran/${path}`, { headers: KEY ? { "x-durus-key": KEY } : {}, signal: c.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+const ASK_WAIT_MS = 25_000;
+/* Part of the address, so the copies kept between the phone and the server from before ayahs led (v=2) are not served again. */
+const ASK_V = 3;
+
 /* After a seed answer is shown, the server's current one is kept for next time (a reader's flag may have changed it). Never swapped on screen. */
 const refreshed = new Set<string>();
 function refreshQuietly(k: string): void {
   if (refreshed.has(k) || !quranApiConfigured()) return;
   refreshed.add(k);
-  fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2`, { headers: KEY ? { "x-durus-key": KEY } : {} })
+  askFetch(`ask?q=${encodeURIComponent(k)}&v=${ASK_V}`, ASK_WAIT_MS)
     .then((res) => (res.ok ? (res.json() as Promise<AskAnswer>) : null))
     .then((a) => {
-      if (a && Array.isArray(a.results) && a.results.length > 0) keepAsked(k, a);
+      if (a && Array.isArray(a.results) && a.results.length > 0 && !a.unchecked) keepAsked(k, a);
     })
     .catch(() => {});
 }
@@ -499,7 +531,8 @@ function loadAsked(): Promise<void> {
       const rows = raw ? (JSON.parse(raw) as [string, AskAnswer, number][]) : [];
       const now = Date.now();
       for (const [k, a, at] of rows) {
-        if (now - at < ASKED_TTL && !asked.has(k) && Array.isArray(a?.results)) {
+        /* One the server's checker could not read was kept by older versions of the app: dropped here. */
+        if (now - at < ASKED_TTL && !asked.has(k) && Array.isArray(a?.results) && !a.unchecked) {
           asked.set(k, a);
           askedAt.set(k, at);
         }
@@ -533,7 +566,7 @@ const settledEmpty = new Map<string, AskAnswer>();
 export function askedBefore(q: string): AskAnswer | null {
   const k = askKey(q);
   if (k.length < 3) return null;
-  return asked.get(k) ?? seeded(k) ?? settledEmpty.get(k) ?? null;
+  return shown(asked.get(k), k) ?? shown(seeded(k), k) ?? settledEmpty.get(k) ?? null;
 }
 /* Loads the phone's saved answers early (Search tab mount), so the first search can use them. */
 export function warmAsked(): Promise<void> {
@@ -557,30 +590,61 @@ export function askKey(q: string): string {
   into the phone's verse cache (loadVerseTranslations finds it there).
 */
 export async function askQuran(q: string, translationId?: number): Promise<AskAnswer | null> {
+  return (await askQuranResult(q, translationId)).answer;
+}
+
+/*
+  The same, saying why when there is no answer (askFailure.ts): the server
+  could not be reached, it is busy (its models are out or down), or this
+  address has searched too much. A failure is never an empty answer, so the
+  list can say so instead of "Nothing found" (owner, 18 Dec). `status` is the
+  reply's, when there was one.
+*/
+export type AskOutcome = { answer: AskAnswer | null; failed?: AskFailure; status?: number };
+export async function askQuranResult(q: string, translationId?: number): Promise<AskOutcome> {
   const k = askKey(q);
-  if (k.length < 3) return null;
+  if (k.length < 3) return { answer: null };
   await loadAsked();
-  const hit = asked.get(k) ?? settledEmpty.get(k);
-  if (hit) return hit;
-  const seed = seeded(k);
+  const hit = shown(asked.get(k), k) ?? settledEmpty.get(k);
+  if (hit) return { answer: hit };
+  const seed = shown(seeded(k), k);
   if (seed) {
     refreshQuietly(k);
-    return seed;
+    return { answer: seed };
   }
-  if (!quranApiConfigured()) return null;
+  /* Whole surahs only, from before ayahs led: better than nothing if the server cannot answer. */
+  const old = shown(asked.get(k) ?? seeded(k), k, true);
+  if (!quranApiConfigured()) return { answer: old };
+  const failed = (why: AskFailure, status?: number): AskOutcome => (old ? { answer: old } : { answer: null, failed: why, status });
+  const fresh = fromServer(k, translationId, failed);
+  /* With an older answer in hand the server gets a few seconds, not the whole wait; its answer is still kept for next time. */
+  if (!old) return fresh;
+  let t: ReturnType<typeof setTimeout> | null = null;
+  const wait = new Promise<AskOutcome>((r) => (t = setTimeout(() => r({ answer: old }), OLD_WAIT_MS)));
+  return Promise.race([fresh, wait]).finally(() => t && clearTimeout(t));
+}
+const OLD_WAIT_MS = 6000;
+async function fromServer(k: string, translationId: number | undefined, failed: (why: AskFailure, status?: number) => AskOutcome): Promise<AskOutcome> {
+  const started = Date.now();
   try {
     const en = translationId ? `&en=${translationId}` : "";
-    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&v=2${en}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
-    if (!res.ok) return null;
+    const res = await askFetch(`ask?q=${encodeURIComponent(k)}&v=${ASK_V}${en}`, ASK_WAIT_MS);
+    if (!res.ok) return failed(failureForStatus(res.status), res.status);
     const { english, ...a } = (await res.json()) as AskAnswer;
-    if (!a || !Array.isArray(a.results)) return null;
+    if (!a || !Array.isArray(a.results)) return failed("busy", res.status);
     if (english && translationId) await keepVerseTranslations(english, translationId);
-    /* Only answers with places are kept; an empty one is asked again next time, unless it is final. */
-    if (a.results.length > 0) keepAsked(k, a);
-    else if (a.settled) settledEmpty.set(k, a);
-    return a;
+    /* Only answers with places are kept; an empty one is asked again next time, unless it is final.
+       One the server's checker could not read this time is shown but not kept. */
+    if (a.results.length > 0) {
+      if (a.unchecked) return { answer: ayahsFirst(a, k) };
+      keepAsked(k, a);
+      return { answer: shown(a, k, true) };
+    }
+    if (a.settled) settledEmpty.set(k, a);
+    return { answer: a };
   } catch {
-    return null;
+    /* Given up by the wait above, or the connection itself failed. */
+    return failed(Date.now() - started >= ASK_WAIT_MS - 100 ? "slow" : "offline");
   }
 }
 
@@ -618,7 +682,7 @@ export async function askMore(q: string, not: string[]): Promise<AskAnswer | nul
   if (k.length < 3 || !quranApiConfigured()) return null;
   try {
     const list = not.slice(0, 60).join(",");
-    const res = await fetch(`${API.replace(/\/$/, "")}/quran/ask?q=${encodeURIComponent(k)}&not=${encodeURIComponent(list)}`, { headers: KEY ? { "x-durus-key": KEY } : {} });
+    const res = await askFetch(`ask?q=${encodeURIComponent(k)}&not=${encodeURIComponent(list)}`, ASK_WAIT_MS);
     if (!res.ok) return null;
     const a = (await res.json()) as AskAnswer;
     if (!a || !Array.isArray(a.results)) return null;

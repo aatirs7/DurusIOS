@@ -72,6 +72,8 @@ jest.mock('react-native-reanimated', () => {
     useDerivedValue: (fn) => ({ value: fn() }),
     useAnimatedRef: () => ({ current: null }),
     useAnimatedReaction: () => {},
+    useAnimatedSensor: () => ({ sensor: { value: { x: 0, y: 0, z: 0 } }, unregister: () => {}, isAvailable: false }),
+    SensorType: { ACCELEROMETER: 1, GYROSCOPE: 2, GRAVITY: 3, MAGNETIC_FIELD: 4, ROTATION: 5 },
     useEvent: () => () => {},
     setGestureState: () => {},
     scrollTo: (ref, x, y, animated) => ref.current?.scrollTo?.({ x, y, animated }),

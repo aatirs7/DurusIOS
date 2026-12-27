@@ -4,6 +4,8 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, 
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 
 import { FlowerGround } from "@/components/FlowerGround";
+import { SceneGround, type Words } from "@/scenes/SceneGround";
+import { isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -49,9 +51,11 @@ function Wash({ id, color, size, top, left, period, delay, peak }: { id: string;
 
 /* In the Flower theme the washes give way to the garden: sky, tiles, meadow and petals (./FlowerGround). */
 /* `frost`: Flower only, veils the meadow while text runs over it (Search results). */
-export function Breath({ calm = false, frost = false }: { calm?: boolean; frost?: boolean }) {
+/* `words`: private looks only, softens the picture where words sit straight on it (scenes/SceneGround). */
+export function Breath({ calm = false, frost = false, words }: { calm?: boolean; frost?: boolean; words?: Words }) {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
+  if (isPrivateKey(theme.key)) return <SceneGround look={theme.key} dark={theme.dark} calm={calm} frost={frost} words={words} />;
   if (theme.key === "flower") return <FlowerGround calm={calm} frost={frost} />;
   const big = Math.round(Math.max(width, height) * 0.9);
   /* Light paper washes a soft tint out, so day gets the stronger one; night

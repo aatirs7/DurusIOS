@@ -1,14 +1,16 @@
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { BOOKMARK_PATH } from "@/components/BookmarkGlyph";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
+import { haptics } from "@/lib/haptics";
 import { findAyah, findSurahs } from "@/quran/search";
 import { countRange } from "@/quran/status";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
@@ -162,6 +164,32 @@ export default function Read() {
     }));
   }, [maps]);
 
+  /* Drawn like the "?" beside it and the gear across from it: a flat lapis glyph, no box. */
+  const topBar = (
+    <TopBar
+      title="Read"
+      subtitle="The Quran, surah by surah"
+      guide="read"
+      left={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Bookmarks"
+          hitSlop={4}
+          onPress={() => {
+            haptics.select();
+            Keyboard.dismiss();
+            /* The bookmarks page (owner, 18 Dec: a page of its own, not a half sheet). */
+            router.push("/bookmarks" as Href);
+          }}
+          style={({ pressed }) => ({ width: 32, height: 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 1 : 0.7 })}
+        >
+          <Svg width={19} height={19} viewBox="0 0 24 24" fill="none">
+            <Path d={BOOKMARK_PATH} stroke={theme.colors.lapis} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </Pressable>
+      }
+    />
+  );
   const findBar = (
     <Glass ref={spot("read.find")} interactive style={s.find}>
       <Svg width={17} height={17} viewBox="0 0 24 24">
@@ -188,7 +216,7 @@ export default function Read() {
   const header = finding ? (
     place ? (
       place.ayah === null ? (
-        <Text color="inkSoft" style={{ textAlign: "center", paddingVertical: space(2) }}>
+        <Text bare color="inkSoft" style={{ textAlign: "center", paddingVertical: space(2) }}>
           {`${SURAHS[place.surah - 1].en} has ${SURAHS[place.surah - 1].ayahs} ayahs`}
         </Text>
       ) : (
@@ -210,7 +238,7 @@ export default function Read() {
         </Pressable>
       )
     ) : found.length === 0 ? (
-      <Text color="inkSoft" style={{ textAlign: "center", paddingTop: space(3) }}>
+      <Text bare color="inkSoft" style={{ textAlign: "center", paddingTop: space(3) }}>
         No surah by that name or number
       </Text>
     ) : (
@@ -243,7 +271,7 @@ export default function Read() {
       ) : null}
       {bookmarks.length > 0 ? (
         <View style={{ paddingBottom: space(2.5), gap: space(1) }}>
-          <Text
+          <Text bare
             variant="eyebrow"
             color="inkSoft"
             style={{ textAlign: "center" }}
@@ -298,8 +326,8 @@ export default function Read() {
   if (by === "juz" && !finding) {
     return (
       <Screen tab>
-        <Breath />
-        <TopBar title="Read" subtitle="The Quran, surah by surah" guide="read" />
+        <Breath words="page" />
+        {topBar}
         {findBar}
         <FlatList
           data={juzRows}
@@ -342,8 +370,8 @@ export default function Read() {
 
   return (
     <Screen tab>
-      <Breath />
-      <TopBar title="Read" subtitle="The Quran, surah by surah" guide="read" />
+      <Breath words="page" />
+      {topBar}
       {findBar}
       <FlatList
         data={finding ? found : SURAHS}
