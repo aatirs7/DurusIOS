@@ -108,7 +108,7 @@ if not alive("launch"):
 
 FORWARD = ["Begin", "Continue", "Continue without an account", "Not now", "Skip", "Skip for now", "Start", "Done", "Got it", "Next"]
 named = False
-for step in range(16):
+for step in range(24):
     seen = nodes()
     words = {t.strip().lower() for t, *_ in seen} | {d.strip().lower() for _, d, *_ in seen}
     if {"barakah", "progress"} <= words:
@@ -122,6 +122,9 @@ for step in range(16):
         shot("setup-keyboard")
         adb("shell", "input", "text", "Test")
         time.sleep(1)
+        # Done puts the keyboard away: the buttons are under it.
+        adb("shell", "input", "keyevent", "66")
+        time.sleep(2)
     hit = tap_words(*FORWARD)
     print("setup", step, "tapped", hit, flush=True)
     time.sleep(3)
@@ -135,7 +138,9 @@ else:
     problems.append("Setup never reached the tabs")
 
 for tab in ["Read", "Progress", "Learn", "Barakah", "Search"]:
-    while tap_words("Skip"):
+    for _ in range(3):
+        if not tap_words("Skip"):
+            break
         time.sleep(1)
     hit = tap_words(tab)
     if not hit:
