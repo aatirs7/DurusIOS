@@ -86,6 +86,11 @@ def go(path, wait=4):
 # Still pictures: a screen that never stops moving cannot be read.
 for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
     adb("shell", "settings", "put", "global", scale, "0")
+# The emulator's own apps stall while it starts, and their messages would sit on top of ours.
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1")
+adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
+time.sleep(30)
+adb("logcat", "-G", "16M")
 adb("logcat", "-c")
 # The bare phone, to tell its own faults (a clipped status bar) from the app's.
 shot("phone-itself")
@@ -182,6 +187,9 @@ log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
 keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]
 (OUT / "log.txt").write_text("\n".join(keep[-1500:]), encoding="utf8")
 print("\n".join(keep[-60:]))
+# The whole log too: why something stopped is often said under another name.
+noise = re.compile(r"uiautomator|/chatty|HWUI|EGL_emulation|gralloc|goldfish|OpenGLRenderer|app_time_stats")
+(OUT / "log-full.txt").write_text("\n".join([ln for ln in log.splitlines() if not noise.search(ln)][-60000:]), encoding="utf8")
 print("Frames:", adb("shell", "dumpsys", "gfxinfo", PKG).decode(errors="replace")[:900])
 print("PROBLEMS:", problems or "none")
 sys.exit(1 if problems else 0)
