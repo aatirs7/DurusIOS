@@ -25,6 +25,7 @@ import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { ProgressBackupGate } from "@/components/ProgressBackupGate";
 import { UsageGate } from "@/components/UsageGate";
+import { OneRoot } from "@/components/OneRoot";
 import { oneCopy } from "@/lib/oneCopy";
 import { AwayReminder } from "@/components/AwayReminder";
 import { GuideHost } from "@/components/Guide";
@@ -393,6 +394,7 @@ export default function RootLayout() {
       migrations, the seed and the local account row - never on Clerk, whose
       isLoaded can require a network round trip.
     */
+    <OneRoot>
     <ClerkProvider
       publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!}
       tokenCache={tokenCache}
@@ -459,5 +461,6 @@ export default function RootLayout() {
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ClerkProvider>
+    </OneRoot>
   );
 }

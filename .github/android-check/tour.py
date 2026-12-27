@@ -72,6 +72,13 @@ def alive(where):
     return False
 
 
+def looks_right(where):
+    """The app can be open and still be on its error page."""
+    if any("something went wrong" in t.lower() for t, *_ in nodes()):
+        problems.append(f"Something went wrong: {where}")
+        print(problems[-1], flush=True)
+
+
 def back():
     adb("shell", "input", "keyevent", "4")
 
@@ -79,8 +86,14 @@ def back():
 def go(path, wait=4):
     adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"durus://{path}", PKG)
     time.sleep(wait)
+    # Tips and offers would hide the page itself.
+    for _ in range(2):
+        if not tap_words("Skip", "Don't download", "Don\u2019t download"):
+            break
+        time.sleep(1)
     shot(path or "root")
     alive(path)
+    looks_right(path)
 
 
 # Still pictures: a screen that never stops moving cannot be read.
@@ -165,7 +178,9 @@ if field:
     time.sleep(10)
     shot("search-results")
     alive("search")
+    # The keyboard may still be up, and takes the first Back.
     back()
+    time.sleep(2)
 
 for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "words", "lessons", "review", "quiz", "recite", "revise",
              "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/phone", "settings/offline",
@@ -186,6 +201,16 @@ go("settings", wait=10)
 # Pages reopened from further back in the stack, which once closed the app.
 for path in ["surah/18", "stats", "surah/1", "settings", "surah/18", "stats", "settings"]:
     go(path)
+
+# Closed with Back and opened again at once: the new window once started
+# before the old one had gone, and stayed on the error page.
+for turn in range(3):
+    for _ in range(12):
+        back()
+        time.sleep(0.4)
+        if PKG not in adb("shell", "dumpsys", "activity", "activities").decode(errors="replace").split("ResumedActivity", 1)[-1][:200]:
+            break
+    go("settings", wait=6)
 
 log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
 keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]
