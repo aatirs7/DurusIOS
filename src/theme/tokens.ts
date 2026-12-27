@@ -366,7 +366,7 @@ export type SceneSky = Readonly<{ top: Hex; mid: Hex; low: Hex }>;
 /* The welcome's own sky (src/gift/Opening): one horizon at night and again at sunrise. */
 export const GIFT_SKY = {
   night: { top: "#04061a", mid: "#0b1038", low: "#2a2260", glow: "#8a4f8f", ember: "#f0a27c", far: "#1d1c52", mid2: "#141642", near: "#0a0c2a", water: "#0d1138", shine: "#5a4d94" },
-  dawn: { top: "#8fb3e2", mid: "#f3cdb9", low: "#ffe3b0", glow: "#ffd18c", ember: "#fff3d6", far: "#c9a0b4", mid2: "#94709a", near: "#5a477c", water: "#e9b79f", shine: "#fff0cf" },
+  dawn: { top: "#e6a6d0", mid: "#fbc6d3", low: "#ffe2bd", glow: "#ffcf9a", ember: "#fff3e2", far: "#dda6c4", mid2: "#b0749f", near: "#7c4a80", water: "#f3b3bd", shine: "#fff0e0" },
   light: { star: "#fdf8ea", warm: "#ffe2a6", cool: "#bcd3ff", blush: "#ffc6d8", gold: "#e9c47c", goldDeep: "#b98a45", goldPale: "#fff0c9" },
   ink: { night: "#fbf5e6", soft: "#cfc9ea", dawn: "#33244f", dawnSoft: "#5c4568" },
 } as const;

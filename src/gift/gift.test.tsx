@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
+import { ayahToShow, duaFor, knownGift, nextChoice, useExtras, type Gift } from "@/state/extras";
 
-import { leafOf, surround } from "./art/door";
-import { border, canopy, grove, loose, spray, vista, wing } from "./art/garden";
+import { approach, castleFront, mist, post, views } from "./art/castle";
+import { leafOf, plan, surround } from "./art/door";
+import { avenue, border, canopy, grove, heavens, lawn, loose, skyline, spray, vista, wing } from "./art/garden";
+import { pace } from "./art/walk";
 import { GiftHost, GiftLinks } from "./GiftHost";
 import { NameBehind } from "./NameBehind";
 import { SendAyah } from "./SendAyah";
@@ -24,7 +26,7 @@ const gift: Gift = {
 };
 
 beforeEach(() => {
-  useExtras.setState({ looks: [], gift: null, welcomed: false, duaSeen: null, _hydrated: true });
+  useExtras.setState({ looks: [], gift: null, welcomed: false, duaSeen: null, choseAt: null, _hydrated: true });
   useGiftShow.setState({ show: null });
 });
 
@@ -67,7 +69,7 @@ const toDoor = async () => {
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
   await pass(600);
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
-  await pass(2500);
+  await pass(7000);
 };
 
 it("writes her name, goes through the door, and each place can be opened in any order", async () => {
@@ -84,8 +86,11 @@ it("writes her name, goes through the door, and each place can be opened in any 
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
   await pass(600);
   expect(screen.getByLabelText("I built this for you.")).toBeTruthy();
+  expect(screen.getByLabelText("You're the only one on earth who has ever seen this :)")).toBeTruthy();
+  /* The greeting is gone, not only faded: it cannot blink back. */
+  expect(screen.queryByLabelText("Assalamu alaikum,")).toBeNull();
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
-  await pass(2500);
+  await pass(7000);
   expect(screen.queryByTestId("gift-garden")).toBeNull();
   expect(screen.getByTestId("gift-door", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByLabelText("Step inside")).toBeNull();
@@ -106,6 +111,10 @@ it("writes her name, goes through the door, and each place can be opened in any 
   expect(screen.getByLabelText("Look for the glow")).toBeTruthy();
   /* No page of it stands on the night desert. */
   expect(screen.queryByTestId("scene-desert", { includeHiddenElements: true })).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  /* How she can choose one back, and how often. */
+  expect(screen.getByText("Choose for A's home page")).toBeTruthy();
+  expect(screen.getByLabelText("You get one a month, so pick a good one :)")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
   expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
   jest.useRealTimers();
@@ -146,6 +155,24 @@ it("draws the garden, and the door for any places", () => {
   }
 });
 
+it("walks to the castle: its foot starts at the end of the path and the door ends as the whole screen", () => {
+  for (const [w, h] of [[393, 852], [375, 667], [440, 956]]) {
+    const c = approach(w, h);
+    const p = plan(w, h);
+    expect(c.zoom).toBeGreaterThan(15);
+    expect(c.fy + (p.foot * p.u - c.fy) * c.s0).toBeCloseTo(skyline(h) + 3 * Math.min(w / 393, h / 760), 3);
+    const v = views(w, h);
+    expect(v.near.x).toBeLessThan(0);
+    expect(v.near.x + v.near.w).toBeGreaterThan(w);
+    const art = castleFront(w, h, ["dubai", "mughal", "jade", "chicago"]) + castleFront(w, h, []) + mist(w, h) + ([0, 1, 2, 3] as const).map((k) => post(k, 200)).join("") + heavens(w, h) + lawn(w, h) + avenue(w, h, c);
+    expect(art).not.toMatch(/NaN|undefined|Infinity/);
+  }
+  /* Nearer things are passed sooner, and are gone once passed. */
+  expect(pace(0.5, 1)).toBe(2);
+  expect(pace(0.5, 1.5)).toBeGreaterThan(2);
+  expect(pace(0.5, 3)).toBe(0);
+});
+
 it("takes her name as a drawing only when it is one", () => {
   const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
   const p = Array.from({ length: 40 }, (_, k) => k).join(" ");
@@ -180,6 +207,9 @@ it("lets each choose an ayah for the other, nobody else, and asks twice", async 
   useExtras.setState({ gift });
   const hers = await render(<SendAyah surah={13} ayah={28} />);
   expect(screen.getByText("Choose for A's home page")).toBeTruthy();
+  /* Hers is one a month; the giver's is not counted. */
+  await act(async () => useExtras.setState({ choseAt: new Date().toISOString() }));
+  expect(screen.getByText(/^You have chosen for this month\. The next one opens [A-Z][a-z]+ 1$/)).toBeTruthy();
   await hers.unmount();
   useExtras.setState({ gift: { ...gift, role: "giver" } });
   await render(<SendAyah surah={13} ayah={28} />);
@@ -187,6 +217,15 @@ it("lets each choose an ayah for the other, nobody else, and asks twice", async 
   await act(async () => fireEvent.press(screen.getByText("Tap again to put it on Haya's home page")));
   /* Signed out here, so it says so rather than pretending. */
   expect(screen.getByText("Not saved. Tap to try again")).toBeTruthy();
+});
+
+it("opens her next choice on the first of the month", () => {
+  const now = new Date("2026-12-27T12:00:00Z");
+  expect(nextChoice(null, now)).toBeNull();
+  expect(nextChoice("2026-11-30T23:59:00Z", now)).toBeNull();
+  expect(nextChoice("2025-12-27T12:00:00Z", now)).toBeNull();
+  expect(nextChoice("not a date", now)).toBeNull();
+  expect(nextChoice("2026-12-01T00:00:00Z", now)?.toISOString()).toBe("2027-01-01T00:00:00.000Z");
 });
 
 it("shows a sent ayah until it is opened, and through that day", () => {

@@ -124,7 +124,10 @@ export function leaf(id: string, x: number, y: number, l: number, turn: number):
 
 /* Where the ground begins, and the path across it: its middle and half its width at depth t, 0 far to 1 near. */
 export const skyline = (h: number) => h * 0.645;
-const path = (w: number, t: number) => ({ x: w * (0.5 + 0.13 * Math.sin(t * 5.2 + 0.4) * (0.25 + t * 0.75)), half: w * (0.006 + 0.13 * Math.pow(t, 1.25)) });
+type Way = (w: number, t: number) => { x: number; half: number };
+const path: Way = (w, t) => ({ x: w * (0.5 + 0.13 * Math.sin(t * 5.2 + 0.4) * (0.25 + t * 0.75)), half: w * (0.006 + 0.13 * Math.pow(t, 1.25)) });
+/* Where it meets the sky. */
+export const pathX = (w: number) => path(w, 0).x;
 /* Two colors mixed. */
 const mix = (a: string, b: string, t: number) => {
   const ch = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
@@ -161,18 +164,17 @@ function pen() {
     path: () => d,
   };
 }
-function fields(w: number, h: number): string {
+function fields(w: number, h: number, way: Way = path, ROWS = 31): string {
   const top = skyline(h) + 7;
   const deep = h - top;
   let out = "";
-  const ROWS = 31;
   for (let i = 0; i < ROWS; i++) {
     const t = i / (ROWS - 1);
     const d = Math.pow(t, 1.5);
     const y = top + deep * d;
     const r = 0.95 + 6.4 * Math.pow(t, 1.3);
     const air = Math.max(0, 0.6 - t * 1.1);
-    const p = path(w, d);
+    const p = way(w, d);
     const petals: Partial<Record<Tone, [ReturnType<typeof pen>, ReturnType<typeof pen>]>> = {};
     const hearts = pen();
     const under = pen();
@@ -211,42 +213,62 @@ function fields(w: number, h: number): string {
   return `<g fill="none" stroke-linecap="round">${out}</g>`;
 }
 
-/* Everything beyond the bushes. */
-export function vista(w: number, h: number): string {
+const stop = (o: number, c: string, a = 1) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`;
+
+/* The sky, the low sun and the hills. */
+export function heavens(w: number, h: number): string {
   const y0 = skyline(h);
   const s = Math.min(w / 393, h / 760);
-  const cx = path(w, 0).x;
-  const stop = (o: number, c: string, a = 1) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`;
-  let way = "";
-  let back = "";
-  for (let i = 0; i <= 26; i++) {
-    const t = i / 26;
-    const p = path(w, t);
-    const y = y0 + 2 + (h - y0) * t;
-    way += `${i ? "L" : "M"}${n(p.x - p.half)} ${n(y)}`;
-    back = `L${n(p.x + p.half)} ${n(y)}${back}`;
-  }
   return `<defs>
 <linearGradient id="gvs" x1="0" y1="0" x2="0" y2="1">${stop(0, G.skyTop)}${stop(0.34, G.skyMid)}${stop(0.62, G.skyLow)}</linearGradient>
-<radialGradient id="gvl" gradientUnits="userSpaceOnUse" cx="${n(cx + 26 * s)}" cy="${n(y0 - 44 * s)}" r="${n(w * 0.85)}">${stop(0, G.light, 0.95)}${stop(0.22, G.light, 0.6)}${stop(1, G.light, 0)}</radialGradient>
+<radialGradient id="gvl" gradientUnits="userSpaceOnUse" cx="${n(pathX(w) + 26 * s)}" cy="${n(y0 - 44 * s)}" r="${n(w * 0.85)}">${stop(0, G.light, 0.95)}${stop(0.22, G.light, 0.6)}${stop(1, G.light, 0)}</radialGradient>
 <linearGradient id="gvc" x1="0" y1="0" x2="0" y2="1">${stop(0, G.white, 0.95)}${stop(1, G.cloud, 0.25)}</linearGradient>
 <linearGradient id="gvf" x1="0" y1="0" x2="0" y2="1">${stop(0, G.far)}${stop(0.32, G.haze)}</linearGradient>
 <linearGradient id="gvm" x1="0" y1="0" x2="0" y2="1">${stop(0, G.farNear)}${stop(0.3, G.haze)}</linearGradient>
-<linearGradient id="gvg" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y0)}" x2="0" y2="${n(h)}">${stop(0, G.groundFar)}${stop(0.3, G.ground)}${stop(1, G.groundDeep)}</linearGradient>
-<linearGradient id="gvm2" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y0 - 26 * s)}" x2="0" y2="${n(y0 + 74 * s)}">${stop(0, G.haze, 0)}${stop(0.42, G.haze, 0.85)}${stop(1, G.haze, 0)}</linearGradient>
-<linearGradient id="gvp" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y0)}" x2="0" y2="${n(h)}">${stop(0, G.white)}${stop(1, G.pathNear)}</linearGradient>
 </defs>
 <rect width="${w}" height="${h}" fill="url(#gvs)"/>
 ${cloud(w * 0.14, h * 0.2, 17 * s, "url(#gvc)", 0.5)}${cloud(w * 0.9, h * 0.14, 20 * s, "url(#gvc)", 0.55)}${cloud(w * 0.86, h * 0.46, 13 * s, "url(#gvc)", 0.6)}${cloud(w * 0.1, h * 0.5, 15 * s, "url(#gvc)", 0.65)}
 <rect width="${w}" height="${h}" fill="url(#gvl)"/>
 ${ridge(w, h, (x) => y0 - s * (50 + 20 * Math.cos((x / w) * 7.4 + 0.5) + 9 * Math.sin((x / w) * 15 + 2)), "url(#gvf)")}
-${ridge(w, h, (x) => y0 - s * (24 + 11 * Math.cos((x / w) * 9 + 2.4) + 5 * Math.sin((x / w) * 17)), "url(#gvm)")}
-<g opacity="0.93">${castleAt(cx, y0 + 3 * s, 0.98 * s)}</g>
+${ridge(w, h, (x) => y0 - s * (24 + 11 * Math.cos((x / w) * 9 + 2.4) + 5 * Math.sin((x / w) * 17)), "url(#gvm)")}`;
+}
+
+/* The ground, the path and the flowers, the sky left clear. `way` is the path to draw. */
+function meadow(w: number, h: number, way: Way, rows: number): string {
+  const y0 = skyline(h);
+  const s = Math.min(w / 393, h / 760);
+  const cx = pathX(w);
+  let edge = "";
+  let back = "";
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    const p = way(w, t);
+    const y = y0 + 2 + (h - y0) * t;
+    edge += `${i ? "L" : "M"}${n(p.x - p.half)} ${n(y)}`;
+    back = `L${n(p.x + p.half)} ${n(y)}${back}`;
+  }
+  return `<defs><linearGradient id="gvg" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y0)}" x2="0" y2="${n(h)}">${stop(0, G.groundFar)}${stop(0.3, G.ground)}${stop(1, G.groundDeep)}</linearGradient>
+<linearGradient id="gvp" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y0)}" x2="0" y2="${n(h)}">${stop(0, G.white)}${stop(1, G.pathNear)}</linearGradient></defs>
 <path d="M0 ${n(y0 + 6 * s)}Q${n(w * 0.28)} ${n(y0 - 4 * s)} ${n(cx)} ${n(y0 + 1 * s)}T${n(w)} ${n(y0 + 5 * s)}V${n(h)}H0z" fill="url(#gvg)"/>
-<path d="${way}${back}z" fill="url(#gvp)" stroke="${G.groundDeep}" stroke-opacity="0.25" stroke-width="1.6"/>
-${treeAt(w * 0.31, y0 + 11 * s, 30 * s, 301, 0.62, 0.5)}${treeAt(w * 0.7, y0 + 12 * s, 34 * s, 302, 0.66, 0.5)}
-<rect y="${n(y0 - 26 * s)}" width="${w}" height="${n(100 * s)}" fill="url(#gvm2)"/>
-${fields(w, h)}`;
+<path d="${edge}${back}z" fill="url(#gvp)" stroke="${G.groundDeep}" stroke-opacity="0.25" stroke-width="1.6"/>
+${fields(w, h, way, rows)}`;
+}
+/* The ground she sees from the garden, and the ground she walks over: there the path runs straight to `from`, so it looks the same however near she is. */
+export const lawn = (w: number, h: number): string => {
+  const y0 = skyline(h);
+  const s = Math.min(w / 393, h / 760);
+  return `${treeAt(w * 0.31, y0 + 11 * s, 30 * s, 301, 0.62, 0.5)}${treeAt(w * 0.7, y0 + 12 * s, 34 * s, 302, 0.66, 0.5)}${meadow(w, h, path, 31)}`;
+};
+export const avenue = (w: number, h: number, from: { fx: number; fy: number }): string => {
+  const y0 = skyline(h) + 2;
+  return meadow(w, h, (_, t) => ({ x: from.fx, half: (y0 + (h - y0) * t - from.fy) * 0.3 }), 22);
+};
+
+/* Everything beyond the bushes, in one. */
+export function vista(w: number, h: number): string {
+  const y0 = skyline(h);
+  const s = Math.min(w / 393, h / 760);
+  return `${heavens(w, h)}<g opacity="0.93">${castleAt(pathX(w), y0 + 3 * s, 0.98 * s)}</g>${lawn(w, h)}`;
 }
 
 export type Side = "l" | "r";

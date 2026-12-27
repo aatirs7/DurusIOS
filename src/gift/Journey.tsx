@@ -16,6 +16,7 @@ import { GIFT_GARDEN, GIFT_SKY, PRIVATE_NAMES, THEMES, withAlpha } from "@/theme
 import { FONTS } from "@/theme/typography";
 
 import { ground } from "./art/sky";
+import { DawnFrame } from "./Garden";
 import { Opening } from "./Opening";
 import { Arrive, Gilt, Pill } from "./parts";
 import { Words } from "./Words";
@@ -142,33 +143,44 @@ function arabicOf(ref: string): string | null {
   }
 }
 
-/* The ayah the day breaks on. */
-function Sunrise({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: () => void }) {
+/* The foot of the open sky at sunrise: just above the tallest tower. */
+const skyFoot = (w: number, h: number) => {
+  const { u, tall, line } = ground(w);
+  return h - tall + line - 176 * u;
+};
+
+/* The ayah the day breaks on, in the middle of the sky between the blossom and the towers. */
+function Sunrise({ gift, w, h, still, onNext }: { gift: Gift; w: number; h: number; still: boolean; onNext: () => void }) {
   const insets = useSafeAreaInsets();
   const end = gift.ending;
   const arabic = end?.ayah ? arabicOf(end.ayah) : null;
+  const low = skyFoot(w, h);
+  const k = Math.max(0.78, Math.min(1, (low - insets.top) / 440));
   return (
-    <View testID="gift-sunrise" style={[StyleSheet.absoluteFill, { paddingTop: insets.top + space(6), paddingBottom: insets.bottom + space(3), paddingHorizontal: MARGIN }]}>
-      <View style={{ flex: 1, alignItems: "center", gap: space(1.5) }}>
+    <View testID="gift-sunrise" style={[StyleSheet.absoluteFill, { paddingBottom: insets.bottom + space(3) }]}>
+      <View style={{ position: "absolute", left: MARGIN, right: MARGIN, top: insets.top + space(2) * k, height: low - insets.top - space(2) * k, alignItems: "center", justifyContent: "center", gap: space(1.5) * k }}>
+        <Words at={200} still={still} text={"One sunrise,\nover all of your places"} style={{ fontFamily: FONTS.uiMedium, fontSize: 27 * k, lineHeight: 35 * k, letterSpacing: -0.5, color: GIFT_GARDEN.ink }} />
         {arabic ? (
-          <Arrive at={200} ms={1600} still={still}>
-            <Text maxFontSizeMultiplier={1.1} selectable={false} style={[s.arabic, { color: GIFT_SKY.ink.dawn }]}>
+          <Arrive at={1200} ms={1600} still={still}>
+            <Text maxFontSizeMultiplier={1.1} selectable={false} style={[s.arabic, { fontSize: 25 * k, lineHeight: 50 * k, color: GIFT_GARDEN.ink }]}>
               {arabic}
             </Text>
           </Arrive>
         ) : null}
-        {end ? <Words at={1100} still={still} text={end.text} style={{ maxWidth: 340, fontFamily: FONTS.uiMedium, fontSize: 23, lineHeight: 32, color: GIFT_SKY.ink.dawn }} /> : null}
+        {end ? <Words at={2200} still={still} text={end.text} style={{ maxWidth: 350, fontFamily: FONTS.uiMedium, fontSize: 21 * k, lineHeight: 29 * k, color: GIFT_GARDEN.ink }} /> : null}
         {end?.ref ? (
-          <Arrive at={2800} still={still}>
-            <Text maxFontSizeMultiplier={1.15} style={[s.small, { color: GIFT_SKY.ink.dawnSoft }]}>
+          <Arrive at={3000} still={still}>
+            <Text maxFontSizeMultiplier={1.15} style={[s.small, { fontSize: 15 * k, color: GIFT_GARDEN.inkSoft }]}>
               {end.ref}
             </Text>
           </Arrive>
         ) : null}
       </View>
-      <Arrive at={3200} still={still}>
-        <Gilt dawn label="Continue" onPress={onNext} />
-      </Arrive>
+      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "flex-end" }}>
+        <Arrive at={3600} still={still}>
+          <Gilt dawn solid label="Continue" onPress={onNext} />
+        </Arrive>
+      </View>
     </View>
   );
 }
@@ -214,11 +226,17 @@ export function Journey({ gift, still, onNext }: { gift: Gift; still: boolean; o
   const top = insets.top + space(1.5);
   const at = useMemo(() => frames(places.length, w, h, top + 128), [places.length, w, h, top]);
   const air = useAnimatedStyle(() => ({ opacity: garden.value }));
+  const morning = useAnimatedStyle(() => ({ opacity: 1 - garden.value }));
   const day = phase === "dawn" || phase === "sunrise";
   return (
     <View style={{ flex: 1 }}>
       <World w={w} h={h} dawn={dawn} lit={lit} tilt={tilt} still={still} day={day} />
       {day ? <Sun w={w} h={h} dawn={dawn} /> : null}
+      {day ? (
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, morning]}>
+          <DawnFrame w={w} h={h} birds={skyFoot(w, h)} tilt={tilt} still={still} />
+        </Animated.View>
+      ) : null}
       {phase === "shore" || phase === "leaving" ? <Opening gift={gift} w={w} h={h} cam={cam} lit={lit} tilt={tilt} still={still} leaving={phase === "leaving"} onIn={() => setPhase((p) => (p === "shore" ? "leaving" : p))} /> : null}
       {phase === "leaving" || phase === "garden" || phase === "dawn" ? (
         <Animated.View testID="gift-windows" pointerEvents={phase === "garden" ? "box-none" : "none"} style={[StyleSheet.absoluteFill, air]}>
@@ -250,7 +268,7 @@ export function Journey({ gift, still, onNext }: { gift: Gift; still: boolean; o
           ) : null}
         </Animated.View>
       ) : null}
-      {phase === "sunrise" ? <Sunrise gift={gift} still={still} onNext={onNext} /> : null}
+      {phase === "sunrise" ? <Sunrise gift={gift} w={w} h={h} still={still} onNext={onNext} /> : null}
       {open !== null ? (
         <Place
           key={places[open].look}

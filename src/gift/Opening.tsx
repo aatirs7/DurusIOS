@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
 
@@ -10,17 +10,19 @@ import { MARGIN, space } from "@/theme/layout";
 import { GIFT_SKY } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
+import { approach } from "./art/castle";
 import { plan } from "./art/door";
 import { rnd } from "./art/sky";
 import { Door, Evening, Glint } from "./Door";
-import { Garden } from "./Garden";
+import { Castle, Garden, GardenBack, WALK_MS } from "./Garden";
 import { Arrive, Gilt } from "./parts";
 import { Words } from "./Words";
 import type { Tilt } from "./World";
 
 /*
   The first thing she sees (owner, 27 Dec): a pink garden with a few big
-  words (Garden). Its flowers part, and behind them stands a door made for her, with an enamel of each of her places and her name in
+  words (Garden). The path takes her to the castle at the end of it, whose
+  door was made for her, with an enamel of each of her places and her name in
   gold across the middle, and no words but the one to open it. She touches
   it: her name comes off the velvet in
   sparks, the leaves turn, and beyond them her places stand lit on one shore
@@ -159,13 +161,29 @@ export function Opening({ gift, w, h, cam, lit, tilt, still, leaving, onIn }: { 
   const insets = useSafeAreaInsets();
   const ink = useMemo(() => gift.nameInk ?? round(), [gift.nameInk]);
   const looks = useMemo(() => (gift.places ?? []).map((x) => x.look), [gift.places]);
-  /* The door is there under the flowers from the start, so it is drawn by the time they part. */
+  /* The door stands in the castle from the start, small and far off, so it is drawn long before she reaches it. */
   const [atDoor, setAtDoor] = useState(false);
+  const [near, setNear] = useState(false);
   const [touched, setTouched] = useState(false);
   const [written, setWritten] = useState(false);
   const p = useSharedValue(0);
   const open = useSharedValue(0);
   const d = plan(w, h);
+  /* The way from the garden to the door, 0 to 1, and how many times larger the castle looks by then. */
+  const walk = useSharedValue(still ? 1 : 0);
+  const way = useMemo(() => approach(w, h), [w, h]);
+  const { s0, fx, fy } = way;
+  const far = Math.log(way.zoom);
+  const z = useDerivedValue(() => Math.exp(far * walk.value));
+  /* A little rise and fall, as in walking, gone at both ends. */
+  const step = useAnimatedStyle(() => ({ transform: [{ translateY: Math.sin(walk.value * 44) * 2.6 * Math.sin(walk.value * 3.1416) }] }));
+  const castle = useAnimatedStyle(() => {
+    const q = walk.value >= 1 ? 1 : z.value * s0;
+    const lean = 1 / z.value;
+    const on = walk.value >= 1 ? 0 : 1;
+    return { transform: [{ translateX: (fx - w / 2) * (1 - q) + on * tilt.x.value * 3 * lean }, { translateY: (fy - h / 2) * (1 - q) + on * tilt.y.value * 1.8 * lean }, { scale: q }] };
+  });
+  const real = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (z.value * s0 - 0.32) / 0.12)) }));
   const fit = (cx: number, cy: number, most: number, high: number): Box => {
     const bw = Math.min(most, (high * ink.w) / ink.h);
     const bh = (bw * ink.h) / ink.w;
@@ -173,6 +191,8 @@ export function Opening({ gift, w, h, cam, lit, tilt, still, leaving, onIn }: { 
   };
   /* On the velvet of the door, and then in the sky beyond it. */
   const gate = fit(w / 2, d.mid * d.u, w * 0.5, 124 * d.f * d.u);
+  const { x: gx, y: gy, w: gw, h: gh } = gate;
+  const onDoor = useMemo(() => ({ x: gx, y: gy, w: gw, h: gh, d: ink.d, of: ink.w }), [gx, gy, gw, gh, ink]);
   const box = fit(w / 2, h * 0.31, w * 0.5, h * 0.25);
   const at = (b: Box, k: number): Spot => ({ x: b.x + (ink.p[k * 2] / ink.w) * b.w, y: b.y + (ink.p[k * 2 + 1] / ink.h) * b.h });
   const count = still ? 0 : ink.p.length / 2;
@@ -208,11 +228,23 @@ export function Opening({ gift, w, h, cam, lit, tilt, still, leaving, onIn }: { 
   return (
     <View testID="gift-opening" pointerEvents={leaving ? "none" : "box-none"} style={full}>
       <Evening w={w} h={h} cam={cam} lit={lit} still={still} />
-      <Door w={w} h={h} looks={looks} open={open} cam={cam} still={still} />
-      {/* The name in gold inlay; it comes off the door in sparks. */}
-      <Animated.View pointerEvents="none" style={[full, lift]}>
-        <Name ink={ink} name={name} box={gate} still={still} id="gate" />
-        {still || touched || !atDoor ? null : Array.from({ length: glints }, (_, k) => <Glint key={k} k={k} of={glints} size={26} {...at(gate, Math.floor(((k * 0.381 + 0.1) % 1) * (ink.p.length / 2)))} />)}
+      {atDoor ? null : (
+        <Animated.View pointerEvents="none" style={[full, step]}>
+          <GardenBack w={w} h={h} z={z} tilt={tilt} near={near} />
+        </Animated.View>
+      )}
+      <Animated.View pointerEvents="none" style={[full, step]}>
+        <Animated.View style={[full, castle]}>
+          {atDoor ? null : <Castle w={w} h={h} z={z} looks={looks} name={onDoor} near={near} />}
+          <Animated.View style={[full, real]}>
+            <Door w={w} h={h} looks={looks} open={open} cam={cam} still={still} />
+            {/* The name in gold inlay; it comes off the door in sparks. */}
+            <Animated.View style={[full, lift]}>
+              <Name ink={ink} name={name} box={gate} still={still} id="gate" />
+              {still || touched || !atDoor ? null : Array.from({ length: glints }, (_, k) => <Glint key={k} k={k} of={glints} size={26} {...at(gate, Math.floor(((k * 0.381 + 0.1) % 1) * (ink.p.length / 2)))} />)}
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
       </Animated.View>
       <Animated.View pointerEvents="none" style={[full, lean]}>
         {touched ? <Solid ink={ink} name={name} box={box} p={p} cam={cam} still={still} /> : null}
@@ -241,7 +273,29 @@ export function Opening({ gift, w, h, cam, lit, tilt, still, leaving, onIn }: { 
           </View>
         </Animated.View>
       ) : null}
-      {atDoor ? null : <Garden gift={gift} tilt={tilt} w={w} h={h} still={still} onDoor={() => setAtDoor(true)} />}
+      {atDoor ? null : (
+        <Animated.View style={[full, step]}>
+          <Garden
+            gift={gift}
+            tilt={tilt}
+            w={w}
+            h={h}
+            z={z}
+            walk={walk}
+            near={near}
+            still={still}
+            onNear={() => setNear(true)}
+            onWalk={() => {
+              walk.value = withDelay(200, withTiming(1, { duration: WALK_MS - 200, easing: Easing.inOut(Easing.sin) }));
+            }}
+            onDoor={() => {
+              walk.value = 1;
+              if (!still) haptics.select();
+              setAtDoor(true);
+            }}
+          />
+        </Animated.View>
+      )}
     </View>
   );
 }
