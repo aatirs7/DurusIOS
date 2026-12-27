@@ -1,0 +1,159 @@
+"""Walks the Android app on an emulator and keeps a picture of every screen.
+
+Run by .github/workflows/android-check.yml. Never signs in and types nothing
+but a made up first name. Fails if the app stops at any point.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+PKG = "com.elysiumventures.durus"
+OUT = Path("shots")
+OUT.mkdir(exist_ok=True)
+problems: list[str] = []
+count = 0
+
+
+def adb(*args, timeout=60):
+    return subprocess.run(["adb", *args], capture_output=True, timeout=timeout).stdout
+
+
+def shot(name):
+    global count
+    count += 1
+    safe = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    (OUT / f"{count:02d}-{safe}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def nodes():
+    """Every element on screen: its words and its box. Moving screens can refuse a dump, so it is tried again."""
+    for _ in range(4):
+        adb("shell", "rm", "-f", "/sdcard/ui.xml")
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        raw = adb("exec-out", "cat", "/sdcard/ui.xml")
+        try:
+            root = ET.fromstring(raw)
+        except ET.ParseError:
+            time.sleep(1)
+            continue
+        out = []
+        for n in root.iter("node"):
+            box = [int(v) for v in re.findall(r"\d+", n.get("bounds", ""))]
+            if len(box) == 4:
+                out.append((n.get("text") or "", n.get("content-desc") or "", n.get("class") or "", box))
+        return out
+    return []
+
+
+def tap(box):
+    adb("shell", "input", "tap", str((box[0] + box[2]) // 2), str((box[1] + box[3]) // 2))
+
+
+def tap_words(*words):
+    seen = nodes()
+    for w in words:
+        for text, desc, _, box in reversed(seen):
+            if w.lower() in (text.strip().lower(), desc.strip().lower()):
+                tap(box)
+                return w
+    return None
+
+
+def alive(where):
+    if adb("shell", "pidof", PKG).strip():
+        return True
+    problems.append(f"The app stopped at: {where}")
+    print(problems[-1], flush=True)
+    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(8)
+    return False
+
+
+def back():
+    adb("shell", "input", "keyevent", "4")
+
+
+def go(path, wait=4):
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", f"durus://{path}", PKG)
+    time.sleep(wait)
+    shot(path or "root")
+    alive(path)
+
+
+adb("logcat", "-c")
+start = adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120).decode(errors="replace")
+print(start, flush=True)
+time.sleep(3)
+shot("splash")
+time.sleep(12)
+shot("first-screen")
+if not alive("launch"):
+    print("Did not survive its first launch")
+
+FORWARD = ["Begin", "Continue", "Continue without an account", "Not now", "Skip", "Skip for now", "Start", "Done", "Got it", "Next"]
+named = False
+for step in range(16):
+    seen = nodes()
+    words = {t.strip().lower() for t, *_ in seen} | {d.strip().lower() for _, d, *_ in seen}
+    if {"barakah", "progress"} <= words:
+        print("Reached the tabs", flush=True)
+        break
+    field = [b for _, _, c, b in seen if c.endswith("EditText")]
+    if field and not named:
+        named = True
+        tap(field[0])
+        time.sleep(2)
+        shot("setup-keyboard")
+        adb("shell", "input", "text", "Test")
+        time.sleep(1)
+    hit = tap_words(*FORWARD)
+    print("setup", step, "tapped", hit, flush=True)
+    time.sleep(3)
+    shot(f"setup-{step}-{hit}")
+    if not alive(f"setup {step}"):
+        break
+else:
+    problems.append("Setup never reached the tabs")
+
+for tab in ["Read", "Progress", "Learn", "Barakah", "Search"]:
+    hit = tap_words(tab)
+    if not hit:
+        problems.append(f"No tab called {tab}")
+    time.sleep(4)
+    shot(f"tab-{tab}")
+    alive(f"tab {tab}")
+
+field = [b for _, _, c, b in nodes() if c.endswith("EditText")]
+if field:
+    tap(field[0])
+    time.sleep(2)
+    shot("search-keyboard")
+    adb("shell", "input", "text", "patience")
+    adb("shell", "input", "keyevent", "66")
+    time.sleep(10)
+    shot("search-results")
+    alive("search")
+    back()
+
+for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "words", "lessons", "review", "quiz", "recite", "revise",
+             "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/phone", "settings/offline",
+             "settings/learning", "settings/account", "settings/help", "sign-in", "welcome"]:
+    go(path)
+
+back()
+time.sleep(2)
+shot("after-back")
+adb("shell", "cmd", "uimode", "night", "yes")
+for path in ["home", "read", "surah/1", "settings"]:
+    go(path)
+
+log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
+keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]
+(OUT / "log.txt").write_text("\n".join(keep[-1500:]), encoding="utf8")
+print("\n".join(keep[-60:]))
+print("Frames:", adb("shell", "dumpsys", "gfxinfo", PKG).decode(errors="replace")[:900])
+print("PROBLEMS:", problems or "none")
+sys.exit(1 if problems else 0)
