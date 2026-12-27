@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
+import { ayahToShow, duaFor, knownGift, nextChoice, useExtras, type Gift } from "@/state/extras";
 
 import { approach, castleFront, mist, post, views } from "./art/castle";
 import { leafOf, plan, surround } from "./art/door";
@@ -26,7 +26,7 @@ const gift: Gift = {
 };
 
 beforeEach(() => {
-  useExtras.setState({ looks: [], gift: null, welcomed: false, duaSeen: null, _hydrated: true });
+  useExtras.setState({ looks: [], gift: null, welcomed: false, duaSeen: null, choseAt: null, _hydrated: true });
   useGiftShow.setState({ show: null });
 });
 
@@ -111,6 +111,10 @@ it("writes her name, goes through the door, and each place can be opened in any 
   expect(screen.getByLabelText("Look for the glow")).toBeTruthy();
   /* No page of it stands on the night desert. */
   expect(screen.queryByTestId("scene-desert", { includeHiddenElements: true })).toBeNull();
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  /* How she can choose one back, and how often. */
+  expect(screen.getByText("Choose for A's home page")).toBeTruthy();
+  expect(screen.getByLabelText("You get one a month, so pick a good one :)")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
   expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
   jest.useRealTimers();
@@ -203,6 +207,9 @@ it("lets each choose an ayah for the other, nobody else, and asks twice", async 
   useExtras.setState({ gift });
   const hers = await render(<SendAyah surah={13} ayah={28} />);
   expect(screen.getByText("Choose for A's home page")).toBeTruthy();
+  /* Hers is one a month; the giver's is not counted. */
+  await act(async () => useExtras.setState({ choseAt: new Date().toISOString() }));
+  expect(screen.getByText(/^You have chosen for this month\. The next one opens [A-Z][a-z]+ 1$/)).toBeTruthy();
   await hers.unmount();
   useExtras.setState({ gift: { ...gift, role: "giver" } });
   await render(<SendAyah surah={13} ayah={28} />);
@@ -210,6 +217,15 @@ it("lets each choose an ayah for the other, nobody else, and asks twice", async 
   await act(async () => fireEvent.press(screen.getByText("Tap again to put it on Haya's home page")));
   /* Signed out here, so it says so rather than pretending. */
   expect(screen.getByText("Not saved. Tap to try again")).toBeTruthy();
+});
+
+it("opens her next choice on the first of the month", () => {
+  const now = new Date("2026-12-27T12:00:00Z");
+  expect(nextChoice(null, now)).toBeNull();
+  expect(nextChoice("2026-11-30T23:59:00Z", now)).toBeNull();
+  expect(nextChoice("2025-12-27T12:00:00Z", now)).toBeNull();
+  expect(nextChoice("not a date", now)).toBeNull();
+  expect(nextChoice("2026-12-01T00:00:00Z", now)?.toISOString()).toBe("2027-01-01T00:00:00.000Z");
 });
 
 it("shows a sent ayah until it is opened, and through that day", () => {

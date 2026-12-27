@@ -50,6 +50,8 @@ type ExtrasState = Hydratable & {
   duaSeen?: string | null;
   /* The chosen ayah that was opened (its `at`), and the day it was. */
   ayahOpened?: { at: string; day: string } | null;
+  /* When she last chose an ayah for the other home page: she has one a month. */
+  choseAt?: string | null;
   setGift: (gift: Gift | null) => void;
   markWelcomed: () => void;
   markDuaSeen: (day: string) => void;
@@ -67,6 +69,7 @@ export const useExtras = create<ExtrasState>()(
       welcomed: false,
       duaSeen: null,
       ayahOpened: null,
+      choseAt: null,
       setGift: (gift) => set({ gift }),
       markWelcomed: () => set({ welcomed: true }),
       markDuaSeen: (duaSeen) => set({ duaSeen }),
@@ -111,7 +114,7 @@ export async function refreshExtras(getToken: () => Promise<string | null>): Pro
 }
 
 /* Chooses the ayah on the other one's home page. "preview": she is not switched on yet, so it came to the giver instead. */
-export async function sendAyah(surah: number, ayah: number): Promise<"sent" | "preview" | "failed"> {
+export async function sendAyah(surah: number, ayah: number): Promise<"sent" | "preview" | "month" | "failed"> {
   try {
     const token = await tokenOf?.();
     if (!API || !token) return "failed";
@@ -120,16 +123,31 @@ export async function sendAyah(surah: number, ayah: number): Promise<"sent" | "p
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify({ surah, ayah }),
     });
+    const st = useExtras.getState();
+    if (res.status === 409) {
+      const was = (await res.json()) as { at?: unknown };
+      if (typeof was.at === "string") useExtras.setState({ choseAt: was.at });
+      return "month";
+    }
     if (!res.ok) return "failed";
     const data = (await res.json()) as { sent?: unknown; ayah?: unknown };
-    if (data.sent === true) return "sent";
-    const st = useExtras.getState();
+    if (data.sent === true) {
+      if (st.gift?.role === "her") useExtras.setState({ choseAt: knownAyah(data.ayah)?.at ?? new Date().toISOString() });
+      return "sent";
+    }
     const kept = knownAyah(data.ayah);
     if (st.gift && kept) st.setGift({ ...st.gift, ayah: kept });
     return "preview";
   } catch {
     return "failed";
   }
+}
+
+/* She has one choice a calendar month (owner, 27 Dec); the server keeps the rule, by the same clock. If this month's is used: the day the next one opens. */
+export function nextChoice(choseAt: string | null | undefined, now: Date): Date | null {
+  const was = choseAt ? new Date(choseAt) : null;
+  if (!was || Number.isNaN(was.getTime()) || was.getUTCFullYear() !== now.getUTCFullYear() || was.getUTCMonth() !== now.getUTCMonth()) return null;
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 
 /* The chosen ayah to show today: until it is opened, and for the rest of the day it was. */
@@ -144,6 +162,7 @@ export function forgetExtras(): void {
   const st = useExtras.getState();
   if (st.looks.length) st.setLooks([]);
   if (st.gift) st.setGift(null);
+  if (st.choseAt) useExtras.setState({ choseAt: null });
 }
 
 const str = (v: unknown, max: number): string => (typeof v === "string" ? v.slice(0, max) : "");

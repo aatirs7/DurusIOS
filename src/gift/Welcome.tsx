@@ -27,11 +27,14 @@ import { Words } from "./Words";
     2. the looks that are hers alone (the ones her account has), each fading into the next with its
        name, so she sees them all before she chooses;
     3. what will be waiting: the ayah that glows, and a dua every Friday;
+       then how to choose one back, once a month;
     4. the note from the one who made the app.
 
   Every word but the looks' names comes from the server (state/extras). The
   giver can open the same thing from Settings to see what she will see.
 */
+/* The page on choosing an ayah back, between what is waiting (2) and the note (3). */
+const CHOOSE = 4;
 const HOLD = 2800;
 const WORDS = ["", "One look", "Two looks", "Three looks", "Four looks", "Five looks", "Six looks", "Seven looks", "Eight looks", "Nine looks", "Ten looks", "Eleven looks", "Twelve looks"];
 const CROSS = 1100;
@@ -105,7 +108,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
   /* With places the welcome opens on her own horizon and sky (Journey); without, in the Princess look. */
   const sky = !!gift.places?.length;
   /* No two pages share a world (owner, 26 Dec: "why every slide is the night desert"): lanterns for what is waiting, the Princess garden for the note. */
-  const ground: PrivateKey = sky && page === 2 ? "lanterns" : "princess";
+  const ground: PrivateKey = sky && page === 2 ? "lanterns" : page === CHOOSE ? "cherry" : "princess";
   const c = THEMES[ground].colors;
   const note = gift.note;
   const { width: w, height: h } = useWindowDimensions();
@@ -179,6 +182,38 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                   ) : null}
                 </View>
                 <Arrive at={2800} still={still}>
+                  <Pill label="Continue" c={c} onPress={() => setPage(sky && note.sign ? CHOOSE : 3)} />
+                </Arrive>
+              </View>
+            ) : page === CHOOSE ? (
+              <View key="choose" testID="gift-choose" style={{ flex: 1, paddingTop: insets.top + space(4), paddingBottom: insets.bottom + space(3), paddingHorizontal: MARGIN }}>
+                <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(2) }}>
+                  <Words at={300} still={still} text="Your turn" style={[s.name, { color: c.ink }]} />
+                  <Words at={800} still={still} text={"You can pick an ayah\nfor my home page too."} style={[s.lead, { color: c.ink, maxWidth: 310 }]} />
+                  <Arrive at={1500} still={still} style={{ alignSelf: "stretch", marginVertical: space(1) }}>
+                    <View style={{ borderRadius: 26, backgroundColor: c.surface, paddingHorizontal: space(2.5), paddingVertical: space(2.5), gap: space(1.5) }}>
+                      <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.ink }]}>
+                        {"1. Press and hold any ayah\nwhile you read."}
+                      </Text>
+                      <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.ink }]}>
+                        2. Tap this, twice:
+                      </Text>
+                      <Text maxFontSizeMultiplier={1.2} style={[s.soft, { fontFamily: FONTS.uiMedium, color: c.lapis }]}>
+                        {`Choose for ${note.sign}'s home page`}
+                      </Text>
+                      <View style={{ alignSelf: "center", marginTop: space(0.5), borderRadius: 24, borderWidth: 2, borderColor: CHOSEN_GLOW.her, shadowColor: CHOSEN_GLOW.her, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 }, backgroundColor: c.surface, paddingHorizontal: space(2.5), paddingVertical: space(1.25) }}>
+                        <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.ink }]}>
+                          {"Today's ayah"}
+                        </Text>
+                      </View>
+                      <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.ink }]}>
+                        {"It glows pink on mine,\nso I know it was you."}
+                      </Text>
+                    </View>
+                  </Arrive>
+                  <Words at={2300} still={still} text={"You get one a month,\nso pick a good one :)"} style={[s.lead, { color: c.ink, maxWidth: 310 }]} />
+                </View>
+                <Arrive at={2900} still={still}>
                   <Pill label="Continue" c={c} onPress={() => setPage(3)} />
                 </Arrive>
               </View>

@@ -136,6 +136,44 @@ export function Petals({ w, h, still }: { w: number; h: number; still: boolean }
   );
 }
 
+/* Birds far off, crossing the sky together now and then. */
+function Bird({ k, w, y, go }: { k: number; w: number; y: number; go: SharedValue<number> }) {
+  const s = [22, 16, 14, 18, 12][k % 5];
+  const st = useAnimatedStyle(() => {
+    const q = go.value * 1.35 - k * 0.022;
+    const beat = 0.62 + 0.38 * Math.sin(go.value * 190 + k * 1.7);
+    return { opacity: Math.max(0, Math.min(0.75, q * 14, (1.12 - q) * 8)), transform: [{ translateX: -40 + q * (w + 80) }, { translateY: y + 44 - q * 30 + ((k * 7) % 5) * 5 - k * 3 }, { scaleY: beat }] };
+  });
+  return (
+    <Animated.View style={[{ position: "absolute", left: 0, top: 0, width: s, height: s * 0.5 }, st]}>
+      <SvgXml xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><path d="M0 3Q5 -1 10 7Q15 -1 20 3Q14 2 10 10Q6 2 0 3z" fill="${G.inkSoft}"/></svg>`} width={s} height={s * 0.5} />
+    </Animated.View>
+  );
+}
+
+/* The garden round the edges of the sunrise: blossom above, her flowers below, petals on the air and a few birds. The middle is left to the words. */
+export function DawnFrame({ w, h, birds, tilt, still }: { w: number; h: number; /* How far down the birds cross: below the words. */ birds: number; tilt: Tilt; still: boolean }) {
+  const xml = useMemo(() => ({ cl: wrap(w, h, canopy("l", w)), cr: wrap(w, h, canopy("r", w)), bl: wrap(w, h, border("l", w, h)), br: wrap(w, h, border("r", w, h)) }), [w, h]);
+  const part = useSharedValue(0);
+  const go = useSharedValue(0);
+  useEffect(() => {
+    if (still) return;
+    go.value = withRepeat(withTiming(1, { duration: 17_000, easing: Easing.linear }), -1, false);
+    return () => cancelAnimation(go);
+  }, [go, still]);
+  const all = { w, h, part, tilt };
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+      {still ? null : [0, 1, 2, 3, 4].map((k) => <Bird key={k} k={k} w={w} y={birds} go={go} />)}
+      <Layer {...all} xml={xml.cl} top={-h * 0.035} lean={11} />
+      <Layer {...all} xml={xml.cr} top={-h * 0.035} lean={11} />
+      <Petals w={w} h={h} still={still} />
+      <Layer {...all} xml={xml.bl} top={h * 0.085} lean={18} />
+      <Layer {...all} xml={xml.br} top={h * 0.085} lean={18} />
+    </View>
+  );
+}
+
 /* ---------- The walk to the castle ---------- */
 
 /*
