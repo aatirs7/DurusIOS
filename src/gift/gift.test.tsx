@@ -2,8 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
 
-import { leafOf, surround } from "./art/door";
-import { border, canopy, grove, loose, spray, vista, wing } from "./art/garden";
+import { approach, castleFront, mist, post, views } from "./art/castle";
+import { leafOf, plan, surround } from "./art/door";
+import { avenue, border, canopy, grove, heavens, lawn, loose, skyline, spray, vista, wing } from "./art/garden";
+import { pace } from "./art/walk";
 import { GiftHost, GiftLinks } from "./GiftHost";
 import { NameBehind } from "./NameBehind";
 import { SendAyah } from "./SendAyah";
@@ -67,7 +69,7 @@ const toDoor = async () => {
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
   await pass(600);
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
-  await pass(2500);
+  await pass(7000);
 };
 
 it("writes her name, goes through the door, and each place can be opened in any order", async () => {
@@ -84,8 +86,11 @@ it("writes her name, goes through the door, and each place can be opened in any 
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
   await pass(600);
   expect(screen.getByLabelText("I built this for you.")).toBeTruthy();
+  expect(screen.getByLabelText("You're the only one on earth who has ever seen this :)")).toBeTruthy();
+  /* The greeting is gone, not only faded: it cannot blink back. */
+  expect(screen.queryByLabelText("Assalamu alaikum,")).toBeNull();
   await act(async () => fireEvent.press(screen.getByLabelText("Next")));
-  await pass(2500);
+  await pass(7000);
   expect(screen.queryByTestId("gift-garden")).toBeNull();
   expect(screen.getByTestId("gift-door", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.queryByLabelText("Step inside")).toBeNull();
@@ -144,6 +149,24 @@ it("draws the garden, and the door for any places", () => {
     const art = surround(w, h) + leafOf(w, h, "left", ["dubai", "jade"]) + leafOf(w, h, "right", ["mughal", "chicago"]) + leafOf(w, h, "left", [null, "rose"]) + vista(w, h) + (["l", "r"] as const).map((s) => grove(s, w, h) + canopy(s, w) + border(s, w, h)).join("") + loose(12, 1) + wing(15, 2) + spray(160, 200, 1);
     expect(art).not.toMatch(/NaN|undefined|Infinity/);
   }
+});
+
+it("walks to the castle: its foot starts at the end of the path and the door ends as the whole screen", () => {
+  for (const [w, h] of [[393, 852], [375, 667], [440, 956]]) {
+    const c = approach(w, h);
+    const p = plan(w, h);
+    expect(c.zoom).toBeGreaterThan(15);
+    expect(c.fy + (p.foot * p.u - c.fy) * c.s0).toBeCloseTo(skyline(h) + 3 * Math.min(w / 393, h / 760), 3);
+    const v = views(w, h);
+    expect(v.near.x).toBeLessThan(0);
+    expect(v.near.x + v.near.w).toBeGreaterThan(w);
+    const art = castleFront(w, h, ["dubai", "mughal", "jade", "chicago"]) + castleFront(w, h, []) + mist(w, h) + ([0, 1, 2, 3] as const).map((k) => post(k, 200)).join("") + heavens(w, h) + lawn(w, h) + avenue(w, h, c);
+    expect(art).not.toMatch(/NaN|undefined|Infinity/);
+  }
+  /* Nearer things are passed sooner, and are gone once passed. */
+  expect(pace(0.5, 1)).toBe(2);
+  expect(pace(0.5, 1.5)).toBeGreaterThan(2);
+  expect(pace(0.5, 3)).toBe(0);
 });
 
 it("takes her name as a drawing only when it is one", () => {
