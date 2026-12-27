@@ -1,19 +1,8 @@
 /*
-  ONNX Runtime for the recitation engine (Tilawa), Android. NOT SWITCHED ON.
+  ONNX Runtime for the recitation engine (Tilawa), Android.
 
-  Android ships without reciting for now: package.json leaves
-  onnxruntime-react-native out of the Android build
-  (expo.autolinking.android.exclude), because its build.gradle does not load
-  on Gradle 9. This plugin is the other half of putting it back, written from
-  Tilawa's notes (docs/support.md, "Building onnxruntime-react-native 1.24.3",
-  fixes 3 and 4) and checked only as far as the text it writes: it has never
-  been compiled or run on a phone.
-
-  To try reciting on Android:
-    1. remove "onnxruntime-react-native" from expo.autolinking.android.exclude
-       in package.json
-    2. add "./plugins/withOrtAndroid" to the plugins in app.json
-    3. make a preview build and test reciting on a real phone
+  From Tilawa's notes (docs/support.md, "Building onnxruntime-react-native
+  1.24.3", fixes 3 and 4).
 
   What it does, to the Android project only (both are Android mods, so an iOS
   prebuild never runs them):

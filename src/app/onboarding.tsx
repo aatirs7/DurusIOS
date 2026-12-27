@@ -26,6 +26,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { Arabic } from "@/components/Arabic";
 import { AyahField } from "@/components/AyahField";
 import { FitScroll } from "@/components/FitScroll";
@@ -505,7 +506,7 @@ function Hifz({
                 tint={on ? theme.colors.saffron : undefined}
               >
                 <Arabic variant="inline" color={on ? "paper" : "ink"}>
-                  {x.ar}
+                  {arabicLine(x.ar)}
                 </Arabic>
                 <Text
                   variant="label"

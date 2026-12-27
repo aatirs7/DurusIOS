@@ -5,6 +5,7 @@ import { ActionSheetIOS, Alert, FlatList, Platform, Pressable, View, useWindowDi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { AyahPlay } from "@/components/AyahPlay";
 import { AyahZoom, BULB } from "@/components/AyahZoom";
 import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
@@ -927,7 +928,7 @@ export default function SurahReader() {
   const header = (
     <View style={[s.head, tight && s.headTight]}>
       <Text selectable={false} style={[s.surahAr, tight && s.surahTight, { color: colors.ink }]}>
-        {meta.ar}
+        {arabicLine(meta.ar)}
       </Text>
       <Text variant="pageTitle" style={{ color: colors.ink }}>
         {meta.en}

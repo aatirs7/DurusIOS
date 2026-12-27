@@ -30,7 +30,7 @@ def shot(name):
 
 def nodes():
     """Every element on screen: its words and its box. Moving screens can refuse a dump, so it is tried again."""
-    for _ in range(4):
+    for _ in range(2):
         adb("shell", "rm", "-f", "/sdcard/ui.xml")
         adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         raw = adb("exec-out", "cat", "/sdcard/ui.xml")
@@ -83,6 +83,9 @@ def go(path, wait=4):
     alive(path)
 
 
+# Still pictures: a screen that never stops moving cannot be read.
+for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
+    adb("shell", "settings", "put", "global", scale, "0")
 adb("logcat", "-c")
 start = adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120).decode(errors="replace")
 print(start, flush=True)
@@ -123,10 +126,15 @@ for step in range(16):
     shot(f"setup-{step}-{hit}")
     if not alive(f"setup {step}"):
         break
+    if step == 1 and not nodes():
+        problems.append("The screen cannot be read")
+        break
 else:
     problems.append("Setup never reached the tabs")
 
 for tab in ["Read", "Progress", "Learn", "Barakah", "Search"]:
+    while tap_words("Skip"):
+        time.sleep(1)
     hit = tap_words(tab)
     if not hit:
         problems.append(f"No tab called {tab}")

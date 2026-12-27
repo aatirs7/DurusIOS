@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, View } from "react-native";
-import Svg, { Circle, G, Rect, Text as SvgText } from "react-native-svg";
+import { Modal, Platform, Pressable, View } from "react-native";
+import Svg, { Circle, G, Rect, Text as SvgText, type TextProps } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
@@ -35,6 +35,15 @@ const AH = 120;
 /* The Arabic face, for the drawn examples. SVG text takes a family name, not a
    style object, so it is pulled off the shared style rather than restated. */
 const AMIRI = arabicStyles.inline.fontFamily;
+
+/*
+  Arabic in a picture, centered on x. react-native-svg on Android sets text a
+  letter at a time, which pulls joined letters over one another, unless it is
+  given a width: then the system lays the word out. iOS gets the plain text.
+*/
+function SvgArabic({ x, ...rest }: Omit<TextProps, "x"> & { x: number }) {
+  return Platform.OS === "android" ? <SvgText {...rest} x={x - AW / 2} inlineSize={AW} /> : <SvgText {...rest} x={x} />;
+}
 
 type Slide = { line: string; art: (t: Theme) => React.ReactNode };
 
@@ -73,7 +82,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fill={t.colors.surface}
               stroke={t.colors.rule}
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={70}
               textAnchor="middle"
@@ -82,7 +91,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               بَيْت
-            </SvgText>
+            </SvgArabic>
           </>
         ),
       },
@@ -102,7 +111,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
         line: "Answer a word correctly twice and it stops offering options. From then on it asks you to type the meaning.",
         art: (t) => (
           <>
-            <SvgText
+            <SvgArabic
               x={100}
               y={34}
               textAnchor="middle"
@@ -111,7 +120,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               قَلَم
-            </SvgText>
+            </SvgArabic>
             <Rect
               x={30}
               y={50}
@@ -142,7 +151,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fill={t.colors.surfaceSunk}
               stroke={t.colors.rule}
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={48}
               textAnchor="middle"
@@ -151,7 +160,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               بَيْت
-            </SvgText>
+            </SvgArabic>
             {[46, 84, 122].map((x) => (
               <Rect
                 key={x}
@@ -170,7 +179,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               { x: 99, ch: "بَ" },
               { x: 137, ch: "يْ" },
             ].map((tile) => (
-              <SvgText
+              <SvgArabic
                 key={tile.x}
                 x={tile.x}
                 y={82}
@@ -180,7 +189,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
                 fontFamily={AMIRI}
               >
                 {tile.ch}
-              </SvgText>
+              </SvgArabic>
             ))}
           </>
         ),
@@ -247,7 +256,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               strokeDashoffset={80}
               transform="rotate(-90 100 60)"
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={70}
               textAnchor="middle"
@@ -256,7 +265,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               نَجْم
-            </SvgText>
+            </SvgArabic>
           </>
         ),
       },
@@ -267,7 +276,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
             <Circle cx={100} cy={60} r={38} fill="none" stroke={t.colors.surfaceSunk} strokeWidth={5} />
             {/* Opacity rather than a blur filter: React Native's SVG has no
                 feGaussianBlur, and a faded word says the same thing. */}
-            <SvgText
+            <SvgArabic
               x={100}
               y={70}
               textAnchor="middle"
@@ -277,7 +286,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               نَجْم
-            </SvgText>
+            </SvgArabic>
           </>
         ),
       },
@@ -322,7 +331,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
         line: "A sentence appears with the final harakah on one noun blanked out.",
         art: (t) => (
           <>
-            <SvgText
+            <SvgArabic
               x={100}
               y={56}
               textAnchor="middle"
@@ -331,7 +340,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               البَيْتُ كَبِير
-            </SvgText>
+            </SvgArabic>
             {/* The gap, drawn as the dotted circle the drill itself uses. */}
             <Circle
               cx={100}
@@ -367,7 +376,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
                   strokeWidth={1}
                   strokeDasharray="2 3"
                 />
-                <SvgText
+                <SvgArabic
                   x={x}
                   y={58}
                   textAnchor="middle"
@@ -376,7 +385,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
                   fontFamily={AMIRI}
                 >
                   {["َ", "ُ", "ِ", "ً"][i]}
-                </SvgText>
+                </SvgArabic>
               </G>
             ))}
           </>
@@ -423,7 +432,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fill={t.colors.surface}
               stroke={t.colors.rule}
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={62}
               textAnchor="middle"
@@ -432,7 +441,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               مِفْتاح
-            </SvgText>
+            </SvgArabic>
             <SvgText x={100} y={88} textAnchor="middle" fill={t.colors.inkFaint} fontSize={10}>
               tap to turn
             </SvgText>

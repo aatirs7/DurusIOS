@@ -16,6 +16,7 @@ import {
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
 import { FitScroll } from "@/components/FitScroll";
@@ -444,7 +445,7 @@ function SurahSheet({
             selectable={false}
             style={[s.ar, { fontSize: 30, lineHeight: 56 }]}
           >
-            {x.ar}
+            {arabicLine(x.ar)}
           </Text>
           <Text variant="pageTitle">{x.en}</Text>
           <Text
@@ -747,7 +748,7 @@ function PickSheet({
                 </View>
               </View>
               <Text selectable={false} style={s.ar}>
-                {item.ar}
+                {arabicLine(item.ar)}
               </Text>
             </Pressable>
           );

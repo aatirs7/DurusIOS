@@ -159,6 +159,7 @@
         }
       ],
       "./plugins/withOrtPodMirror",
+      "./plugins/withOrtAndroid",
       [
         "expo-location",
         {

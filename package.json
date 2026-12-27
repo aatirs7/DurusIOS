@@ -99,7 +99,6 @@
     "autolinking": {
       "android": {
         "exclude": [
-          "onnxruntime-react-native",
           "@solana-mobile/mobile-wallet-adapter-protocol"
         ]
       }

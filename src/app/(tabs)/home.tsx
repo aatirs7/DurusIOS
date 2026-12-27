@@ -5,6 +5,7 @@ import { Alert, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet,
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { AiNotice, AiOff } from "@/components/AiNotice";
 import { LevelRing } from "@/components/LevelRing";
 import { Arabic } from "@/components/Arabic";
@@ -673,7 +674,7 @@ export default function Home() {
             <Text variant="label" color="inkFaint">{`Surah ${x.n}, ${x.meaning}, ${x.ayahs} ayahs`}</Text>
           </View>
           <Text selectable={false} style={s.ar}>
-            {x.ar}
+            {arabicLine(x.ar)}
           </Text>
         </Pressable>
       );
