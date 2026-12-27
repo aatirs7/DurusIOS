@@ -11,11 +11,11 @@ import {
   ThemeProvider as NavThemeProvider,
 } from "@react-navigation/native";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { AppState, Appearance, Platform, Text as RNText, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -46,6 +46,7 @@ import { syncWordGlosses } from "@/data/wordGlosses";
    weekly re-synced records (replaced or deleted when their URL changes). */
 import { keptReciters, syncChosenSurahs, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { refreshPlace } from "@/prayer/location";
+import { MAIN_TABS } from "@/lib/fullScreen";
 import { syncMushaf } from "@/quran/mushafText";
 import { dropIndopak, dropOtherReciters, syncAllChapters, syncIndopak } from "@/quran/remote";
 import { syncModel } from "@/recite/model";
@@ -128,6 +129,13 @@ export function ErrorBoundary({
   );
 }
 
+/* Starts the JavaScript again, as a new opening would. */
+async function startAgain(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- native, so only when needed
+  const Updates: typeof import("expo-updates") = require("expo-updates");
+  await Updates.reloadAsync();
+}
+
 export default function RootLayout() {
   useLiveUpdates();
   /* Prayer widgets and the Live Activity (build 15 on; a no-op before it). */
@@ -135,6 +143,10 @@ export default function RootLayout() {
   const theme = useTheme();
   const choice = useThemeChoice((s) => s.choice);
   const migration = useDurusMigrations();
+  /* The page in front, for what may only happen on a main tab. */
+  const pathname = usePathname();
+  const at = useRef(pathname);
+  at.current = pathname;
 
   const hydrated = useSession((s) => s._hydrated);
   const stuck = useStorageStuck();
@@ -256,7 +268,15 @@ export default function RootLayout() {
       /* The profile live now: deleting the account makes a fresh one without a restart. */
       void syncReminders(db, useSession.getState().activeProfileId ?? profileId);
       void syncWordGlosses();
-      void refreshPlace();
+      /*
+        Landed somewhere far with Durus still open behind: the JavaScript
+        engine keeps the time zone it started with, so every time would read
+        in the old one. Starting again reads the new one. Only on a main tab,
+        so nothing half done is lost; the times themselves are right already.
+      */
+      void refreshPlace().then((far) => {
+        if (far && AppState.currentState === "active" && MAIN_TABS.includes(at.current)) return startAgain();
+      }).catch(() => undefined);
       syncQuran();
     });
     return () => {
