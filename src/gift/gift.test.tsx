@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { ayahToShow, duaFor, knownGift, useExtras, type Gift } from "@/state/extras";
 
+import { leafOf, surround } from "./art/door";
 import { GiftHost, GiftLinks } from "./GiftHost";
+import { PLACE_WAY } from "./Letters";
 import { NameBehind } from "./NameBehind";
 import { SendAyah } from "./SendAyah";
 import { useGiftShow } from "./show";
@@ -67,9 +69,12 @@ it("writes her name, looks up, and each place can be opened in any order", async
   ];
   useExtras.setState({ gift: { ...gift, places, nameArabic: "اسم", ending: { text: "The end", ref: "R" } }, looks: ["princess", "dubai", "jade"] });
   await render(<GiftHost />);
-  /* One touch writes her name; only then can she look up. */
+  /* The door is hers by name, and says who built it; one touch on her name opens it, and only then can she look up. */
+  expect(screen.getByTestId("gift-door", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByLabelText("Assalamu alaikum, Haya")).toBeTruthy();
+  expect(screen.getByLabelText("A built this door for you.")).toBeTruthy();
   expect(screen.queryByLabelText("Look up")).toBeNull();
-  await act(async () => fireEvent.press(screen.getByLabelText("Touch the light")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Touch your name")));
   await pass(4000);
   expect(screen.getByLabelText("Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
@@ -96,7 +101,7 @@ it("comes down to sunrise and the ayah once every place has been opened", async 
   const places = [{ look: "jade" as const, label: "Only", line: "" }];
   useExtras.setState({ gift: { ...gift, places, ending: { text: "The end", ref: "R", ayah: "2:115" } }, looks: ["jade"] });
   await render(<GiftHost />);
-  await act(async () => fireEvent.press(screen.getByLabelText("Touch the light")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Touch your name")));
   await pass(4000);
   await act(async () => fireEvent.press(screen.getByLabelText("Look up")));
   await pass(4000);
@@ -109,6 +114,15 @@ it("comes down to sunrise and the ayah once every place has been opened", async 
   expect(screen.getByTestId("gift-sunrise")).toBeTruthy();
   expect(screen.getByLabelText("The end")).toBeTruthy();
   jest.useRealTimers();
+});
+
+it("writes each place in a way of its own, and draws the door for any places", () => {
+  const ways = Object.values(PLACE_WAY);
+  expect(new Set(ways).size).toBe(ways.length);
+  for (const [w, h] of [[393, 852], [375, 667], [440, 956]]) {
+    const art = surround(w, h) + leafOf(w, h, "left", ["dubai", "jade"]) + leafOf(w, h, "right", ["mughal", "chicago"]) + leafOf(w, h, "left", [null, "rose"]);
+    expect(art).not.toMatch(/NaN|undefined|Infinity/);
+  }
 });
 
 it("takes her name as a drawing only when it is one", () => {

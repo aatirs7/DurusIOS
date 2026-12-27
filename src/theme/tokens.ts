@@ -373,6 +373,13 @@ export const GIFT_SKY = {
   ink: { night: "#fbf5e6", soft: "#cfc9ea", dawn: "#33244f", dawnSoft: "#5c4568" },
 } as const;
 
+/* The door her welcome opens with (gift/art/door): dark tile, plum lacquer, gold inlay, and lamplight behind the lattice. */
+export const GIFT_DOOR = {
+  tile: "#141a52", tileDeep: "#0a0d30", tileLine: "#2f49a0", teal: "#2fa39c", tealPale: "#8fdccf", rose: "#e58fae", rosePale: "#ffd3df", jade: "#2c6f62",
+  wood: "#6b2450", woodMid: "#491a45", woodDeep: "#260f32", velvet: "#170a26", velvetLit: "#3a1744",
+  gold: "#e6bd6e", goldPale: "#fff0c4", goldDeep: "#9c6a33", lamp: "#ffcf7a", lampDeep: "#e0803c", ink: "#1b1038", paper: "#fff3d8", ember: "#ff9d4a",
+} as const;
+
 export const SCENE_SKY: Readonly<Record<PrivateKey, SceneSky>> = {
   princess: { top: "#c9a9d6", mid: "#f0cfdd", low: "#fbe3cf" },
   moonlit: { top: "#0c1130", mid: "#1c2452", low: "#3a3a70" },

@@ -17,7 +17,7 @@ import { GIFT_SKY, PRIVATE_NAMES, SCENE_SKY, THEMES, withAlpha } from "@/theme/t
 import { FONTS } from "@/theme/typography";
 
 import { ground } from "./art/sky";
-import { Letters } from "./Letters";
+import { Letters, PLACE_WAY } from "./Letters";
 import { Opening } from "./Opening";
 import { Arrive, Gilt, Pill } from "./parts";
 import { MOON_AT, useTilt, World } from "./World";
@@ -25,7 +25,8 @@ import { MOON_AT, useTilt, World } from "./World";
 /*
   The heart of her welcome (owner, 25 and 26 Dec), one unbroken scene:
 
-    the horizon   her places on one skyline, and her name (Opening)
+    the door      made for her, her name on it; beyond, her places on one
+                  shore, lit (Opening, Door)
     looking up    the camera climbs from there into the high sky (World)
     the sky       each place is a small lit world by the moon. She opens any
                   of them in any order (there is no order, and nothing says
@@ -170,6 +171,7 @@ function Place({ place, from, still, onBack }: { place: GiftPlace; from: { x: nu
   const c = THEMES[place.look].colors;
   const scene = SCENES[place.look];
   const first = ORB / 2;
+  const way = PLACE_WAY[place.look] ?? "turn";
   const full = Math.hypot(Math.max(from.x, w - from.x), Math.max(from.y, h - from.y)) + 8;
   const { x, y } = from;
   const v = useSharedValue(still ? 1 : 0);
@@ -214,8 +216,8 @@ function Place({ place, from, still, onBack }: { place: GiftPlace; from: { x: nu
         </View>
         <Pressable accessible={false} onPress={back} style={{ flex: 1, paddingTop: insets.top + space(5), paddingHorizontal: MARGIN, paddingBottom: insets.bottom + space(3) }}>
           <View style={{ flex: 1, alignItems: "center", gap: space(1) }}>
-            <Letters at={800} still={still} text={place.label} style={{ fontFamily: FONTS.arabicRegular, fontSize: 52, lineHeight: 70, color: c.ink }} />
-            {place.line ? <Letters by="word" at={1700} still={still} text={place.line} box={{ maxWidth: 322 }} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 31, color: c.ink }} /> : null}
+            <Letters way={way} at={800} ms={1900} still={still} text={place.label} style={{ fontFamily: FONTS.arabicRegular, fontSize: 52, lineHeight: 70, color: c.ink }} />
+            {place.line ? <Letters way={way} by="word" at={1900} still={still} text={place.line} box={{ maxWidth: 322 }} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 31, color: c.ink }} /> : null}
             <Arrive at={3400} still={still}>
               <Text maxFontSizeMultiplier={1.15} style={[s.small, { color: c.inkSoft }]}>{`Your theme: ${PRIVATE_NAMES[place.look]}`}</Text>
             </Arrive>
@@ -254,7 +256,7 @@ function Sunrise({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: 
             </Text>
           </Arrive>
         ) : null}
-        {end ? <Letters by="word" at={1400} still={still} text={end.text} box={{ maxWidth: 320 }} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 31, color: GIFT_SKY.ink.dawn }} /> : null}
+        {end ? <Letters way="dawn" by="word" at={1400} ms={2600} still={still} text={end.text} box={{ maxWidth: 320 }} style={{ fontFamily: FONTS.arabicRegular, fontSize: 21, lineHeight: 31, color: GIFT_SKY.ink.dawn }} /> : null}
         {end?.ref ? (
           <Arrive at={2800} still={still}>
             <Text maxFontSizeMultiplier={1.15} style={[s.small, { color: GIFT_SKY.ink.dawnSoft }]}>
@@ -332,8 +334,8 @@ export function Journey({ gift, still, onNext }: { gift: Gift; still: boolean; o
       {phase === "sky" || phase === "falling" ? (
         <Animated.View testID="gift-stars" pointerEvents={phase === "sky" ? "box-none" : "none"} style={[StyleSheet.absoluteFill, words]}>
           <Animated.View pointerEvents="none" style={[{ paddingTop: insets.top + space(1.5), paddingHorizontal: MARGIN, alignItems: "center", gap: space(0.5) }, title]}>
-            <Letters still={still} text="Places that are part of you" style={{ fontFamily: FONTS.arabicRegular, fontSize: 31, lineHeight: 42, color: GIFT_SKY.ink.night }} />
-            <Letters by="word" at={900} still={still} text="I made each one into a theme, just for you. No one else has them. Touch one to step inside." box={{ maxWidth: 330 }} style={{ fontFamily: italic, fontSize: 18, lineHeight: 26, color: GIFT_SKY.ink.soft }} />
+            <Letters way="stars" still={still} text="Places that are part of you" style={{ fontFamily: FONTS.arabicRegular, fontSize: 31, lineHeight: 42, color: GIFT_SKY.ink.night }} />
+            <Letters way="stars" by="word" at={900} still={still} text="I made each one into a theme, just for you. No one else has them. Touch one to step inside." box={{ maxWidth: 330 }} style={{ fontFamily: italic, fontSize: 18, lineHeight: 26, color: GIFT_SKY.ink.soft }} />
           </Animated.View>
           <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lean]}>
             {places.map((p, k) => (

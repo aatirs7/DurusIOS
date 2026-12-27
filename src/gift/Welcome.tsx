@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,6 +9,8 @@ import { MARGIN, space } from "@/theme/layout";
 import { CHOSEN_GLOW, PRIVATE_KEYS, PRIVATE_NAMES, THEMES, type PrivateKey } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
+import { plan } from "./art/door";
+import { Doorway } from "./Door";
 import { Journey } from "./Journey";
 import { Letters } from "./Letters";
 import { Arrive, Pill } from "./parts";
@@ -17,7 +19,8 @@ import { Arrive, Pill } from "./parts";
   Her welcome (owner, 18 Dec), shown once when the gift first reaches her
   phone, full screen:
 
-    1. her name written in light over a horizon of her places, then the sky
+    1. a door made for her with her name on it, which opens onto her places
+       (gift/Door, gift/Opening; owner, 27 Dec), then the sky
        above it, where each place is a theme made for her that she can step
        into, then sunrise (gift/Journey; owner, 25 and 26 Dec). A gift with
        no places opens in the Princess look instead;
@@ -76,13 +79,13 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
           <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
             ONLY FOR YOU
           </Text>
-          <Letters still={still} at={300} text={visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
+          <Letters way="turn" still={still} at={300} text={visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
           <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.inkSoft }]}>
             {visited.length ? "Wear any of them, the places too, from Settings." : "No one else in the world has them."}
           </Text>
         </Arrive>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(1.5), paddingBottom: space(8) }}>
-          <Letters key={look} still={still} ms={CROSS} text={PRIVATE_NAMES[look]} style={[s.name, { color: c.ink }]} />
+          <Letters way="turn" key={look} still={still} ms={CROSS} text={PRIVATE_NAMES[look]} style={[s.name, { color: c.ink }]} />
           <View style={{ flexDirection: "row", gap: 7 }}>
             {LOOKS.map((k, n) => (
               <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.ink, opacity: n === i ? 0.9 : 0.25 }} />
@@ -105,6 +108,11 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
   const ground: PrivateKey = sky && page === 2 ? "lanterns" : "princess";
   const c = THEMES[ground].colors;
   const note = gift.note;
+  const { width: w, height: h } = useWindowDimensions();
+  const d = plan(w, h);
+  /* The note is written a line at a time, each starting as the one before ends. */
+  const spans = note.body.map((line) => 500 + line.split(/\s+/).length * 110);
+  const begins = [0, ...spans].map((_, k) => spans.slice(0, k).reduce((a, b) => a + b, 0));
   return (
     <Modal visible animationType="fade" onRequestClose={onDone} statusBarTranslucent>
       <View testID="gift-welcome" style={{ flex: 1, backgroundColor: c.paper }}>
@@ -114,7 +122,8 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
           <Looks gift={gift} still={still} onNext={() => setPage(sky || gift.duas.length ? 2 : 3)} />
         ) : (
           <>
-            <SceneGround look={ground} dark={THEMES[ground].dark} calm={page === 3} />
+            <SceneGround look={ground} dark={THEMES[ground].dark} words={page === 3 ? "page" : undefined} />
+            {page === 3 ? <Doorway w={w} h={h} /> : null}
             {page === 0 ? (
               <View style={{ flex: 1, paddingTop: insets.top + space(10), paddingBottom: insets.bottom + space(3), paddingHorizontal: MARGIN }}>
                 <View style={{ flex: 1, alignItems: "center", gap: space(1.5) }}>
@@ -123,7 +132,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       ASSALAMU ALAYKUM
                     </Text>
                   </Arrive>
-                  <Letters at={1100} still={still} text={gift.name} style={[s.hero, { color: c.ink }]} />
+                  <Letters way="pen" at={1100} still={still} text={gift.name} style={[s.hero, { color: c.ink }]} />
                   <Arrive at={2300} ms={1100} still={still}>
                     <Text maxFontSizeMultiplier={1.2} style={[s.lead, { color: c.ink, maxWidth: 300 }]}>
                       This app exists because of you.
@@ -147,7 +156,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                       {sky ? "WAITING FOR YOU" : "EVERY FRIDAY"}
                     </Text>
                   </Arrive>
-                  <Letters at={900} still={still} text={sky ? "Look for the glow" : "A dua, chosen for you"} style={[s.title, { color: c.ink }]} />
+                  <Letters way="glow" at={900} still={still} text={sky ? "Look for the glow" : "A dua, chosen for you"} style={[s.title, { color: c.ink, textShadowColor: CHOSEN_GLOW.giver, textShadowRadius: 16, textShadowOffset: { width: 0, height: 0 } }]} />
                   {sky ? (
                     <>
                       <Arrive at={1700} still={still}>
@@ -177,32 +186,29 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                 </Arrive>
               </View>
             ) : (
-              <View style={{ flex: 1, paddingTop: insets.top + space(5), paddingBottom: insets.bottom + space(3) }}>
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: MARGIN + space(1), paddingBottom: space(3), gap: space(2) }} showsVerticalScrollIndicator={false}>
+              /* Inside her doorway: below the point of the arch, above its step. */
+              <View style={{ flex: 1, paddingTop: (d.apex + (d.spring - d.apex) * 0.5) * d.u, paddingBottom: h - d.foot * d.u + space(2.5) }}>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingHorizontal: MARGIN + space(2.5), paddingBottom: space(3), gap: space(2) }} showsVerticalScrollIndicator={false}>
                   <Arrive at={300} still={still} style={{ alignItems: "center", gap: space(1) }}>
                     {note.eyebrow ? (
                       <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
                         {note.eyebrow.toUpperCase()}
                       </Text>
                     ) : null}
-                    {note.title ? <Letters at={300} still={still} text={note.title} style={[s.title, { color: c.ink }]} /> : null}
+                    {note.title ? <Letters way="pen" at={300} still={still} text={note.title} style={[s.title, { color: c.ink }]} /> : null}
                   </Arrive>
                   {note.body.map((line, k) => (
-                    <Arrive key={k} at={1100 + k * 1100} ms={1100} still={still}>
-                      <Text maxFontSizeMultiplier={1.3} style={[s.note, { color: c.ink }]}>
-                        {line}
-                      </Text>
-                    </Arrive>
+                    <Letters key={k} way="pen" by="word" at={1500 + begins[k]} ms={spans[k]} still={still} text={line} style={[s.note, { color: c.ink }]} />
                   ))}
                   {note.sign ? (
-                    <Arrive at={1100 + note.body.length * 1100 + 300} still={still}>
+                    <Arrive at={1700 + begins[note.body.length]} still={still}>
                       <Text maxFontSizeMultiplier={1.3} style={[s.sign, { color: c.lapis }]}>
                         {note.sign}
                       </Text>
                     </Arrive>
                   ) : null}
                 </ScrollView>
-                <Arrive at={Math.min(6000, 1100 + note.body.length * 1100)} still={still} style={{ paddingHorizontal: MARGIN }}>
+                <Arrive at={Math.min(6000, 1500 + begins[note.body.length])} still={still} style={{ paddingHorizontal: MARGIN }}>
                   <Pill label={gift.role === "her" ? "Begin" : "Done"} c={c} onPress={onDone} />
                 </Arrive>
               </View>

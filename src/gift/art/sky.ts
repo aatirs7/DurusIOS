@@ -107,6 +107,15 @@ function lakefront(): string {
     d += rect(a, BASE - c, b, c);
   return d;
 }
+/* One place of the skyline by itself, for the door's enamels: its outline, and the box it stands in (x from, x to, top; all stand on 190). */
+export function emblem(look: string): { d: string; x0: number; x1: number; top: number } | null {
+  const wheel = `M360 168a14 14 0 1 0 -28 0a14 14 0 1 0 28 0zM357.6 168a11.6 11.6 0 1 1 -23.2 0a11.6 11.6 0 1 1 23.2 0z`;
+  if (look === "jade") return { d: pavilion() + peak(24, 24, 78, 2) + peak(56, 24, 62, -2) + peak(116, 20, 58, 0), x0: 4, x1: 132, top: 108 };
+  if (look === "mughal") return { d: mosque(), x0: 104, x1: 216, top: 78 };
+  if (look === "dubai") return { d: needle(), x0: 206, x1: 300, top: 6 };
+  if (look === "chicago") return { d: lakefront() + pier() + wheel, x0: 294, x1: 398, top: 64 };
+  return null;
+}
 /* The Ferris wheel on its pier, in front of the skyline. */
 function pier(): string {
   let d = rect(322, 187, 80, 5);
