@@ -1,0 +1,2 @@
+# A patch only applies with the line endings of the file it changes.
+patches/*.patch text eol=lf
