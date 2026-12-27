@@ -56,18 +56,25 @@ export async function locate(ask = true): Promise<LocateResult> {
 /* Degrees that make a different place: about 2 km. */
 const MOVED = 0.02;
 const CHECK_MS = 30 * 60_000;
+/* After a look that found nothing, or no town's name (just landed, no signal yet): try again this soon, not half an hour on. */
+const RETRY_MS = 60_000;
+/* Degrees that can be another time zone: a flight, not a drive across town. */
+const FAR = 3;
 let checkedAt = 0;
-/* On opening the app, for someone who already shares their place: never asks for anything. */
-export async function refreshPlace(now = Date.now()): Promise<void> {
+/* On opening the app, for someone who already shares their place: never asks for anything. True when the phone is somewhere far from where it was. */
+export async function refreshPlace(now = Date.now()): Promise<boolean> {
   const had = usePrayer.getState().place;
-  if (!had || !canLocate() || now - checkedAt < CHECK_MS) return;
+  if (!had || !canLocate() || now - checkedAt < CHECK_MS) return false;
   checkedAt = now;
   const r = await locate(false);
-  if (!("place" in r)) return;
+  if ("error" in r ? r.error === "failed" : r.place.name === UNNAMED) checkedAt = now - CHECK_MS + RETRY_MS;
+  if (!("place" in r)) return false;
   const { place } = r;
   /* Offline there is no name: the old one stays unless the phone has really moved. */
   const moved = Math.abs(place.lat - had.lat) >= MOVED || Math.abs(place.lng - had.lng) >= MOVED;
   const named = place.name !== UNNAMED;
-  if (!moved && (!named || place.name === had.name)) return;
+  if (!moved && (!named || place.name === had.name)) return false;
   usePrayer.getState().setPlace({ ...place, country: place.country ?? had.country });
+  const east = Math.abs(place.lng - had.lng);
+  return Math.abs(place.lat - had.lat) >= FAR || Math.min(east, 360 - east) >= FAR;
 }

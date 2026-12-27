@@ -1,4 +1,4 @@
-const mockAt = { lat: 38.9, lng: -77.04, city: "Washington" as string | null, granted: true };
+const mockAt = { lat: 38.9, lng: -77.04, city: "Washington" as string | null, iso: "US", granted: true, fail: false };
 const mockAsk = jest.fn();
 jest.mock("expo", () => ({ ...jest.requireActual("expo"), requireOptionalNativeModule: () => ({}) }));
 jest.mock("expo-location", () => ({
@@ -6,8 +6,8 @@ jest.mock("expo-location", () => ({
   requestForegroundPermissionsAsync: async () => (mockAsk(), { status: mockAt.granted ? "granted" : "denied" }),
   getForegroundPermissionsAsync: async () => ({ status: mockAt.granted ? "granted" : "denied" }),
   getLastKnownPositionAsync: async () => null,
-  getCurrentPositionAsync: async () => ({ coords: { latitude: mockAt.lat, longitude: mockAt.lng } }),
-  reverseGeocodeAsync: async () => (mockAt.city ? [{ city: mockAt.city, isoCountryCode: "US" }] : Promise.reject(new Error("offline"))),
+  getCurrentPositionAsync: async () => mockAt.fail ? Promise.reject(new Error("no fix")) : ({ coords: { latitude: mockAt.lat, longitude: mockAt.lng } }),
+  reverseGeocodeAsync: async () => (mockAt.city ? [{ city: mockAt.city, isoCountryCode: mockAt.iso }] : Promise.reject(new Error("offline"))),
 }));
 
 import { usePrayer } from "@/state/prayer";
@@ -20,7 +20,7 @@ let now = 1_000 * HOUR;
 beforeEach(() => {
   now += HOUR;
   mockAsk.mockClear();
-  Object.assign(mockAt, { lat: 38.9, lng: -77.04, city: "Washington", granted: true });
+  Object.assign(mockAt, { lat: 38.9, lng: -77.04, city: "Washington", iso: "US", granted: true, fail: false });
   usePrayer.setState({ place: old });
 });
 
@@ -47,4 +47,25 @@ it("does nothing with location off, or for someone who never shared a place", as
   usePrayer.setState({ place: null });
   await refreshPlace(now + HOUR);
   expect(usePrayer.getState().place).toBeNull();
+});
+it("tries again a minute after a look that failed, as when just landed", async () => {
+  mockAt.fail = true;
+  expect(await refreshPlace(now)).toBe(false);
+  mockAt.fail = false;
+  await refreshPlace(now + 30_000);
+  expect(usePrayer.getState().place).toBe(old);
+  await refreshPlace(now + 61_000);
+  expect(usePrayer.getState().place?.name).toBe("Washington");
+});
+it("takes the new country's own ways once there is signal to name it", async () => {
+  Object.assign(mockAt, { lat: 25.2, lng: 55.27, city: null });
+  expect(await refreshPlace(now)).toBe(true);
+  expect(usePrayer.getState().place).toMatchObject({ lat: 25.2, country: "US" });
+  Object.assign(mockAt, { city: "Dubai", iso: "AE" });
+  expect(await refreshPlace(now + 61_000)).toBe(false);
+  expect(usePrayer.getState().place).toMatchObject({ name: "Dubai", country: "AE" });
+});
+it("does not call a drive across town far", async () => {
+  expect(await refreshPlace(now)).toBe(false);
+  expect(usePrayer.getState().place?.name).toBe("Washington");
 });
