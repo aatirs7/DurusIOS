@@ -16,7 +16,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppState, Appearance, Text as RNText, View } from "react-native";
+import { AppState, Appearance, Platform, Text as RNText, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -190,7 +190,8 @@ export default function RootLayout() {
       /* null is the documented way to hand appearance back to the system.
          React Native's ColorSchemeName type omits it, so the cast is about a
          narrow type rather than an unsafe call. */
-      Appearance.setColorScheme?.(null as unknown as "light");
+      /* Android's native side stops the app on null: there the word for it is "unspecified". */
+      Appearance.setColorScheme?.(Platform.OS === "android" ? "unspecified" : (null as unknown as "light"));
     } else {
       /* Flower is a light look as far as iOS is concerned. */
       Appearance.setColorScheme?.(theme.ground !== "plain" ? (theme.dark ? "dark" : "light") : choice === "flower" ? "light" : choice);
