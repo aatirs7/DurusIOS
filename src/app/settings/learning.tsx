@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
-import { Switch } from "react-native";
 
 import { Field, Segmented, Stepper } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { db } from "@/data/client";
 import { hasStudiedBefore, highestBookLesson } from "@/data/drills";

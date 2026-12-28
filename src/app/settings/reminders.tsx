@@ -1,5 +1,6 @@
-import { Alert, Switch } from "react-native";
+import { Alert } from "react-native";
 
+import { Switch } from "@/components/Switch";
 import { Field, Stepper } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { db } from "@/data/client";

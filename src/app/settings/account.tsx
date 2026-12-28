@@ -3,8 +3,9 @@ import { File, Paths } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Platform, Share, Switch } from "react-native";
+import { Alert, Platform, Share } from "react-native";
 
+import { Switch } from "@/components/Switch";
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { bootOnce, resetBootCache } from "@/data/boot";

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Pressable, Switch } from "react-native";
+import { Pressable } from "react-native";
 
 import { PRAYER_PLACE_HINT, prayerFooter } from "@/lib/platformWords";
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";

@@ -6,7 +6,6 @@ import {
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
-  Switch,
   TextInput,
   TouchableWithoutFeedback,
   View,
@@ -33,6 +32,7 @@ import { FitScroll } from "@/components/FitScroll";
 import { Glass, GlassButton } from "@/components/Glass";
 import { FIELD, WordField } from "@/components/OnboardingChrome";
 import { SignInPanel } from "@/components/SignIn";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { db } from "@/data/client";

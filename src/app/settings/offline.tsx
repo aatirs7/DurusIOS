@@ -1,7 +1,7 @@
-import { Switch } from "react-native";
 
 import { Field } from "@/components/Field";
 import { Group } from "@/components/Group";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { OfflineRecitation } from "@/settings/OfflineRecitation";
 import { ReciterPicker } from "@/settings/ReciterPicker";

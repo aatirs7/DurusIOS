@@ -1,7 +1,8 @@
-import { Alert, Pressable, Switch } from "react-native";
+import { Alert, Pressable } from "react-native";
 
 import { Field } from "@/components/Field";
 import { Group } from "@/components/Group";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { canPlayWordAudio } from "@/lib/wordAudio";
 import {

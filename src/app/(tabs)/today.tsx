@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
 import { BarakahRing } from "@/components/BarakahRing";
@@ -56,7 +56,8 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 */
 
 const useStyles = makeStyles((t) => ({
-  scroll: { paddingBottom: space(6), gap: space(3) },
+  /* Clear of the tab bar, which floats over the page on an iPhone (a user, 28 Dec: the last stage could not be scrolled into view). On Android the bar has its own room. */
+  scroll: { paddingBottom: Platform.OS === "android" ? space(3) : space(14), gap: space(3) },
   center: { textAlign: "center" },
 
   meter: { alignItems: "center", gap: space(1), paddingTop: space(2) },

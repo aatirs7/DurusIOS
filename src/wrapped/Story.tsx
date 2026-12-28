@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Switch, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { Arabic } from "@/components/Arabic";
 import { Picture } from "@/components/Picture";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { count } from "@/lib/usage";

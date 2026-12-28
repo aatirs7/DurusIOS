@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { FlatList, Modal, Pressable, ScrollView, Switch, View } from "react-native";
+import { FlatList, Modal, Pressable, ScrollView, View } from "react-native";
 
 import Svg, { Path } from "react-native-svg";
 
 import { arabicLine } from "@/lib/arabicLine";
 import { BlockRow, Group } from "@/components/Group";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
 import { TRANSLATIONS } from "@/quran/qf";

@@ -169,6 +169,11 @@ module.exports = defineConfig([
               name: 'better-sqlite3',
               message: 'better-sqlite3 is for *.node.test.ts only. It must never reach the app bundle.',
             },
+            {
+              name: 'react-native',
+              importNames: ['Switch'],
+              message: 'Use @/components/Switch: React Native pins its own to the top of the row on an iPhone.',
+            },
           ],
         },
       ],

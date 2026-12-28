@@ -3,10 +3,11 @@ import { BlurView } from "expo-blur";
 import { studioOpen } from "@/widgets/sync";
 import { useRouter, type Href } from "expo-router";
 import { Fragment, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { LayoutAnimation, Pressable, ScrollView, Switch, TextInput, View, useWindowDimensions } from "react-native";
+import { LayoutAnimation, Pressable, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { Glass } from "@/components/Glass";
+import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
 import { haptics, setHapticsEnabled } from "@/lib/haptics";
 import { ThemeCards } from "@/onboarding/ThemePick";
