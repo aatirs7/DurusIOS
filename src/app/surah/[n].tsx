@@ -146,10 +146,10 @@ const useStyles = makeStyles((t) => ({
   marker: {
     position: "absolute",
     right: 0,
-    minWidth: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1.25,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
     borderColor: t.colors.saffron,
     alignItems: "center",
     justifyContent: "center",
@@ -1218,7 +1218,7 @@ export default function SurahReader() {
             </View>
             {counted ? (
               <View style={s.marker}>
-                <Text variant="label" color="saffron">
+                <Text variant="label" color="saffron" maxFontSizeMultiplier={1.2} style={s.chipText}>
                   {ayah}
                 </Text>
               </View>
