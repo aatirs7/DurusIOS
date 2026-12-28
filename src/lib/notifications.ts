@@ -204,6 +204,7 @@ export function planReminders(config: ReminderSettings): SlotPlan[] {
 }
 
 const PREFIX = "durus-slot-";
+const TEST = "-test";
 
 /* The page a reminder is about, from its identifier (so reminders scheduled by older versions work too). Null: the app just opens. */
 export function reminderPage(identifier: string): string | null {
@@ -288,9 +289,11 @@ export function onReminderTap(open: (page: string) => void): () => void {
 }
 
 /*
-  Cancels everything and lays down the new set. Cancel-all rather than a diff:
-  the identifiers are ours, the set is at most three, and reconciling two lists
-  is how a reminder ends up scheduled twice.
+  Cancels the reminders and lays down the new set, rather than a diff:
+  reconciling two lists is how a reminder ends up scheduled twice. Two are left
+  alone, since this runs every time Durus leaves the screen: the away nudge laid
+  down in the same moment, and a test on its way, which leaving to look for it
+  used to wipe (found by the Android walk, 28 Dec).
 
   These are REPEATING triggers, so this does not need to be called again on a
   schedule - only when the settings themselves change.
@@ -300,7 +303,8 @@ export async function applyReminders(plans: SlotPlan[], dated: DatedPlan[] = [])
   if (!N) return false;
 
   try {
-    await N.cancelAllScheduledNotificationsAsync();
+    for (const r of await N.getAllScheduledNotificationsAsync())
+      if (!r.identifier.startsWith(AWAY) && !r.identifier.endsWith(TEST)) await N.cancelScheduledNotificationAsync(r.identifier);
     if (plans.length === 0 && dated.length === 0) return true;
 
     await ensureChannel(N);
@@ -372,7 +376,7 @@ export async function sendTestReminder(kind?: "adhkar"): Promise<boolean> {
     await ensureChannel(N);
     await N.scheduleNotificationAsync({
       /* The adhkar one (Preview prompts) opens the adhkar when tapped, as the morning one does. */
-      ...(kind ? { identifier: `${PREFIX}${kind}-test` } : {}),
+      identifier: `${PREFIX}${kind ?? ""}${TEST}`,
       content: { title: "Durus", body: kind ? "Morning adhkar." : "This is what a reminder looks like.", sound: false },
       trigger: {
         type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,

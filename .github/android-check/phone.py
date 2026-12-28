@@ -88,7 +88,7 @@ def go(path, wait=4):
     time.sleep(wait)
     # Tips and offers would hide the page itself.
     for _ in range(2):
-        if not tap_words("Skip", "Don't download", "Don\u2019t download"):
+        if not tap_words("Skip", "Got it", "Don't download", "Don\u2019t download"):
             break
         time.sleep(1)
     shot(path or "root")
