@@ -1,0 +1,71 @@
+name: Recite check
+
+# How well the recitation checker hears planted mistakes, and how often it
+# hears one in correct recitation (docs/tilawa-v5.md). Keeps scores only:
+# the public recordings it fetches go with the machine.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/recite-check.yml"
+      - "scripts/recite-bench/cloud/**"
+
+permissions:
+  contents: read
+
+jobs:
+  recite:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { reciter: 2, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 20 }
+          - { reciter: 2, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 21 }
+          - { reciter: 3, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 30 }
+          - { reciter: 3, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 31 }
+          - { reciter: 4, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 40 }
+          - { reciter: 4, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 41 }
+          - { reciter: 6, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 60 }
+          - { reciter: 6, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 61 }
+          - { reciter: 7, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 70 }
+          - { reciter: 7, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 71 }
+          - { reciter: 9, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 90 }
+          - { reciter: 9, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 91 }
+          - { reciter: 12, group: a, surahs: "3,9,11,22,34,42,54,70,78,81,83,87,90,93,97", seed: 120 }
+          - { reciter: 12, group: b, surahs: "4,8,16,23,31,46,68,77,79,80,84,88,92,98", seed: 121 }
+    env:
+      RECITER: ${{ matrix.reciter }}
+      SURAHS: ${{ matrix.surahs }}
+      SEED: ${{ matrix.seed }}
+      AYAHS: 200
+      EACH: 25
+      CHANGED: 150
+      WORK: ${{ github.workspace }}/work
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm install --no-audit --no-fund
+        working-directory: scripts/recite-bench/cloud
+      - run: bash scripts/recite-bench/cloud/job.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scores-${{ matrix.reciter }}${{ matrix.group }}
+          path: work/out/*.sc.jsonl
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.reciter }}${{ matrix.group }}
+          path: |
+            work/out/*.bin
+            work/out/*.jsonl
+            !work/out/*.sc.jsonl
+          retention-days: 14
