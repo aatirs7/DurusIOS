@@ -1,5 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
+import { quranRoom } from "@/theme/quranRoom";
 import type { ColorToken } from "@/theme/tokens";
 import { textStyles, type TextVariant } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
@@ -36,7 +37,7 @@ export function Text({ variant = "body", color = "ink", bare = false, style, ...
     <RNText
       maxFontSizeMultiplier={1.3}
       {...rest}
-      style={[textStyles[variant], { color: theme.colors[bare && theme.ground === "scene" && softInk(color) ? "ink" : color] }, style]}
+      style={[textStyles[variant], { color: theme.colors[bare && theme.ground === "scene" && softInk(color) ? "ink" : color] }, style, quranRoom(style)]}
     />
   );
 }

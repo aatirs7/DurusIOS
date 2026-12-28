@@ -1,6 +1,7 @@
-import { Text as RNText, type TextProps as RNTextProps } from "react-native";
+import { Platform, Text as RNText, type TextProps as RNTextProps } from "react-native";
 
 import { stripHarakat } from "@/engine/harakat";
+import { quranRoom } from "@/theme/quranRoom";
 import type { ColorToken } from "@/theme/tokens";
 import { arabicStyles, type ArabicVariant } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
@@ -40,6 +41,8 @@ export function Arabic({
   const theme = useTheme();
   const text = showHarakat ? children : stripHarakat(children);
 
+  const size = arabicStyles[variant];
+
   return (
     /* Larger Text is honoured up to 1.3x, as for English (src/components/Text.tsx): Arabic sits in boxes of a set height (a flashcard, the Search mark) that a larger size ran out of. */
     <RNText
@@ -47,9 +50,12 @@ export function Arabic({
       {...rest}
       selectable={false}
       style={[
-        arabicStyles[variant],
+        size,
+        /* A big word's first and last strokes hang past its own width, where Android cuts them: it takes the whole row there. */
+        Platform.OS === "android" && variant === "card" && { alignSelf: "stretch" },
         { color: theme.colors[color], writingDirection: "rtl", textAlign: "center" },
         style,
+        quranRoom([size, style]),
       ]}
     >
       {text}
