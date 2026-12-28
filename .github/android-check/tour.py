@@ -146,7 +146,7 @@ for step in range(24):
         print("Reached the tabs", flush=True)
         break
     field = [b for _, _, c, b in seen if c.endswith("EditText")]
-    if field and not named:
+    if field and not named and not STORE:
         named = True
         tap(field[0])
         time.sleep(2)
@@ -163,8 +163,9 @@ for step in range(24):
             time.sleep(3)
             continue
         if any("memorized?" in w for w in words):
-            for s in MARKED:
-                tap_words(s)
+            print("marked", [s for s in MARKED if tap_words(s)], flush=True)
+            time.sleep(1)
+            shot("setup-marked")
         time.sleep(1)
     # The phone's own questions (notifications, place) come first: a no is enough here.
     hit = tap_words("Don't allow", "Don\u2019t allow") or tap_words(*FORWARD)
