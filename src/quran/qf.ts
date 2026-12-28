@@ -142,4 +142,4 @@ export const TRANSLATIONS: { id: number; name: string }[] = [
   { id: 203, name: "Hilali and Khan" },
   { id: 84, name: "Taqi Usmani" },
 ];
-export const translationName = (id: number) => TRANSLATIONS.find((t) => t.id === id)?.name ?? "Translation";
+export const translationName = (id: number) => TRANSLATIONS.find((t) => t.id === id)?.name ?? (id === 234 ? "Urdu, Fateh Muhammad Jalandhari" : "Translation");

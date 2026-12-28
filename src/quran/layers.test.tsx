@@ -31,6 +31,7 @@ const mockChapter: QfChapter = {
 
 jest.mock("@/quran/remote", () => ({
   quranApiConfigured: () => true,
+  getQuran: jest.fn(async () => ({ voices: [] })),
   loadChapter: jest.fn(async () => mockChapter),
   loadVerseTranslations: jest.fn(async () => ({})),
   prefetchChapters: jest.fn(async () => undefined),

@@ -11,6 +11,7 @@ import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf } from "@/quran/text";
 import { useMarkMemorized } from "@/quran/useMarkMemorized";
 import { canRecite } from "@/recite/native";
+import { useTranslationId } from "@/quran/written";
 import { usePrefs } from "@/state/prefs";
 import { useQuranStatus, useStatusMaps } from "@/state/quranStatus";
 import { passageFrom } from "@/state/revision";
@@ -21,7 +22,7 @@ import { passageFrom } from "@/state/revision";
 */
 export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void }) {
   const router = useRouter();
-  const translationId = usePrefs((st) => st.translationId) ?? 20;
+  const translationId = useTranslationId();
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const bookmarks = usePrefs((st) => st.bookmarks);
   const toggleBookmark = usePrefs((st) => st.toggleBookmark);

@@ -10,6 +10,7 @@ import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
 import { TRANSLATIONS } from "@/quran/qf";
 import { quranApiConfigured } from "@/quran/remote";
 import { quranText, refOf } from "@/quran/text";
+import { chooseTranslation, useTranslationId } from "@/quran/written";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 import { READER_TONES } from "@/theme/tokens";
 import { useIndopak } from "@/quran/indopak";
@@ -265,8 +266,8 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
   const size = usePrefs((st) => st.arabicSize);
   const setSize = usePrefs((st) => st.setArabicSize);
   const setReader = usePrefs((st) => st.setReader);
-  const translationId = usePrefs((st) => st.translationId) ?? 20;
-  const setTranslationId = usePrefs((st) => st.setTranslationId);
+  const translationId = useTranslationId();
+  const spoken = usePrefs((st) => st.spoken);
   const indopak = usePrefs((st) => st.reader)?.font === "indopak";
   const { script, failed } = useIndopak(1, visible && indopak);
   const type = useQuranType(undefined, !!script);
@@ -409,9 +410,9 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
         </Group>
 
         {quranApiConfigured() ? (
-          <Group title="Translation">
+          <Group title="Translation" footer={spoken ? "Now the one being spoken after each ayah. Choosing another turns that off." : undefined}>
             {TRANSLATIONS.map((t) => (
-              <Pick key={t.id} label={t.name} on={translationId === t.id} onPress={() => setTranslationId(t.id)} />
+              <Pick key={t.id} label={t.name} on={translationId === t.id} onPress={() => chooseTranslation(t.id)} />
             ))}
           </Group>
         ) : null}

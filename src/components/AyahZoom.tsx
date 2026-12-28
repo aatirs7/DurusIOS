@@ -15,8 +15,10 @@ import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRe
 import { canPlayWordAudio, playAudio, playClip } from "@/lib/wordAudio";
 import { localAudio, localSurah, localWord } from "@/quran/offlineAudio";
 import { SpeedButton } from "@/components/SpeedButton";
+import { SpokenButton } from "@/components/SpokenButton";
 import { hearAyah as playAyah } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
+import { useTranslationId } from "@/quran/written";
 import { usePrefs, type CardLayer } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
 import { RADIUS, space } from "@/theme/layout";
@@ -143,7 +145,7 @@ export function AyahZoom(p: Props) {
   const onThis = !!rec && rec.surah === surah && rec.ayah === ayahNo;
   const sounding = onThis && rec.playing;
   const saying = useRecitedWord(surah, ayahNo);
-  const translationId = usePrefs((st) => st.translationId) ?? 20;
+  const translationId = useTranslationId();
   const lit = heardLook(theme.dark);
   const downloaded = surah ? localSurah(reciterId, surah) : null;
   const inSurah = downloaded?.seek ? downloaded : null;
@@ -308,6 +310,7 @@ export function AyahZoom(p: Props) {
                     {canHear && p.layer && !focus ? (
                       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(3) }}>
                         <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={{ minWidth: 44, height: 36, justifyContent: "center" }} />
+                        <SpokenButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={{ minWidth: 44, height: 36, justifyContent: "center" }} />
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}

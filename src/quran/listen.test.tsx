@@ -97,8 +97,6 @@ it("a play button on each ayah plays just that ayah, as a pause while it plays",
   await fireEvent.press(screen.getByLabelText("Play ayah 2"));
   await flush();
   expect(mockSound.played).toEqual(["https://verses.test/1:2.mp3"]);
-  /* One ayah, not the surah: no player pill, and nothing comes after it. */
-  expect(screen.queryByText(/^Listening, /)).toBeNull();
   expect(screen.getByLabelText("Pause ayah 2")).toBeTruthy();
   expect(screen.getByLabelText("Play ayah 3")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Pause ayah 2"));
@@ -165,6 +163,50 @@ it("each ayah has its number in English", async () => {
   await render(<SurahReader />);
   await flush();
   expect(screen.getByText("2")).toBeTruthy();
+  /* A tap on it opens the surah's numbers, on that one; a number goes there. */
+  await fireEvent.press(screen.getByLabelText("Ayah number 2. Go to another ayah"));
+  expect(screen.getByLabelText("Go to ayah 2").props.accessibilityState.selected).toBe(true);
+  await fireEvent.press(screen.getByLabelText("Go to ayah 7"));
+  expect(screen.queryByLabelText("Go to ayah 7")).toBeNull();
+});
+
+it("one ayah played by itself has the player too, and says the translation chosen there", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText("Play ayah 2"));
+  await flush();
+  expect(screen.getByText("Listening, 1:2")).toBeTruthy();
+  /* The surah's own Listen is still there to start. */
+  expect(screen.getByLabelText("Listen to the surah")).toBeTruthy();
+  const before = mockSound.played.length;
+  await fireEvent.press(screen.getByText("Arabic"));
+  await act(async () => new Promise((r) => setTimeout(r, 600)));
+  await flush();
+  expect(mockSound.played.slice(before)).toEqual(["https://verses.test/1:2.mp3"]);
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played.at(-1)).toBe("https://spoken.test/en/001002.mp3");
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(screen.queryByText("Listening, 1:2")).toBeNull();
+  usePrefs.setState({ spoken: undefined });
+});
+
+it("the written translation is the one being spoken, and the reader's own is kept", async () => {
+  const { chooseTranslation } = jest.requireActual("./written") as typeof import("./written");
+  const { loadChapter } = jest.requireMock("@/quran/remote") as { loadChapter: jest.Mock };
+  usePrefs.setState({ translationId: 85, spoken: undefined });
+  await render(<SurahReader />);
+  await flush();
+  expect(loadChapter.mock.calls.at(-1)?.[1]).toBe(85);
+  await act(async () => usePrefs.getState().setSpoken("en"));
+  await flush();
+  expect(loadChapter.mock.calls.at(-1)?.[1]).toBe(20);
+  expect(usePrefs.getState().translationId).toBe(85);
+  /* Another chosen by hand turns the voice off. */
+  await act(async () => chooseTranslation(19));
+  expect(usePrefs.getState()).toMatchObject({ translationId: 19, spoken: undefined });
+  usePrefs.setState({ translationId: 20 });
 });
 
 it("plays the surah ayah after ayah, with a small player to pause and stop", async () => {
@@ -214,10 +256,11 @@ it("the repeating pill opens a choice of ayahs, and repeats the run round and ro
   await fireEvent.press(screen.getByLabelText("Repeat ayah 2"));
   await flush();
   await fireEvent.press(screen.getByLabelText("Choose the ayahs to repeat"));
-  expect(screen.getByTestId("wheel-From")).toBeTruthy();
-  /* Turned past each other: the smaller is the start. */
-  await fireEvent.scroll(screen.getByTestId("wheel-To"), { nativeEvent: { contentOffset: { x: 0, y: 0 }, contentSize: { width: 100, height: 500 }, layoutMeasurement: { width: 100, height: 220 } } });
-  await fireEvent.press(screen.getByLabelText("Repeat ayahs 1 to 2"));
+  /* The first tap is one end, the second the other, either way round. */
+  await fireEvent.press(screen.getByLabelText("Ayah 2 of the repeat"));
+  expect(screen.getByText("Repeat ayah 2")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Ayah 1 of the repeat"));
+  await fireEvent.press(screen.getByText("Repeat 1 to 2"));
   await flush();
   expect(screen.getByText("Repeating, 1:1-2")).toBeTruthy();
   expect(mockSound.played.at(-1)).toBe("https://verses.test/1:1.mp3");

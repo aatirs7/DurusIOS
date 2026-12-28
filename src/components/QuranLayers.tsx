@@ -9,6 +9,7 @@ import { wordsIn } from "@/quran/indopak";
 import { englishWords, followOf, litFor, litWords } from "@/quran/follow";
 import { footnoted, superscript, type Followed } from "@/quran/footnotes";
 import type { QfAyah } from "@/quran/qf";
+import { useUrdu } from "@/quran/written";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, space } from "@/theme/layout";
 
@@ -46,6 +47,7 @@ function HeardTranslation({ heard, ...p }: LineProps & { heard: Heard }) {
 }
 
 function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { style: TextStyle; is: (word: number) => boolean } }) {
+  const urdu = useUrdu(ayah.translation?.map((x) => ("text" in x ? x.text : "")).join(""));
   if (!ayah.translation) return null;
   /* English words counted across the pieces, as follow.ts counts them. */
   let word = 0;
@@ -73,7 +75,7 @@ function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { 
     );
   };
   return (
-    <Text style={{ color: colors.ink, fontSize: 16, lineHeight: 25, paddingTop: space(1), textAlign: centred ? "center" : undefined }}>
+    <Text style={{ color: colors.ink, fontSize: 16, lineHeight: 25, paddingTop: space(1), textAlign: centred ? "center" : undefined, ...urdu, ...(urdu && centred ? { textAlign: "center" as const } : null) }}>
       {footnoted(ayah.translation).map((p, i) =>
         "note" in p ? (
           <Text
@@ -88,7 +90,7 @@ function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { 
             <Text style={{ color: colors.accent, fontFamily: FONTS.uiMedium }}>{superscript(p.mark)}</Text>
           </Text>
         ) : (
-          <Text key={i} style={{ color: colors.ink }}>
+          <Text key={i} style={urdu ? { ...urdu, color: colors.ink } : { color: colors.ink }}>
             {said(p.text)}
           </Text>
         ),

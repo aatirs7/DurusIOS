@@ -17,7 +17,7 @@ import { haptics } from "@/lib/haptics";
 import { getRecitation, stopRecitation, useRecitation, watchRecitedWord } from "@/lib/recitation";
 import { useReadingTime } from "@/lib/timeSpent";
 import { count } from "@/lib/usage";
-import { canListen, listen, prepareListen } from "@/quran/listen";
+import { canListen, hearAyah, listen, prepareListen } from "@/quran/listen";
 import { useVoiceChange } from "@/quran/useVoiceChange";
 import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
 import { setAlongLook, useWordState, type WordState } from "@/quran/mushafAlong";
@@ -33,6 +33,7 @@ import { refOf } from "@/quran/text";
 import type { Passage } from "@/recite/engine";
 import { canRecite } from "@/recite/native";
 import { useAlong } from "@/recite/useAlong";
+import { useTranslationId } from "@/quran/written";
 import { usePrefs } from "@/state/prefs";
 import { useStatusMaps } from "@/state/quranStatus";
 import { useFontsReady } from "@/theme/lazyFonts";
@@ -576,14 +577,14 @@ export default function Mushaf() {
     surah when one ends, with the page turning along. One begun in the reader
     goes on here.
   */
-  const translationId = usePrefs((st) => st.translationId);
+  const translationId = useTranslationId();
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const rec = useRecitation();
   const listening = rec && rec.mode !== "ayah" ? rec : null;
   const listenFrom = (surah: number, ayah: number) =>
     listen("surah", surah, ayah, SURAHS[surah - 1].ayahs, { translationId, reciterId, onDone: () => surah < 114 && alive.current && listenFrom(surah + 1, 1) });
   const alive = useRef(true);
-  useVoiceChange((at) => (at.mode === "loop" ? listen("loop", at.surah, at.from, at.last, { translationId, reciterId }) : listenFrom(at.surah, Math.max(1, at.ayah))));
+  useVoiceChange((at) => (at.mode === "ayah" ? hearAyah(at.surah, at.ayah, { translationId, reciterId }) : at.mode === "loop" ? listen("loop", at.surah, at.from, at.last, { translationId, reciterId }) : listenFrom(at.surah, Math.max(1, at.ayah))));
   const play = () => {
     haptics.select();
     count("mushaf:listen");

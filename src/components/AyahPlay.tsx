@@ -5,6 +5,7 @@ import { haptics } from "@/lib/haptics";
 import { pauseRecitation, resumeRecitation, useRecitation } from "@/lib/recitation";
 import { hearAyah } from "@/quran/listen";
 import type { QfAyah } from "@/quran/qf";
+import { useTranslationId } from "@/quran/written";
 import { usePrefs } from "@/state/prefs";
 import { useTheme } from "@/theme/useTheme";
 
@@ -21,7 +22,7 @@ const PAUSE = "M9 6.5v11M15 6.5v11";
 export function AyahPlay({ surah, ayah, audio, soft, style }: { surah: number; ayah: number; audio?: QfAyah["audio"]; soft: string; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   const rec = useRecitation();
-  const translationId = usePrefs((st) => st.translationId) ?? 20;
+  const translationId = useTranslationId();
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
   const onThis = !!rec && rec.mode === "ayah" && rec.surah === surah && rec.ayah === ayah;
   const sounding = onThis && rec.playing;

@@ -19,6 +19,7 @@ import { loadVerseTranslations, quranApiConfigured } from "@/quran/remote";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, globalIndex } from "@/quran/text";
 import { behindAyah } from "@/quran/whyAyah";
+import { useTranslationId, useUrdu } from "@/quran/written";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
 import { heardLook } from "@/theme/heardLook";
@@ -45,7 +46,7 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
-  const translationId = usePrefs((st) => st.translationId) ?? 20;
+  const translationId = useTranslationId();
   const key = `${at.surah}:${at.ayah}`;
   const g = globalIndex(at.surah, at.ayah);
   const { script } = useIndopak(at.surah, usePrefs((st) => st.reader)?.font === "indopak");
@@ -62,6 +63,8 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
       alive = false;
     };
   }, [key, translationId]);
+
+  const urdu = useUrdu(english);
 
   const [page, setPage] = useState(0);
   const [inner, setInner] = useState(width - space(1.5) * 2 - space(1.25) * 2);
@@ -184,7 +187,7 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                     <GestureDetector gesture={meaning}>
                     <ScrollView style={{ width: inner, flexGrow: 0 }} accessibilityElementsHidden={page !== 1} importantForAccessibility={page === 1 ? "auto" : "no-hide-descendants"} contentContainerStyle={[slide, { gap: space(3) }]} showsVerticalScrollIndicator={false}>
                       <View style={{ gap: space(1.25), alignItems: "center" }}>
-                        <Text style={{ textAlign: "center", fontSize: english && english.length > 260 ? 17 : 20, lineHeight: english && english.length > 260 ? 26 : 31 }}>
+                        <Text style={{ fontSize: english && english.length > 260 ? 17 : 20, lineHeight: english && english.length > 260 ? 26 : 31, ...urdu, textAlign: "center" }}>
                           {english ?? (english === undefined ? "Loading the translation." : "The translation shows once you are connected.")}
                         </Text>
                         {english ? (
