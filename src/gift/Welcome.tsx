@@ -24,8 +24,8 @@ import { Words } from "./Words";
        gift/Opening), then a garden where each place is a window onto a theme
        made for her, then sunrise (gift/Windows, gift/Journey). A gift with
        no places opens in the Princess look instead;
-    2. the looks that are hers alone (the ones her account has), each fading into the next with its
-       name, so she sees them all before she chooses;
+    2. the looks that are hers alone (the ones her account has), one at a time with its name:
+       Next goes through them, and Continue comes at the last;
     3. what will be waiting: the ayah that glows, and a dua every Friday;
        then how to choose one back, once a month;
     4. the note from the one who made the app.
@@ -35,8 +35,7 @@ import { Words } from "./Words";
 */
 /* The page on choosing an ayah back, between what is waiting (2) and the note (3). */
 const CHOOSE = 4;
-const HOLD = 2800;
-const WORDS = ["", "One look", "Two looks", "Three looks", "Four looks", "Five looks", "Six looks", "Seven looks", "Eight looks", "Nine looks", "Ten looks", "Eleven looks", "Twelve looks"];
+const WORDS = ["", "One theme", "Two themes", "Three themes", "Four themes", "Five themes", "Six themes", "Seven themes", "Eight themes", "Nine themes", "Ten themes", "Eleven themes", "Twelve themes"];
 const CROSS = 1100;
 
 /* One look, fading in over whatever was there. */
@@ -62,29 +61,27 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
   const LOOKS: readonly PrivateKey[] = rest.length ? rest : granted.length ? granted : PRIVATE_KEYS;
   const [i, setI] = useState(0);
   const [under, setUnder] = useState<number | null>(null);
-  const step = () =>
-    setI((n) => {
-      setUnder(n);
-      return (n + 1) % LOOKS.length;
-    });
-  useEffect(() => {
-    const id = setTimeout(step, HOLD);
-    return () => clearTimeout(id);
-  }, [i]);
-  const look = LOOKS[i % LOOKS.length];
+  /* One at a time, by her own hand, and on only from the last (owner, 27 Dec). */
+  const last = i >= LOOKS.length - 1;
+  const step = () => {
+    if (last) return;
+    setUnder(i);
+    setI(i + 1);
+  };
+  const look = LOOKS[Math.min(i, LOOKS.length - 1)];
   const c = THEMES[look].colors;
   return (
-    <Pressable accessibilityLabel="Show the next look" onPress={step} style={{ flex: 1 }}>
-      {under !== null ? <SceneGround key={`u${under}`} look={LOOKS[under % LOOKS.length]} dark={THEMES[LOOKS[under % LOOKS.length]].dark} /> : null}
+    <Pressable accessible={false} onPress={step} style={{ flex: 1 }}>
+      {under !== null ? <SceneGround key={`u${under}`} look={LOOKS[Math.min(under, LOOKS.length - 1)]} dark={THEMES[LOOKS[Math.min(under, LOOKS.length - 1)]].dark} /> : null}
       <Layer key={`l${i}`} look={look} still={still} />
       <View style={{ flex: 1, paddingTop: insets.top + space(5), paddingBottom: insets.bottom + space(3), paddingHorizontal: MARGIN }}>
         <Arrive still={still} style={{ alignItems: "center", gap: space(1) }}>
           <Text maxFontSizeMultiplier={1.2} style={[s.eyebrow, { color: c.inkSoft }]}>
             ONLY FOR YOU
           </Text>
-          <Words still={still} at={300} text={visited.length && rest.length ? "And these, made for you" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} looks`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
+          <Words still={still} at={300} text={visited.length && rest.length ? "I made you more themes" : `${WORDS[LOOKS.length] ?? `${LOOKS.length} themes`}, made for ${gift.name}`} style={[s.title, { color: c.ink }]} />
           <Text maxFontSizeMultiplier={1.2} style={[s.soft, { color: c.inkSoft }]}>
-            {visited.length ? "Wear any of them, the places too, from Settings." : "No one else in the world has them."}
+            {visited.length ? "Switch to any of them in Settings,\nwhenever you like." : "No one else in the world has them."}
           </Text>
         </Arrive>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: space(1.5), paddingBottom: space(8) }}>
@@ -95,7 +92,7 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
             ))}
           </View>
         </View>
-        <Pill label="Continue" c={c} onPress={onNext} />
+        <Pill label={last ? "Continue" : "Next"} c={c} onPress={last ? onNext : step} />
       </View>
     </Pressable>
   );

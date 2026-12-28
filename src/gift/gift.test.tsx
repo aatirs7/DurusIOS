@@ -41,14 +41,27 @@ it("is nothing at all for an account without the gift", async () => {
   expect(screen.queryByTestId("gift-links")).toBeNull();
 });
 
+/* How many times Next was there before Continue. */
+const everyTheme = async () => {
+  let n = 0;
+  while (screen.queryByLabelText("Next")) {
+    expect(screen.queryByLabelText("Continue")).toBeNull();
+    await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+    n += 1;
+  }
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  return n;
+};
+
 it("welcomes her once, through the looks to the note", async () => {
   useExtras.setState({ gift, looks: ["princess", "moonlit", "rose"] });
   await render(<GiftHost />);
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
   expect(screen.getByLabelText("Haya")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("See it")));
-  expect(screen.getByLabelText("Three looks, made for Haya")).toBeTruthy();
-  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByLabelText("Three themes, made for Haya")).toBeTruthy();
+  /* Next goes through every one; Continue is there only at the last. */
+  expect(await everyTheme()).toBe(2);
   expect(screen.getByLabelText("A dua, chosen for you")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
   expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
@@ -116,8 +129,8 @@ it("writes her name, goes through the door, and each place can be opened in any 
   expect(screen.getByText("Your theme: Jade mountains")).toBeTruthy();
   /* The way on is there before every place is opened. */
   await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
-  expect(screen.getByLabelText("And these, made for you")).toBeTruthy();
-  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  expect(screen.getByLabelText("I made you more themes")).toBeTruthy();
+  await everyTheme();
   expect(screen.getByLabelText("Look for the glow")).toBeTruthy();
   /* No page of it stands on the night desert. */
   expect(screen.queryByTestId("scene-desert", { includeHiddenElements: true })).toBeNull();
