@@ -1,7 +1,7 @@
 # Which written translation a spoken one reads: a sample of ayahs is heard by
 # Whisper and compared with each text. Only scores are printed. Recordings are
 # streamed to this machine for the run and never kept.
-import json, os, random, re, difflib, subprocess, unicodedata, urllib.request
+import numpy as np, json, os, random, re, difflib, subprocess, unicodedata, urllib.request
 from faster_whisper import WhisperModel
 lang = os.environ["LANG_"]; part = int(os.environ["PART"]); parts = int(os.environ["PARTS"]); n = int(os.environ["N"])
 BASE = {"en": "https://everyayah.com/data/English/Sahih_Intnl_Ibrahim_Walk_192kbps/", "ur": "https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/"}[lang]
@@ -21,8 +21,9 @@ pick = random.Random(7).sample(range(6236), n)[part::parts]
 m = WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")
 tot = {i: [] for i in IDS}; low = []; best = {i: 0 for i in IDS}
 for g in pick:
-    s, a = keys[g]; f = f"/tmp/a.mp3"
-    open(f, "wb").write(get(f"{BASE}{s:03d}{a:03d}.mp3"))
+    s, a = keys[g]
+    raw = subprocess.run(["ffmpeg", "-v", "quiet", "-i", "pipe:0", "-ac", "1", "-ar", "16000", "-f", "f32le", "pipe:1"], input=get(f"{BASE}{s:03d}{a:03d}.mp3"), stdout=subprocess.PIPE, check=True).stdout
+    f = np.frombuffer(raw, np.float32)
     heard = words(" ".join(x.text for x in m.transcribe(f, language=lang, beam_size=1)[0]))
     r = {i: difflib.SequenceMatcher(None, heard, words(texts[i][g]), autojunk=False).ratio() for i in IDS}
     for i in IDS: tot[i].append(r[i])
