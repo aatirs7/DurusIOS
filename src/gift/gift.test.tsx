@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { ayahToShow, duaFor, knownGift, nextChoice, useExtras, type Gift } from "@/state/extras";
+import { useThemeChoice } from "@/state/theme";
 
 import { approach, castleFront, mist, post, views } from "./art/castle";
 import { leafOf, plan, surround } from "./art/door";
@@ -28,6 +29,7 @@ const gift: Gift = {
 beforeEach(() => {
   useExtras.setState({ looks: [], gift: null, welcomed: false, duaSeen: null, choseAt: null, _hydrated: true });
   useGiftShow.setState({ show: null });
+  useThemeChoice.setState({ choice: "system", privateLook: null });
 });
 
 it("is nothing at all for an account without the gift", async () => {
@@ -41,8 +43,8 @@ it("is nothing at all for an account without the gift", async () => {
   expect(screen.queryByTestId("gift-links")).toBeNull();
 });
 
-/* How many times Next was there before Continue. */
-const everyTheme = async () => {
+/* How many times Next was there before Continue. Then, with more than one look, she picks the one to start on. */
+const everyTheme = async (start = "Rose garden") => {
   let n = 0;
   while (screen.queryByLabelText("Next")) {
     expect(screen.queryByLabelText("Continue")).toBeNull();
@@ -50,6 +52,13 @@ const everyTheme = async () => {
     n += 1;
   }
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  if (useExtras.getState().looks.length > 1) {
+    expect(screen.getByTestId("gift-pick")).toBeTruthy();
+    /* Nothing is chosen for her, and there is no going on without a choice. */
+    expect(screen.queryByLabelText("Start with this one")).toBeNull();
+    await act(async () => fireEvent.press(screen.getByLabelText(start)));
+    await act(async () => fireEvent.press(screen.getByLabelText("Start with this one")));
+  }
   return n;
 };
 
@@ -71,6 +80,7 @@ it("welcomes her once, through the looks to the note", async () => {
   await act(async () => fireEvent.press(screen.getByLabelText("Begin")));
   expect(screen.queryByTestId("gift-welcome")).toBeNull();
   expect(useExtras.getState().welcomed).toBe(true);
+  expect(useThemeChoice.getState().privateLook).toBe("rose");
   await screen.rerender(
     <>
       <GiftHost />
@@ -130,7 +140,7 @@ it("writes her name, goes through the door, and each place can be opened in any 
   /* The way on is there before every place is opened. */
   await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
   expect(screen.getByLabelText("I made you more themes")).toBeTruthy();
-  await everyTheme();
+  await everyTheme("Jade mountains");
   expect(screen.getByLabelText("Look for the glow")).toBeTruthy();
   /* No page of it stands on the night desert. */
   expect(screen.queryByTestId("scene-desert", { includeHiddenElements: true })).toBeNull();

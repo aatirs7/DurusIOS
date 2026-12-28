@@ -8,6 +8,7 @@ import { duaFor, useExtras } from "@/state/extras";
 import { useThemeChoice } from "@/state/theme";
 import { space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
+import type { PrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 import { FridayDua } from "./FridayDua";
@@ -51,12 +52,12 @@ export function GiftHost() {
   }, [gift, hydrated, free, show, welcomed, duaSeen, today, now, open]);
 
   if (!gift || !show) return null;
-  const done = () => {
+  const done = (start: PrivateKey | null) => {
     if (show === "welcome") {
-      if (gift.role === "her" && !welcomed) {
-        useExtras.getState().markWelcomed();
-        /* She begins in the Princess look. */
-        if (!useThemeChoice.getState().privateLook && useExtras.getState().looks.includes("princess")) useThemeChoice.getState().setPrivateLook("princess");
+      if (gift.role === "her") {
+        if (!welcomed) useExtras.getState().markWelcomed();
+        /* She begins in the look she picked (owner, 28 Dec). The giver, only looking, keeps their own. */
+        if (start && useExtras.getState().looks.includes(start)) useThemeChoice.getState().setPrivateLook(start);
       }
     } else if (gift.role === "her") {
       useExtras.getState().markDuaSeen(today);
@@ -65,7 +66,7 @@ export function GiftHost() {
   };
   return (
     <Guard what={`gift ${show}`} color={theme.colors.ink}>
-      {show === "welcome" ? <GiftWelcome gift={gift} onDone={done} /> : <FridayDua gift={gift} now={now} onDone={done} />}
+      {show === "welcome" ? <GiftWelcome gift={gift} onDone={done} /> : <FridayDua gift={gift} now={now} onDone={() => done(null)} />}
     </Guard>
   );
 }

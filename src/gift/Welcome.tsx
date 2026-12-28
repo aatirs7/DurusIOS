@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SceneGround } from "@/scenes/SceneGround";
@@ -12,7 +12,9 @@ import { FONTS } from "@/theme/typography";
 import { plan } from "./art/door";
 import { Doorway } from "./Door";
 import { Journey } from "./Journey";
+import { CROSS, Layer } from "./Layer";
 import { Arrive, Pill } from "./parts";
+import { Pick } from "./Pick";
 import { Words } from "./Words";
 
 /*
@@ -26,6 +28,7 @@ import { Words } from "./Words";
        no places opens in the Princess look instead;
     2. the looks that are hers alone (the ones her account has), one at a time with its name:
        Next goes through them, and Continue comes at the last;
+       then she picks the one she starts on (gift/Pick);
     3. what will be waiting: the ayah that glows, and a dua every Friday;
        then how to choose one back, once a month;
     4. the note from the one who made the app.
@@ -36,23 +39,10 @@ import { Words } from "./Words";
 /* The page on choosing an ayah back, between what is waiting (2) and the note (3). */
 const CHOOSE = 4;
 const WORDS = ["", "One theme", "Two themes", "Three themes", "Four themes", "Five themes", "Six themes", "Seven themes", "Eight themes", "Nine themes", "Ten themes", "Eleven themes", "Twelve themes"];
-const CROSS = 1100;
+/* Which look she starts on, after the looks (1). */
+const PICK = 5;
 
-/* One look, fading in over whatever was there. */
-function Layer({ look, still }: { look: PrivateKey; still: boolean }) {
-  const v = useSharedValue(still ? 1 : 0);
-  useEffect(() => {
-    v.value = withTiming(1, { duration: still ? 0 : CROSS, easing: Easing.inOut(Easing.sin) });
-  }, [still, v]);
-  const st = useAnimatedStyle(() => ({ opacity: v.value }));
-  return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, st]}>
-      <SceneGround look={look} dark={THEMES[look].dark} />
-    </Animated.View>
-  );
-}
-
-function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: () => void }) {
+function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: (last: PrivateKey) => void }) {
   const insets = useSafeAreaInsets();
   /* Only the looks this account has, so she is never shown one that is not hers. */
   const granted = useExtras((st) => st.looks);
@@ -92,16 +82,21 @@ function Looks({ gift, still, onNext }: { gift: Gift; still: boolean; onNext: ()
             ))}
           </View>
         </View>
-        <Pill label={last ? "Continue" : "Next"} c={c} onPress={last ? onNext : step} />
+        <Pill label={last ? "Continue" : "Next"} c={c} onPress={last ? () => onNext(look) : step} />
       </View>
     </Pressable>
   );
 }
 
-export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }) {
+export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: (start: PrivateKey | null) => void }) {
   const still = !!useReducedMotion();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(0);
+  const looks = useExtras((st) => st.looks);
+  const [last, setLast] = useState<PrivateKey>("princess");
+  const [start, setStart] = useState<PrivateKey | null>(null);
+  const done = () => onDone(start);
+  const afterLooks = () => setPage(sky || gift.duas.length ? 2 : 3);
   /* With places the welcome opens on her own horizon and sky (Journey); without, in the Princess look. */
   const sky = !!gift.places?.length;
   /* No two pages share a world (owner, 26 Dec: "why every slide is the night desert"): lanterns for what is waiting, the Princess garden for the note. */
@@ -111,12 +106,26 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
   const { width: w, height: h } = useWindowDimensions();
   const d = plan(w, h);
   return (
-    <Modal visible animationType="fade" onRequestClose={onDone} statusBarTranslucent>
+    <Modal visible animationType="fade" onRequestClose={done} statusBarTranslucent>
       <View testID="gift-welcome" style={{ flex: 1, backgroundColor: c.paper }}>
         {sky && page === 0 ? (
           <Journey gift={gift} still={still} onNext={() => setPage(1)} />
         ) : page === 1 ? (
-          <Looks gift={gift} still={still} onNext={() => setPage(sky || gift.duas.length ? 2 : 3)} />
+          <Looks
+            gift={gift}
+            still={still}
+            onNext={(k) => {
+              setLast(k);
+              /* With one look there is nothing to choose between. */
+              if (looks.length > 1) setPage(PICK);
+              else {
+                setStart(looks[0] ?? null);
+                afterLooks();
+              }
+            }}
+          />
+        ) : page === PICK ? (
+          <Pick looks={looks} from={last} picked={start} still={still} onPick={setStart} onNext={afterLooks} />
         ) : (
           <>
             <SceneGround look={ground} dark={THEMES[ground].dark} words={page === 3 ? "page" : undefined} />
@@ -242,7 +251,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                   <Text maxFontSizeMultiplier={1.2} style={[s.again, { color: c.ink }]}>
                     {"Want to see this again?\nIt's in Settings, under your themes."}
                   </Text>
-                  <Pill label={gift.role === "her" ? "Begin" : "Done"} c={c} onPress={onDone} />
+                  <Pill label={gift.role === "her" ? "Begin" : "Done"} c={c} onPress={done} />
                 </Arrive>
               </View>
             )}
