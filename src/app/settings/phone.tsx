@@ -118,9 +118,8 @@ export default function PhoneSettings() {
           />
         ) : null}
         {/* In January, once it is out: to see it again. */}
-        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: "mine" })} /> : null}
-        {devTools ? <LinkRow label="Preview the wrapped: my year" chevron={false} onPress={() => useWrappedOpen.setState({ open: "mine" })} /> : null}
-        {devTools ? <LinkRow label="Preview the wrapped: a light year" chevron={false} onPress={() => useWrappedOpen.setState({ open: "light" })} /> : null}
+        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: true })} /> : null}
+        {devTools ? <LinkRow label="Preview the wrapped" chevron={false} onPress={() => useWrappedOpen.setState({ open: true })} /> : null}
         {devTools ? <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} /> : null}
         {devTools ? <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} /> : null}
         {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}

@@ -8,7 +8,12 @@ import { refOf } from "@/quran/text";
   The rule under all of it (owner): someone who hardly used Durus must never
   feel ashamed. So a page about the person is there only when there is
   something good to say; there is no zero, no "you missed", no rank, no streak
-  and no "out of 16 days" anywhere, and a light year gets other pages instead.
+  and no "out of 16 days" anywhere.
+
+  There is one wrapped, the same story for everyone (owner, 28 Dec: "just have
+  one even if it's light"). Its four pages about time, ayahs, words and the
+  heart always come; with a number when there is one, and with something of the
+  Quran's own in its place when there is not. Two more come only with a number.
 */
 export const YEAR = 2026;
 /* The App Store release, and the days Durus had in 2026 from it. */
@@ -86,22 +91,33 @@ export function figuresOf(r: Raw): Figures {
   };
 }
 
-/* A page needs at least this much to be worth saying. */
-export const ENOUGH = { minutes: 5, ayahs: 10, words: 10, byHeart: 1, good: 3 };
+/* At least this much before a number is said. */
+export const ENOUGH = { minutes: 1, ayahs: 1, words: 10, byHeart: 1, good: 3 };
 
-export type PageKey = "open" | "days" | "early" | "time" | "ayahs" | "surah" | "words" | "heart" | "good" | "kawthar" | "common" | "flower" | "wish" | "end";
+export type PageKey = "open" | "days" | "early" | "time" | "ayahs" | "surah" | "words" | "heart" | "good" | "flower" | "wish" | "end";
+
+export const has = {
+  time: (f: Figures) => f.minutes >= ENOUGH.minutes,
+  ayahs: (f: Figures) => f.ayahs >= ENOUGH.ayahs,
+  words: (f: Figures) => f.words >= ENOUGH.words && f.share >= 0.01,
+  heart: (f: Figures) => f.byHeart >= ENOUGH.byHeart,
+};
 
 export function pagesFor(f: Figures): PageKey[] {
-  const own: PageKey[] = [];
-  if (f.minutes >= ENOUGH.minutes) own.push("time");
-  if (f.ayahs >= ENOUGH.ayahs) own.push("ayahs");
-  if (f.surah !== null) own.push("surah");
-  if (f.words >= ENOUGH.words && f.share >= 0.01) own.push("words");
-  if (f.byHeart >= ENOUGH.byHeart) own.push("heart");
-  if (f.good >= ENOUGH.good) own.push("good");
-  /* A light year is filled with things to do together, so it is as full as any other. */
-  const together: PageKey[] = own.length >= 3 ? [] : own.includes("words") ? ["kawthar"] : ["kawthar", "common"];
-  return ["open", "days", "early", ...own, ...together, "flower", "wish", "end"];
+  return [
+    "open",
+    "days",
+    "early",
+    "time",
+    "ayahs",
+    ...(f.surah !== null ? (["surah"] as const) : []),
+    "words",
+    "heart",
+    ...(f.good >= ENOUGH.good ? (["good"] as const) : []),
+    "flower",
+    "wish",
+    "end",
+  ];
 }
 
 /* "25 minutes", "1 hour", "3 hours": rounded down, never a boast. */

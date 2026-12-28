@@ -28,8 +28,6 @@ export function myFigures(): Figures {
   });
 }
 
-export const lightFigures = (): Figures => figuresOf({ readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: ["2026-12-28"] });
-
 const byFreq = () => [...WORDS.lemmas].sort((a, b) => b.freq - a.freq);
 
 /* The most frequent of the words they know, as written in the Quran. */

@@ -30,12 +30,11 @@ export const useWrapped = create<WrappedState>()(
   ),
 );
 
-/* Open now: the person's own year, or (developer rows) one with nothing in it. */
-export const useWrappedOpen = create<{ open: "mine" | "light" | null }>(() => ({ open: null }));
+export const useWrappedOpen = create<{ open: boolean }>(() => ({ open: false }));
 
 /*
   Off until the owner has seen it and said yes. While it is off nobody gets it,
-  whatever the date; the developer rows in Settings still open it. Turning it
+  whatever the date; the developer row in Settings still opens it. Turning it
   on has to reach phones before the first of January anywhere, which is 10:00
   UTC on 31 December. An object, so a test can turn it on.
 */

@@ -22,7 +22,7 @@ import { useTheme } from "@/theme/useTheme";
 
 import { BLOOMS, CREAM, CREAM_INK, hourAt, ShareArt, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
 import { knownFaces, tenCommon } from "./collect";
-import { DAYS, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
+import { DAYS, has, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
 import { useWrapped, type FlowerKey } from "./store";
 
 /*
@@ -110,7 +110,7 @@ function Days({ hour, still, w, h }: PageProps) {
       </View>
       <YearDots n={n} w={Math.min(w, h < 700 ? 270 : 330)} ink={hour.ink} still={still} />
       <Later ms={3400} still={still}>
-        <Line hour={hour}>{`We only opened on ${longDay(LAUNCH_DAY)}. What a way to start.`}</Line>
+        <Line hour={hour}>{`We only launched on ${longDay(LAUNCH_DAY)}. What a way to start.`}</Line>
       </Later>
     </>
   );
@@ -121,11 +121,11 @@ function Early({ f, hour, still, w }: PageProps) {
   return (
     <>
       <PageBloom pageKey="search" size={Math.min(190, w * 0.5)} still={still} />
-      <Big hour={hour}>{before ? "You were here before the doors even opened" : "You were one of the very first"}</Big>
+      <Big hour={hour}>{before ? "You were here before Durus even launched" : "You were one of the very first"}</Big>
       <Later ms={1100} still={still}>
         <Line hour={hour}>
           {before
-            ? "Durus was not on the App Store yet, and you were already using it. Thank you."
+            ? "It was not on the App Store yet, and you were already using it. Thank you."
             : f.first
               ? `Here since ${longDay(f.first)}, in the first days Durus was ever out. Thank you for being that early.`
               : "Here in the first days Durus was ever out. Thank you for being that early."}
@@ -135,14 +135,33 @@ function Early({ f, hour, still, w }: PageProps) {
   );
 }
 
+/* 99:7, for a year with no minutes counted: the least good is never lost. */
+const ATOM = globalIndex(99, 7);
 function Time({ f, hour, still, w }: PageProps) {
+  if (!has.time(f)) {
+    return (
+      <>
+        <PageBloom pageKey="read" size={Math.min(170, w * 0.45)} still={still} />
+        <Big hour={hour}>Nothing small is ever lost</Big>
+        <Text selectable={false} style={{ fontFamily: FONTS.quran, fontSize: 25, lineHeight: 53, color: hour.ink, textAlign: "center", writingDirection: "rtl" }}>
+          {ayahForDisplay(ATOM)}
+        </Text>
+        <Later ms={900} still={still}>
+          <Line hour={hour}>Whoever does a speck of good will see it. One ayah, one minute, one try: all of it counts.</Line>
+          <Text variant="label" style={{ color: hour.soft, textAlign: "center" }}>
+            Az-Zalzala 99:7
+          </Text>
+        </Later>
+      </>
+    );
+  }
   const t = timeWords(f.minutes);
   return (
     <>
       <PageBloom pageKey="read" size={Math.min(170, w * 0.45)} still={still} />
       <Num n={t.n} unit={t.unit} hour={hour} />
       <Later ms={900} still={still}>
-        <Line hour={hour}>with the Quran: reading, listening and reciting. Time well spent.</Line>
+        <Line hour={hour}>with the Quran: reading, listening and reciting. Every minute counts.</Line>
       </Later>
     </>
   );
@@ -152,9 +171,9 @@ function Ayahs({ f, hour, still, w }: PageProps) {
   return (
     <>
       <Sunflower pages={f.pages} size={Math.min(270, w * 0.72)} still={still} />
-      <Big hour={hour}>{`${f.ayahs.toLocaleString("en-US")} ayahs read`}</Big>
+      <Big hour={hour}>{has.ayahs(f) ? `${f.ayahs.toLocaleString("en-US")} ${f.ayahs === 1 ? "ayah" : "ayahs"} read` : "604 pages, all yours to discover"}</Big>
       <Later ms={1300} still={still}>
-        <Line hour={hour}>The seeds are the pages of the Quran. The bright ones are pages you have read from.</Line>
+        <Line hour={hour}>{has.ayahs(f) ? "The seeds are the pages of the Quran. The bright ones are pages you have read from." : "Every seed here is a page of the Quran. Each one you read from lights up."}</Line>
       </Later>
     </>
   );
@@ -323,22 +342,22 @@ function Wish({ hour }: PageProps) {
 }
 
 /* What may go on the picture: reading and learning, never prayers or other worship. */
-export function shareLines(f: Figures, pages: PageKey[]): string[] {
+export function shareLines(f: Figures): string[] {
   const t = timeWords(f.minutes);
   return [
-    pages.includes("time") ? `${t.n} ${t.unit} with the Quran` : null,
-    pages.includes("ayahs") ? `${f.ayahs.toLocaleString("en-US")} ayahs read` : null,
-    pages.includes("words") ? `${f.words.toLocaleString("en-US")} words of the Quran I know` : null,
-    pages.includes("heart") ? `${f.byHeart.toLocaleString("en-US")} ${f.byHeart === 1 ? "ayah" : "ayahs"} by heart` : null,
+    has.time(f) ? `${t.n} ${t.unit} with the Quran` : null,
+    has.ayahs(f) ? `${f.ayahs.toLocaleString("en-US")} ${f.ayahs === 1 ? "ayah" : "ayahs"} read` : null,
+    has.words(f) ? `${f.words.toLocaleString("en-US")} words of the Quran I know` : null,
+    has.heart(f) ? `${f.byHeart.toLocaleString("en-US")} ${f.byHeart === 1 ? "ayah" : "ayahs"} by heart` : null,
   ].filter((x): x is string => x !== null);
 }
 
-function End({ f, hour, still, pages, onDone, onRead }: PageProps & { pages: PageKey[]; onDone: () => void; onRead: (surah: number, ayah: number) => void }) {
+function End({ f, hour, still, onDone, onRead }: PageProps & { onDone: () => void; onRead: (surah: number, ayah: number) => void }) {
   const wishes = useWrapped((s) => s.wishes);
   const flower = FLOWER.find((y) => y.key === useWrapped.getState().flower);
   const [withNumbers, setWithNumbers] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const lines = shareLines(f, pages);
+  const lines = shareLines(f);
   const shown = withNumbers ? lines : [];
   return (
     <>
@@ -452,14 +471,12 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
     time: <Time {...p} />,
     ayahs: <Ayahs {...p} />,
     surah: <Surah {...p} />,
-    words: <WordsPage {...p} />,
-    heart: <Heart {...p} />,
+    words: has.words(f) ? <WordsPage {...p} /> : <Common {...p} />,
+    heart: has.heart(f) ? <Heart {...p} /> : <Kawthar {...p} />,
     good: <Good {...p} />,
-    kawthar: <Kawthar {...p} />,
-    common: <Common {...p} />,
     flower: <FlowerPage {...p} english={english} />,
     wish: <Wish {...p} />,
-    end: <End {...p} pages={pages} onDone={onDone} onRead={onRead} />,
+    end: <End {...p} onDone={onDone} onRead={onRead} />,
   };
 
   return (

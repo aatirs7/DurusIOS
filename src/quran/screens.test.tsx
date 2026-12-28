@@ -5,7 +5,7 @@ import Home from "@/app/(tabs)/home";
 import MapTab from "@/app/(tabs)/map";
 import SurahReader from "@/app/surah/[n]";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
-import { DAILY, whyAyah } from "@/quran/whyAyah";
+import { behindAyah, DAILY } from "@/quran/whyAyah";
 import { useQuranStatus } from "@/state/quranStatus";
 
 /*
@@ -32,7 +32,7 @@ jest.mock("react-native-safe-area-context", () => {
 
 describe("search home", () => {
   it("has a line for every daily ayah", () => {
-    for (const [s, a] of DAILY) expect(whyAyah(s, a)).toBeTruthy();
+    for (const [s, a] of DAILY) expect(behindAyah(s, a)?.from).toBeTruthy();
   });
 
   it("opens today's ayah as a card over Search, with a way on to the reader", async () => {
@@ -45,10 +45,10 @@ describe("search home", () => {
     await act(async () => fireEvent.press(screen.getByLabelText("Close today's ayah")));
     expect(screen.queryByText("What it means")).toBeNull();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
-    /* The Arabic first; then what it means, why it matters, and the reader. */
+    /* The Arabic first; then what it means, what is behind it, and the reader. */
     expect(screen.queryByText("Open in the reader")).toBeNull();
     await act(async () => fireEvent.press(screen.getByText("What it means")));
-    expect(screen.getByText("Why it matters")).toBeTruthy();
+    expect(screen.getByText("Behind this ayah")).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByText("Open in the reader")));
     expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/surah\/\d+\?ayah=\d+$/));
     expect(screen.queryByText("Open in the reader")).toBeNull();

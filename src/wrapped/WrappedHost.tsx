@@ -6,7 +6,7 @@ import { claimFullScreen, MAIN_TABS } from "@/lib/fullScreen";
 import { count } from "@/lib/usage";
 import { useExtras } from "@/state/extras";
 
-import { lightFigures, myFigures, ready } from "./collect";
+import { myFigures, ready } from "./collect";
 import { inSeason } from "./figures";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
 import { Story } from "./Story";
@@ -38,7 +38,7 @@ function useComesOnce() {
         if (myFigures().first === null || !claimFullScreen()) return;
         useWrapped.setState({ seen: true });
         count("wrapped:shown");
-        useWrappedOpen.setState({ open: "mine" });
+        useWrappedOpen.setState({ open: true });
       }, WAIT_MS);
     };
     look();
@@ -50,13 +50,13 @@ function useComesOnce() {
   }, []);
 }
 
-const close = () => useWrappedOpen.setState({ open: null });
+const close = () => useWrappedOpen.setState({ open: false });
 
 export function WrappedHost() {
   useComesOnce();
   const router = useRouter();
   const open = useWrappedOpen((s) => s.open);
-  const f = useMemo(() => (open === "mine" ? myFigures() : open === "light" ? lightFigures() : null), [open]);
+  const f = useMemo(() => (open ? myFigures() : null), [open]);
   if (!f) return null;
   return (
     <Modal visible animationType="fade" onRequestClose={close} statusBarTranslucent>

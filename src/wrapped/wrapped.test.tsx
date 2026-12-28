@@ -8,7 +8,6 @@ import { useQuranStatus } from "@/state/quranStatus";
 import { useSession } from "@/state/session";
 import { useTimeSpent } from "@/state/timeSpent";
 
-import { lightFigures } from "./collect";
 import { figuresOf, pagesFor } from "./figures";
 import { shareLines, Story } from "./Story";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
@@ -28,7 +27,7 @@ const words = (node: unknown): string => {
 };
 
 it("tells a light year without a zero or a word of blame, to the end", async () => {
-  const f = lightFigures();
+  const f = figuresOf({ readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: ["2026-12-28"] });
   const done = jest.fn();
   await render(<Story f={f} onDone={done} onRead={jest.fn()} />);
   const n = pagesFor(f).length;
@@ -48,7 +47,7 @@ it("tells a light year without a zero or a word of blame, to the end", async () 
 it("keeps worship off the picture", () => {
   const f = figuresOf({ readLog: {}, spent: { "2026-12-20": { read: 7200, listen: 0, recite: 0 } }, passedAt: {}, barakah: [1, 2, 3, 4].map((d) => ({ day: `2026-12-2${d}`, practiceId: "fajr", value: 1 })), words: 0, share: 0, began: [] });
   expect(pagesFor(f)).toContain("good");
-  expect(shareLines(f, pagesFor(f))).toEqual(["2 hours with the Quran"]);
+  expect(shareLines(f)).toEqual(["2 hours with the Quran"]);
 });
 
 describe("when it comes", () => {
@@ -62,7 +61,7 @@ describe("when it comes", () => {
       useSession.setState({ onboardedAt: new Date(2026, 11, 20).getTime() });
       useExtras.setState({ gift: null });
       useWrapped.setState({ _hydrated: true, seen: false });
-      useWrappedOpen.setState({ open: null });
+      useWrappedOpen.setState({ open: false });
     });
   });
   afterEach(() => {
@@ -76,32 +75,32 @@ describe("when it comes", () => {
   };
 
   it("comes once in January, ahead of the announcements", async () => {
-    expect(await go()).toBe("mine");
+    expect(await go()).toBe(true);
     expect(useWrapped.getState().seen).toBe(true);
     expect(claimFullScreen()).toBe(false);
   });
   it("never comes twice", async () => {
     useWrapped.setState({ seen: true });
-    expect(await go()).toBeNull();
+    expect(await go()).toBe(false);
   });
   it("does not come while it is switched off", async () => {
     wrappedGate.live = false;
-    expect(await go()).toBeNull();
+    expect(await go()).toBe(false);
   });
   it("does not come in December", async () => {
     jest.setSystemTime(new Date(2026, 11, 31, 23, 50));
-    expect(await go()).toBeNull();
+    expect(await go()).toBe(false);
   });
   it("does not come to someone who began in 2027", async () => {
     useSession.setState({ onboardedAt: new Date(2027, 0, 2).getTime() });
-    expect(await go()).toBeNull();
+    expect(await go()).toBe(false);
   });
   it("waits for a gift's welcome, and for a main tab", async () => {
     useExtras.setState({ gift: { role: "her" } as never, welcomed: false });
-    expect(await go()).toBeNull();
+    expect(await go()).toBe(false);
     await act(async () => useExtras.setState({ gift: null }));
     mockPath = "/surah/2";
-    expect(await go()).toBeNull();
+    expect(await go()).toBe(false);
   });
 });
 

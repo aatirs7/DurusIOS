@@ -1,4 +1,4 @@
-import { DAYS, ENOUGH, figuresOf, inSeason, LAUNCH_DAY, pagesFor, timeWords, type Raw } from "./figures";
+import { DAYS, ENOUGH, figuresOf, has, inSeason, LAUNCH_DAY, pagesFor, timeWords, type Raw } from "./figures";
 
 const none: Raw = { readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: [] };
 const upTo = (n: number) => Array.from({ length: n }, (_, k) => k);
@@ -7,16 +7,19 @@ it("counts the days Durus had in 2026", () => {
   expect(Math.round((Date.parse("2027-01-01") - Date.parse(LAUNCH_DAY)) / 86_400_000)).toBe(DAYS);
 });
 
-it("gives an empty year a full story, with nothing about them in it", () => {
+const ALWAYS = ["open", "days", "early", "time", "ayahs", "words", "heart", "flower", "wish", "end"];
+
+it("tells everyone the same story, an empty year too", () => {
   const f = figuresOf({ ...none, began: [new Date(2026, 11, 20).getTime()] });
   expect(f.first).toBe("2026-12-20");
-  expect(pagesFor(f)).toEqual(["open", "days", "early", "kawthar", "common", "flower", "wish", "end"]);
+  expect(pagesFor(f)).toEqual(ALWAYS);
+  expect(Object.values(has).map((x) => x(f))).toEqual([false, false, false, false]);
 });
 
-it("shows each page about the person from its threshold, and not a step before", () => {
+it("says each number from its threshold, and not a step before", () => {
   const at: Raw = {
-    readLog: { "2026-12-20": upTo(ENOUGH.ayahs), "2026-12-21": [0] },
-    spent: { "2026-12-20": { read: 100, listen: 100, recite: 100 } },
+    readLog: { "2026-12-20": [0], "2026-12-21": [0] },
+    spent: { "2026-12-20": { read: 20, listen: 20, recite: 20 } },
     passedAt: { 0: new Date(2026, 11, 20).getTime() },
     barakah: [1, 2, 3].map((d) => ({ day: `2026-12-2${d}`, practiceId: "fajr", value: 1 })),
     words: ENOUGH.words,
@@ -24,9 +27,10 @@ it("shows each page about the person from its threshold, and not a step before",
     began: [],
   };
   expect(pagesFor(figuresOf(at)).slice(3, -3)).toEqual(["time", "ayahs", "surah", "words", "heart", "good"]);
+  expect(Object.values(has).every((x) => x(figuresOf(at)))).toBe(true);
   const under: Raw = {
-    readLog: { "2026-12-20": upTo(ENOUGH.ayahs - 1) },
-    spent: { "2026-12-20": { read: 299, listen: 0, recite: 0 } },
+    readLog: {},
+    spent: { "2026-12-20": { read: 59, listen: 0, recite: 0 } },
     passedAt: {},
     /* Ticked and unticked again is not a third. */
     barakah: [...at.barakah, { day: "2026-12-23", practiceId: "fajr", value: 0 }],
@@ -34,7 +38,8 @@ it("shows each page about the person from its threshold, and not a step before",
     share: 0.05,
     began: [],
   };
-  expect(pagesFor(figuresOf(under)).slice(3, -3)).toEqual(["kawthar", "common"]);
+  expect(pagesFor(figuresOf(under))).toEqual(ALWAYS);
+  expect(Object.values(has).some((x) => x(figuresOf(under)))).toBe(false);
 });
 
 it("ends with 2026, however late it is opened", () => {

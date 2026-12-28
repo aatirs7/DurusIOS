@@ -14,7 +14,7 @@ import { translationName } from "@/quran/qf";
 import { loadVerseTranslations, quranApiConfigured } from "@/quran/remote";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, globalIndex } from "@/quran/text";
-import { whyAyah } from "@/quran/whyAyah";
+import { behindAyah } from "@/quran/whyAyah";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
@@ -22,7 +22,7 @@ import { useTheme } from "@/theme/useTheme";
 /*
   Today's ayah, opened from Search (owner, 28 Dec): its own card, not the
   reader's. First the Arabic alone, large and still. Then, a swipe or a tap on,
-  the translation and a line on why the ayah matters, with the way into the
+  the translation and what is behind the ayah, with the way into the
   reader. The words and tools of the reader's card are in the reader.
 */
 
@@ -46,7 +46,7 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
   const { script } = useIndopak(at.surah, usePrefs((st) => st.reader)?.font === "indopak");
   const type = useQuranType(undefined, !!script);
   const arabic = script ? script.ayahs[at.ayah - 1] : ayahForDisplay(g);
-  const why = whyAyah(at.surah, at.ayah);
+  const behind = behindAyah(at.surah, at.ayah);
 
   /* undefined: on its way; null: not to be had now. */
   const [english, setEnglish] = useState<string | null | undefined>(quranApiConfigured() ? undefined : null);
@@ -75,7 +75,7 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
   }, [scale, still]);
   const zoom = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
-  const tall = Math.min(600, Math.round((height - insets.top - insets.bottom) * 0.72));
+  const tall = Math.min(600, Math.round((height - insets.top - insets.bottom) * (height < 700 ? 0.86 : 0.74)));
   const font = sizeFor(arabic.length);
   const slide = { flexGrow: 1, justifyContent: "center" as const, alignItems: "center" as const, paddingHorizontal: space(2.5), paddingVertical: space(2) };
 
@@ -129,12 +129,15 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                           </Text>
                         ) : null}
                       </View>
-                      {why ? (
+                      {behind ? (
                         <View style={{ alignSelf: "stretch", borderRadius: 20, backgroundColor: theme.colors.lapisWash, paddingVertical: space(2), paddingHorizontal: space(2), gap: space(0.75) }}>
                           <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
-                            Why it matters
+                            Behind this ayah
                           </Text>
-                          <Text style={{ textAlign: "center" }}>{why}</Text>
+                          <Text style={{ textAlign: "center" }}>{behind.text}</Text>
+                          <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                            {`From ${behind.from}`}
+                          </Text>
                         </View>
                       ) : null}
                     </ScrollView>
