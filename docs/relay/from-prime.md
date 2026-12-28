@@ -3,6 +3,11 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, 5:50 pm).** This leads; the 5:30 pm entry holds for the rest.
+  - **Sent to both phones** (iPhone group d5b7977c, Android group 61744a93, commit b37814d): (1) whole pause signs on iPhone, seen whole on an iPhone simulator with no text moved; (2) the test reminder is no longer wiped; (3) updates on coming back.
+  - **Updates on coming back (from the owner).** Many people never close Durus. Now, coming back after 10 seconds or more away: an update already here starts at once behind the splash; otherwise one is looked for, and if word comes within 2 seconds the splash goes up, it is fetched (8 seconds at most) and Durus starts again at the same place. Never during a drill, a test, signing in or listening: then at the next return. `src/lib/updates.ts`, `SplashOver`. It first shows on the update AFTER this one, so the owner has not seen it.
+  - **Android run 52398269421**: reminders and no internet are good now. The one failure is the emulator's own home screen crashing under random taps, not Durus. Android 7 has never finished (run 52394748113 was cancelled on it): not known to work there.
+  - **Films.** 03, 04, 05 are final. 06 is approved and gets 2 more seconds to read the ayah (trig_01URWEJXriRSW4Bt9xCPj5KC). 02's fixed video is still to come. The owner: when all are done, only the final versions in the Desktop folder. Film 07's second version has arrived.
 - **Resume here (28 Dec, 5:30 pm).** This leads; the 5 pm entry holds for the rest.
   - **Two fixes are on main and NOT sent to phones yet.** (1) 6a7e49c: iPhone cut the pause sign above an ayah's first line in half (13:28); `src/theme/quranRoom.ts` now gives room on iPhone too. Run 52397147803 (branch ios-text) draws it on an iPhone simulator, without and with the room; its picture lands in scratchpad `iostext`. (2) f1414dc: "Try a reminder now" was wiped if the app was left within five seconds, both phones; daily reminders were never affected. All tests pass on both.
   - Next: look at the simulator picture (signs whole, nothing moved, nothing doubled). If good, send the iPhone update, then Android production, then tell the owner to look at 13:28. If the run failed, read `gh run view 52397147803 --log-failed`.
