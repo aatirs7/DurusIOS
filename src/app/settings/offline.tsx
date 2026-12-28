@@ -4,6 +4,7 @@ import { Group } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { OfflineRecitation } from "@/settings/OfflineRecitation";
 import { ReciterPicker } from "@/settings/ReciterPicker";
+import { SpokenPicker } from "@/settings/SpokenPicker";
 import { SettingsPage } from "@/settings/kit";
 import { space } from "@/theme/layout";
 
@@ -15,7 +16,7 @@ import { space } from "@/theme/layout";
 const LINES: [string, string][] = [
   ["Always works offline", "The Arabic of the whole Quran, your marks and bookmarks, the Arabic course, and reciting with the microphone once it has been set up."],
   ["Works offline once downloaded", "Listening. Choose a reciter below, turn on Download, and leave Durus open on Wi-Fi until it finishes."],
-  ["Needs a connection", "Search, and the translation and word meanings of a surah you have not opened before."],
+  ["Needs a connection", "Search, and the translation and word meanings of a surah you have not opened before, and the translation spoken aloud."],
 ];
 
 export default function OfflineSettings() {
@@ -34,6 +35,7 @@ export default function OfflineSettings() {
         </View>
       </Group>
       <ReciterPicker />
+      <SpokenPicker />
       <OfflineRecitation />
     </SettingsPage>
   );

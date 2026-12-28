@@ -4,7 +4,7 @@ import Svg, { Path } from "react-native-svg";
 
 import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
-import { useRecitedWord } from "@/lib/recitation";
+import { useRecitedWord, useSpeaking } from "@/lib/recitation";
 import { wordsIn } from "@/quran/indopak";
 import { englishWords, followOf, litFor, litWords } from "@/quran/follow";
 import { footnoted, superscript, type Followed } from "@/quran/footnotes";
@@ -34,13 +34,15 @@ type LineProps = { ayah: QfAyah; colors: Colors; onFootnote: (note: FootnoteRef)
 function HeardTranslation({ heard, ...p }: LineProps & { heard: Heard }) {
   const [surah, n] = p.ayah.key.split(":").map(Number);
   const said = useRecitedWord(...(heard.at ?? ([surah, n] as [number, number])));
+  /* Spoken aloud after the Arabic: the whole line is lit. */
+  const speaking = useSpeaking(...(heard.at ?? ([surah, n] as [number, number])));
   const follow = useMemo(
     () => followOf(heard.translationId, surah, n, (p.ayah.translation ?? []).reduce((k, x) => k + ("text" in x ? englishWords(x.text).length : 0), 0)),
     [heard.translationId, surah, n, p.ayah.translation],
   );
   const on = follow && said ? litFor(follow, said) : 0;
   const words = useMemo(() => (follow && on ? litWords(follow, on) : null), [follow, on]);
-  return <Line {...p} lit={words ? { style: heard.lit, is: (i) => words.has(i) } : undefined} />;
+  return <Line {...p} lit={speaking ? { style: heard.lit, is: () => true } : words ? { style: heard.lit, is: (i) => words.has(i) } : undefined} />;
 }
 
 function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { style: TextStyle; is: (word: number) => boolean } }) {

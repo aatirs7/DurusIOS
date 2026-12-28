@@ -8,12 +8,14 @@ import { SURAHS } from "./tanzil";
 import { surahForDisplay } from "./text";
 
 let mockSaid: number | undefined;
+let mockSpeaking = false;
 const mockAt = jest.fn();
 jest.mock("@/lib/recitation", () => ({
   useRecitedWord: (s: number, a: number) => {
     mockAt(s, a);
     return mockSaid;
   },
+  useSpeaking: () => mockSpeaking,
 }));
 
 /* The four ayahs where Quran Foundation counts the words differently are never lit word by word (timesFor). */
@@ -63,6 +65,15 @@ it("lights the English of the word being said, and the footnote still opens", as
   }
   await act(async () => void fireEvent.press(screen.getByLabelText("Footnote 1")));
   expect(open).toHaveBeenCalledWith({ id: 3, mark: "1", key: "1:1" });
+});
+
+it("lights the whole translation while it is spoken aloud, and no Arabic word", async () => {
+  mockSaid = 0;
+  mockSpeaking = true;
+  await render(<TranslationLine ayah={ayah} colors={colors} onFootnote={jest.fn()} heard={{ translationId: 20, lit: { color: "lit" } }} />);
+  expect(lit().join(" ").split(/\s+/).filter(Boolean)).toHaveLength(11);
+  mockSpeaking = false;
+  mockSaid = undefined;
 });
 
 it("the basmala above a surah follows that surah's recitation", async () => {

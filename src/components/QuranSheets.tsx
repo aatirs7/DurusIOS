@@ -14,6 +14,7 @@ import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
 import { READER_TONES } from "@/theme/tokens";
 import { useIndopak } from "@/quran/indopak";
 import { ReciterRow } from "@/settings/ReciterPicker";
+import { SpokenPicker } from "@/settings/SpokenPicker";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { LAZY_FAMILIES, useFontsReady } from "@/theme/lazyFonts";
@@ -351,6 +352,7 @@ export function ViewSheet({ visible, onClose }: { visible: boolean; onClose: () 
         </Group>
 
         <ReciterRow />
+        <SpokenPicker />
 
         <Group title="Page">
           <BlockRow>

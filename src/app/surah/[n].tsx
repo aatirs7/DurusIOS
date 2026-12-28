@@ -434,14 +434,16 @@ export default function SurahReader() {
     setSelected(null);
     listen("surah", n, ayah, meta.ayahs, { translationId, reciterId });
   };
-  /* Another reciter chosen while listening: the new voice goes on from the same ayah. */
-  const voice = useRef(reciterId);
+  /* Another reciter, or a spoken translation, chosen while listening: it goes on from the same ayah. */
+  const spoken = usePrefs((st) => st.spoken);
+  const voice = useRef(`${reciterId}/${spoken}`);
   useEffect(() => {
-    if (voice.current === reciterId) return;
-    voice.current = reciterId;
+    const now = `${reciterId}/${spoken}`;
+    if (voice.current === now) return;
+    voice.current = now;
     if (repeat) listen("loop", n, repeat.from, repeat.to, { translationId, reciterId });
     else if (listening) listen("surah", n, Math.max(1, listening.ayah), meta.ayahs, { translationId, reciterId });
-  }, [reciterId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [reciterId, spoken]); // eslint-disable-line react-hooks/exhaustive-deps
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
     () => () => {

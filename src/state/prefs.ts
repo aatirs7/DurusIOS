@@ -72,6 +72,9 @@ type PrefsState = Hydratable & {
   /* How fast recitations play (src/lib/listenSpeed.ts). Not there until chosen: read with ?? 1. */
   listenSpeed?: number;
   setListenSpeed: (speed: number) => void;
+  /* The voice that speaks the translation after each ayah (src/quran/spoken.ts). Not there: off. */
+  spoken?: string;
+  setSpoken: (voice: string | undefined) => void;
   /* Whose recitation is kept on the phone when offlineAudio is on: only one at a time, and not changed by listening to another. */
   offlineReciter: number;
   setTranslationId: (id: number) => void;
@@ -207,6 +210,7 @@ export const usePrefs = create<PrefsState>()(
       reciterId: 7,
       setReciter: (reciterId) => set({ reciterId }),
       setListenSpeed: (listenSpeed) => set({ listenSpeed }),
+      setSpoken: (spoken) => set({ spoken }),
       offlineReciter: 7,
       setTranslationId: (translationId) => set({ translationId }),
       reader: DEFAULT_LOOK,

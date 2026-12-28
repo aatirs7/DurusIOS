@@ -173,6 +173,9 @@ export default function About() {
               {RECITERS.filter((x) => !x.mp3quran).map((x) => x.name).join(", ")}.
               Recitation by {RECITERS.filter((x) => x.mp3quran).map((x) => x.name).join(", ")} is
               from mp3quran.net, whose word times are made automatically.
+              Spoken translations are from everyayah.com: Saheeh International
+              in English, read by Ibrahim Walk, and Urdu, read by Shamshad Ali
+              Khan.
             </Text>
             <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://quran.com")}>
               <Text color="lapis">quran.com</Text>

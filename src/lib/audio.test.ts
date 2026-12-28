@@ -308,6 +308,142 @@ describe("the speed of a recitation", () => {
   });
 });
 
+describe("a translation spoken after each ayah", () => {
+  const source = async (a: number) => `ayah${a}.mp3`;
+  const after = async (a: number) => `said${a}.mp3`;
+  const both = (v: Record<string, unknown>) => {
+    Object.assign(fakePlayer, v);
+    Object.assign(fakeSpare, v);
+  };
+  /* What each start played, in order: the last sound loaded on either player before it. */
+  const heard = () => calls.filter((c) => /mp3$/.test(c)).map((c) => c.split(" ")[1]);
+  const end = async () => {
+    finish?.();
+    await settle();
+    await settle();
+  };
+  afterEach(() => {
+    both({ playing: undefined, currentTime: undefined, isLoaded: undefined, isBuffering: undefined, loop: undefined });
+    stopRecitation();
+    usePrefs.setState({ listenSpeed: undefined });
+    jest.useRealTimers();
+  });
+
+  it("goes ayah, its translation, the next ayah, and ends after the last translation", async () => {
+    const onDone = jest.fn();
+    playRecitation("surah", 1, 6, 7, source, { after, onDone });
+    await settle();
+    await settle();
+    expect(getRecitation()).toMatchObject({ ayah: 6 });
+    expect(getRecitation()?.speaking).toBeFalsy();
+    await end();
+    expect(getRecitation()).toMatchObject({ ayah: 6, speaking: true, playing: true });
+    await end();
+    expect(getRecitation()).toMatchObject({ ayah: 7 });
+    expect(getRecitation()?.speaking).toBeFalsy();
+    await end();
+    expect(getRecitation()).toMatchObject({ ayah: 7, speaking: true });
+    expect(onDone).not.toHaveBeenCalled();
+    await end();
+    expect(getRecitation()).toBeNull();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect([...new Set(heard())]).toEqual(["ayah6.mp3", "said6.mp3", "ayah7.mp3", "said7.mp3"]);
+  });
+
+  it("keeps its own speed, even when another is chosen while it is spoken", async () => {
+    usePrefs.setState({ listenSpeed: 1.5 });
+    playRecitation("surah", 1, 6, 7, source, { after });
+    await settle();
+    await settle();
+    calls.length = 0;
+    await end();
+    const rates = () => calls.filter((c) => c.startsWith("rate")).map((c) => Number(c.split(" ")[1]));
+    /* Nothing faster is asked of the player that says it (one still at 1 is not told again). */
+    expect(rates().filter((r) => r !== 1)).toEqual([]);
+    calls.length = 0;
+    usePrefs.setState({ listenSpeed: 1.25 });
+    expect(rates()).toEqual([]);
+    await end();
+    expect(rates().at(-1)).toBe(1.25);
+    calls.length = 0;
+    /* Ayah 7's, on a player that has recited faster: put back to 1. */
+    await end();
+    expect(getRecitation()).toMatchObject({ ayah: 7, speaking: true });
+    expect(rates().at(-1) ?? 1).toBe(1);
+  });
+
+  it("is said each time when one ayah is repeated", async () => {
+    playRecitation("loop", 1, 2, 2, source, { after });
+    await settle();
+    await settle();
+    expect([fakePlayer, fakeSpare].some((p) => (p as { loop?: boolean }).loop === true)).toBe(false);
+    for (let i = 0; i < 2; i++) {
+      await end();
+      expect(getRecitation()).toMatchObject({ ayah: 2, speaking: true });
+      await end();
+      expect(getRecitation()).toMatchObject({ ayah: 2 });
+      expect(getRecitation()?.speaking).toBeFalsy();
+    }
+  });
+
+  it("is left out when there is none, and the recitation goes on when it does not come", async () => {
+    playRecitation("surah", 1, 5, 7, source, { after: async () => null });
+    await settle();
+    await settle();
+    await end();
+    expect(getRecitation()).toMatchObject({ ayah: 6 });
+    stopRecitation();
+
+    jest.useFakeTimers();
+    playRecitation("surah", 1, 1, 7, source, { after });
+    await settle();
+    await settle();
+    for (const a of [1, 2]) {
+      await end();
+      expect(getRecitation()).toMatchObject({ ayah: a, speaking: true });
+      both({ playing: false, isLoaded: false });
+      jest.advanceTimersByTime(7300);
+      await settle();
+      await settle();
+      expect(getRecitation()).toMatchObject({ ayah: a + 1, playing: true });
+      both({ isLoaded: undefined, playing: undefined });
+    }
+    /* Twice lost: not asked for again in this run. */
+    await end();
+    expect(getRecitation()).toMatchObject({ ayah: 4 });
+    expect(getRecitation()?.speaking).toBeFalsy();
+  });
+
+  it("pauses and goes on while it is spoken", async () => {
+    playRecitation("surah", 1, 6, 7, source, { after });
+    await settle();
+    await settle();
+    await end();
+    pauseRecitation();
+    expect(getRecitation()).toMatchObject({ speaking: true, playing: false });
+    resumeRecitation();
+    expect(getRecitation()).toMatchObject({ speaking: true, playing: true });
+  });
+
+  it("follows a part of a longer recording, which ends where the next ayah begins", async () => {
+    jest.useFakeTimers();
+    both({ playing: true, currentTime: 3, isLoaded: true });
+    playRecitation("surah", 112, 2, 3, async (a) => ({ url: "surah.mp3", fromMs: a * 1500, toMs: a * 1500 + 1400 }), { after });
+    await settle();
+    await settle();
+    both({ currentTime: 4.45 });
+    jest.advanceTimersByTime(100);
+    await settle();
+    await settle();
+    expect(getRecitation()).toMatchObject({ ayah: 2, speaking: true });
+    finish?.();
+    await settle();
+    await settle();
+    expect(getRecitation()).toMatchObject({ ayah: 3 });
+    expect(getRecitation()?.speaking).toBeFalsy();
+  });
+});
+
 describe("recitation", () => {
   const source = async (a: number) => `ayah${a}.mp3`;
 

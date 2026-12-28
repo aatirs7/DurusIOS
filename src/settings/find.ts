@@ -31,6 +31,7 @@ export const SETTINGS_INDEX: readonly Found[] = [
   e("Reciter", "offline", "qari voice audio sheikh recitation listen mishary"),
   e("Remove downloaded surahs", "offline", "delete storage space free audio"),
   e("Translation", "reader", "english meaning language"),
+  e("Translation after each ayah", "offline", "spoken translation audio english urdu read aloud voice listen"),
   e("Script and text size", "reader", "font arabic uthmani indopak bigger smaller size"),
   e("Tajweed colors", "reader", "colour rules"),
   e("Book", "learning", "madinah book 1 2 3 course"),

@@ -9,6 +9,7 @@
     GET /quran/verses?keys=13:28,94:5&translation=20
     GET /quran/words?keys=2:255,1:2   English word meanings, by ayah
     GET /quran/audio?key=2:255&reciter=7   one ayah's recitation
+    GET /quran/spoken   the voices that speak a translation after each ayah
     GET /quran/recitation/:n?reciter=7   a whole surah as one recording, with ayah start times
     GET /quran/mushaf/:part   50 pages of the printed mushaf, line by line (part 1 to 13)
     GET /quran/ask?q=i feel hopeless   free AI picks, refs checked (ask.ts)
@@ -111,6 +112,21 @@ async function englishFor(answer: AskAnswer, translationId: number, env: Record<
 /* Sahih International: the translation one-word search reads (ask-word.ts), and the app's default. */
 const WORD_TRANSLATION = 20;
 
+/*
+  Spoken translations (owner, 28 Dec), streamed by the app straight from
+  everyayah.com, one file an ayah: {base}SSSAAA.mp3. SPOKEN_TRANSLATIONS names
+  the ones offered, like "en,ur"; without it there are none. That is the switch
+  for taking one away, so the answer is kept a few minutes at most.
+*/
+const SPOKEN = [
+  { id: "en", language: "English", credit: "English: Saheeh International, read by Ibrahim Walk, from everyayah.com.", base: "https://everyayah.com/data/English/Sahih_Intnl_Ibrahim_Walk_192kbps/" },
+  { id: "ur", language: "Urdu", credit: "Urdu: read by Shamshad Ali Khan, from everyayah.com.", base: "https://everyayah.com/data/translations/urdu_shamshad_ali_khan_46kbps/" },
+];
+export const spokenOffered = (env: Record<string, string | undefined>) => {
+  const on = (env.SPOKEN_TRANSLATIONS ?? "").split(",").map((x) => x.trim());
+  return SPOKEN.filter((v) => on.includes(v.id));
+};
+
 export async function handle(req: Request, env: Record<string, string | undefined> = process.env, store?: AskStore): Promise<Response> {
   if (req.method !== "GET") return json({ error: "method" }, 405, "no-store");
   /* Starts loading the translation for one-word search, once per instance, in the background. */
@@ -125,6 +141,7 @@ export async function handle(req: Request, env: Record<string, string | undefine
   if (overLimit(clientIp(req), route[0] === "ask" ? "ask" : "other")) return retryLater({ error: "slow_down" }, 429, 60);
 
   try {
+    if (route[0] === "spoken") return json({ voices: spokenOffered(env) }, 200, "public, max-age=60, s-maxage=300");
     if (route[0] === "resources") {
       const [translations, reciters] = await Promise.all([qf(env).translations(), qf(env).recitations()]);
       return json({ env: qf(env).env, translations, reciters });
