@@ -1,6 +1,6 @@
 name: Recite scores
 
-# Scores kept from an earlier Recite check, scored again with a changed question.
+# (2) Scores kept from an earlier Recite check, scored again with a changed question.
 
 on:
   push:
