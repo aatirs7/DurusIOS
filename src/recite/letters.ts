@@ -152,6 +152,8 @@ function wordsOf(index: Index): Set<string> {
   In frames of 40 ms.
 */
 const WIDER = 4;
+/* A longer piece than this is not looked at at all (Tilawa's limit, 3.8 s with its own margin). */
+const LONGEST = 92;
 type Site = Parameters<WordVerifier["verifyWord"]>[0];
 export function widened(site: Site, index: Index): Site {
   const me = index.words[site.wi];
@@ -159,11 +161,11 @@ export function widened(site: Site, index: Index): Site {
     const w = index.words[site.wi + step];
     return !w || w.surah !== me.surah || w.ayah !== me.ayah;
   };
-  return {
-    ...site,
-    cropStartFrame40: ends(-1) ? Math.max(0, site.cropStartFrame40 - WIDER) : site.cropStartFrame40,
-    cropEndFrame40: ends(1) ? site.cropEndFrame40 + WIDER : site.cropEndFrame40,
-  };
+  let room = Math.max(0, LONGEST - (site.cropEndFrame40 - site.cropStartFrame40));
+  const before = ends(-1) ? Math.min(WIDER, room, site.cropStartFrame40) : 0;
+  room -= before;
+  const after = ends(1) ? Math.min(WIDER, room) : 0;
+  return { ...site, cropStartFrame40: site.cropStartFrame40 - before, cropEndFrame40: site.cropEndFrame40 + after };
 }
 
 /* What sort of change it is, as sure.ts names them; null for one that is not judged. */

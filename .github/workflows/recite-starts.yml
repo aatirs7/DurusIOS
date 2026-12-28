@@ -1,0 +1,53 @@
+name: Recite starts
+
+# Many short ayahs recited correctly: does the wider cut give wrong hints at
+# the first and last word? Recordings stay on the machine.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/recite-starts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  recite:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        reciter: [1, 2, 3, 4, 6, 7, 9, 12]
+    env:
+      RECITER: ${{ matrix.reciter }}
+      SURAHS: "5,10,15,19,27,28,30,35,37,40,45,47,50,51,60,61,63,66,72,73,76,82,84,85,86,88,91,93,96,98,100,101"
+      SEED: 15${{ matrix.reciter }}
+      AYAHS: 500
+      MAXN: 9
+      WORK: ${{ github.workspace }}/work
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm install --no-audit --no-fund
+        working-directory: scripts/recite-bench/cloud
+      - run: |
+          cd scripts/recite-bench/cloud; npx tsx fetch.mts "$RECITER" "$SURAHS" "$AYAHS"
+          for w in new today; do
+            if [ $w = today ]; then export LETTERS="file://$PWD/today/letters.ts"; else unset LETTERS; fi
+            for v in plain phone; do
+              ids=""; for p in 0 1 2 3; do npx tsx clean.mts $v $p 4 $v & ids="$ids $!"; done; for i in $ids; do wait $i; done
+            done
+            mkdir -p "$WORK/kept/$w"; mv "$WORK"/out/*.jsonl "$WORK/kept/$w/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ends-starts-${{ matrix.reciter }}
+          path: work/kept
+          retention-days: 30

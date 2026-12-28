@@ -11,7 +11,7 @@ for (const s of list.split(",").map(Number)) {
   const all: any[] = []; for (let p = 1; ; p++) { const d: any = await (await get(`https://api.quran.com/api/v4/recitations/${r}/by_chapter/${s}?fields=segments&per_page=50&page=${p}`)).json(); all.push(...d.audio_files); if (!d.pagination?.next_page) break; }
   writeFileSync(`${WORK}/ch/${r}-${s}.json`, JSON.stringify(all));
   for (const x of all) urls.set(x.verse_key, x.url.startsWith("//") ? `https:${x.url}` : `https://verses.quran.com/${x.url}`);
-  for (const y of chapter(Number(r), s)) if (y.n > 2 && y.n <= 30) pool.push([s, y.a]);
+  for (const y of chapter(Number(r), s)) if (y.n > 2 && y.n <= Number(process.env.MAXN ?? 30)) pool.push([s, y.a]);
 }
 const some = shuffle(pool, rng(Number(process.env.SEED ?? 77))).slice(0, Number(count));
 /* PAIRS: the ayah before as well, for reciting two in a row. */
