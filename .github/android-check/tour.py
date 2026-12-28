@@ -20,7 +20,8 @@ OUT = Path("shots")
 PART = os.environ.get("PART", "")
 PAGES = PART in ("", "pages")
 DRILLS = PART in ("", "drills")
-LINKS = PART in ("", "links")
+# "bundle" is the same short walk on the very file Google Play gets.
+LINKS = PART in ("", "links", "bundle")
 # Clean screens for the Google Play pictures: Flower look, no name, some surahs marked.
 STORE = PART == "store"
 MARKED = ("Al-Faatiha", "An-Naba", "Abasa", "At-Takwir", "Al-Infitaar", "Al-Burooj", "At-Taariq", "Al-A'laa", "Al-Fajr", "Ash-Shams")

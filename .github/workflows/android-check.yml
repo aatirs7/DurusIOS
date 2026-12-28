@@ -21,17 +21,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [pages, drills, links, store]
+        part: [pages, drills, links, store, bundle]
     env:
       PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the build
         env:
-          URL: ${{ secrets.ANDROID_CHECK_APK }}
+          URL: ${{ matrix.part == 'bundle' && secrets.ANDROID_STORE_AAB || secrets.ANDROID_CHECK_APK }}
         run: |
           test -n "$URL" || { echo "No build address yet"; exit 1; }
           curl -sSfL --retry 3 -o app.apk "$URL"
+          if [ "$PART" = bundle ]; then
+            mv app.apk app.aab
+            curl -sSfL --retry 3 -o bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+            # A throwaway key, only so the emulator accepts it.
+            keytool -genkeypair -keystore t.jks -storepass throwaway -keypass throwaway -alias t -keyalg RSA -validity 2 -dname CN=t
+            java -jar bundletool.jar build-apks --mode=universal --bundle=app.aab --output=app.apks --ks=t.jks --ks-pass=pass:throwaway --ks-key-alias=t --key-pass=pass:throwaway
+            unzip -p app.apks universal.apk > app.apk
+          fi
           ls -l app.apk
       - name: Allow hardware acceleration
         run: |
