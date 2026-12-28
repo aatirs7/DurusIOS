@@ -170,6 +170,35 @@ const FILLER = new Set(
   ).split(" "),
 );
 
+/*
+  "surah as saffat ayah 180" is "as saffat 180" (owner, 28 Dec): the words
+  for surah and ayah are dropped, half typed ones at the end too, and Arabic
+  digits read as digits.
+*/
+const PLACE_WORDS = /(^|[\s:.,\-])(?:surah|surat|sura|soorah|surah's|chapter|ayahs|ayah|ayat|aya|verses|verse|number|no|سورة|سوره|آية|اية|آيه|ايه)(?=$|[\s:.,\-\d])/gi;
+function tidyPlace(raw: string): string {
+  return raw
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))
+    .replace(PLACE_WORDS, "$1 ")
+    .replace(/,/g, " ")
+    .replace(/(\S)\s+(?:ay?|v|ve|ver|vers)$/i, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/* How a name sounds, for the many ways it is spelled: "baqarah", "ikhlass", "yaseen", "mominoon". */
+const loose = (compact: string) =>
+  compact
+    .replace(/th/g, "s")
+    .replace(/au/g, "aw")
+    .replace(/q/g, "k")
+    .replace(/ou|o/g, "u")
+    .replace(/e/g, "i")
+    .replace(/y(?=i)/g, "")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/h$/, "");
+const LOOSE_KEYS = NAME_KEYS.map((k) => [loose(k[0]), loose(k[1])]);
+
 /* Simple ending folds, so "worrying", "worried" and "worries" meet "worry". */
 /*
   Surahs only, for the Read tab's filter (owner, 14 Dec): by number ("18"),
@@ -178,9 +207,9 @@ const FILLER = new Set(
 */
 export function findSurahs(raw: string): number[] {
   /* "2:" on the way to "2:255" still shows the surah. */
-  const q = raw.trim().replace(/\s*[:.\-]$/, "");
+  const q = tidyPlace(raw).replace(/\s*[:.\-]$/, "");
   if (!q) return [];
-  const num = /^(?:surah|surat|sura)?\s*(\d{1,3})$/i.exec(q);
+  const num = /^(\d{1,3})$/.exec(q);
   if (num) {
     const n = Number(num[1]);
     /* "1" also finds 10 to 19 and 100 to 114, so a number can be typed digit by digit. */
@@ -190,7 +219,7 @@ export function findSurahs(raw: string): number[] {
     const needle = normalizeArabic(q);
     return needle ? SURAHS.filter((x) => normalizeArabic(x.ar).includes(needle)).map((x) => x.n) : [];
   }
-  const n = normalizeLatin(q).replace(/^(?:surah|surat|sura)\s+/, "");
+  const n = normalizeLatin(q);
   const compact = n.replace(/\s/g, "");
   if (!compact) return [];
   const scored: { surah: number; score: number }[] = [];
@@ -201,20 +230,30 @@ export function findSurahs(raw: string): number[] {
     else if (compact.length >= 2 && (k[0].includes(compact) || k[1].includes(compact) || k[2].includes(n))) score = 1;
     if (score) scored.push({ surah: i + 1, score });
   });
+  /* Nothing by the letters: by the sound, then with one slip. */
+  const said = loose(compact);
+  if (scored.length === 0 && said.length >= 3) {
+    LOOSE_KEYS.forEach((k, i) => {
+      if (k.includes(said)) scored.push({ surah: i + 1, score: 3 });
+      else if (k.some((x) => x.startsWith(said))) scored.push({ surah: i + 1, score: 2 });
+      else if (said.length >= 5 && k.some((x) => editDistanceAtMostOne(x, said))) scored.push({ surah: i + 1, score: 1 });
+    });
+  }
   return scored.sort((a, b) => b.score - a.score || a.surah - b.surah).map((x) => x.surah);
 }
 
 /*
   A place typed as surah and ayah on the Read tab (owner, 14 Dec): "2:255",
-  "2 255", "2.255", or a name and a number, "kahf 10", "al-kahf:10".
+  "2 255", "2.255", or a name and a number, "kahf 10", "al-kahf:10",
+  "surah kahf ayah 10", "ayah 10 of kahf".
   `ayah` is null when the number runs past the surah's end, so the page can
   say how many ayahs it has. Null when the text is not a place.
 */
 export function findAyah(raw: string): { surah: number; ayah: number | null } | null {
-  const m = /^(.+?)\s*(?:[:.\-]\s*|\s+)(\d{1,3})$/.exec(raw.trim());
+  const turned = /^(?:ayahs?|ayat|aya|verses?)\s*(\d{1,3})\s*(?:of|from|in|,)?\s+(.+)$/i.exec(raw.trim());
+  const m = /^(.+?)\s*(?:[:.\-]\s*|\s+)(\d{1,3})$/.exec(tidyPlace(turned ? `${turned[2]} ${turned[1]}` : raw));
   if (!m) return null;
   const left = m[1].trim();
-  if (/^(?:surah|surat|sura)$/i.test(left)) return null;
   const surah = /^\d{1,3}$/.test(left) ? Number(left) : (findSurahs(left)[0] ?? 0);
   if (surah < 1 || surah > 114) return null;
   const a = Number(m[2]);

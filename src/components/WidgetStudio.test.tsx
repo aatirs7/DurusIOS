@@ -15,7 +15,8 @@ const designs = () => usePrayer.getState().widgetDesigns ?? null;
 const press = async (label: string) => act(async () => fireEvent.press(screen.getByLabelText(label)));
 
 beforeEach(async () => {
-  jest.useFakeTimers();
+  /* Before dawn, so Fajr is next: at 10 in the morning Dhuhr is, and stays on show with the times off. */
+  jest.useFakeTimers({ now: new Date("2026-12-28T07:00:00Z") });
   await act(async () => usePrayer.setState({ place: { name: "Leesburg", lat: 39.1, lng: -77.5, country: "US" }, widgetLook: null, widgetStyle: null, widgetDesigns: null }));
 });
 afterEach(() => jest.useRealTimers());
