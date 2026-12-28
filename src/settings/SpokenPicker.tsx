@@ -19,6 +19,7 @@ export function SpokenPicker() {
     <Group title="Translation after each ayah" footer={`Spoken after the Arabic. Needs a connection. ${voices.map((v) => v.credit).join(" ")}`}>
       <BlockRow>
         <Segmented
+          fill
           options={[{ value: "off", label: "Off" }, ...voices.map((v) => ({ value: v.id, label: v.language }))]}
           value={on}
           onChange={(k) => {

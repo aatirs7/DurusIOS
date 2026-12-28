@@ -50,6 +50,7 @@ export const SETTINGS_INDEX: readonly Found[] = [
   e("Next prayer on the Lock Screen", "prayer", "live activity countdown widget"),
   e("Widget studio", "studio", "widget widgets colour color colors theme look design build your own custom effects background arabic dots home screen lock screen hadith"),
   e("Back up my progress", "phone", "backup restore reinstall new phone"),
+  e("Open where I left off", "phone", "resume restart place page home save state continue last"),
   e("Haptics", "phone", "vibration vibrate tap feel"),
   e("Reduce motion", "phone", "animation"),
   e("Show tips again", "phone", "help guide tutorial"),

@@ -1,4 +1,4 @@
-import { playRecitation, fileTimes, timesFor, type Cut, type RecitationExtras, type WholeSurah } from "@/lib/recitation";
+import { endOf, playRecitation, fileTimes, timesFor, type Cut, type RecitationExtras, type WholeSurah } from "@/lib/recitation";
 import { canPlayWordAudio } from "@/lib/wordAudio";
 import { usePrefs } from "@/state/prefs";
 
@@ -76,7 +76,7 @@ export const standIn = (key: string, reciterId: number) => ayahAudioUrl(key, sta
 export async function ayahCut(surah: number, ayah: number, reciterId: number): Promise<(Cut & { words: number[] }) | null> {
   const w = await recordingOf(surah, reciterId);
   if (!w || ayah > w.starts.length || (ayah > 1 && !w.seek)) return null;
-  return { url: w.url, fromMs: w.starts[ayah - 1], toMs: ayah < w.starts.length ? w.starts[ayah] - 80 : Infinity, words: w.words?.[ayah - 1] ?? [] };
+  return { url: w.url, fromMs: w.starts[ayah - 1], toMs: endOf(ayah < w.starts.length ? w.starts[ayah] : Infinity, w.words?.[ayah - 1]), words: w.words?.[ayah - 1] ?? [] };
 }
 export function listenToAyah(surah: number, ayah: number, reciterId: number): void {
   const words = ayahForDisplay(SURAHS[surah - 1].start + ayah - 1).split(" ").length;

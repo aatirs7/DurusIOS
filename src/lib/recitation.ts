@@ -147,6 +147,21 @@ export type WholeSurah = { url: string; starts: number[]; seek: boolean; words?:
 /* A part of a longer recording. */
 export type Cut = { url: string; fromMs: number; toMs: number };
 
+/*
+  Where an ayah taken out of a longer recording is over, given where the next
+  begins (owner, 28 Dec: the next one was heard starting). In nine reciters the
+  next ayah is heard from about its mark on, for one of them from up to 0.14 s
+  before it, so it stops ahead of that. Never before its own last word is over,
+  as marked, unless that runs up to the mark itself.
+*/
+const CLEAR_MS = 200;
+export function endOf(nextStart: number, words?: number[] | null): number {
+  if (!Number.isFinite(nextStart)) return Infinity;
+  let said = 0;
+  for (let i = 0; i < (words?.length ?? 0); i += 3) said = Math.max(said, words![i + 2]);
+  return Math.max(nextStart - CLEAR_MS, Math.min(said, nextStart - TURN_EARLY_MS));
+}
+
 export type RecitationExtras = {
   /* Played once before the first ayah: the basmala before a surah's ayah 1 (owner, 16 Dec). Skipped if it cannot be had. */
   intro?: () => Promise<string | Cut | null>;
@@ -174,9 +189,6 @@ export type RecitationExtras = {
 /* Turn back just before the next ayah is heard, and how long a turn may take before it is asked for again. */
 const TURN_EARLY_MS = 80;
 const TURN_WAIT_MS = 1500;
-
-/* A cut's end already stops short by that much (ayahCut in src/quran/listen.ts): only what a faster speed adds is taken off. */
-export const cutEnd = (toMs: number, speed: number): number => toMs - (marginMs(TURN_EARLY_MS, speed) - TURN_EARLY_MS);
 
 /* Translations that never came before they are left out for the rest of the run. */
 const AFTER_TRIES = 2;
@@ -252,7 +264,12 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
       pauseAudio();
       over();
     };
-    return playThen(sound.url, go, owner, { fromMs: sound.fromMs || undefined, rate, onTime: (ms) => (ms >= cutEnd(sound.toMs, recitationSpeed()) ? go() : ended ? undefined : more.onTime?.(ms)) });
+    return playThen(sound.url, go, owner, {
+      fromMs: sound.fromMs || undefined,
+      rate,
+      onTime: (ms) => (ended ? undefined : more.onTime?.(ms)),
+      ...(Number.isFinite(sound.toMs) ? { stopAt: { ms: sound.toMs, onStop: go } } : {}),
+    });
   };
   /* Follows the words of an ayah's own file. */
   const follow = (ayah: number) => {
@@ -309,16 +326,24 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     const ok = playThen(w.url, () => (loop && my === run ? playWhole(w) : done()), owner, {
       fromMs: w.starts[from - 1] || undefined,
       rate: recitationSpeed(),
+      /* Only this much was asked for. */
+      ...(!loop && next !== Infinity
+        ? {
+            stopAt: {
+              ms: endOf(next, w.words?.[last - 1]),
+              onStop: () => {
+                if (my !== run) return;
+                stopAudio();
+                done();
+              },
+            },
+          }
+        : {}),
       onTime: (ms) => {
         if (my !== run || !state) return;
         const speed = recitationSpeed();
         if (ms < turnAt(next, speed)) turned = 0;
-        else {
-          if (!loop) {
-            /* Only this much was asked for. */
-            stopAudio();
-            return done();
-          }
+        else if (loop) {
           if (Date.now() - turned < TURN_WAIT_MS) return;
           turned = Date.now();
           setWord(wordAt(w.words?.[from - 1], 0));

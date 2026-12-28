@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -63,14 +64,47 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
   }, [key, translationId]);
 
   const [page, setPage] = useState(0);
-  const pager = useRef<ScrollView>(null);
   const [inner, setInner] = useState(width - space(1.5) * 2 - space(1.25) * 2);
   const onLayout = (e: LayoutChangeEvent) => setInner(Math.round(e.nativeEvent.layout.width));
+  /*
+    The two pages side by side, moved by our own swipe (owner, 28 Dec: could
+    swipe on but not back). They were a sideways scroller with one that scrolls
+    up and down in each page, and on the second page the inner one kept the
+    swipe. This swipe is heard beside the inner scrolling, from anywhere on
+    the page.
+  */
+  const slid = useSharedValue(0);
+  const turn = (n: number) => {
+    setPage(n);
+    slid.value = withTiming(-n * inner, { duration: still ? 0 : 260, easing: Easing.out(Easing.cubic) });
+  };
   const go = (n: number) => {
     haptics.select();
-    setPage(n);
-    pager.current?.scrollTo({ x: n * inner, animated: !still });
+    turn(n);
   };
+  useEffect(() => {
+    slid.value = -page * inner;
+    /* Only when the card's width changes; turning moves it otherwise. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inner]);
+  const strip = useAnimatedStyle(() => ({ transform: [{ translateX: slid.value }] }));
+  const [verse, meaning] = useMemo(() => [Gesture.Native(), Gesture.Native()], []);
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .withTestId("today-swipe")
+    .activeOffsetX([-12, 12])
+    .failOffsetY([-16, 16])
+    .simultaneousWithExternalGesture(verse, meaning)
+    .onUpdate((e) => {
+      /* Past either end it gives only a little. */
+      const x = -page * inner + e.translationX;
+      slid.value = x > 0 ? x / 4 : x < -inner ? -inner + (x + inner) / 4 : x;
+    })
+    .onEnd((e) => {
+      const to = e.translationX < -inner / 5 || e.velocityX < -400 ? 1 : e.translationX > inner / 5 || e.velocityX > 400 ? 0 : page;
+      if (to !== page) haptics.select();
+      turn(to);
+    });
 
   /* Listen (owner, 28 Dec): this one ayah, in the chosen voice, its words lit as they are said. It stops when the card closes. */
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
@@ -103,6 +137,8 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      {/* A window of its own, so it needs its own root for the swipe. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
       <Backdrop onPress={onClose} dark={theme.dark}>
         <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: space(1.5), paddingTop: insets.top, paddingBottom: insets.bottom }}>
           {/* Taps inside the card must not close it. */}
@@ -129,15 +165,10 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                     </Pressable>
                   </View>
 
-                  <ScrollView
-                    ref={pager}
-                    horizontal
-                    pagingEnabled
-                    showsHorizontalScrollIndicator={false}
-                    onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / Math.max(1, inner)))}
-                    style={{ flex: 1 }}
-                  >
-                    <ScrollView style={{ width: inner }} contentContainerStyle={slide} showsVerticalScrollIndicator={false}>
+                  <GestureDetector gesture={swipe}>
+                  <Animated.View collapsable={false} style={[{ flex: 1, flexDirection: "row", width: inner * 2 }, strip]}>
+                    <GestureDetector gesture={verse}>
+                    <ScrollView style={{ width: inner, flexGrow: 0 }} accessibilityElementsHidden={page !== 0} importantForAccessibility={page === 0 ? "auto" : "no-hide-descendants"} contentContainerStyle={slide} showsVerticalScrollIndicator={false}>
                       <Pressable accessible={false} onPress={() => go(1)} style={{ alignSelf: "stretch", flexGrow: 1, justifyContent: "center" }}>
                         {onThis ? (
                           <HeardAyah surah={at.surah} ayah={at.ayah} words={wordsIn(arabic)} style={arabicStyle} lit={heardLook(theme.dark)} />
@@ -148,8 +179,10 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                         )}
                       </Pressable>
                     </ScrollView>
+                    </GestureDetector>
 
-                    <ScrollView style={{ width: inner }} directionalLockEnabled contentContainerStyle={[slide, { gap: space(3) }]} showsVerticalScrollIndicator={false}>
+                    <GestureDetector gesture={meaning}>
+                    <ScrollView style={{ width: inner, flexGrow: 0 }} accessibilityElementsHidden={page !== 1} importantForAccessibility={page === 1 ? "auto" : "no-hide-descendants"} contentContainerStyle={[slide, { gap: space(3) }]} showsVerticalScrollIndicator={false}>
                       <View style={{ gap: space(1.25), alignItems: "center" }}>
                         <Text style={{ textAlign: "center", fontSize: english && english.length > 260 ? 17 : 20, lineHeight: english && english.length > 260 ? 26 : 31 }}>
                           {english ?? (english === undefined ? "Loading the translation." : "The translation shows once you are connected.")}
@@ -172,7 +205,9 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                         </View>
                       ) : null}
                     </ScrollView>
-                  </ScrollView>
+                    </GestureDetector>
+                  </Animated.View>
+                  </GestureDetector>
 
                   <View style={{ alignItems: "center", gap: space(1.5), paddingTop: space(1), paddingBottom: space(2.25), paddingHorizontal: space(2.5) }}>
                     <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
@@ -191,7 +226,7 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                               <GlassButton label={sounding ? "Pause" : "Listen"} onPress={listen} />
                             </View>
                           ) : null}
-                          <View style={{ flex: 1 }}>
+                          <View style={{ flex: 1.5 }}>
                             <GlassButton label="What it means" onPress={() => go(1)} />
                           </View>
                         </View>
@@ -212,6 +247,7 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
           </Pressable>
         </View>
       </Backdrop>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

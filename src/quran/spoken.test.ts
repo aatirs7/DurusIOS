@@ -61,7 +61,7 @@ it("with a voice chosen, leaves the one recording and says each translation", as
 
 it("a reciter with whole surahs only is played part by part, in the same voice", async () => {
   listen("surah", 112, 1, 4, { translationId: 20, reciterId: MAHER });
-  expect(await call().source(2)).toMatchObject({ url: "whole", fromMs: 3000, toMs: 5420 });
+  expect(await call().source(2)).toMatchObject({ url: "whole", fromMs: 3000, toMs: 5300 });
   mockPlay.mockClear();
   hearAyah(112, 2, { translationId: 20, reciterId: MAHER });
   expect(await call().source(2)).toMatchObject({ url: "whole", fromMs: 3000 });

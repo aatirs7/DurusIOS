@@ -3,7 +3,7 @@
   times, cut to what was asked for, and the word being said. The player is a
   stand-in; time is moved by hand.
 */
-type More = { fromMs?: number; loop?: boolean; onTime?: (ms: number) => void };
+type More = { fromMs?: number; loop?: boolean; onTime?: (ms: number) => void; stopAt?: { ms: number; onStop: () => void } };
 const mockP = { url: "", more: {} as More, end: () => {}, stopped: 0, seeks: [] as number[], lost: undefined as (() => void) | undefined };
 jest.mock("./wordAudio", () => ({
   playThen: (url: string, end: () => void, owner: { onLost?: () => void }, more: More) => {
@@ -29,7 +29,12 @@ import { fileTimes, getRecitation, playRecitation, stopRecitation, timesFor, use
 
 const whole = { url: "whole", seek: true, starts: [0, 3000, 5500, 8500], words: [[1, 0, 400, 2, 400, 2900], [1, 2950, 4000, 2, 4000, 5400], [1, 5500, 8400], [1, 8500, 13000]] };
 const ready = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
-const at = (ms: number) => act(async () => mockP.more.onTime?.(ms));
+const at = (ms: number) =>
+  act(async () => {
+    const { onTime, stopAt } = mockP.more;
+    onTime?.(ms);
+    if (stopAt && ms >= stopAt.ms) stopAt.onStop();
+  });
 const source = async (a: number) => `file${a}`;
 
 beforeEach(() => {
@@ -115,7 +120,10 @@ it("a basmala cut from a recording stops where it ends, then the surah begins; a
   expect(getRecitation()?.ayah).toBe(0);
   await at(5000);
   /* Told twice, as a player may: it still goes on once. */
-  await act(async () => intro.onTime?.(5100));
+  await act(async () => {
+    intro.onTime?.(5100);
+    intro.stopAt?.onStop();
+  });
   expect(mockP.stopped).toBe(0);
   expect(getRecitation()).not.toBeNull();
   give(whole);

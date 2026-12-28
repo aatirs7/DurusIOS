@@ -1,4 +1,4 @@
-import { cutEnd, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, turnAt, wordAt } from "./recitation";
+import { endOf, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, turnAt, wordAt } from "./recitation";
 import { pauseAudio, playAudio, playClip, resumeAudio, setMicOpen, stopAudio } from "./wordAudio";
 import { usePrefs } from "@/state/prefs";
 
@@ -280,10 +280,52 @@ describe("the speed of a recitation", () => {
     expect(turnAt(8500, 0.5)).toBe(8420);
     expect(turnAt(8500, 1.5)).toBe(8380);
     expect(turnAt(Infinity, 1.5)).toBe(Infinity);
-    /* A cut already ends 80 ms short: only the extra is taken off. */
-    expect(cutEnd(8420, 1)).toBe(8420);
-    expect(cutEnd(8420, 0.75)).toBe(8420);
-    expect(cutEnd(8420, 1.5)).toBe(8380);
+  });
+
+  it("an ayah out of a recording is over well before the next one, but not before its own last word", () => {
+    expect(endOf(8500)).toBe(8300);
+    expect(endOf(8500, [1, 5000, 6000, 2, 6000, 7000])).toBe(8300);
+    expect(endOf(8500, [1, 5000, 6000, 2, 6000, 8390])).toBe(8390);
+    /* Marked right up to the next: still a little before it. */
+    expect(endOf(8500, [1, 5000, 8500])).toBe(8420);
+    expect(endOf(Infinity, [1, 0, 900])).toBe(Infinity);
+  });
+
+  it("stops at that place itself, quiet by then, and the next sound is loud again", async () => {
+    jest.useFakeTimers();
+    const both = (v: Record<string, unknown>) => {
+      Object.assign(fakePlayer, v);
+      Object.assign(fakeSpare, v);
+    };
+    const volumes = () => [fakePlayer, fakeSpare].map((p) => (p as { volume?: number }).volume ?? 1);
+    both({ playing: true, currentTime: 3, isLoaded: true, volume: 1 });
+    playRecitation("ayah", 112, 2, 2, source, { only: true, whole: async () => ({ url: "surah.mp3", starts: [0, 3000, 5500, 8500], seek: true }) });
+    await settle();
+    /* A look long before the stop: it plays on. */
+    both({ currentTime: 5.0 });
+    jest.advanceTimersByTime(100);
+    expect(getRecitation()).toMatchObject({ ayah: 2 });
+    expect(volumes()).toEqual([1, 1]);
+    /* 60 ms before it: fading. */
+    both({ currentTime: 5.24 });
+    jest.advanceTimersByTime(120);
+    expect(Math.min(...volumes())).toBeCloseTo(0.5, 1);
+    expect(getRecitation()).not.toBeNull();
+    /* Paused there, it stays. */
+    pauseRecitation();
+    jest.advanceTimersByTime(500);
+    expect(getRecitation()).toMatchObject({ playing: false });
+    resumeRecitation();
+    both({ currentTime: 5.295 });
+    jest.advanceTimersByTime(20);
+    expect(getRecitation()).toBeNull();
+    playAudio("word.mp3");
+    await settle();
+    const heardOn = [fakePlayer, fakeSpare].filter((p) => ((p as { volume?: number }).volume ?? 1) === 1);
+    expect(heardOn.length).toBe(2);
+    both({ playing: undefined, currentTime: undefined, isLoaded: undefined, volume: undefined });
+    stopAudio();
+    jest.useRealTimers();
   });
 
   it("a run inside the one recording turns back sooner at 1.5, so the next ayah is not heard", async () => {
@@ -432,7 +474,7 @@ describe("a translation spoken after each ayah", () => {
     await settle();
     await settle();
     both({ currentTime: 4.45 });
-    jest.advanceTimersByTime(100);
+    jest.advanceTimersByTime(140);
     await settle();
     await settle();
     expect(getRecitation()).toMatchObject({ ayah: 2, speaking: true });

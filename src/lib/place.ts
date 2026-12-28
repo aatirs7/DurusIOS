@@ -10,7 +10,8 @@ import { SURAHS } from "@/quran/tanzil";
   homepage"). It happens when iOS closes Durus in the background to free
   memory, and when an update restarts it.
 
-  Only for an hour after leaving; later, Durus opens on Home as always. Pages
+  Only for an hour after leaving; later, Durus opens on Home as always, unless
+  "Open where I left off" is on in Settings (28 Dec, the same friend). Pages
   to read are gone back to. A drill, a test, reciting or a settings page is
   not: those start over, so the tab they were opened from is shown instead.
 */
@@ -31,8 +32,8 @@ export function placeAt(path: string, before: Place | null, now: number): Place 
 type Reading = { surah: number; ayah: number } | null;
 
 /* What to open, one after the other, from Home. The reader goes to the ayah last read, as it was being read (`stay`); the mushaf lies over it, as it does when opened by hand. */
-export function stepsTo(place: Place | null, lastRead: Reading, now: number): string[] {
-  if (!place || now - place.at > KEEP_MS || now < place.at - 60_000) return [];
+export function stepsTo(place: Place | null, lastRead: Reading, now: number, always = false): string[] {
+  if (!place || (!always && (now - place.at > KEEP_MS || now < place.at - 60_000))) return [];
   const steps = place.tab === "/home" ? [] : [place.tab];
   const { page } = place;
   if (!page) return steps;

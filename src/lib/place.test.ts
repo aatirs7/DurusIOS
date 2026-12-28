@@ -26,6 +26,9 @@ it("opens on Home after an hour, or if the clock went back", () => {
   expect(stepsTo(at("/read", "/surah/18"), null, T + KEEP_MS)).toHaveLength(2);
   expect(stepsTo(at("/read", "/surah/18"), null, T + KEEP_MS + 1)).toEqual([]);
   expect(stepsTo(at("/read", "/surah/18"), null, T - KEEP_MS)).toEqual([]);
+  /* "Open where I left off": days later too, and nothing when there is no place. */
+  expect(stepsTo(at("/read", "/surah/18"), { surah: 18, ayah: 40 }, T + 30 * 24 * KEEP_MS, true)).toEqual(["/read", "/surah/18?ayah=40&top=1&stay=1"]);
+  expect(stepsTo(null, null, T, true)).toEqual([]);
 });
 
 it("is taken once, and anything odd is no place", async () => {

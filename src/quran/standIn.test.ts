@@ -32,7 +32,7 @@ it("plays one ayah out of the voice's own recording when it can, with another re
   const [, , , , source, extras] = mockPlay.mock.calls[0];
   expect((await extras.whole()).url).toBe("whole");
   expect(await source(2)).toBe("afasy2");
-  expect(await ayahCut(112, 2, SUDAIS)).toMatchObject({ url: "whole", fromMs: 3000, toMs: 5420 });
+  expect(await ayahCut(112, 2, SUDAIS)).toMatchObject({ url: "whole", fromMs: 3000, toMs: 5300 });
   /* A recording that cannot be jumped into gives no part but its first. */
   mockRemote.whole = { ...recording, seek: false };
   expect(await ayahCut(112, 2, SUDAIS)).toBeNull();

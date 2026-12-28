@@ -39,7 +39,7 @@ export function PlaceKeeper() {
         if (!on || looked.current) return;
         looked.current = true;
         if (at.current !== "/home") return;
-        steps.current = stepsTo(was, usePrefs.getState().lastRead, Date.now());
+        steps.current = stepsTo(was, usePrefs.getState().lastRead, Date.now(), usePrefs.getState().keepPlace === true);
         const next = steps.current.shift();
         if (!next) return;
         asked.current = next.split("?")[0];

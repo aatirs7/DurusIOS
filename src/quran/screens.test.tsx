@@ -1,3 +1,4 @@
+import "react-native-gesture-handler/jestSetup";
 import { FlatList } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 

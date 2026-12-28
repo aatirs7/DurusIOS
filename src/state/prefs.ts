@@ -72,6 +72,9 @@ type PrefsState = Hydratable & {
   /* How fast recitations play (src/lib/listenSpeed.ts). Not there until chosen: read with ?? 1. */
   listenSpeed?: number;
   setListenSpeed: (speed: number) => void;
+  /* Durus opens where it was left however long ago that was (src/lib/place.ts). Not there: for an hour. */
+  keepPlace?: boolean;
+  setKeepPlace: (on: boolean) => void;
   /* The voice that speaks the translation after each ayah (src/quran/spoken.ts). Not there: off. */
   spoken?: string;
   setSpoken: (voice: string | undefined) => void;
@@ -211,6 +214,7 @@ export const usePrefs = create<PrefsState>()(
       setReciter: (reciterId) => set({ reciterId }),
       setListenSpeed: (listenSpeed) => set({ listenSpeed }),
       setSpoken: (spoken) => set({ spoken }),
+      setKeepPlace: (keepPlace) => set({ keepPlace }),
       offlineReciter: 7,
       setTranslationId: (translationId) => set({ translationId }),
       reader: DEFAULT_LOOK,

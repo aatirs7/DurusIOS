@@ -82,6 +82,7 @@ type Player = {
   isLoaded?: boolean;
   isBuffering?: boolean;
   loop?: boolean;
+  volume?: number;
   /* Speed, keeping the pitch (expo-audio corrects it unless told not to). */
   setPlaybackRate?(rate: number, pitchCorrectionQuality?: "low" | "medium" | "high"): void;
   playbackRate?: number;
@@ -114,6 +115,10 @@ let endWatch: ReturnType<typeof setInterval> | null = null;
 /* Follows where a long recording is (onTime), and notices one that never arrives (onStall). */
 let timeWatch: ReturnType<typeof setInterval> | null = null;
 const TIME_MS = 100;
+/* The stop is timed from this close, and the sound fades over the last of it. */
+const STOP_NEAR_MS = 350;
+const FADE_MS = 120;
+const FADE_STEP_MS = 20;
 /*
   Speed (18 Dec). Each native player keeps the speed it was last given, for
   every sound after, so it is said again for each sound: a recitation's own,
@@ -127,6 +132,14 @@ const rates = new WeakMap<Player, number>();
 let rate = 1;
 /* The native side goes back to 1 by itself in a few places (a sound repeated by the player, one replaced while playing, the media services restarting): looked for, and put right. */
 let rateWatch: ReturnType<typeof setInterval> | null = null;
+let stopWatch: ReturnType<typeof setInterval> | null = null;
+function loud(p: Player, volume: number) {
+  try {
+    if ((p.volume ?? 1) !== volume) p.volume = volume;
+  } catch {
+    /* It plays as it is. */
+  }
+}
 const RATE_CHECK_MS = 250;
 function setRate(p: Player, next: number, again = false) {
   if (!again && next === 1 && (rates.get(p) ?? 1) === 1) return;
@@ -186,6 +199,8 @@ function halt(next: string | null, replacing: boolean) {
   endWatch = null;
   if (timeWatch) clearInterval(timeWatch);
   timeWatch = null;
+  if (stopWatch) clearInterval(stopWatch);
+  stopWatch = null;
   if (rateWatch) clearInterval(rateWatch);
   rateWatch = null;
   if (!replacing) {
@@ -210,6 +225,13 @@ type Start = {
   rate?: number;
   /* Where the sound is, in milliseconds, ten times a second while it plays. */
   onTime?: (ms: number) => void;
+  /*
+    A place in the recording where this sound is over, though more follows (one
+    ayah out of a surah, owner, 28 Dec: the next one was heard starting). It
+    goes quiet over the last moment before it and `onStop` is called right at
+    it, not at the next look a tenth of a second on.
+  */
+  stopAt?: { ms: number; onStop: () => void };
   /* Nothing has come for a while (offline, or the link is dead). Not called for a pause or a phone call. */
   onStall?: () => void;
   /* Called when the sound finishes on its own (not when it is stopped or replaced). */
@@ -323,22 +345,52 @@ export function startSound(url: string, o: Start = {}): boolean {
           if (atEnd >= 2) finish();
         }, 700);
       }
-      if (o.onTime || o.onStall) {
+      /* A sound that faded out leaves the player quiet. */
+      loud(p, 1);
+      const stop = o.stopAt;
+      /* Close to the stop: looked at often, by the player's own place, so a pause or another speed changes nothing. */
+      const nearStop = () => {
+        if (!stop || stopWatch) return;
+        stopWatch = setInterval(() => {
+          if (my !== gen || typeof p.currentTime !== "number") return;
+          const left = (stop.ms - p.currentTime * 1000) / rate;
+          if (left <= FADE_STEP_MS / 2) {
+            if (stopWatch) clearInterval(stopWatch);
+            stopWatch = null;
+            try {
+              p.pause();
+            } catch {
+              /* Already stopped. */
+            }
+            stop.onStop();
+          } else if (!held) loud(p, Math.min(1, left / FADE_MS));
+        }, FADE_STEP_MS);
+      };
+      if (o.onTime || o.onStall || stop) {
         let idle = 0;
+        let was = -1;
+        const stalled = () => {
+          idle += TIME_MS;
+          if (idle < STALL_MS || !o.onStall) return;
+          if (timeWatch) clearInterval(timeWatch);
+          timeWatch = null;
+          o.onStall();
+        };
         timeWatch = setInterval(() => {
           if (my !== gen) return;
           if (held) idle = 0;
           else if (p.playing) {
+            /* Said to be playing, but not moving: a file that is not there. */
+            const moved = typeof p.currentTime !== "number" || p.currentTime !== was;
+            was = p.currentTime ?? -1;
+            if (!moved) return stalled();
             idle = 0;
-            if (started && typeof p.currentTime === "number") o.onTime?.(p.currentTime * 1000);
-          } else if (!started || p.isBuffering || p.isLoaded === false) {
-            idle += TIME_MS;
-            if (idle >= STALL_MS && o.onStall) {
-              if (timeWatch) clearInterval(timeWatch);
-              timeWatch = null;
-              o.onStall();
+            if (started && typeof p.currentTime === "number") {
+              const ms = p.currentTime * 1000;
+              o.onTime?.(ms);
+              if (my === gen && stop && ms >= stop.ms - STOP_NEAR_MS * rate) nearStop();
             }
-          }
+          } else if (!started || p.isBuffering || p.isLoaded === false || p.currentTime === 0) stalled();
         }, TIME_MS);
       }
       const begin = () => {
@@ -400,7 +452,7 @@ export const playAudio = playWordAudio;
   Play a recording and hear back when it finishes on its own (not when it is
   stopped or replaced), so a list can move to the next ayah or reset its icon.
 */
-export function playThen(url: string, onEnd: () => void, owner?: Start["owner"], more?: Pick<Start, "fromMs" | "loop" | "onTime" | "onStall" | "rate">): boolean {
+export function playThen(url: string, onEnd: () => void, owner?: Start["owner"], more?: Pick<Start, "fromMs" | "loop" | "onTime" | "onStall" | "rate" | "stopAt">): boolean {
   return startSound(url, { ...more, onEnd, owner });
 }
 
