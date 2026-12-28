@@ -168,3 +168,20 @@ Wrong hints on correct words: 12 before and 8 now in 42,738 (short ayahs of 32 o
 ### Real people
 
 RetaSy Quranic Audio Dataset (Salameh et al. 2024, CC BY 4.0): people reciting on their own phones, each clip marked correct or incorrect by listeners, with no note of which word. The app marked something in 20 of 425 clips called incorrect and 1 of 355 called correct, the same before and after this change. The labels are rough (listeners agreed 0.63), and some of Tilawa's models may have been trained on this set, but it says plainly that planted mistakes flatter the checker. Any new version is to be tried on these clips too.
+
+## Training the checker further (28 Dec): not used
+
+Three versions (careful, even, bold: how hard each was pushed from the published one), 150 minutes each on eight reciters with planted mistakes. Judged on reciters 7 and 11, never trained on, with the weights fitted again for each. Share of planted mistakes caught, the range being two ways of keeping the fit apart from the test:
+
+| | 3 wrong hints in 10,000 | 8 | 20 |
+|---|---|---|---|
+| published | 16 to 22% | 30 to 37% | 44 to 52% |
+| careful | 9 to 14% | 15 to 30% | 47 to 54% |
+| even | 1 to 10% | 6 to 23% | 30 to 51% |
+| bold | 1 to 3% | 8 to 27% | 24 to 43% |
+
+They hear more, but grow very sure of themselves on a few correct words, and those set the limit. At 3 in 10,000 that is only about 3 words of 9,713, so the figures are rough; the order is not. Asking the old and new together did not help at the strict end either.
+
+On real people (780 RetaSy clips, 86 people), how well the raw scores tell clips called incorrect from clips called correct (0.5 is a coin toss, 1 is perfect): published 0.70, careful 0.66, even 0.66, bold 0.64. The first two gaps are within chance; bold is worse. None is better, so none ships. Reciters 5 and 10 were not used and are still unseen by any of this.
+
+More practice on the same kind of recitation is not the way. What is missing is many more voices and real mistakes with the word known.
