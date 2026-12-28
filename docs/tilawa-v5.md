@@ -148,3 +148,23 @@ On the three reciters never used before it is lower: similar letters 14%, long s
 These are studio reciters with sounds swapped by a script, not learners. Recordings of real mistakes on a phone are still the only fair test. The held back surahs have now been used and cannot serve as a final test of these rules again.
 
 The rig and the cloud runs are on the branch `recite-cloud` (`scripts/recite-bench/cloud` and `train`, GitHub's free ARM machines). Only scores are kept there, never recordings.
+
+## The first and last word (28 Dec)
+
+The engine cuts the first word of a session 0.1 to 0.3 s after it began, so the checker often never got its first letter, and cuts the last word short. On correct recitation the first word fitted badly 23% of the time and the last 29% (31 of each), against about 3% inside an ayah. `widened` in `src/recite/letters.ts` now takes 0.16 s more at an ayah's two ends (10% and 6%), up to the longest piece the checker will look at. The weights and the limit were not moved.
+
+Same clips to both, eight reciters, plain and changed voices, surahs 13, 14, 26, 32, 33, 38, 41, 44, 52, 53, 69, 71, 74 and 80:
+
+| planted mistake | before | now |
+|---|---|---|
+| waw and fa swapped as the very first letter | 5 of 112 | 48 of 112 |
+| any, on the very first letter | 5 of 308 | 50 of 308 |
+| elsewhere in the first word | 126 of 646 | 148 of 646 |
+| in the last word | 133 of 570 | 152 of 570 |
+| in the middle (not touched) | 289 of 770 | 289 of 770 |
+
+Wrong hints on correct words: 12 before and 8 now in 42,738 (short ayahs of 32 other surahs, run after the cut was settled), 9 and 12 in about 37,700 in the test above. Letters other than waw and fa are still hardly heard as the very first sound (2 of 196).
+
+### Real people
+
+RetaSy Quranic Audio Dataset (Salameh et al. 2024, CC BY 4.0): people reciting on their own phones, each clip marked correct or incorrect by listeners, with no note of which word. The app marked something in 20 of 425 clips called incorrect and 1 of 355 called correct, the same before and after this change. The labels are rough (listeners agreed 0.63), and some of Tilawa's models may have been trained on this set, but it says plainly that planted mistakes flatter the checker. Any new version is to be tried on these clips too.

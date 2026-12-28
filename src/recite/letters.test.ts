@@ -1,6 +1,6 @@
 import type { WordVerifier } from "@tilawa/core";
 
-import { LETTER, LENGTH, changes, kindOf, sureness, withLetters } from "./letters";
+import { LETTER, LENGTH, changes, kindOf, sureness, widened, withLetters } from "./letters";
 
 const TOKENS = "|" + "اوفلمن".padEnd(36, "x");
 const spec = { tokens: TOKENS } as WordVerifier["spec"];
@@ -184,4 +184,20 @@ it("lets a vowel hint through only when it is sure and the word is long enough",
   expect(await state(1, 12)).toBe("confirmed");
   expect(await state(1, 8)).toBe("uncertain");
   expect(await state(0, 12)).toBe("uncertain");
+});
+
+it("takes a little more sound at an ayah's two ends, and only there", () => {
+  const words = [1, 1, 1, 2].map((ayah, i) => ({ surah: 1, ayah, word: i === 3 ? 1 : i + 1, start: i, end: i + 1 }));
+  const cut = (wi: number, start = 20, end = 40) => {
+    const s = widened(site(wi, { cropStartFrame40: start, cropEndFrame40: end }) as never, { words } as never);
+    return [s.cropStartFrame40, s.cropEndFrame40];
+  };
+  expect(cut(0)).toEqual([16, 40]);
+  expect(cut(0, 2)).toEqual([0, 40]);
+  expect(cut(1)).toEqual([20, 40]);
+  expect(cut(2)).toEqual([20, 44]);
+  expect(cut(3)).toEqual([16, 44]);
+  /* Never so much that the piece is too long to be looked at. */
+  expect(cut(2, 20, 110)).toEqual([20, 112]);
+  expect(cut(3, 20, 113)).toEqual([20, 113]);
 });
