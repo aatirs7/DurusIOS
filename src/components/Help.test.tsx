@@ -2,7 +2,8 @@ import { render } from "@testing-library/react-native";
 import { Platform } from "react-native";
 import Svg, { G } from "react-native-svg";
 
-import { ArabicOver, SvgArabic } from "./Help";
+import { ArabicOver, SLIDES, SvgArabic } from "./Help";
+import { THEMES } from "@/theme/tokens";
 
 const os = Platform.OS;
 afterEach(() => {
@@ -32,4 +33,12 @@ it("sets a picture's Arabic as the app's own text on Android, and in the picture
   Platform.OS = "ios";
   expect((await render(<ArabicOver art={art} />)).toJSON()).toBeNull();
   expect(JSON.stringify((await render(<Svg>{art}</Svg>)).toJSON())).toContain("بَيْت");
+});
+
+it("sets each case ending on its dotted circle as one word on Android", async () => {
+  Platform.OS = "android";
+  const over = await render(<ArabicOver art={SLIDES.cases.slides[1].art(THEMES.light)} />);
+  for (const mark of ["\u064e", "\u064f", "\u0650", "\u064b"]) {
+    expect(over.getAllByText(`\u25cc${mark}`, { includeHiddenElements: true })).toHaveLength(1);
+  }
 });

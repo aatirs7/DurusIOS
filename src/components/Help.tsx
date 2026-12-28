@@ -103,7 +103,7 @@ function Row({
   );
 }
 
-const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
+export const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
   review: {
     title: "Review",
     slides: [
@@ -405,25 +405,34 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
                   fill={i === 1 ? t.colors.lapisWash : t.colors.surface}
                   stroke={i === 1 ? t.colors.lapis : t.colors.rule}
                 />
-                <Circle
-                  cx={x}
-                  cy={64}
-                  r={7}
-                  fill="none"
-                  stroke={t.colors.inkFaint}
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
-                />
-                <SvgArabic
-                  x={x}
-                  y={58}
-                  textAnchor="middle"
-                  fill={t.colors.ink}
-                  fontSize={13}
-                  fontFamily={AMIRI}
-                >
-                  {["َ", "ُ", "ِ", "ً"][i]}
-                </SvgArabic>
+                {Platform.OS === "android" ? (
+                  /* A mark set on its own floats off the drawn circle there, so the two are one piece of text, as in the drill. */
+                  <SvgArabic x={x} y={65} fill={t.colors.ink} fontSize={16}>
+                    {`◌${["َ", "ُ", "ِ", "ً"][i]}`}
+                  </SvgArabic>
+                ) : (
+                  <>
+                    <Circle
+                      cx={x}
+                      cy={64}
+                      r={7}
+                      fill="none"
+                      stroke={t.colors.inkFaint}
+                      strokeWidth={1}
+                      strokeDasharray="2 3"
+                    />
+                    <SvgArabic
+                      x={x}
+                      y={58}
+                      textAnchor="middle"
+                      fill={t.colors.ink}
+                      fontSize={13}
+                      fontFamily={AMIRI}
+                    >
+                      {["َ", "ُ", "ِ", "ً"][i]}
+                    </SvgArabic>
+                  </>
+                )}
               </G>
             ))}
           </>
