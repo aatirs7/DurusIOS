@@ -9,6 +9,8 @@ on:
       - ".github/workflows/checker-look.yml"
       - "scripts/recite-bench/train/checker.py"
       - "scripts/recite-bench/train/same.py"
+      - "scripts/recite-bench/train/save.py"
+      - "scripts/recite-bench/train/trip.py"
 
 permissions:
   contents: read
@@ -31,10 +33,18 @@ jobs:
         run: |
           (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) &
           (cd scripts/recite-bench/cloud && npm install --no-audit --no-fund --silent) &
-          (python3 -m venv v && v/bin/pip install -q onnx onnxruntime numpy torch --extra-index-url https://download.pytorch.org/whl/cpu) &
+          (python3 -m venv v && v/bin/pip install -q onnx onnxruntime numpy onnxscript torch --extra-index-url https://download.pytorch.org/whl/cpu) &
           wait
       - name: Recite
         working-directory: scripts/recite-bench/cloud
         run: npx tsx fetch.mts 7 87,90,78 24 && npx tsx clean.mts try 0 1 plain
       - name: Compare
         run: v/bin/python scripts/recite-bench/train/same.py ~/.cache/tilawa/tilawa-v5-word-microscope-int8@1/model.onnx work/out try-0
+      - name: Save and load again
+        run: |
+          C=~/.cache/tilawa/tilawa-v5-word-microscope-int8@1/model.onnx
+          cp $C first.onnx
+          v/bin/python scripts/recite-bench/train/save.py first.onnx again.onnx
+          v/bin/python scripts/recite-bench/train/trip.py first.onnx again.onnx work/out try-0
+          cd scripts/recite-bench/cloud && cp ../../../again.onnx $C && npx tsx clean.mts again 0 1 plain && npx tsx score.mts try-0 again-0
+          node -e 'const f=require("fs"),r=t=>f.readFileSync(process.env.WORK+"/out/"+t+".sc.jsonl","utf8").trim().split("\n").flatMap(l=>JSON.parse(l).w),a=r("try-0"),b=r("again-0");let g=[],m=0;a.forEach((w,i)=>{g.push(Math.abs(w.fit-b[i].fit));if(JSON.stringify(w.app)!==JSON.stringify(b[i].app))m++});g.sort((x,y)=>x-y);console.log("rig words",a.length,b.length,"marks that differ",m,"spelled gap median",g[g.length>>1],"95%",g[Math.floor(g.length*.95)])'
