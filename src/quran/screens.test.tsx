@@ -42,6 +42,8 @@ describe("search home", () => {
     mockPush.mockClear();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
     expect(mockPush).not.toHaveBeenCalled();
+    /* Opened, so the chip no longer glitters. */
+    expect(screen.queryByTestId("chip-glitter")).toBeNull();
     await act(async () => fireEvent.press(screen.getByLabelText("Close today's ayah")));
     expect(screen.queryByText("What it means")).toBeNull();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
@@ -49,6 +51,10 @@ describe("search home", () => {
     expect(screen.queryByText("Open in the reader")).toBeNull();
     await act(async () => fireEvent.press(screen.getByText("What it means")));
     expect(screen.getByText("Behind this ayah")).toBeTruthy();
+    /* And back to the verse, by a button in sight. */
+    await act(async () => fireEvent.press(screen.getByLabelText("Back to the ayah")));
+    expect(screen.queryByText("Open in the reader")).toBeNull();
+    await act(async () => fireEvent.press(screen.getByText("What it means")));
     await act(async () => fireEvent.press(screen.getByText("Open in the reader")));
     expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/surah\/\d+\?ayah=\d+$/));
     expect(screen.queryByText("Open in the reader")).toBeNull();

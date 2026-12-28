@@ -1,13 +1,14 @@
 import { useEffect } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { Backdrop } from "@/components/Backdrop";
 import { Button } from "@/components/Button";
-import { LevelRing } from "@/components/LevelRing";
 import { RecitedAyah } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
-import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
+import { VoiceOrb } from "@/components/VoiceOrb";
 import { useRecite } from "@/recite/useRecite";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
@@ -20,26 +21,26 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   lighting up as you go, then opens the reader there. Everything is heard on
   the phone.
 
-  A small sheet rather than a page (the owner, 14 Dec 2026: a whole page for
-  this is too much). It starts listening as it opens, since tapping the
-  waveform already said "listen". The mic in its corner stops and starts
-  again; what was found grows the sheet.
+  The page behind blurs away and only the listener is left (owner, 28 Dec: the
+  sheet it was before stood empty and did not say what was going on): an orb
+  that moves with the voice, what to do in words under it, and what was found.
+  It starts listening as it opens, since tapping the waveform already said
+  "listen"; a tap on the orb stops it and starts it again.
 */
 
-const MIC = 48;
-
 const useStyles = makeStyles((t) => ({
-  head: { flexDirection: "row", alignItems: "center", gap: space(1.75), paddingHorizontal: MARGIN, paddingBottom: space(2) },
-  mic: { width: MIC, height: MIC, borderRadius: MIC / 2, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
-  ring: { position: "absolute", width: MIC, height: MIC, borderRadius: MIC / 2, backgroundColor: t.colors.lapis },
-  body: { paddingHorizontal: MARGIN, paddingBottom: space(1), gap: space(2) },
-  found: { borderRadius: 20, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, padding: space(2.5), gap: space(1.5) },
-  ayah: { fontFamily: FONTS.quran, fontSize: 26, lineHeight: 54, color: t.colors.ink, textAlign: "right", writingDirection: "rtl" },
+  close: { position: "absolute", right: MARGIN, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.surface },
+  body: { flexGrow: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: MARGIN, gap: space(4) },
+  words: { alignItems: "center", alignSelf: "stretch", gap: space(1) },
+  found: { alignSelf: "stretch", borderRadius: 20, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, padding: space(2.5), gap: space(1.5) },
+  ayah: { fontFamily: FONTS.quran, fontSize: 26, lineHeight: 54, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
 }));
 
 export function ReciteFind({ visible, onClose, onOpen }: { visible: boolean; onClose: () => void; onOpen: (surah: number, ayah?: number) => void }) {
   const s = useStyles();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const r = useRecite(null);
   const ready = r.model.kind === "ready";
   const on = r.phase === "listening" || r.phase === "starting";
@@ -62,73 +63,72 @@ export function ReciteFind({ visible, onClose, onOpen }: { visible: boolean; onC
     onOpen(surah, ayah);
   };
 
-  const line =
+  const bad = r.phase === "denied" || r.phase === "error";
+  /* What to do, or what is going on, and a line of help under it. */
+  const [line, help]: [string, string | null] =
     r.phase === "denied"
-      ? "Allow the microphone for Durus in Settings to recite."
+      ? ["Allow the microphone for Durus in Settings to recite.", null]
       : r.phase === "error"
-        ? (r.error ?? "Listening did not start.")
-        : !ready
-          ? "A one-time download first."
-          : !on
-            ? "Tap the mic and recite, from anywhere in the Quran."
-            : r.tracker === "locked"
-              ? "Found it. Keep going, or open it."
-              : r.tracker === "ambiguous"
-                ? "Narrowing it down. Keep reciting."
-                : "Listening…";
+        ? [r.error ?? "Listening did not start.", "Tap the orb to try again."]
+        : !on
+          ? ["Tap the orb and recite any ayah", "From anywhere in the Quran. Durus tells you which one it is."]
+          : r.tracker === "locked"
+            ? ["Found it. Keep going, or open it.", null]
+            : r.tracker === "ambiguous"
+              ? ["Narrowing it down. Keep reciting.", "Some ayahs open with the same words, so it may take a few more."]
+              : ["Listening. Recite any ayah.", "From anywhere in the Quran. After a few words Durus finds which ayah it is."];
 
-  const head = (
-    <View style={s.head}>
-      {ready ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Start listening"} onPress={on ? () => void stop() : () => void start()} hitSlop={6}>
-          {on ? <LevelRing level={r.level} style={s.ring} base={0.14} gain={0.26} from={1.12} grow={0.4} /> : null}
-          <View style={s.mic}>
-            <Svg width={22} height={22} viewBox="0 0 24 24">
-              {on ? (
-                <Path d="M8 8h8v8H8z" fill={theme.colors.paper} />
-              ) : (
-                <>
-                  <Path d="M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z" fill={theme.colors.paper} />
-                  <Path d="M6 11a6 6 0 0 0 12 0M12 17v3.5" stroke={theme.colors.paper} strokeWidth={1.8} strokeLinecap="round" fill="none" />
-                </>
-              )}
-            </Svg>
-          </View>
-        </Pressable>
-      ) : null}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ fontSize: 17 }}>Recite to find</Text>
-        <Text variant="label" color={r.phase === "denied" || r.phase === "error" ? "clay" : "inkSoft"}>
-          {line}
-        </Text>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={12}>
-        <Svg width={16} height={16} viewBox="0 0 24 24">
-          <Path d="M6 6l12 12M18 6L6 18" stroke={theme.colors.inkSoft} strokeWidth={1.8} strokeLinecap="round" fill="none" />
-        </Svg>
-      </Pressable>
-    </View>
-  );
-
-  const hasBody = !ready || (found && meta);
+  if (!visible) return null;
+  const orb = Math.round(Math.min(width * 0.56, height * 0.27) * (found ? 0.6 : 1));
   return (
-    <Sheet visible={visible} onClose={close} head={head} background={theme.colors.paper} accessibilityLabel="Recite to find">
-      {hasBody ? (
-        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={s.body} showsVerticalScrollIndicator={false}>
-          {!ready ? <ReciteModel /> : null}
-          {ready && found && meta ? (
-            <View style={s.found}>
-              <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-                {`${meta.en}, ${meta.meaning}`}
-              </Text>
-              <Text style={{ textAlign: "center" }}>{`${meta.en} ${found.surah}:${found.ayah}`}</Text>
-              <RecitedAyah words={ayahForDisplay(meta.start + found.ayah - 1).split(" ")} style={s.ayah} current={found.word} />
-              <Button label={`Open at ${found.surah}:${found.ayah}`} onPress={() => open(found.surah, found.ayah)} />
-              <Button label="Read the surah from the start" variant="text" onPress={() => open(found.surah)} />
-            </View>
-          ) : null}
+    <Modal visible transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+      <Backdrop onPress={close} dark={theme.dark}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.body, { paddingTop: insets.top + space(7), paddingBottom: insets.bottom + space(3) }]}>
+          <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
+            Recite to find
+          </Text>
+          {!ready ? (
+            <ReciteModel />
+          ) : (
+            <>
+              <Pressable accessibilityRole="button" accessibilityLabel={on ? "Stop listening" : "Start listening"} onPress={on ? () => void stop() : () => void start()}>
+                <VoiceOrb level={r.level} on={on} size={orb} />
+              </Pressable>
+              <View style={s.words} accessibilityLiveRegion="polite">
+                <Text color={bad ? "clay" : "ink"} style={{ fontFamily: FONTS.uiMedium, fontSize: 24, lineHeight: 31, textAlign: "center" }}>
+                  {line}
+                </Text>
+                {help ? (
+                  <Text color="inkSoft" style={{ textAlign: "center", maxWidth: 320 }}>
+                    {help}
+                  </Text>
+                ) : null}
+              </View>
+              {found && meta ? (
+                /* Taps inside the card must not close it. */
+                <Pressable accessible={false} onPress={() => {}} style={s.found}>
+                  <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                    {`${meta.en}, ${meta.meaning}`}
+                  </Text>
+                  <Text style={{ textAlign: "center" }}>{`${meta.en} ${found.surah}:${found.ayah}`}</Text>
+                  <RecitedAyah words={ayahForDisplay(meta.start + found.ayah - 1).split(" ")} style={s.ayah} current={found.word} />
+                  <Button label={`Open at ${found.surah}:${found.ayah}`} onPress={() => open(found.surah, found.ayah)} />
+                  <Button label="Read the surah from the start" variant="text" onPress={() => open(found.surah)} />
+                </Pressable>
+              ) : (
+                <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                  Heard on your phone only. Nothing is uploaded.
+                </Text>
+              )}
+            </>
+          )}
         </ScrollView>
-      ) : null}
-    </Sheet>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} hitSlop={8} style={[s.close, { top: insets.top + space(1) }]}>
+          <Svg width={16} height={16} viewBox="0 0 24 24">
+            <Path d="M6 6l12 12M18 6L6 18" stroke={theme.colors.ink} strokeWidth={1.8} strokeLinecap="round" fill="none" />
+          </Svg>
+        </Pressable>
+      </Backdrop>
+    </Modal>
   );
 }

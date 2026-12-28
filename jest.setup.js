@@ -86,6 +86,8 @@ jest.mock('react-native-reanimated', () => {
       }
     },
     // Overridable per test: set globalThis.__reducedMotion = true.
+    /* Frames do not run in tests; the hook only has to be there. */
+    useFrameCallback: () => globalThis.__frame ?? (globalThis.__frame = { setActive: () => undefined, isActive: false, callbackId: -1 }),
     useReducedMotion: () => globalThis.__reducedMotion === true,
 
     withTiming: (to) => to,

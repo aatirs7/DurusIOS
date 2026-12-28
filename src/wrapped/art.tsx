@@ -102,6 +102,112 @@ export function Sunrise({ w, h, still }: { w: number; h: number; still: boolean 
   );
 }
 
+/* ---------- Flower fireworks, on the first page ---------- */
+
+/* Where each opens, how large (of the width), its colours, and when it goes up. All above the words. */
+const SHELLS: { x: number; y: number; r: number; petal: string; heart: string; at: number }[] = [
+  { x: 0.5, y: 0.188, r: 0.232, petal: "#F4C7D0", heart: "#FBF7EE", at: 500 },
+  { x: 0.2, y: 0.150, r: 0.163, petal: "#F5CF7A", heart: "#F4C7D0", at: 1500 },
+  { x: 0.8, y: 0.163, r: 0.181, petal: "#C9B8EE", heart: "#F5CF7A", at: 2200 },
+  { x: 0.36, y: 0.212, r: 0.146, petal: "#FBF7EE", heart: "#C9B8EE", at: 3300 },
+  { x: 0.68, y: 0.225, r: 0.155, petal: "#F4C7D0", heart: "#F5CF7A", at: 3900 },
+  { x: 0.5, y: 0.150, r: 0.258, petal: "#FBF7EE", heart: "#F4C7D0", at: 5200 },
+  { x: 0.18, y: 0.219, r: 0.146, petal: "#C9B8EE", heart: "#FBF7EE", at: 5900 },
+  { x: 0.83, y: 0.212, r: 0.146, petal: "#F5CF7A", heart: "#FBF7EE", at: 6300 },
+];
+const SHELL_MS = 3400;
+/* The part of a shell's time spent climbing out of the garden. */
+const RISE = 0.2;
+
+function FlowerShell({ shell, k, w, h, still }: { shell: (typeof SHELLS)[number]; k: number; w: number; h: number; still: boolean }) {
+  /* Without motion the first three are simply open. */
+  const p = useSharedValue(still ? 0.5 : 0);
+  useEffect(() => {
+    if (!still) p.value = withDelay(shell.at, withTiming(1, { duration: SHELL_MS, easing: Easing.linear }));
+  }, [still, shell.at, p]);
+  const x = shell.x * w;
+  const y = shell.y * h;
+  const r = shell.r * w;
+  const from = h * 0.82;
+  const climb = useAnimatedStyle(() => {
+    const q = Math.min(1, p.value / RISE);
+    const up = 1 - Math.pow(1 - q, 2);
+    return { opacity: p.value <= 0 || p.value >= RISE ? 0 : 1 - 0.4 * q, transform: [{ translateY: from - (from - y) * up }] };
+  });
+  /* Two rings of flowers fly out, slow, hang, and sink as they go out. */
+  const ring = (late: number, size: number, turn: number) => () => {
+    "worklet";
+    const q = Math.max(0, (p.value - RISE - late) / (1 - RISE));
+    const open = 1 - Math.pow(1 - Math.min(1, q * 1.7), 4);
+    return { opacity: q <= 0 ? 0 : Math.max(0, 1 - Math.pow(q * 1.1, 4)), transform: [{ translateY: r * 0.28 * q * q }, { rotate: `${turn * open}deg` }, { scale: 0.04 + size * open }] };
+  };
+  const outer = useAnimatedStyle(ring(0, 0.96, 26));
+  const inner = useAnimatedStyle(ring(0.05, 0.6, -34));
+  const flash = useAnimatedStyle(() => {
+    const q = Math.max(0, (p.value - RISE) / (1 - RISE));
+    return { opacity: q <= 0 ? 0 : Math.max(0, 1 - q * 3) * 0.85, transform: [{ scale: 0.3 + q * 2 }] };
+  });
+  const box = { position: "absolute" as const, left: x - r, top: y - r, width: r * 2, height: r * 2 };
+  const view = `${-r} ${-r} ${r * 2} ${r * 2}`;
+  const id = `wff${k}`;
+  return (
+    <>
+      <Animated.View style={[{ position: "absolute", left: x - 7, top: -7, width: 14, height: 14 }, climb]}>
+        <Svg width={14} height={14}>
+          <Flower x={7} y={7} r={6.5} petal={shell.petal} edge={shell.petal} />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[box, flash]}>
+        <Svg width={r * 2} height={r * 2}>
+          <Defs>
+            <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor="#FFF6D8" stopOpacity={0.95} />
+              <Stop offset="0.3" stopColor={shell.petal} stopOpacity={0.45} />
+              <Stop offset="1" stopColor={shell.petal} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={r} cy={r} r={r} fill={`url(#${id})`} />
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[box, outer]}>
+        <Svg width={r * 2} height={r * 2} viewBox={view}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const a = (i / 12) * Math.PI * 2;
+            const d = r * (i % 2 ? 0.86 : 0.74);
+            return (
+              <G key={i}>
+                {/* The trail behind each flower: petals let go on the way out. */}
+                <Path d={`M${Math.cos(a) * r * 0.4} ${Math.sin(a) * r * 0.4}L${Math.cos(a) * d * 0.82} ${Math.sin(a) * d * 0.82}`} stroke={shell.heart} strokeWidth={r * 0.016} strokeLinecap="round" strokeDasharray={`${r * 0.012} ${r * 0.06}`} opacity={0.8} />
+                <Flower x={Math.cos(a) * d} y={Math.sin(a) * d} r={r * (i % 2 ? 0.115 : 0.14)} rot={i * 41} petal={i % 3 === 2 ? shell.heart : shell.petal} edge={i % 3 === 2 ? shell.heart : shell.petal} />
+              </G>
+            );
+          })}
+        </Svg>
+      </Animated.View>
+      <Animated.View style={[box, inner]}>
+        <Svg width={r * 2} height={r * 2} viewBox={view}>
+          {Array.from({ length: 8 }, (_, i) => {
+            const a = (i / 8) * Math.PI * 2 + 0.2;
+            return <Flower key={i} x={Math.cos(a) * r * 0.7} y={Math.sin(a) * r * 0.7} r={r * 0.17} rot={i * 29} petal={shell.heart} edge={shell.heart} />;
+          })}
+          <Flower x={0} y={0} r={r * 0.3} rot={12} petal={shell.petal} edge={shell.petal} />
+        </Svg>
+      </Animated.View>
+    </>
+  );
+}
+
+/* Fireworks that open as flowers over the garden (owner, 28 Dec). Each goes up once. */
+export function FlowerFireworks({ w, h, still }: { w: number; h: number; still: boolean }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="flower-fireworks">
+      {(still ? SHELLS.slice(0, 3) : SHELLS).map((s, k) => (
+        <FlowerShell key={k} shell={s} k={k} w={w} h={h} still={still} />
+      ))}
+    </View>
+  );
+}
+
 /* ---------- The year: 365 days, and the 16 of them Durus was here for ---------- */
 
 /* 29 across, so the last 16 days stand together in the last row. */

@@ -35,7 +35,7 @@ it("tells a light year without a zero or a word of blame, to the end", async () 
     const said = words(screen.toJSON());
     expect(said).not.toMatch(/(^|[^\d:,.])0([^\d:]|$)/);
     expect(said).not.toMatch(/missed|only read|streak|out of|less than|haven't|behind/i);
-    if (k < n - 1) await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+    if (k < n - 1) await act(async () => fireEvent.press(screen.getByLabelText(k === 0 ? "Start" : "Next")));
   }
   expect(screen.getByText("And that was only the first 16 days")).toBeTruthy();
   /* Nothing to put on a picture, so it is not offered. */

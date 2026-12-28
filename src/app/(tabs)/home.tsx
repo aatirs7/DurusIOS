@@ -19,6 +19,7 @@ import { ResultPreview, type Preview } from "@/components/ResultPreview";
 import { Seeking } from "@/components/Seeking";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
+import { ChipGlitter } from "@/components/ChipGlitter";
 import { TodayCard, type TodayAyah } from "@/components/TodayCard";
 import { BookmarksButton } from "@/components/BookmarksButton";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
@@ -777,6 +778,9 @@ export default function Home() {
     () => (sent ? { label: `Today's ayah: ${SURAHS[sent.surah - 1].en} ${sent.surah}:${sent.ayah}`, surah: sent.surah, ayah: sent.ayah } : todayPick(now)),
     [now, sent],
   );
+  /* Glitters until it has been opened: today's own by its day, a chosen one by when it was chosen. */
+  const todayKey = sent ? sent.at : `${now.toDateString()} ${today.surah}:${today.ayah ?? 0}`;
+  const unopened = usePrefs((st) => st._hydrated && st.todayOpened !== todayKey);
   const activeTop = space(1);
   /* The group stays centred while the bar is only tapped, lifting just
      enough to clear the keyboard. Once typing starts the mark and question
@@ -839,6 +843,7 @@ export default function Home() {
           <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
             <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
               <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => {
+                  usePrefs.getState().setTodayOpened(todayKey);
                   /* Kept from the first opening: it stays 24 hours from then. */
                   if (sent && ayahOpened?.at !== sent.at) useExtras.getState().markAyahOpened(sent.at, Date.now());
                   /* An ayah opens as a card here (owner, 28 Dec); Al Kahf on a Friday is a whole surah, so it opens to read. */
@@ -847,6 +852,7 @@ export default function Home() {
                     setCard({ surah: today.surah, ayah: today.ayah });
                   } else openTo(today.surah);
                 }}>
+                {unopened ? <ChipGlitter on={onScreen} glow={!sent} radius={CHIP_H} /> : null}
                 {/* A plain ring behind the glass, so the glass itself is untouched. */}
                 {sent ? (
                   <View

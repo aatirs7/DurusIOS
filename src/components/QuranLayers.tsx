@@ -105,6 +105,7 @@ function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { 
 export function WordGrid({
   ayah,
   arabic,
+  shown,
   under,
   quran,
   soft,
@@ -115,6 +116,8 @@ export function WordGrid({
 }: {
   ayah: QfAyah;
   arabic: string;
+  /* The same words with their stop signs. */
+  shown?: readonly string[];
   under: "translit" | "meaning";
   quran: TextStyle;
   soft: string;
@@ -132,7 +135,7 @@ export function WordGrid({
       {ayah.words.map((w, i) => (
         <View key={w.position} style={{ alignItems: "center", maxWidth: 150 }}>
           <Text selectable={false} testID={heard && said === w.position ? "heard-word" : undefined} style={[quran, { textAlign: "center" }, same && known?.(i), heard && (said === undefined || said === w.position) && lit]}>
-            {same ? own[i] : w.text}
+            {same ? (shown?.[i] ?? own[i]) : w.text}
           </Text>
           {/* What the word being recited means (or how it reads) lights with it (owner, 17 Dec). */}
           <Text selectable={false} style={{ color: heard && said === w.position ? lit.color : soft, fontSize: 13, lineHeight: 18, textAlign: "center" }}>

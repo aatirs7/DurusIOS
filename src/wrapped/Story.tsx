@@ -20,7 +20,7 @@ import { FONTS } from "@/theme/typography";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
-import { BLOOMS, CREAM, CREAM_INK, hourAt, ShareArt, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
+import { BLOOMS, CREAM, CREAM_INK, hourAt, ShareArt, FlowerFireworks, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
 import { knownFaces, tenCommon } from "./collect";
 import { DAYS, has, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
 import { useWrapped, type FlowerKey } from "./store";
@@ -90,9 +90,10 @@ function Words({ faces, hour }: { faces: string[]; hour: Hour }) {
 function Open({ hour, still }: PageProps) {
   return (
     <>
-      <Big hour={hour} size={40}>{"Your first days\nwith Durus"}</Big>
+      <Line hour={hour}>Your 2026 in Durus</Line>
+      <Big hour={hour} size={40}>{"A look back at\nyour first days"}</Big>
       <Later ms={1200} still={still}>
-        <Line hour={hour}>It is still dark out. Let&apos;s watch the sun come up on 2027 together.</Line>
+        <Line hour={hour}>What you read, what you learned and the good you did in the app this year, a page at a time. Then something to take into 2027.</Line>
       </Later>
     </>
   );
@@ -222,9 +223,9 @@ function Good({ f, hour, still, w }: PageProps) {
   return (
     <>
       <PageBloom pageKey="barakah" size={Math.min(170, w * 0.45)} still={still} />
-      <Num n={f.good.toLocaleString("en-US")} unit="good things" hour={hour} />
+      <Num n={f.good.toLocaleString("en-US")} unit="good deeds" hour={hour} />
       <Later ms={900} still={still}>
-        <Line hour={hour}>Small ones count. What they were stays between you and Allah.</Line>
+        <Line hour={hour}>That is how many times you marked a prayer, adhkar or another good deed on the Barakah page. Which ones stays between you and Allah.</Line>
       </Later>
     </>
   );
@@ -482,6 +483,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
   return (
     <View style={{ flex: 1, backgroundColor: hour.mid, overflow: "hidden" }} accessibilityViewIsModal>
       {pages.map((k, i) => (Math.abs(i - page) <= 1 ? <SkyPage key={k} hour={hourAt(i, n, theme.dark)} i={i} at={at} w={w} h={h} /> : null))}
+      {page === 0 ? <FlowerFireworks w={w} h={h} still={still} /> : null}
       {last ? <Sunrise w={w} h={h} still={still} /> : null}
       <Meadow page={0} short={0.5} still={still} count={Math.ceil(((far.current + 1) / n) * 35)} />
 
@@ -521,8 +523,8 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
         {/* Room for the garden, with the way on standing in it. */}
         <View style={{ height: Math.round(h * 0.15) + insets.bottom, justifyContent: "flex-end", alignItems: "center", paddingBottom: insets.bottom + space(1.5) }}>
           {last ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={() => go(1)} hitSlop={8} style={{ borderRadius: 24, height: 48, paddingHorizontal: space(4), justifyContent: "center", backgroundColor: CREAM }}>
-              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: CREAM_INK }}>Next</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={page === 0 ? "Start" : "Next"} onPress={() => go(1)} hitSlop={8} style={{ borderRadius: 24, height: 48, paddingHorizontal: space(4), justifyContent: "center", backgroundColor: CREAM }}>
+              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: CREAM_INK }}>{page === 0 ? "Start" : "Next"}</Text>
             </Pressable>
           )}
         </View>

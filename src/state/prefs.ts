@@ -37,6 +37,9 @@ type PrefsState = Hydratable & {
   /* How large the mushaf's words were last made with the magnifying glass, times the printed size (owner, 27 Dec). */
   mushafZoom?: number;
   setMushafZoom: (z: number) => void;
+  /* Which today's ayah was last opened from its chip (28 Dec); until then the chip glitters. */
+  todayOpened?: string;
+  setTodayOpened: (key: string) => void;
   /* Layers turned off on the long-press ayah card (owner, 17 Dec). */
   cardHidden: CardLayer[];
   toggleCard: (layer: CardLayer) => void;
@@ -187,6 +190,7 @@ export const usePrefs = create<PrefsState>()(
       mushafTajweed: false,
       setMushafTajweed: (mushafTajweed) => set({ mushafTajweed }),
       setMushafZoom: (mushafZoom) => set({ mushafZoom }),
+      setTodayOpened: (todayOpened) => set({ todayOpened }),
       cardHidden: [],
       toggleCard: (layer) => set((st) => ({ cardHidden: (st.cardHidden ?? []).includes(layer) ? st.cardHidden.filter((x) => x !== layer) : [...(st.cardHidden ?? []), layer] })),
       gardenLook: "bloomGarden",

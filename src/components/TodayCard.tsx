@@ -6,10 +6,13 @@ import Svg, { Path } from "react-native-svg";
 
 import { Backdrop } from "@/components/Backdrop";
 import { Glass, GlassButton } from "@/components/Glass";
+import { HeardAyah } from "@/components/HeardAyah";
 import { useQuranType } from "@/components/QuranSheets";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { useIndopak } from "@/quran/indopak";
+import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
+import { canListen, hearAyah } from "@/quran/listen";
+import { useIndopak, wordsIn } from "@/quran/indopak";
 import { translationName } from "@/quran/qf";
 import { loadVerseTranslations, quranApiConfigured } from "@/quran/remote";
 import { SURAHS } from "@/quran/tanzil";
@@ -17,6 +20,7 @@ import { ayahForDisplay, globalIndex } from "@/quran/text";
 import { behindAyah } from "@/quran/whyAyah";
 import { usePrefs } from "@/state/prefs";
 import { space } from "@/theme/layout";
+import { heardLook } from "@/theme/heardLook";
 import { useTheme } from "@/theme/useTheme";
 
 /*
@@ -68,6 +72,25 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
     pager.current?.scrollTo({ x: n * inner, animated: !still });
   };
 
+  /* Listen (owner, 28 Dec): this one ayah, in the chosen voice, its words lit as they are said. It stops when the card closes. */
+  const reciterId = usePrefs((st) => st.reciterId) ?? 7;
+  const rec = useRecitation();
+  const onThis = !!rec && rec.mode === "ayah" && rec.surah === at.surah && rec.ayah === at.ayah;
+  const sounding = onThis && rec.playing;
+  const listen = () => {
+    haptics.select();
+    if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
+    hearAyah(at.surah, at.ayah, { translationId, reciterId, page: true });
+  };
+  useEffect(
+    () => () => {
+      const r = getRecitation();
+      if (r?.mode === "ayah" && r.surah === at.surah && r.ayah === at.ayah) stopRecitation();
+    },
+    [at.surah, at.ayah],
+  );
+  const arabicStyle = { fontFamily: type.fontFamily, fontSize: sizeFor(arabic.length), lineHeight: Math.round(sizeFor(arabic.length) * 2.05), color: theme.colors.ink, textAlign: "center" as const, writingDirection: "rtl" as const };
+
   /* Scale only, as in the reader's card: glass does not draw under a fade. */
   const scale = useSharedValue(still ? 1 : 0.92);
   useEffect(() => {
@@ -76,7 +99,6 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
   const zoom = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   const tall = Math.min(600, Math.round((height - insets.top - insets.bottom) * (height < 700 ? 0.86 : 0.74)));
-  const font = sizeFor(arabic.length);
   const slide = { flexGrow: 1, justifyContent: "center" as const, alignItems: "center" as const, paddingHorizontal: space(2.5), paddingVertical: space(2) };
 
   return (
@@ -92,6 +114,14 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                     <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
                       Today&apos;s ayah
                     </Text>
+                    {/* The way back to the verse, in sight (owner, 28 Dec: could not get back from the meaning). */}
+                    {page > 0 ? (
+                      <Pressable accessibilityRole="button" accessibilityLabel="Back to the ayah" onPress={() => go(0)} hitSlop={14} style={{ position: "absolute", left: space(2.25) }}>
+                        <Svg width={20} height={20} viewBox="0 0 24 24">
+                          <Path d="M15 5l-7 7 7 7" stroke={theme.colors.inkSoft} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                        </Svg>
+                      </Pressable>
+                    ) : null}
                     <Pressable accessibilityRole="button" accessibilityLabel="Close today's ayah" onPress={onClose} hitSlop={12} style={{ position: "absolute", right: space(2.5) }}>
                       <Svg width={16} height={16} viewBox="0 0 24 24">
                         <Path d="M6 6l12 12M18 6L6 18" stroke={theme.colors.inkSoft} strokeWidth={1.8} strokeLinecap="round" fill="none" />
@@ -109,16 +139,17 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                   >
                     <ScrollView style={{ width: inner }} contentContainerStyle={slide} showsVerticalScrollIndicator={false}>
                       <Pressable accessible={false} onPress={() => go(1)} style={{ alignSelf: "stretch", flexGrow: 1, justifyContent: "center" }}>
-                        <Text
-                          selectable={false}
-                          style={{ fontFamily: type.fontFamily, fontSize: font, lineHeight: Math.round(font * 2.05), color: theme.colors.ink, textAlign: "center", writingDirection: "rtl" }}
-                        >
-                          {arabic}
-                        </Text>
+                        {onThis ? (
+                          <HeardAyah surah={at.surah} ayah={at.ayah} words={wordsIn(arabic)} style={arabicStyle} lit={heardLook(theme.dark)} />
+                        ) : (
+                          <Text selectable={false} style={arabicStyle}>
+                            {arabic}
+                          </Text>
+                        )}
                       </Pressable>
                     </ScrollView>
 
-                    <ScrollView style={{ width: inner }} contentContainerStyle={[slide, { gap: space(3) }]} showsVerticalScrollIndicator={false}>
+                    <ScrollView style={{ width: inner }} directionalLockEnabled contentContainerStyle={[slide, { gap: space(3) }]} showsVerticalScrollIndicator={false}>
                       <View style={{ gap: space(1.25), alignItems: "center" }}>
                         <Text style={{ textAlign: "center", fontSize: english && english.length > 260 ? 17 : 20, lineHeight: english && english.length > 260 ? 26 : 31 }}>
                           {english ?? (english === undefined ? "Loading the translation." : "The translation shows once you are connected.")}
@@ -154,7 +185,16 @@ function Card({ at, onClose, onRead }: { at: TodayAyah; onClose: () => void; onR
                     </View>
                     <View style={{ alignSelf: "stretch" }}>
                       {page === 0 ? (
-                        <GlassButton label="What it means" onPress={() => go(1)} />
+                        <View style={{ flexDirection: "row", gap: space(1.25) }}>
+                          {canListen() ? (
+                            <View style={{ flex: 1 }}>
+                              <GlassButton label={sounding ? "Pause" : "Listen"} onPress={listen} />
+                            </View>
+                          ) : null}
+                          <View style={{ flex: 1 }}>
+                            <GlassButton label="What it means" onPress={() => go(1)} />
+                          </View>
+                        </View>
                       ) : (
                         <GlassButton
                           label="Open in the reader"

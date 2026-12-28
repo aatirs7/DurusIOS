@@ -45,6 +45,7 @@ import { useSurahWords, warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
 import { useIndopak, withScript, wordsIn } from "@/quran/indopak";
+import { withStops } from "@/quran/stops";
 import { surahForDisplay } from "@/quran/text";
 import { localToday } from "@/state/barakah";
 import { nextStep, readerStep, usePrefs, type ReaderStep } from "@/state/prefs";
@@ -250,6 +251,8 @@ export default function SurahReader() {
   /* The chosen script: the IndoPak text once it is on the phone, else the Uthmani. */
   const { script } = useIndopak(n, usePrefs((st) => st.reader)?.font === "indopak");
   const { basmala, ayahs } = useMemo(() => script ?? surahForDisplay(n), [script, n]);
+  /* Each ayah's words as shown: with the stop signs of the printed mushaf after them (a friend's ask, 28 Dec). The IndoPak text has its own. */
+  const shown = useMemo(() => ayahs.map((text, i) => (script ? wordsIn(text) : withStops(wordsIn(text), meta.start + i))), [script, ayahs, meta.start]);
   const coverage = useWordsCoverage();
   const ayahWords = useMemo<(AyahWords | null)[] | null>(() => {
     const p = coverage ? wordsMap() : null;
@@ -266,10 +269,10 @@ export default function SurahReader() {
       return {
         known,
         total,
-        tokens: known > 0 ? parts.map((t, j) => ({ text: t, known: coverage.words[a + j] === 1 })) : null,
+        tokens: known > 0 ? shown[i].map((t, j) => ({ text: t, known: coverage.words[a + j] === 1 })) : null,
       };
     });
-  }, [coverage, ayahs, meta.start]);
+  }, [coverage, ayahs, shown, meta.start]);
   const setAyah = useQuranStatus((st) => st.setAyah);
   const setSurah = useQuranStatus((st) => st.setSurah);
   const markMemorized = useMarkMemorized();
@@ -619,7 +622,7 @@ export default function SurahReader() {
   const marksIn = (ayah: number) => follow.shownMarks.filter((m) => ayahKey(m.at) === `${n}:${ayah}`);
   const recited = (ayah: number) => (following ? followFrom !== null && ayah >= followFrom : review && marksIn(ayah).length > 0);
   const recitedProps = (ayah: number) => ({
-    words: wordsIn(ayahs[ayah - 1]),
+    words: shown[ayah - 1],
     current: followAyah === ayah ? (follow.word?.word ?? null) : null,
     marks: marksIn(ayah),
     hide: following && followHide,
@@ -1102,6 +1105,7 @@ export default function SurahReader() {
           <WordGrid
             ayah={script ? withScript(layer, ayahs[index]) : layer}
             arabic={ayahs[index]}
+            shown={shown[index]}
             under={under}
             quran={quran}
             soft={colors.soft}
@@ -1111,7 +1115,7 @@ export default function SurahReader() {
             known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)}
           />
         ) : heardAyah === ayah ? (
-          <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)} />
+          <HeardAyah surah={n} ayah={ayah} words={shown[index]} style={quran} lit={heard} known={(i) => (aw?.tokens?.[i]?.known ? knownLine : null)} />
         ) : (
           <Text selectable={false} style={quran}>
             {aw?.tokens
@@ -1127,7 +1131,7 @@ export default function SurahReader() {
                     )}
                   </Fragment>
                 ))
-              : ayahs[index]}
+              : shown[index].join(" ")}
           </Text>
         )}
         <View style={veiled && { opacity: 0 }} accessibilityElementsHidden={veiled} pointerEvents={veiled ? "none" : "auto"}>
@@ -1273,11 +1277,11 @@ export default function SurahReader() {
                   {coloured[index].map(plain).join(" ")}
                 </Text>
               ) : heardAyah === ayah ? (
-                <HeardAyah surah={n} ayah={ayah} words={wordsIn(ayahs[index])} style={quran} lit={heard} />
+                <HeardAyah surah={n} ayah={ayah} words={shown[index]} style={quran} lit={heard} />
               ) : script ? (
                 <EndedAyah text={ayahs[index]} color={lit ? undefined : markColor(g)} />
               ) : (
-                ayahs[index]
+                shown[index].join(" ")
               )}
             </Text>
             {numbered ? (
@@ -1647,7 +1651,7 @@ export default function SurahReader() {
           onClose={() => setZoom(null)}
           title={`${meta.en} ${n}:${zoom}`}
           at={{ surah: n, ayah: zoom }}
-          arabic={ayahs[zoom - 1]}
+          arabic={shown[zoom - 1].join(" ")}
           quran={{ fontFamily: type.fontFamily }}
           layer={zoomed}
           layerState={!quranApiConfigured() ? "unavailable" : qf ? "ready" : qfState === "error" ? "error" : "loading"}
