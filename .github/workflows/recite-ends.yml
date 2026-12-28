@@ -1,0 +1,77 @@
+name: Recite ends
+
+# The first and last word of an ayah, today's app against the new cut, on
+# reciters with planted mistakes and on real people (RetaSy, CC BY 4.0).
+# Recordings stay on the machine; only what was marked is kept.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/recite-ends.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  recite:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        reciter: [1, 2, 3, 4, 6, 7, 9, 12]
+    env:
+      RECITER: ${{ matrix.reciter }}
+      SURAHS: "13,14,26,32,33,38,41,44,52,53,69,71,74,80"
+      SEED: 14${{ matrix.reciter }}
+      AYAHS: 90
+      EACH: 7
+      CHANGED: 60
+      WORK: ${{ github.workspace }}/work
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm install --no-audit --no-fund
+        working-directory: scripts/recite-bench/cloud
+      - run: bash scripts/recite-bench/cloud/ends.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ends-${{ matrix.reciter }}
+          path: work/kept
+          retention-days: 30
+  real:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 80
+    env:
+      WORK: ${{ github.workspace }}/work
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          (cd scripts/recite-bench/cloud && npm install --no-audit --no-fund) &
+          (python3 -m venv v && v/bin/pip install -q pyarrow "huggingface_hub" && v/bin/hf download RetaSy/quranic_audio_dataset --repo-type dataset --local-dir retasy --quiet) & wait
+          mkdir -p work/out work/kept && v/bin/python scripts/recite-bench/cloud/real.py work
+      - run: |
+          cd scripts/recite-bench/cloud
+          npx tsx warm.mts
+          for w in new today; do
+            if [ $w = today ]; then export LETTERS="file://$PWD/today/letters.ts"; else unset LETTERS; fi
+            ids=""; for p in 0 1 2 3; do npx tsx real.mts $p 4 & ids="$ids $!"; done; for i in $ids; do wait $i; done
+            mkdir -p "$WORK/kept/$w"; mv "$WORK"/out/*.jsonl "$WORK/kept/$w/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ends-real
+          path: work/kept
+          retention-days: 30

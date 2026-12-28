@@ -1,7 +1,7 @@
 /* Mistakes made from the reciter's own voice: one sound cut out and another put in, taken from between the same two neighbours elsewhere in their recitation. Control: the same sound put in from elsewhere. */
 import { existsSync, openSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { V5, WORK, index, pcm, recite, rng, shuffle, sounds, voice } from "./lib.mts";
+import { V5, WORK, before, index, pair, pcm, recite, rng, shuffle, sounds, voice } from "./lib.mts";
 const [tag, set, part, of, each] = process.argv.slice(2);
 const { ctcViterbiAlign20ms, confusionClass }: any = { ...(await import(pathToFileURL(`${V5}/node_modules/@tilawa/core/dist/runtime/word-verifier.js`).href)), ...(await import(pathToFileURL(`${V5}/node_modules/@tilawa/core/dist/engine/pronunciation.js`).href)) };
 const TOK = "|ءبتثجحخدذرزسشصضطظعغفقكلمنهويںaiuAIU~"; const id = new Map([...TOK].map((c, i) => [c, i + 1]));
@@ -21,6 +21,10 @@ if (part === "make") {
         const t0 = Math.max(0, from * 4 - 14) * 10; [...me].forEach((x, i) => { const [b, e] = sp[pr.length + i]; seq.push({ c: x, wi, ci: i, b: t0 + b * 20, e: t0 + e * 20 }); });
       }
       const words = new Set(seq.map((x) => x.wi)).size;
+      /* The first sound of the ayah: everything from the start of the recording to the middle of the second sound. */
+      if (process.env.ENDS && seq.length > 2 && index.words[seq[0].wi].word === 1 && seq[0].ci === 0 && seq[1].wi === seq[0].wi && seq[0].c !== "ں" && seq[0].c !== seq[1].c) {
+        const [m, r] = seq; units.push({ r: c.r, s: c.s, a: c.a, wi: m.wi, ci: 0, c: m.c, L: "^", R: r.c, Lc: 10, Rc: (r.b + r.e) / 2, words });
+      }
       for (let i = 1; i < seq.length - 1; i++) {
         const [l, m, r] = [seq[i - 1], seq[i], seq[i + 1]];
         if (m.wi - l.wi > 1 || r.wi - m.wi > 1 || l.wi > m.wi || r.wi < m.wi || m.b - l.e > 400 || r.b - m.e > 500 || l.c === m.c || r.c === m.c || m.c === "ں") continue;
@@ -40,16 +44,19 @@ if (part === "make") {
   };
   const made: Record<string, number> = {}; const list: any[] = []; const rnd = rng(Number(process.env.SEED ?? 77)); const N = Number(each); const used = new Set<string>();
   const kinds = ["wafa", "close", "far", "vowel", "endvowel", "long2short", "short2long"];
+  /* ENDS: as many of each kind at each place in the ayah. */
+  const lastWord = (i: number) => { const [a, b] = [index.words[i], index.words[i + 1]]; return !b || b.surah !== a.surah || b.ayah !== a.ayah; };
+  const placeOf = (t: Unit) => (!process.env.ENDS ? "" : t.L === "^" ? "@open" : index.words[t.wi].word === 1 ? "@first" : lastWord(t.wi) ? "@last" : "@middle");
   for (const t of shuffle(units, rnd)) {
-    if (kinds.every((k) => (made[k] ?? 0) >= N)) break;
+    const place = placeOf(t); if (!place && kinds.every((k) => (made[k] ?? 0) >= N)) break;
     const w = sounds(t.wi); if (t.words < 4 || t.words > 16) continue;
     const ds = shuffle(by.get(`${t.r}${t.L}${t.R}`)!.filter((d) => !(d.s === t.s && d.a === t.a)), rnd); const same = ds.find((d) => d.c === t.c); if (!same) continue;
-    const seen: Record<string, Unit> = {}; for (const d of ds) { const k = d.c === t.c ? null : kind(t, d.c); if (k) seen[k] ??= d; }
+    const seen: Record<string, Unit> = {}; for (const d of ds) { const q = d.c === t.c ? null : kind(t, d.c); if (q) seen[q + place] ??= d; }
     const k = Object.keys(seen).sort((x, y) => (made[x] ?? 0) - (made[y] ?? 0))[0]; if (!k || (made[k] ?? 0) >= N) continue;
     const d = seen[k]; const got = w.slice(0, t.ci) + d.c + w.slice(t.ci + 1); if ((index.isolatedWordForms?.[t.wi] ?? w) === got) continue;
     const key = `${t.r}:${t.wi}`; if (used.has(key)) continue; used.add(key);
     made[k] = (made[k] ?? 0) + 1; const vo = ["phone", "high", "fast", "dull"][made[k] % 4];
-    const base = { r: t.r, s: t.s, a: t.a, wi: t.wi, ci: t.ci, kind: k, want: w, got, real: all.has(got), cut: [t.Lc, t.Rc], other: vo };
+    const base = { r: t.r, s: t.s, a: t.a, wi: t.wi, ci: t.ci, kind: k.split("@")[0], place: place.slice(1), want: w, got, real: all.has(got), cut: [t.Lc, t.Rc], other: vo };
     list.push({ ...base, id: `${key}:${t.ci}:${d.c}`, wrong: true, from: [d.s, d.a, d.Lc, d.Rc] }, { ...base, id: `${key}:${t.ci}:=`, wrong: false, from: [same.s, same.a, same.Lc, same.Rc] });
   }
   writeFileSync(file, JSON.stringify(list)); console.log(units.length, "places", made, "real", list.filter((x) => x.wrong && x.real).length); process.exit(0);
@@ -68,4 +75,5 @@ const list = JSON.parse(readFileSync(file, "utf8")).filter((_: any, i: number) =
 /* The clip in the reciter's own voice, then in one changed voice. */
 await recite(`${tag}-${part}p`, list, build, ["plain"]);
 for (const vo of ["phone", "high", "fast", "dull"]) await recite(`${tag}-${part}${vo}`, list.filter((c: any) => c.other === vo), build, [vo]);
+if (process.env.ENDS) await recite(`${tag}-${part}two`, list.filter((c: any) => (c.place === "open" || c.place === "first") && before(c)).map((c: any) => ({ ...c, pre: true, two: true })), (c: any) => pair(c, build(c)), ["plain"]);
 process.exit(0);

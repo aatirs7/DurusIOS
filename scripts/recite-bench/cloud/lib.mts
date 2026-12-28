@@ -11,7 +11,7 @@ export const core: any = await load(`${V5}/node_modules/@tilawa/core/dist/index.
 const { createTilawa }: any = await load(`${V5}/node_modules/@tilawa/core/dist/node.js`);
 const onnx: any = await load(`${V5}/node_modules/onnxruntime-node/dist/index.js`);
 const ort = [onnx, onnx.default, onnx.default?.default].find((m) => m?.InferenceSession);
-const { LENGTH, LETTER, withLetters }: any = await (process.env.LETTERS ? import(process.env.LETTERS) : load(`${REPO}/src/recite/letters.ts`));
+const { LENGTH, LETTER, withLetters, widened = (s: any) => s }: any = await (process.env.LETTERS ? import(process.env.LETTERS) : load(`${REPO}/src/recite/letters.ts`));
 export const index: any = core.loadReferenceIndex(JSON.parse(readFileSync(`${V5}/node_modules/@tilawa/core/assets/ref-v3.json`, "utf8")));
 export const place = new Map<string, number>(index.words.map((w: any, i: number) => [`${w.surah}:${w.ayah}:${w.word}`, i]));
 export const sounds = (i: number): string => index.phonemes.slice(index.words[i].start, index.words[i].end);
@@ -46,6 +46,12 @@ export function voice(x: Float32Array, v: string, id: string): Float32Array {
 }
 function ff(x: Float32Array, af: string) { const b = execFileSync("ffmpeg", ["-loglevel", "error", "-f", "f32le", "-ar", "16000", "-ac", "1", "-i", "-", "-af", af, "-ar", "16000", "-f", "f32le", "-"], { input: Buffer.from(x.buffer, x.byteOffset, x.byteLength), maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }
 
+/* The ayah before, then this one, the gap between them cut to 0.2 s. */
+export const before = (c: any) => existsSync(`${PCM}/${c.r}_${c.s}_${c.a - 1}.s16`);
+export function pair(c: any, x: Float32Array): Float32Array {
+  const trim = (z: Float32Array, end: boolean) => { let m = 0; for (const q of z) m = Math.max(m, Math.abs(q)); const n = z.length; let i = 0; while (i < n && Math.abs(z[end ? n - 1 - i : i]) < m * 0.04) i++; i = Math.max(0, i - 1600); return end ? z.slice(0, n - i) : z.slice(i); };
+  const [a, b] = [trim(pcm(c.r, c.s, c.a - 1), true), trim(x, false)], o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o;
+}
 export type Row = Record<string, unknown> & { id: string; s: number; a: number };
 /* Recites each clip to the app's checker. <tag>.jsonl: one line a clip, with what the app marked and every word it looked at; <tag>.bin: that word's scores, int16 of ln p * 256, 38 a frame, and the shadda head as a 39th. */
 export async function recite(tag: string, clips: Row[], make: (c: Row) => Float32Array, voices: string[]) {
@@ -57,7 +63,7 @@ export async function recite(tag: string, clips: Row[], make: (c: Row) => Float3
   let sites: any[] = [];
   const w = { ...v, verifyWord: async (site: any, slice: any, total: number, ix: any, cfg: any) => {
     last = null; const out = await v.verifyWord(site, slice, total, ix, cfg);
-    if (last) { const lp = last.log_probs.data, g = last.gem_logits?.data, n = Number(last.lengths_20ms.data[0]); const q = new Int16Array(n * 39); for (let t = 0; t < n; t++) { for (let j = 0; j < 38; j++) q[t * 39 + j] = Math.max(-32768, Math.round(lp[t * 38 + j] * 256)); q[t * 39 + 38] = g ? Math.max(-32768, Math.min(32767, Math.round((g[t * 2 + 1] - g[t * 2]) * 256))) : 0; }
+    if (last) { site = widened(site, ix); const lp = last.log_probs.data, g = last.gem_logits?.data, n = Number(last.lengths_20ms.data[0]); const q = new Int16Array(n * 39); for (let t = 0; t < n; t++) { for (let j = 0; j < 38; j++) q[t * 39 + j] = Math.max(-32768, Math.round(lp[t * 38 + j] * 256)); q[t * 39 + 38] = g ? Math.max(-32768, Math.min(32767, Math.round((g[t * 2 + 1] - g[t * 2]) * 256))) : 0; }
       writeSync(bin, Buffer.from(q.buffer)); sites.push([site.wi, site.prevWi, site.nextWi, +site.confidence.toFixed(3), site.boundary.pausedAfter ? 1 : 0, site.boundary.pausedBefore ? 1 : 0, site.cropStartFrame40, site.cropEndFrame40, n, off, out.map((f: any) => [f.judgment.errorClass, f.judgment.state, +(f.judgment.score ?? 0).toFixed(1), f.judgment.observed]), fedAt, fed.dims[1]]); off += n;
       /* What the checker was given, for training: int16 of value * 2048, 80 a row of 10 ms. */
       if (fb) { const h = Int16Array.from(fed.data as Float32Array, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 2048)))); writeSync(fb, Buffer.from(h.buffer)); fedAt += fed.dims[1]; } }
@@ -68,7 +74,7 @@ export async function recite(tag: string, clips: Row[], make: (c: Row) => Float3
   for (const c of clips) for (const vo of voices) {
     let x: Float32Array; try { x = voice(make(c), vo, c.id); } catch (e) { console.log("skip", c.id, String(e).slice(0, 80)); continue; }
     sites = [];
-    const s = tilawa.startMemorization({ surah: c.s, fromAyah: c.a, toAyah: c.a }, { confirm: { after: "next-word" }, pronunciation: { classes: ["short_vowel", LETTER, ...(LENGTH ? [LENGTH] : [])] } });
+    const s = tilawa.startMemorization({ surah: c.s, fromAyah: c.pre ? c.a - 1 : c.a, toAyah: c.a }, { confirm: { after: "next-word" }, pronunciation: { classes: ["short_vowel", LETTER, ...(LENGTH ? [LENGTH] : [])] } });
     for (let i = 0; i < x.length; i += 1600) await s.pushAudio(x.subarray(i, i + 1600), 16000);
     await s.pushAudio(new Float32Array(16000), 16000); await s.end();
     const marks = s.mistakes().filter((m: any) => m.state === "confirmed").map((m: any) => [m.errorClass, m.location.word, m.expected, m.observed]);

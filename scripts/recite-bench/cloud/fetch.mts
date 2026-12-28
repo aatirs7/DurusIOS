@@ -13,7 +13,9 @@ for (const s of list.split(",").map(Number)) {
   for (const x of all) urls.set(x.verse_key, x.url.startsWith("//") ? `https:${x.url}` : `https://verses.quran.com/${x.url}`);
   for (const y of chapter(Number(r), s)) if (y.n > 2 && y.n <= 30) pool.push([s, y.a]);
 }
-const pick = shuffle(pool, rng(Number(process.env.SEED ?? 77))).slice(0, Number(count)); let done = 0;
+const some = shuffle(pool, rng(Number(process.env.SEED ?? 77))).slice(0, Number(count));
+/* PAIRS: the ayah before as well, for reciting two in a row. */
+const pick = process.env.PAIRS ? [...new Map(some.flatMap(([s, a]) => [[s, a], ...(pool.some((p) => p[0] === s && p[1] === a - 1) ? [[s, a - 1]] : [])] as [number, number][]).map((p) => [p.join(), p])).values()] : some; let done = 0;
 await Promise.all([0, 1, 2, 3, 4, 5].map(async (w) => { for (let i = w; i < pick.length; i += 6) { const [s, a] = pick[i], n = `${r}_${s}_${a}`; try { writeFileSync(`${WORK}/mp/${n}.mp3`, Buffer.from(await (await get(urls.get(`${s}:${a}`)!)).arrayBuffer())); execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", `${WORK}/mp/${n}.mp3`, "-ar", "16000", "-ac", "1", "-f", "s16le", `${WORK}/pcm/${n}.s16`]); done++; } catch (e) { console.log("missed", n, String(e).slice(0, 100)); } } }));
 /* Puts the listener and the word checker in the cache once, before four copies start. */
 await createTilawa({ tier: "lite", telemetry: false, threads: 1 });

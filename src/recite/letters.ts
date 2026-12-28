@@ -145,6 +145,27 @@ function wordsOf(index: Index): Set<string> {
   return words;
 }
 
+/*
+  The engine cuts the first word of a session 0.1 to 0.3 s late, so its first
+  sound was often missing (docs/tilawa-v5.md), and the last word as much too short. A little more is taken at an
+  ayah's two ends; the ayah beside it may then be heard, and is allowed for.
+  In frames of 40 ms.
+*/
+const WIDER = 4;
+type Site = Parameters<WordVerifier["verifyWord"]>[0];
+export function widened(site: Site, index: Index): Site {
+  const me = index.words[site.wi];
+  const ends = (step: number) => {
+    const w = index.words[site.wi + step];
+    return !w || w.surah !== me.surah || w.ayah !== me.ayah;
+  };
+  return {
+    ...site,
+    cropStartFrame40: ends(-1) ? Math.max(0, site.cropStartFrame40 - WIDER) : site.cropStartFrame40,
+    cropEndFrame40: ends(1) ? site.cropEndFrame40 + WIDER : site.cropEndFrame40,
+  };
+}
+
 /* What sort of change it is, as sure.ts names them; null for one that is not judged. */
 export function kindOf(word: string, at: number, sound: string, before: string): string | null {
   const was = word[at];
@@ -198,7 +219,8 @@ export function withLetters(create: typeof createWordVerifier, spec: WordVerifie
 
   /* One word at a time: `heard` belongs to the word being looked at. */
   let turn: Promise<unknown> = Promise.resolve();
-  const verifyWord: WordVerifier["verifyWord"] = (site, slice, total, index, cfg) => {
+  const verifyWord: WordVerifier["verifyWord"] = (given, slice, total, index, cfg) => {
+    const site = widened(given, index);
     const run = turn.then(async () => {
       heard = null;
       const word = index.phonemes.slice(index.words[site.wi].start, index.words[site.wi].end);
@@ -210,10 +232,10 @@ export function withLetters(create: typeof createWordVerifier, spec: WordVerifie
       const found = own.map(unsure);
       if (word.length < SHORTEST || site.confidence < HEARD_WELL) return found;
       try {
-        /* The words either side in the ayah, whether or not the listener placed them. */
+        /* The words either side, whether or not the listener placed them. */
         const beside = (step: number) => {
           const [w, me] = [index.words[site.wi + step], index.words[site.wi]];
-          return w && w.surah === me.surah && w.ayah === me.ayah ? index.phonemes.slice(w.start, w.end) : "";
+          return w && w.surah === me.surah ? index.phonemes.slice(w.start, w.end) : "";
         };
         const before = beside(-1);
         const { written, found: all } = changes(h.logProbs, h.frames, encode(before + word + beside(1)), before.length, before.length + word.length, (c) => ids.get(c) ?? 0, site.boundary?.pausedAfter);
