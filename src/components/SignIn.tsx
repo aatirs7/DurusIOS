@@ -1,9 +1,10 @@
-import { useAuth, useSSO } from "@clerk/clerk-expo";
+import { useAuth, useSSO, useSignInWithApple } from "@clerk/clerk-expo";
+import { requireOptionalNativeModule } from "expo";
 import * as AuthSession from "expo-auth-session";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Button } from "@/components/Button";
@@ -18,6 +19,15 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   late and the browser tab is left hanging.
 */
 WebBrowser.maybeCompleteAuthSession();
+
+/* Apple's own sheet, in the iPhone builds after 20 (28 Dec, from a friend). Without it the browser is used, as before. */
+function hasAppleSheet(): boolean {
+  try {
+    return Platform.OS === "ios" && requireOptionalNativeModule("ExpoAppleAuthentication") !== null;
+  } catch {
+    return false;
+  }
+}
 
 const useStyles = makeStyles((t) => ({
   actions: { gap: space(1.5) },
@@ -104,6 +114,7 @@ export function SignInPanel({
   const theme = useTheme();
   const router = useRouter();
   const { startSSOFlow } = useSSO();
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
   const { isSignedIn } = useAuth();
 
   const [busy, setBusy] = useState<"apple" | "google" | null>(null);
@@ -124,6 +135,24 @@ export function SignInPanel({
       setBusy(which);
       setError(null);
       try {
+        if (which === "apple" && hasAppleSheet()) {
+          try {
+            const own = await startAppleAuthenticationFlow();
+            if (own.createdSessionId && own.setActive) {
+              await own.setActive({ session: own.createdSessionId });
+              onSignedIn();
+              return;
+            }
+            /* Closed by the person: nothing more. An account that needs another step goes on in the browser. */
+            if (own.signUp?.status !== "missing_requirements") {
+              if (isSignedIn) onSignedIn();
+              return;
+            }
+          } catch {
+            /* The sheet or its answer failed: the browser is still a way in. */
+          }
+        }
+
         const { createdSessionId, setActive } = await startSSOFlow({
           strategy,
           redirectUrl: AuthSession.makeRedirectUri(),
@@ -161,7 +190,7 @@ export function SignInPanel({
         setBusy(null);
       }
     },
-    [busy, startSSOFlow, onSignedIn, isSignedIn],
+    [busy, startSSOFlow, startAppleAuthenticationFlow, onSignedIn, isSignedIn],
   );
 
   return (

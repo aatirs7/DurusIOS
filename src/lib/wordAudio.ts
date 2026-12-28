@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 
 import { clockMs } from "./listenSpeed";
 
@@ -153,8 +154,22 @@ let dirty = true;
 /* Paused by the listener: a sound still loading must not start when it lands. */
 let held = false;
 
+/*
+  A recitation goes on with the screen locked or another app in front (28
+  Dec). It needs the "audio" background mode, in the iPhone builds after 20;
+  those have Apple's sign in module too, which is how they are told apart. On
+  build 20 the sound is held on leaving and carries on coming back, as before.
+*/
+function playsLocked(): boolean {
+  try {
+    return Platform.OS === "ios" && requireOptionalNativeModule("ExpoAppleAuthentication") !== null;
+  } catch {
+    return false;
+  }
+}
+
 async function playbackMode(audio: Audio) {
-  const base = { playsInSilentMode: true, allowsRecording: false, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false };
+  const base = { playsInSilentMode: true, allowsRecording: false, shouldPlayInBackground: playsLocked(), shouldRouteThroughEarpiece: false };
   await audio.setAudioModeAsync({ ...base, interruptionMode: "doNotMix" }).catch(() => undefined);
   await audio.setAudioModeAsync({ ...base, interruptionMode: "mixWithOthers" }).catch(() => undefined);
 }

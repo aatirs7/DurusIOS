@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
+import { getRecitation } from "@/lib/recitation";
+
 /*
   Pick up a new over-the-air update straight away instead of on the launch
   after next. On a cold start, and whenever the app returns to the
@@ -15,7 +17,8 @@ async function pull() {
     const check = await Updates.checkForUpdateAsync();
     if (!check.isAvailable) return;
     const got = await Updates.fetchUpdateAsync();
-    if (got.isNew) await Updates.reloadAsync();
+    /* Never in the middle of a recitation: the next opening has it. */
+    if (got.isNew && !getRecitation()?.playing) await Updates.reloadAsync();
   } catch {
     /* Next launch will try again. */
   }
