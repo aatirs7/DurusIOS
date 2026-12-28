@@ -57,6 +57,17 @@ it("goes back one step at a time, each once the last is in place", async () => {
   expect(await kept()).toMatchObject({ tab: "/read", page: "/mushaf" });
 });
 
+it("drops the rest when something else is opened first", async () => {
+  await store({ tab: "/read", page: "/surah/2", at: NOW });
+  const r = await render(<PlaceKeeper />);
+  for (const p of ["/home", "/adhkar/morning", "/read"]) {
+    mockPath = p;
+    await r.rerender(<PlaceKeeper />);
+    await pass(300);
+  }
+  expect(mockGo.mock.calls).toEqual([["/read"]]);
+});
+
 it("leaves alone a launch that already leads somewhere", async () => {
   await store({ tab: "/read", page: "/surah/2", at: NOW });
   mockPath = "/adhkar/morning";

@@ -26,6 +26,8 @@ export function PlaceKeeper() {
   stored.current ??= takePlace();
   const looked = useRef(false);
   const steps = useRef<string[]>([]);
+  /* The page the last step asked for. */
+  const asked = useRef("");
   const place = useRef<Place | null>(null);
   const started = path !== "/" && prefsReady;
 
@@ -39,7 +41,9 @@ export function PlaceKeeper() {
         if (at.current !== "/home") return;
         steps.current = stepsTo(was, usePrefs.getState().lastRead, Date.now());
         const next = steps.current.shift();
-        if (next) router.navigate(next as Href);
+        if (!next) return;
+        asked.current = next.split("?")[0];
+        router.navigate(next as Href);
       });
     }, SETTLE_MS);
     return () => {
@@ -51,9 +55,13 @@ export function PlaceKeeper() {
   useEffect(() => {
     if (path === "/") return;
     place.current = placeAt(path, place.current, Date.now());
-    /* Each step waits for the one before it to be in place. */
+    /* Each step waits for the one before it to be in place. Somewhere else came first: the rest are dropped. */
+    if (path !== asked.current) steps.current = [];
     const next = steps.current.shift();
-    if (next) return void router.push(next as Href);
+    if (next) {
+      asked.current = next.split("?")[0];
+      return void router.push(next as Href);
+    }
     const id = setTimeout(() => savePlace(place.current), HOLD_MS);
     return () => clearTimeout(id);
   }, [path, router]);
