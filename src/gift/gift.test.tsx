@@ -20,8 +20,8 @@ jest.mock("react-native-safe-area-context", () => {
 
 const gift: Gift = {
   role: "her",
-  name: "Haya",
-  note: { eyebrow: "From the author", title: "To Princess Haya", body: ["One.", "Two."], sign: "A" },
+  name: "Noor",
+  note: { eyebrow: "From the author", title: "To Princess Noor", body: ["One.", "Two."], sign: "A" },
   duas: [{ text: "First" }, { text: "Second", ayah: "25:74" }],
 };
 
@@ -57,14 +57,14 @@ it("welcomes her once, through the looks to the note", async () => {
   useExtras.setState({ gift, looks: ["princess", "moonlit", "rose"] });
   await render(<GiftHost />);
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
-  expect(screen.getByLabelText("Haya")).toBeTruthy();
+  expect(screen.getByLabelText("Noor")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("See it")));
-  expect(screen.getByLabelText("Three themes, made for Haya")).toBeTruthy();
+  expect(screen.getByLabelText("Three themes, made for Noor")).toBeTruthy();
   /* Next goes through every one; Continue is there only at the last. */
   expect(await everyTheme()).toBe(2);
   expect(screen.getByLabelText("A dua, chosen for you")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
-  expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
+  expect(screen.getByLabelText("To Princess Noor")).toBeTruthy();
   expect(screen.getByText("Two.")).toBeTruthy();
   /* She is told where to find it again, and it is there. */
   expect(screen.getByText(/in Settings, under your themes/)).toBeTruthy();
@@ -119,7 +119,7 @@ it("writes her name, goes through the door, and each place can be opened in any 
   expect(screen.queryByLabelText("Step inside")).toBeNull();
   await act(async () => fireEvent.press(screen.getByLabelText("Tap to open")));
   await pass(4000);
-  expect(screen.getByLabelText("Haya")).toBeTruthy();
+  expect(screen.getByLabelText("Noor")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Step inside")));
   await pass(4000);
   expect(screen.getByTestId("gift-windows")).toBeTruthy();
@@ -139,7 +139,7 @@ it("writes her name, goes through the door, and each place can be opened in any 
   expect(screen.getByText("Choose for A's home page")).toBeTruthy();
   expect(screen.getByLabelText("You get one a month, so pick a good one :)")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
-  expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
+  expect(screen.getByLabelText("To Princess Noor")).toBeTruthy();
   jest.useRealTimers();
 });
 
@@ -197,7 +197,7 @@ it("walks to the castle: its foot starts at the end of the path and the door end
 });
 
 it("takes her name as a drawing only when it is one", () => {
-  const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
+  const raw = { role: "her", name: "Noor", note: { body: ["x"] } };
   const p = Array.from({ length: 40 }, (_, k) => k).join(" ");
   expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0L10 10Q1 2 3 4Z", p } })?.nameInk?.p).toHaveLength(40);
   expect(knownGift({ ...raw, nameInk: { w: 1000, h: 1100, d: "M0 0<script>", p } })?.nameInk).toBeUndefined();
@@ -213,11 +213,11 @@ it("shows the giver nothing by itself, and each part from Settings", async () =>
     </>,
   );
   expect(screen.queryByTestId("gift-welcome")).toBeNull();
-  expect(screen.getByText("Made for Haya")).toBeTruthy();
+  expect(screen.getByText("Made for Noor")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Preview the Friday dua")));
   expect(screen.getByTestId("gift-dua")).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Ameen")));
-  await act(async () => fireEvent.press(screen.getByLabelText("Preview Haya's welcome")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Preview Noor's welcome")));
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
   /* Looking at it does not use up her one time. */
   expect(useExtras.getState().welcomed).toBe(false);
@@ -236,8 +236,8 @@ it("lets each choose an ayah for the other, nobody else, and asks twice", async 
   await hers.unmount();
   useExtras.setState({ gift: { ...gift, role: "giver" } });
   await render(<SendAyah surah={13} ayah={28} />);
-  await act(async () => fireEvent.press(screen.getByText("Choose for Haya's home page")));
-  await act(async () => fireEvent.press(screen.getByText("Tap again to put it on Haya's home page")));
+  await act(async () => fireEvent.press(screen.getByText("Choose for Noor's home page")));
+  await act(async () => fireEvent.press(screen.getByText("Tap again to put it on Noor's home page")));
   /* Signed out here, so it says so rather than pretending. */
   expect(screen.getByText("Not saved. Tap to try again")).toBeTruthy();
 });
@@ -259,7 +259,7 @@ it("shows a sent ayah until it is opened, and through that day", () => {
   expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-25")).toBe(sent);
   expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-26")).toBeNull();
   expect(ayahToShow(g, { at: "older", day: "2026-12-25" }, "2026-12-26")).toBe(sent);
-  const raw = { role: "her", name: "Haya", note: { body: ["x"] } };
+  const raw = { role: "her", name: "Noor", note: { body: ["x"] } };
   expect(knownGift({ ...raw, ayah: sent })?.ayah).toEqual(sent);
   expect(knownGift({ ...raw, ayah: { ...sent, ayah: 44 } })?.ayah).toBeUndefined();
 });
@@ -274,15 +274,15 @@ it("draws her name only where the gift carries it", async () => {
 });
 
 it("keeps only places this build can draw", () => {
-  const raw = { role: "her", name: "Haya", note: { body: ["x"] }, places: [{ look: "nowhere", label: "X" }, { look: "jade", label: "Y", line: "z" }, { look: "jade", label: "Twice" }], ending: { text: "t", ayah: "2:115" } };
+  const raw = { role: "her", name: "Noor", note: { body: ["x"] }, places: [{ look: "nowhere", label: "X" }, { look: "jade", label: "Y", line: "z" }, { look: "jade", label: "Twice" }], ending: { text: "t", ayah: "2:115" } };
   expect(knownGift(raw)?.places).toEqual([{ look: "jade", label: "Y", line: "z" }]);
   expect(knownGift(raw)?.ending).toEqual({ text: "t", ayah: "2:115" });
 });
 
 it("takes only a well formed gift, and turns the duas week by week", () => {
-  expect(knownGift({ role: "her", name: "Haya", note: { body: ["x"] }, duas: [{ text: "d", ayah: "999:9999" }, { nope: 1 }] })?.duas).toEqual([{ text: "d" }]);
-  expect(knownGift({ role: "other", name: "Haya", note: { body: ["x"] } })).toBeNull();
-  expect(knownGift({ role: "her", name: "Haya", note: { body: [] } })).toBeNull();
+  expect(knownGift({ role: "her", name: "Noor", note: { body: ["x"] }, duas: [{ text: "d", ayah: "999:9999" }, { nope: 1 }] })?.duas).toEqual([{ text: "d" }]);
+  expect(knownGift({ role: "other", name: "Noor", note: { body: ["x"] } })).toBeNull();
+  expect(knownGift({ role: "her", name: "Noor", note: { body: [] } })).toBeNull();
   const a = duaFor(gift.duas, new Date(2026, 11, 18));
   const b = duaFor(gift.duas, new Date(2026, 11, 25));
   expect(a).not.toBe(b);
