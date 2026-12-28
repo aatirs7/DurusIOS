@@ -52,13 +52,15 @@ export async function recite(tag: string, clips: Row[], make: (c: Row) => Float3
   const spec = core.MODEL_REGISTRY.verifier!;
   const ses = await ort.InferenceSession.create(`${homedir()}/.cache/tilawa/${spec.id}@${spec.version}/${spec.file}`, { logSeverityLevel: 3, intraOpNumThreads: 1 });
   const bin = openSync(`${WORK}/out/${tag}.bin`, "w"); let off = 0; writeFileSync(`${WORK}/out/${tag}.jsonl`, "");
-  let last: any = null;
-  const v = withLetters(core.createWordVerifier, spec, { name: "node", async run(f: any) { const i: any = {}; for (const [k, t] of Object.entries<any>(f)) i[k] = new ort.Tensor(t.type, t.data, t.dims); return (last = await ses.run(i)); }, release: async () => undefined });
+  let last: any = null, fed: any = null, fedAt = 0; const fb = process.env.FEEDS ? openSync(`${WORK}/out/${tag}.fb`, "w") : 0;
+  const v = withLetters(core.createWordVerifier, spec, { name: "node", async run(f: any) { const i: any = {}; for (const [k, t] of Object.entries<any>(f)) i[k] = new ort.Tensor(t.type, t.data, t.dims); fed = f.fbank; return (last = await ses.run(i)); }, release: async () => undefined });
   let sites: any[] = [];
   const w = { ...v, verifyWord: async (site: any, slice: any, total: number, ix: any, cfg: any) => {
     last = null; const out = await v.verifyWord(site, slice, total, ix, cfg);
     if (last) { const lp = last.log_probs.data, g = last.gem_logits?.data, n = Number(last.lengths_20ms.data[0]); const q = new Int16Array(n * 39); for (let t = 0; t < n; t++) { for (let j = 0; j < 38; j++) q[t * 39 + j] = Math.max(-32768, Math.round(lp[t * 38 + j] * 256)); q[t * 39 + 38] = g ? Math.max(-32768, Math.min(32767, Math.round((g[t * 2 + 1] - g[t * 2]) * 256))) : 0; }
-      writeSync(bin, Buffer.from(q.buffer)); sites.push([site.wi, site.prevWi, site.nextWi, +site.confidence.toFixed(3), site.boundary.pausedAfter ? 1 : 0, site.boundary.pausedBefore ? 1 : 0, site.cropStartFrame40, site.cropEndFrame40, n, off, out.map((f: any) => [f.judgment.errorClass, f.judgment.state, +(f.judgment.score ?? 0).toFixed(1), f.judgment.observed])]); off += n; }
+      writeSync(bin, Buffer.from(q.buffer)); sites.push([site.wi, site.prevWi, site.nextWi, +site.confidence.toFixed(3), site.boundary.pausedAfter ? 1 : 0, site.boundary.pausedBefore ? 1 : 0, site.cropStartFrame40, site.cropEndFrame40, n, off, out.map((f: any) => [f.judgment.errorClass, f.judgment.state, +(f.judgment.score ?? 0).toFixed(1), f.judgment.observed]), fedAt, fed.dims[1]]); off += n;
+      /* What the checker was given, for training: int16 of value * 2048, 80 a row of 10 ms. */
+      if (fb) { const h = Int16Array.from(fed.data as Float32Array, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 2048)))); writeSync(fb, Buffer.from(h.buffer)); fedAt += fed.dims[1]; } }
     return out;
   } };
   const tilawa = await createTilawa({ tier: "lite", telemetry: false, wordVerifier: w, threads: 1 });

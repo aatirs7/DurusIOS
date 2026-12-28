@@ -8,8 +8,8 @@ on:
   push:
     branches: [recite-cloud]
     paths:
-      - ".github/workflows/recite-check.yml"
-      - "scripts/recite-bench/cloud/**"
+      # Change this file to start a run.
+      - "scripts/recite-bench/cloud/RUN"
 
 permissions:
   contents: read
