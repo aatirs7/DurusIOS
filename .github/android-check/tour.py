@@ -22,9 +22,8 @@ PAGES = PART in ("", "pages")
 DRILLS = PART in ("", "drills")
 # "bundle" is the same short walk on the very file Google Play gets.
 LINKS = PART in ("", "links", "bundle")
-# Clean screens for the Google Play pictures: Flower look, no name, some surahs marked.
+# Clean screens for the Google Play pictures: Flower look, no name, Juz Amma marked.
 STORE = PART == "store"
-MARKED = ("Al-Faatiha", "An-Naba", "Abasa", "At-Takwir", "Al-Infitaar", "Al-Burooj", "At-Taariq", "Al-A'laa", "Al-Fajr", "Ash-Shams")
 DRILL_PATHS = ("review", "speed", "quiz", "recite", "revise", "numbers", "cases")
 OUT.mkdir(exist_ok=True)
 problems: list[str] = []
@@ -164,7 +163,12 @@ for step in range(24):
             time.sleep(3)
             continue
         if any("memorized?" in w for w in words):
-            print("marked", [s for s in MARKED if tap_words(s)], flush=True)
+            # Flower asks with a short list, the other looks surah by surah.
+            row = [b for t, d, _, b in seen if "all of juz amma" in (t + d).lower()]
+            if row:
+                tap(row[-1])
+            else:
+                problems.append("Nothing to mark as memorized")
             time.sleep(1)
             shot("setup-marked")
         time.sleep(1)
