@@ -3,7 +3,7 @@ import { File, Paths } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Share } from "react-native";
+import { Alert, Platform, Share } from "react-native";
 
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
@@ -16,6 +16,7 @@ import { getSettingsFor } from "@/data/settings";
 import { refreshWordsKnown } from "@/data/words";
 import { wipeAllTables } from "@/data/wipe";
 import { setHapticsEnabled } from "@/lib/haptics";
+import { saveCopy } from "@/lib/saveCopy";
 import { SettingsPage, syncLine } from "@/settings/kit";
 import { clearDeviceStores } from "@/state/clear";
 import { usePrefs } from "@/state/prefs";
@@ -195,7 +196,9 @@ export default function AccountSettings() {
               if (file.exists) file.delete();
               file.create();
               file.write(JSON.stringify(data, null, 2));
-              await Share.share({ url: file.uri, title: name });
+              /* Android's share sheet cannot carry a file: there it is saved to a folder the reader picks. */
+              if (Platform.OS === "android") await saveCopy(file, "application/json");
+              else await Share.share({ url: file.uri, title: name });
             } finally {
               setBusy(false);
             }

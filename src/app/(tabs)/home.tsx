@@ -1,10 +1,11 @@
 import { NavigationContext } from "@react-navigation/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { Alert, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { AiNotice, AiOff } from "@/components/AiNotice";
 import { LevelRing } from "@/components/LevelRing";
 import { Arabic } from "@/components/Arabic";
@@ -77,7 +78,8 @@ const HEAD = 118;
    room the floating tab bar takes at the bottom. */
 const TOP_ROW = TOP_BAR_HEIGHT;
 const BAR_H = 54;
-const TAB_ROOM = 88;
+/* Android's bar is solid and the page already ends above it, so no room is kept. */
+const TAB_ROOM = Platform.OS === "android" ? 0 : 88;
 
 
 
@@ -672,7 +674,7 @@ export default function Home() {
             <Text variant="label" color="inkFaint">{`Surah ${x.n}, ${x.meaning}, ${x.ayahs} ayahs`}</Text>
           </View>
           <Text selectable={false} style={s.ar}>
-            {x.ar}
+            {arabicLine(x.ar)}
           </Text>
         </Pressable>
       );
@@ -746,8 +748,10 @@ export default function Home() {
   const [bodyH, setBodyH] = useState(win.height - tabTop);
   const [kbH, setKbH] = useState(0);
   useEffect(() => {
-    const show = Keyboard.addListener("keyboardWillShow", (e) => setKbH(e.endCoordinates.height));
-    const hide = Keyboard.addListener("keyboardWillHide", () => setKbH(0));
+    /* Android only tells of the keyboard once it is up or down. */
+    const android = Platform.OS === "android";
+    const show = Keyboard.addListener(android ? "keyboardDidShow" : "keyboardWillShow", (e) => setKbH(e.endCoordinates.height));
+    const hide = Keyboard.addListener(android ? "keyboardDidHide" : "keyboardWillHide", () => setKbH(0));
     return () => {
       show.remove();
       hide.remove();
@@ -945,7 +949,8 @@ export default function Home() {
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: space(12) }}
+            /* Android does not move a list for the keyboard, so the room is added by hand there. */
+            contentContainerStyle={{ paddingBottom: space(12) + (Platform.OS === "android" ? kbH : 0) }}
             /* Scrolling on past the end asks for more too, as Show more does; only once the
                reader has scrolled, so a short list does not fetch on its own. */
             onScrollBeginDrag={() => {

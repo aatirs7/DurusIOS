@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -107,7 +108,7 @@ export async function refreshExtras(getToken: () => Promise<string | null>): Pro
     if (!res.ok) return;
     const data = (await res.json()) as { looks?: unknown; gift?: unknown };
     useExtras.getState().setLooks(knownLooks(data.looks));
-    useExtras.getState().setGift(knownGift(data.gift));
+    useExtras.getState().setGift(Platform.OS === "android" ? null : knownGift(data.gift)); /* The gift is on iPhone only (owner, 27 Dec). */
   } catch {
     /* Keep what is stored. */
   }

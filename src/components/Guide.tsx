@@ -20,6 +20,7 @@ import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { cardTop, measureSpot, padRect, useGuide, visibleSteps, type Gesture, type GuideId, type GuideStep, type Rect as Box } from "@/lib/guide";
 import { releaseOverlay } from "@/lib/overlay";
+import { fromTop } from "@/lib/windowTop";
 import { usePrefs } from "@/state/prefs";
 import { MARGIN, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -77,6 +78,7 @@ export function GuideHost() {
   const open = useGuide((st) => st.open);
   const [shown, setShown] = useState<{ id: GuideId; steps: { step: GuideStep; rect: Box }[] } | null>(null);
   const win = useWindowDimensions();
+  const bar = useContext(SafeAreaInsetsContext)?.top ?? 0;
 
   useEffect(() => {
     if (!open) {
@@ -86,8 +88,9 @@ export function GuideHost() {
     }
     let alive = true;
     const steps = GUIDES[open];
-    Promise.all(steps.map((st) => measureSpot(st.spot))).then((rects) => {
+    Promise.all(steps.map((st) => measureSpot(st.spot))).then((found) => {
       if (!alive) return;
+      const rects = found.map((r) => r && { ...r, y: fromTop(r.y, bar) });
       const fit = visibleSteps(steps, rects, win);
       if (fit.length === 0) {
         useGuide.getState().hide();

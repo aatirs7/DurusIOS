@@ -1,10 +1,11 @@
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { Fragment, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
-import { ActionSheetIOS, FlatList, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
+import { ActionSheetIOS, Alert, FlatList, Platform, Pressable, View, useWindowDimensions, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { AyahPlay } from "@/components/AyahPlay";
 import { AyahZoom, BULB } from "@/components/AyahZoom";
 import { VowelNotes, RecitedAyah } from "@/components/RecitedAyah";
@@ -828,7 +829,28 @@ export default function SurahReader() {
       if (!maps.memorized[i]) mAll = false;
       if (!maps.understood[i]) uAll = false;
     }
+    /* Android has no action sheet: the same choices in the system's own dialog. */
+    if (Platform.OS === "android") {
+      Alert.alert(
+        meta.en,
+        undefined,
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: uAll ? "Unmark surah understood" : "Mark whole surah understood", onPress: () => setSurah(n, "understood", !uAll) },
+          {
+            text: mAll ? "Unmark surah memorized" : "Mark whole surah memorized",
+            onPress: () => {
+              if (mAll) setSurah(n, "memorized", false);
+              else setTest(markMemorized(n, 1, meta.ayahs));
+            },
+          },
+        ],
+        { cancelable: true },
+      );
+      return;
+    }
     ActionSheetIOS.showActionSheetWithOptions(
+
       {
         options: [mAll ? "Unmark surah memorized" : "Mark whole surah memorized", uAll ? "Unmark surah understood" : "Mark whole surah understood", ...(mAll ? ["Replay celebration"] : []), "Cancel"],
         cancelButtonIndex: mAll ? 3 : 2,
@@ -906,7 +928,7 @@ export default function SurahReader() {
   const header = (
     <View style={[s.head, tight && s.headTight]}>
       <Text selectable={false} style={[s.surahAr, tight && s.surahTight, { color: colors.ink }]}>
-        {meta.ar}
+        {arabicLine(meta.ar)}
       </Text>
       <Text variant="pageTitle" style={{ color: colors.ink }}>
         {meta.en}

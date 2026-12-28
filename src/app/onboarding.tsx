@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -27,6 +26,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { Arabic } from "@/components/Arabic";
 import { AyahField } from "@/components/AyahField";
 import { FitScroll } from "@/components/FitScroll";
@@ -506,7 +506,7 @@ function Hifz({
                 tint={on ? theme.colors.saffron : undefined}
               >
                 <Arabic variant="inline" color={on ? "paper" : "ink"}>
-                  {x.ar}
+                  {arabicLine(x.ar)}
                 </Arabic>
                 <Text
                   variant="label"
@@ -749,7 +749,7 @@ export default function Onboarding() {
         <View key={step} style={{ flex: 1 }}>
           {step === "name" ? (
             /* The keyboard must not cover the field, and tapping past it puts it away. */
-            <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
               <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
                 <View style={{ flex: 1, justifyContent: "center", gap: space(3) }}>
                   <View style={s.heads}>
@@ -836,7 +836,7 @@ export default function Onboarding() {
                field puts it away: this is the gate, so it cannot feel stuck. */
             <KeyboardAvoidingView
               style={{ flex: 1 }}
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              behavior="padding"
             >
               <TouchableWithoutFeedback
                 onPress={Keyboard.dismiss}

@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Modal,
+  Platform,
   Pressable,
   Keyboard,
+
   ScrollView,
   TextInput,
   View,
@@ -14,6 +16,7 @@ import {
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { FlowerOnly } from "@/components/FlowerGround";
 import { AyahField } from "@/components/AyahField";
 import { FitScroll } from "@/components/FitScroll";
@@ -60,7 +63,9 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 
 const PAGES = ["Overview", "Wall", "Juz", "Stats", "Week"] as const;
 /* Space kept clear above the floating tab bar. */
-const TAB_ROOM = space(11);
+/* Android's bar is solid and the page already ends above it, so only a small gap is kept. */
+const TAB_ROOM = Platform.OS === "android" ? space(2) : space(11);
+
 const NO_LOG: Record<string, number[]> = {};
 
 const JUZ_RANGES: [number, number][] = JUZ_STARTS.map((s, i) => [
@@ -440,7 +445,7 @@ function SurahSheet({
             selectable={false}
             style={[s.ar, { fontSize: 30, lineHeight: 56 }]}
           >
-            {x.ar}
+            {arabicLine(x.ar)}
           </Text>
           <Text variant="pageTitle">{x.en}</Text>
           <Text
@@ -743,7 +748,7 @@ function PickSheet({
                 </View>
               </View>
               <Text selectable={false} style={s.ar}>
-                {item.ar}
+                {arabicLine(item.ar)}
               </Text>
             </Pressable>
           );

@@ -5,6 +5,7 @@ import { Group, LinkRow } from "@/components/Group";
 import { db } from "@/data/client";
 import { syncReminders } from "@/data/reminders";
 import { remindersAvailable, sendTestReminder } from "@/lib/notifications";
+import { SYSTEM_SETTINGS } from "@/lib/platformWords";
 import { hourLabel, reminderSwitch, SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
 import { usePrefs } from "@/state/prefs";
 
@@ -69,7 +70,7 @@ export default function ReminderSettings() {
             const ok = await sendTestReminder();
             Alert.alert(
               ok ? "On its way" : "Could not schedule",
-              ok ? "It will arrive in about five seconds." : "Notifications are not allowed for Durus. Turn them on in iOS Settings.",
+              ok ? "It will arrive in about five seconds." : `Notifications are not allowed for Durus. Turn them on in ${SYSTEM_SETTINGS}.`,
             );
           }}
         />

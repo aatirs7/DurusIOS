@@ -73,7 +73,10 @@ export async function requestPermission(): Promise<boolean> {
   const N = load();
   if (!N) return false;
   try {
+    /* Android 13 only shows its permission question once the app has a channel, so the channel comes first there. */
+    if (Platform.OS === "android") await ensureChannel(N);
     const existing = await N.getPermissionsAsync();
+
     if (existing.granted) return true;
     if (!existing.canAskAgain) return false;
     return (await N.requestPermissionsAsync()).granted;

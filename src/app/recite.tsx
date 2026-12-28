@@ -14,6 +14,7 @@ import { ReciteModel } from "@/components/ReciteModel";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
+import { RECITE_NEEDS } from "@/lib/platformWords";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
 import { ayahKey } from "@/recite/marks";
@@ -111,7 +112,7 @@ export default function Recite() {
 
         {!r.available ? (
           <Text color="inkSoft" style={{ textAlign: "center" }}>
-            Reciting needs the latest version of Durus from the App Store.
+            {RECITE_NEEDS}
           </Text>
         ) : r.model.kind !== "ready" ? (
           <ReciteModel />

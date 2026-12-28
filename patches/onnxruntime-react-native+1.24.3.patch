@@ -1,0 +1,33 @@
+diff --git a/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java b/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java
+index c362e6a..761756e 100644
+--- a/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java
++++ b/node_modules/onnxruntime-react-native/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java
+@@ -17,6 +17,8 @@ import com.facebook.react.turbomodule.core.CallInvokerHolderImpl;
+ @RequiresApi(api = Build.VERSION_CODES.N)
+ public class OnnxruntimeModule extends ReactContextBaseJavaModule {
+   private static ReactApplicationContext reactContext;
++  /* Durus: only what was installed is cleaned up; the library is not loaded before install(). */
++  private volatile boolean installed = false;
+ 
+   public OnnxruntimeModule(ReactApplicationContext context) {
+     super(context);
+@@ -36,7 +38,10 @@ public class OnnxruntimeModule extends ReactContextBaseJavaModule {
+   @Override
+   public void invalidate() {
+     super.invalidate();
+-    nativeCleanup();
++    if (installed) {
++      installed = false;
++      nativeCleanup();
++    }
+   }
+ 
+   /**
+@@ -50,6 +55,7 @@ public class OnnxruntimeModule extends ReactContextBaseJavaModule {
+       CallInvokerHolderImpl jsCallInvokerHolder =
+         (CallInvokerHolderImpl) getReactApplicationContext().getCatalystInstance().getJSCallInvokerHolder();
+       nativeInstall(jsContext.get(), jsCallInvokerHolder);
++      installed = true;
+       return true;
+     } catch (Exception e) {
+       return false;

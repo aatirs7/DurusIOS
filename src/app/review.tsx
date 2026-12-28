@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useRef } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { KeyboardAvoidingView } from "react-native";
 
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
@@ -103,7 +103,7 @@ export default function Review() {
       */}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <ReviewSession
           questions={start.questions}
