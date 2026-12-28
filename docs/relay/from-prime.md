@@ -8,6 +8,9 @@ Updated: 2026-12-28
   - The owner applied for the D-U-N-S number (a few days), so the Play account will be a company one.
   - hello@durus.space should forward to the group Gmail (the owner). DNS is ready; the free ImprovMX account is the owner's to make. When a test mail arrives: change `lib/contact.ts` in durus-web to hello@durus.space, if the owner says yes.
   - Six films: the owner wants them faster and each one as it finishes, in the Desktop folder "durus marketing vids". Scratchpad `film-desk.sh` copies each new version there; `film-wait2.sh NN name` tells me when one is ready for review (2.5 quiet minutes). docs/FILMS.md has rules for quicker work.
+  - Films reviewed once and sent back for fixes: 05 (trigger trig_01S386KNgfNd8Eoa2UPEoXWV: the answer goes green, sharp capture) and 06 (trig_01DLzFSEX2s15KZM1GxAfGq4: clean glass edges, softer card, no striped blur). Look at each again when it is back. 02, 03, 04 and 07 are on their first version.
+  - After the six: the owner wants a film kit (their favorite shots as ready pieces, a new film from a short list). Wait for their favorites.
+  - Seen in the owner's recording, small: changing the text style in the reader leaves the page empty for about a third of a second. Look at it.
   - The owner approved the data safety answers and asked for more Android testing. Run 52394748113 (`.github/android-check/more.py`): Android 7, 10, 13 and 16, a small phone with big text, a tablet both ways, a phone in Arabic, no internet, closed by the phone, reminders after the clock moves and after a restart, random taps. Pictures land in scratchpad `droid/t1`; read them and fix what is found.
   - hello@durus.space is accepted by ImprovMX now; waiting for the owner's test mail, then their yes to put it on the site.
   - The onboarding recording arrived: name page cut, on durus-marketing main as `assets/captures/onboarding.mp4`, described in its docs/FILMS.md. Film 07 can use it.
