@@ -1,0 +1,52 @@
+name: Checker training
+
+# More practice for the small word checker (MIT), on this repo's own planted
+# mistakes and public recitations. Fetched and used on one machine; the
+# recordings are never uploaded.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/checker-train.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: trial, keep: 1, rival: 1, reciters: "7", judges: "11", ayahs: 20, each: 3, changed: 10, minutes: 2 }
+    env:
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+      KEEP: ${{ matrix.keep }}
+      RIVAL: ${{ matrix.rival }}
+      RECITERS: ${{ matrix.reciters }}
+      JUDGES: ${{ matrix.judges }}
+      AYAHS: ${{ matrix.ayahs }}
+      EACH: ${{ matrix.each }}
+      CHANGED: ${{ matrix.changed }}
+      MINUTES: ${{ matrix.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Packages
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) &
+          (cd scripts/recite-bench/cloud && npm install --no-audit --no-fund --silent) &
+          (python3 -m venv v && v/bin/pip install -q onnx onnxruntime numpy onnxscript torch --extra-index-url https://download.pytorch.org/whl/cpu) &
+          wait
+      - run: bash scripts/recite-bench/train/train.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trained-${{ matrix.name }}
+          path: kept
+          retention-days: 30
