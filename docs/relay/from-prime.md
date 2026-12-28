@@ -3,6 +3,13 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, paused for an Elysium restart): audio translation is planned, no code written yet.** The entry below still holds for the rest. No rebuild until the owner says go.
+  - Both voices on everyayah.com have all 6,236 ayahs (checked from the folder listings). The English folder has 114 extra SSS000 files of unknown content: do not use them.
+  - Server first: a `/quran/spoken` route in `server/handler.ts` and its copy in durus-web `lib/quran/handler.ts`, giving the voices, base address and credit from an env setting; unset means none, which is the off switch. Cache a few minutes only.
+  - App: an optional pref `spoken` (off unless chosen), the list kept in memory only, no answer means off. In `src/lib/recitation.ts` an optional "after this ayah" sound, wired from `listen()` and `hearAyah()` only. With it on: no whole surah recording (voices that only have whole surahs play each ayah as a cut); speed 1 for the translation even if the speed is changed during it; one ayah repeated must go round by hand; a translation that does not load is skipped after the stall wait; no Arabic word lit while it plays, the translation line lit instead; prepare the translation during the ayah and the next ayah during the translation.
+  - Choice (Off, English, Urdu) in the reciter sheet, the reader's view sheet and Settings, Offline and recitation. Credits in About.
+  - Waiting on the owner: a yes to a line on durus.space/privacy, which names only Quran Foundation for audio: "If you turn on spoken translations, that audio comes directly from everyayah.com, which, like any website, sees your IP address." Keep the voices off on the server until then.
+  - Still to answer for the owner: what else might need a rebuild, even in the future.
 - **Resume here (28 Dec, later): the owner said yes to the whole rebuild list. STILL DO NOT BUILD until they say go ("Don't do the rebuild until I give executive permission").**
   - SENT to iPhones 28 Dec: update 01a2bdb6-65c1, group 5bded33c. All 1,506 tests pass. In it:
     - Updates no longer restart the app in front of the person (`src/lib/updates.ts`, owner's ask). Fetched quietly, used at the next start from closed. Only an update that has waited two days restarts, on coming back after 8 hours away. This one update still restarts once, by the old code.
