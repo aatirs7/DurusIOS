@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { Children, isValidElement, useEffect, useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, View } from "react-native";
-import Svg, { Circle, G, Rect, TSpan, Text as SvgText, type TextProps } from "react-native-svg";
+import Svg, { Circle, G, Rect, Text as SvgText, type TextProps } from "react-native-svg";
 
+import { Arabic } from "@/components/Arabic";
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
 import { arabicStyles } from "@/theme/typography";
@@ -37,18 +38,48 @@ const AH = 120;
 const AMIRI = arabicStyles.inline.fontFamily;
 
 /*
-  Arabic in a picture, centered on x. react-native-svg on Android sets text a
-  letter at a time, which pulls joined letters over one another, unless it is
-  given a width: then the system lays the word out. The width has to be on the
-  inner span, since the library does not hand it down from the text. iOS gets
-  the plain text.
+  Arabic in a picture, centered on x. iPhone draws it with the picture.
+  react-native-svg on Android sets text a letter at a time, which pulls joined
+  letters over one another, and ignores being given a width (seen on the
+  emulator, 28 Dec 2026). So there it draws nothing, and `ArabicOver` sets the
+  same words on top of the picture as the app's own text.
 */
-export function SvgArabic({ x, children, ...rest }: Omit<TextProps, "x"> & { x: number }) {
-  if (Platform.OS !== "android") return <SvgText {...rest} x={x}>{children}</SvgText>;
+type Drawn = Omit<TextProps, "x" | "y"> & { x: number; y: number; fontSize: number; children: string };
+export function SvgArabic(props: Drawn) {
+  return Platform.OS === "android" ? null : <SvgText {...props} />;
+}
+
+/* Every Arabic word of a picture, wherever it sits in it. */
+function wordsIn(node: ReactNode): Drawn[] {
+  return Children.toArray(node).flatMap((n) => {
+    if (!isValidElement<{ children?: ReactNode }>(n)) return [];
+    return n.type === SvgArabic ? [n.props as unknown as Drawn] : wordsIn(n.props.children);
+  });
+}
+
+/* Amiri's height above and below its baseline, for one unit of size. */
+const ABOVE = 1.124;
+const BELOW = 0.634;
+
+export function ArabicOver({ art }: { art: ReactNode }) {
+  if (Platform.OS !== "android") return null;
   return (
-    <SvgText {...rest} x={x - AW / 2}>
-      <TSpan inlineSize={AW}>{children as string}</TSpan>
-    </SvgText>
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: space(1), width: AW, height: AH, alignSelf: "center" }}>
+      {wordsIn(art).map((w, k) => {
+        const line = Math.round(w.fontSize * 2.4);
+        const baseline = line / 2 + ((ABOVE - BELOW) / 2) * w.fontSize;
+        return (
+          <Arabic
+            key={k}
+            variant="inline"
+            allowFontScaling={false}
+            style={{ position: "absolute", left: w.x - AW / 2, width: AW, top: w.y - baseline, fontSize: w.fontSize, lineHeight: line, color: w.fill as string, opacity: Number(w.opacity ?? 1) }}
+          >
+            {w.children}
+          </Arabic>
+        );
+      })}
+    </View>
   );
 }
 
@@ -602,6 +633,7 @@ export function Help({
             <Svg width="100%" height={AH} viewBox={`0 0 ${AW} ${AH}`}>
               {slide.art(theme)}
             </Svg>
+            <ArabicOver art={slide.art(theme)} />
           </View>
 
           <View style={s.line}>

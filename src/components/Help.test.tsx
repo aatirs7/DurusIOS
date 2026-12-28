@@ -1,27 +1,35 @@
 import { render } from "@testing-library/react-native";
 import { Platform } from "react-native";
-import Svg from "react-native-svg";
+import Svg, { G } from "react-native-svg";
 
-import { SvgArabic } from "./Help";
+import { ArabicOver, SvgArabic } from "./Help";
 
 const os = Platform.OS;
 afterEach(() => {
   Platform.OS = os;
 });
 
-/* Every drawn piece that carries a width for the system to lay the word out in. */
-const widths = (node: unknown): unknown[] => {
-  if (!node || typeof node !== "object") return [];
-  if (Array.isArray(node)) return node.flatMap(widths);
-  const n = node as { props?: { inlineSize?: unknown; content?: unknown }; children?: unknown };
-  return [...(n.props?.inlineSize != null ? [n.props] : []), ...widths(n.children)];
-};
+const art = (
+  <>
+    <SvgArabic x={100} y={50} fontSize={30} fill="navy">بَيْت</SvgArabic>
+    <G>
+      {[20, 60].map((x) => (
+        <SvgArabic key={x} x={x} y={80} fontSize={14} fill="navy">قَلَم</SvgArabic>
+      ))}
+    </G>
+  </>
+);
 
-it("gives Android the width on the piece that holds the letters, and iPhone none", async () => {
+it("sets a picture's Arabic as the app's own text on Android, and in the picture on iPhone", async () => {
   Platform.OS = "android";
-  const a = await render(<Svg><SvgArabic x={100} y={50}>بَيْت</SvgArabic></Svg>);
-  expect(widths(a.toJSON())).toEqual([expect.objectContaining({ content: "بَيْت", inlineSize: 200 })]);
+  const over = await render(<ArabicOver art={art} />);
+  /* Hidden from the screen reader: the line under the picture says it all. */
+  expect(over.getAllByText("بَيْت", { includeHiddenElements: true })).toHaveLength(1);
+  expect(over.getAllByText("قَلَم", { includeHiddenElements: true })).toHaveLength(2);
+  const drawn = await render(<Svg>{art}</Svg>);
+  expect(JSON.stringify(drawn.toJSON())).not.toContain("بَيْت");
+
   Platform.OS = "ios";
-  const i = await render(<Svg><SvgArabic x={100} y={50}>بَيْت</SvgArabic></Svg>);
-  expect(widths(i.toJSON())).toEqual([]);
+  expect((await render(<ArabicOver art={art} />)).toJSON()).toBeNull();
+  expect(JSON.stringify((await render(<Svg>{art}</Svg>)).toJSON())).toContain("بَيْت");
 });

@@ -182,12 +182,12 @@ if field:
     back()
     time.sleep(2)
 
-for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "words", "lessons", "review", "quiz", "recite", "revise",
+for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "words", "lessons", "review", "speed", "quiz", "recite", "revise",
              "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/phone", "settings/offline",
              "settings/learning", "settings/account", "settings/help", "sign-in", "welcome"]:
     go(path)
     # The drills open on a few drawn cards: each is kept, then the drill under them.
-    if path in ("review", "cases"):
+    if path in ("review", "speed", "cases"):
         for card in range(6):
             hit = tap_words("Next", "Got it")
             if not hit:
