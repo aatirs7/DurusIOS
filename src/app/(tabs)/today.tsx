@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { Arabic } from "@/components/Arabic";
 import { BarakahRing } from "@/components/BarakahRing";
@@ -378,31 +379,50 @@ export default function Today() {
               />
 
               <View style={s.path}>
+                {/* A stage opens its test: the way through for someone who knows some of it already (a user, 28 Dec). */}
+                <Text bare variant="label" color="inkFaint" style={s.center}>
+                  Know some already? Tap a stage to test out.
+                </Text>
                 {words.stages.map((st, i) => (
-                  <Glass key={st.stage} style={s.stage}>
-                    <BarakahRing
-                      fills={[st.items ? st.learned / st.items : 0]}
-                      size={36}
-                      stroke={4}
-                    />
-                    <View style={s.stageText}>
-                      <Text
-                        color={
-                          i <= currentStage || currentStage === -1
-                            ? "ink"
-                            : "inkSoft"
-                        }
-                        style={s.center}
-                      >
-                        {st.titleEn}
-                      </Text>
-                      <Text variant="label" color="inkFaint" style={s.center}>
-                        {stageLine(st, i === currentStage)}
-                      </Text>
-                    </View>
-                    {/* Balances the ring, so the words sit in the true centre. */}
-                    <View style={{ width: 36 }} />
-                  </Glass>
+                  <Pressable
+                    key={st.stage}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${st.titleEn}, ${stageLine(st, i === currentStage)}`}
+                    accessibilityHint={st.learned < st.items ? "Tests you on the words you do not know yet" : undefined}
+                    disabled={st.learned >= st.items}
+                    onPress={() => router.push(`/words?test=${st.stage}`)}
+                  >
+                    <Glass interactive={st.learned < st.items} style={s.stage}>
+                      <BarakahRing
+                        fills={[st.items ? st.learned / st.items : 0]}
+                        size={36}
+                        stroke={4}
+                      />
+                      <View style={s.stageText}>
+                        <Text
+                          color={
+                            i <= currentStage || currentStage === -1
+                              ? "ink"
+                              : "inkSoft"
+                          }
+                          style={s.center}
+                        >
+                          {st.titleEn}
+                        </Text>
+                        <Text variant="label" color="inkFaint" style={s.center}>
+                          {stageLine(st, i === currentStage)}
+                        </Text>
+                      </View>
+                      {/* Balances the ring, so the words sit in the true centre. */}
+                      <View style={{ width: 36, alignItems: "flex-end" }}>
+                        {st.learned < st.items ? (
+                          <Svg width={14} height={14} viewBox="0 0 24 24">
+                            <Path d="M9 6l6 6-6 6" stroke={theme.colors.inkFaint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                          </Svg>
+                        ) : null}
+                      </View>
+                    </Glass>
+                  </Pressable>
                 ))}
               </View>
             </>

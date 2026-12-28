@@ -11,12 +11,12 @@ import path from "node:path";
 import { outboxWhere } from "@/sync/outbox";
 
 import type { Db } from "../client";
-import { submitGrade } from "../review";
+import { refoldCard, submitGrade } from "../review";
 import * as schema from "../schema";
 import { cardStates, cards, lessons, profiles, reviews } from "../schema";
 import { seedContent } from "../seed";
 import { seedWords } from "../seedWords";
-import { buildWordsSession, NEW_PER_DAY, wordsProgress } from "../words";
+import { buildWordsSession, NEW_PER_DAY, nextStageToTest, passWord, testRounds, TEST_ROUND, wordsProgress } from "../words";
 import { PATH_CARD_IDS, WORDS, lemmaForCard } from "../wordsContent";
 import { coverageFor, surahCards } from "../wordsMap";
 
@@ -207,6 +207,60 @@ describe("a words session", () => {
     }
     const rows = db.select().from(cardStates).where(eq(cardStates.cardId, PATH_CARD_IDS[0])).all();
     expect(rows.map((r) => r.direction)).toEqual(["recognition"]);
+  });
+});
+
+describe("testing out of a stage", () => {
+  const at = new Date("2026-12-28T12:00:00Z");
+  const later = (ms: number) => new Date(at.getTime() + ms);
+
+  it("asks every word of the stage not known yet, in even rounds", () => {
+    const { db, profileId } = populated();
+    seedWords(db);
+    for (const st of WORDS.stages) {
+      const rounds = testRounds(db, profileId, st.stage, rng);
+      expect(rounds.flat().map((q) => q.cardId)).toEqual(PATH_CARD_IDS.slice(st.firstPosition - 1, st.lastPosition));
+      for (const r of rounds) expect(r.length).toBeLessThanOrEqual(TEST_ROUND);
+      expect(Math.max(...rounds.map((r) => r.length)) - Math.min(...rounds.map((r) => r.length))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("counts a word right both ways, even slowly, and sync would rebuild the same", () => {
+    const { db, profileId } = populated();
+    seedWords(db);
+    const [id, slow] = PATH_CARD_IDS;
+    const before = wordsProgress(db, profileId).percent;
+    passWord(db, profileId, "device-a", id, [{ at, ms: 1500 }, { at: later(60_000), ms: 1800 }]);
+    passWord(db, profileId, "device-a", slow, [{ at, ms: 9000 }, { at: later(60_000), ms: 12_000 }]);
+    const p = wordsProgress(db, profileId);
+    expect(p.known.has(id) && p.known.has(slow)).toBe(true);
+    expect(p.percent).toBeGreaterThan(before);
+    const state = () => db.select().from(cardStates).where(eq(cardStates.cardId, id)).all().map((x) => ({ r: x.repetitions, d: x.dueAt.getTime(), e: x.ease }));
+    const was = state();
+    refoldCard(db, profileId, id, "recognition");
+    expect(state()).toEqual(was);
+    /* Not asked again, by the test or as a new word. */
+    expect(testRounds(db, profileId, WORDS.stages[0].stage, rng).flat().some((q) => q.cardId === id)).toBe(false);
+  });
+
+  it("leaves the rest of the stage, and the day's new words, to be taught as usual", () => {
+    const { db, profileId } = populated();
+    seedWords(db);
+    for (const id of PATH_CARD_IDS.slice(0, 10)) passWord(db, profileId, "device-a", id, [{ at, ms: 1500 }, { at: later(60_000), ms: 1500 }]);
+    const s = buildWordsSession(db, profileId, { now: later(120_000), random: () => 0.3 });
+    expect(s.newCards.length).toBeGreaterThan(0);
+    for (const l of s.newCards) expect(PATH_CARD_IDS.indexOf(l.cardId)).toBeGreaterThanOrEqual(10);
+    /* From the stage just tested, though an earlier one is unfinished. */
+    const seventh = buildWordsSession(db, profileId, { now: later(120_000), random: () => 0.3, extraNew: NEW_PER_DAY, stage: 7 });
+    expect(new Set(seventh.newCards.map((l) => l.stage))).toEqual(new Set([7]));
+  });
+
+  it("goes on to the next stage with words left, then round to the start", () => {
+    const { db, profileId } = populated();
+    seedWords(db);
+    const { stages } = wordsProgress(db, profileId);
+    expect(nextStageToTest(stages, 3)?.stage).toBe(4);
+    expect(nextStageToTest(stages, stages[stages.length - 1].stage)?.stage).toBe(stages[0].stage);
   });
 });
 

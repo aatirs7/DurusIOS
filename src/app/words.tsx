@@ -2,13 +2,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import Svg, { Path } from "react-native-svg";
-
 import { Arabic } from "@/components/Arabic";
 import { BackBar } from "@/components/BackBar";
 import { Glass, GlassButton } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
+import { Listen, WordParts } from "@/components/WordPieces";
+import { WordsTest } from "@/components/WordsTest";
 import { bootOnce } from "@/data/boot";
 import { db } from "@/data/client";
 import { submitGrade } from "@/data/review";
@@ -23,18 +23,14 @@ import {
 import {
   WORDS_ATTRIBUTION,
   canShowGloss,
-  wordAudioUrl,
   canShowNote,
   lemmaForCard,
-  skillsForStage,
+  stageFor,
   stageShare,
   type WordsLemma,
   type WordsStage,
 } from "@/data/wordsContent";
 import { transliterateQuranWord } from "@/engine/quranTranslit";
-import { canPlayWordAudio, playWordAudio } from "@/lib/wordAudio";
-import { playWordFromDownload } from "@/quran/offlineAudio";
-import { usePrefs } from "@/state/prefs";
 import { gradeWordChoice } from "@/engine/words";
 import { haptics } from "@/lib/haptics";
 import { SURAHS } from "@/quran/tanzil";
@@ -106,16 +102,6 @@ const useStyles = makeStyles((t) => ({
   form: { alignItems: "center", gap: space(0.5) },
   word: { alignItems: "center", gap: space(1) },
   middle: { justifyContent: "center" },
-  listen: { flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: space(2), paddingVertical: space(1), borderRadius: RADIUS.pill },
-  skill: {
-    width: "100%",
-    borderTopWidth: 1,
-    borderTopColor: t.colors.rule,
-    paddingTop: space(1.5),
-    gap: space(0.75),
-    alignItems: "center",
-  },
-  example: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1.5) },
   options: { width: "100%", gap: space(1) },
   option: {
     minHeight: 54,
@@ -153,7 +139,10 @@ export default function WordsSession() {
       live = false;
     };
   }, [ready]);
-  if (ready) return <WordsSessionBody />;
+  /* Testing out of a stage (src/components/WordsTest.tsx). */
+  const { test } = useLocalSearchParams<{ test?: string }>();
+  const stage = test ? stageFor(Number(test)) : undefined;
+  if (ready) return stage ? <WordsTest key={stage.stage} stage={stage} /> : <WordsSessionBody />;
   return <WaitingForMeanings offline={tried} />;
 }
 
@@ -184,7 +173,8 @@ function WordsSessionBody() {
   const boot = useRef(bootOnce()).current;
 
   /* Built once on mount, so answering does not reshuffle the session. */
-  const { mode, surah: surahParam } = useLocalSearchParams<{ mode?: string; surah?: string }>();
+  const { mode, surah: surahParam, stage: stageParam } = useLocalSearchParams<{ mode?: string; surah?: string; stage?: string }>();
+  const only = stageParam ? stageFor(Number(stageParam))?.stage : undefined;
   /* "Learn from a surah": new words from that surah only. */
   const surah = surahParam && SURAHS[Number(surahParam) - 1] ? Number(surahParam) : null;
   const session = useMemo(
@@ -197,12 +187,12 @@ function WordsSessionBody() {
             surah !== null
               ? { surah }
               : mode === "more"
-                ? { extraNew: NEW_PER_DAY }
+                ? { extraNew: NEW_PER_DAY, stage: only }
                 : mode === "practice"
                   ? { practice: true }
                   : {},
           ),
-    [profileId, mode, surah],
+    [profileId, mode, surah, only],
   );
 
 
@@ -395,7 +385,6 @@ function WordsSessionBody() {
 
 function Intro({ stage }: { stage: WordsStage }) {
   const s = useStyles();
-  const skills = skillsForStage(stage.stage);
   return (
     <>
       <Text variant="eyebrow" color="inkSoft">
@@ -407,61 +396,8 @@ function Intro({ stage }: { stage: WordsStage }) {
       <Text color="inkSoft" style={s.center}>
         {`These ${stage.lemmas} words are in about ${stageShare(stage)} of every 100 words of the Quran.`}
       </Text>
-      {skills.length > 0 ? (
-        <>
-          <Text variant="eyebrow" color="inkSoft" style={{ marginTop: space(1) }}>
-            Parts of words in this stage
-          </Text>
-          {skills.map((k) => (
-            <View key={k.id} style={s.skill}>
-              <Text style={s.center}>{k.label}</Text>
-              {k.examples.map((e) => (
-                <View key={e.ref} style={s.example}>
-                  <Text color="inkSoft">{e.gloss.trim()}</Text>
-                  <Arabic variant="inline" style={s.face}>
-                    {e.arabic}
-                  </Arabic>
-                </View>
-              ))}
-              {canShowNote(k.note) ? <Text color="inkSoft">{k.note.text}</Text> : null}
-            </View>
-          ))}
-        </>
-      ) : null}
+      <WordParts stage={stage.stage} />
     </>
-  );
-}
-
-/*
-  The word as Quran Foundation's reciter says it: played once as it appears,
-  and again on a tap. Streamed, not stored. Only on builds with the audio
-  module; older builds show nothing here.
-*/
-function Listen({ path }: { path: string | null }) {
-  const s = useStyles();
-  const theme = useTheme();
-  const url = wordAudioUrl(path);
-  const can = !!url && canPlayWordAudio();
-  /* From a downloaded verse when there is one (offline), else streamed. */
-  const hear = () => {
-    const { reciterId, translationId } = usePrefs.getState();
-    void playWordFromDownload(path, reciterId ?? 7, translationId).then((ok) => ok || playWordAudio(url));
-  };
-  useEffect(() => {
-    if (can) hear();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [can, url]);
-  if (!can) return null;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Listen" onPress={hear} hitSlop={8}>
-      <Glass interactive style={s.listen}>
-        <Svg width={20} height={20} viewBox="0 0 24 24">
-          <Path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke={theme.colors.lapis} strokeWidth={1.7} strokeLinejoin="round" />
-          <Path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke={theme.colors.lapis} strokeWidth={1.7} strokeLinecap="round" />
-        </Svg>
-        <Text variant="label">Listen</Text>
-      </Glass>
-    </Pressable>
   );
 }
 

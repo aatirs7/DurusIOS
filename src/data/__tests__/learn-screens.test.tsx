@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import Today from "@/app/(tabs)/today";
 import WordsSession from "@/app/words";
@@ -11,6 +11,8 @@ import { useSession } from "@/state/session";
   meter says "words you know make up", the attribution shows with Quran
   content, and a full first session can be walked through.
 */
+
+let mockParams: Record<string, string> = {};
 
 jest.mock("@/data/client", () => {
   /* Test only: better-sqlite3 never reaches the app bundle from here. */
@@ -35,7 +37,7 @@ jest.mock("@/data/boot", () => ({ bootOnce: () => ({ ok: true, profileId: 1, dev
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams,
   usePathname: () => "/today",
   useFocusEffect: () => {},
 }));
@@ -121,5 +123,47 @@ describe("a first words session", () => {
     expect(screen.getByText("That is all for now")).toBeTruthy();
     expect(screen.getByLabelText("Learn 5 more words")).toBeTruthy();
     expect(screen.getByLabelText("Practice words you have met")).toBeTruthy();
+  });
+});
+
+describe("testing out of a stage", () => {
+  it("asks both ways, keeps what was right, and leaves a miss unwritten", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { WORDS, PATH_CARD_IDS, lemmaForCard } = require("@/data/wordsContent");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { wordsProgress } = require("@/data/words");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { db } = require("@/data/client");
+    /* Glue II, eight words. */
+    const st = WORDS.stages[3];
+    const words: { cardId: number; face: string; gloss: { text: string } }[] = PATH_CARD_IDS.slice(st.firstPosition - 1, st.lastPosition).map((id: number) => lemmaForCard(id));
+    mockParams = { test: String(st.stage) };
+    jest.useFakeTimers();
+    await render(<WordsSession />);
+    expect(screen.getByText(/^8 words, each asked both ways/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText("Start the test"));
+
+    const missed = words[0];
+    let asked = 0;
+    while (!screen.queryByText("Back to Learn") && asked < 40) {
+      asked += 1;
+      const meaning = screen.queryByText("What does this mean?");
+      const w = words.find((x) => (meaning ? screen.queryByText(x.face) : screen.queryAllByText(x.gloss.text.trim()).length > 0))!;
+      if (w === missed) await fireEvent.press(screen.getByLabelText("I don't know"));
+      else await fireEvent.press(screen.getByLabelText(meaning ? w.gloss.text.trim() : w.face));
+      await act(async () => {
+        jest.advanceTimersByTime(1200);
+      });
+    }
+    jest.useRealTimers();
+    /* Eight meanings, then the Arabic for the seven that were right. */
+    expect(asked).toBe(15);
+    expect(screen.getByText("You know 7 of these 8")).toBeTruthy();
+    expect(screen.getByLabelText("Learn the other one")).toBeTruthy();
+    expect(screen.getByLabelText(`Test out of ${WORDS.stages[4].titleEn}`)).toBeTruthy();
+    const { known, introduced } = wordsProgress(db, 1);
+    for (const x of words) expect(known.has(x.cardId)).toBe(x !== missed);
+    expect(introduced.has(missed.cardId)).toBe(false);
+    mockParams = {};
   });
 });

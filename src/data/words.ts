@@ -2,6 +2,7 @@ import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 
 import {
   floorPercent,
+  gradeWordChoice,
   knownAlongPath,
   pathPrefix,
   pickMeaningDistractors,
@@ -12,6 +13,7 @@ import {
 import { useWordsKnown } from "@/state/wordsKnown";
 
 import type { Db } from "./client";
+import { submitGrade } from "./review";
 import { cardStates, cardSuspensions, cards, lessons, reviews } from "./schema";
 import {
   PATH_AYAH_WEIGHTS,
@@ -249,6 +251,81 @@ function startOfDay(now: Date): Date {
   return d;
 }
 
+/* Makes a word's question: its meaning among three wrong ones, drawn from every word of the track. */
+function questionMaker(learned: ReadonlySet<number>, random: () => number) {
+  const pool: MeaningOption[] = WORDS.lemmas
+    .filter((l) => canShowGloss(l.gloss))
+    .map((l) => ({ cardId: l.cardId, english: l.gloss!.text, stage: l.stage, group: l.group, learned: learned.has(l.cardId) }));
+  return (cardId: number, isNew: boolean): WordQuestion | null => {
+    const lemma = lemmaForCard(cardId);
+    if (!lemma || !canShowGloss(lemma.gloss)) return null;
+    const item = pool.find((p) => p.cardId === cardId)!;
+    const wrong = pickMeaningDistractors(item, pool, 3, random);
+    const options = shuffle(
+      [{ cardId, english: lemma.gloss.text }, ...wrong.map((w) => ({ cardId: w.cardId, english: w.english }))],
+      random,
+    );
+    return { cardId, lemma, english: lemma.gloss.text, isNew, options };
+  };
+}
+
+/* ------------------------------------------------------------ testing out */
+
+/*
+  Testing out of a stage (a user, 28 Dec: "a way to advance quicker"; the
+  owner: repetition stays, but someone further on must be able to move
+  through). Every word of the stage not known yet is asked both ways, the
+  meaning and then the Arabic, with no lesson first. Right both times is the
+  two correct answers that "known" already means (KNOWN_REPS), logged as the
+  two real answers they were, so sync rebuilds the same thing. Anything else
+  writes nothing at all: the word stays new, and is taught from its card.
+*/
+export const TEST_ROUND = 20;
+
+/* The stage's words still to be known, in rounds of at most TEST_ROUND. */
+export function testRounds(db: Db, profileId: number, stage: number, random: () => number = Math.random): WordQuestion[][] {
+  const st = stageFor(stage);
+  if (!st) return [];
+  const { known } = wordsKnowledge(db, profileId);
+  const there = new Set(
+    db
+      .select({ id: cards.id })
+      .from(cards)
+      .innerJoin(lessons, eq(lessons.id, cards.lessonId))
+      .where(and(wordsDeck(), notSuspended(profileId)))
+      .all()
+      .map((r) => r.id),
+  );
+  const ask = questionMaker(known, random);
+  const qs = PATH_CARD_IDS.slice(st.firstPosition - 1, st.lastPosition)
+    .filter((id) => there.has(id) && !known.has(id))
+    .map((id) => ask(id, true))
+    .filter((q): q is WordQuestion => q !== null);
+  const rounds = Math.ceil(qs.length / TEST_ROUND);
+  /* Even rounds: 23 words are 12 and 11, not 20 and 3. */
+  return Array.from({ length: rounds }, (_, i) => qs.slice(Math.ceil((i * qs.length) / rounds), Math.ceil(((i + 1) * qs.length) / rounds)));
+}
+
+export type TestAnswer = { at: Date; ms: number };
+
+/* A word right both ways: its two answers, as they were given. Slow is still right here, so it is never "hard", which would not count. */
+export function passWord(db: Db, profileId: number, deviceId: string, cardId: number, answers: readonly [TestAnswer, TestAnswer]): void {
+  for (const a of answers)
+    submitGrade(
+      db,
+      profileId,
+      deviceId,
+      { cardId, direction: "recognition", grade: gradeWordChoice(true, a.ms) === "easy" ? "easy" : "good", msToAnswer: a.ms },
+      { now: a.at },
+    );
+}
+
+/* The next stage with words not yet known, after this one and then from the start; null when there is none but this. */
+export function nextStageToTest(stages: readonly WordsStageView[], stage: number): WordsStageView | null {
+  const open = stages.filter((s) => s.stage !== stage && s.learned < s.items);
+  return open.find((s) => s.stage > stage) ?? open[0] ?? null;
+}
+
 /*
   One session (spec 7.1): reviews first, then up to NEW_PER_DAY new words from
   the first stage that still has words to teach, picked so no two of one
@@ -272,6 +349,8 @@ export function buildWordsSession(
     practice?: boolean;
     /* "Learn from a surah": new words from this surah only. */
     surah?: number;
+    /* New words from this stage, not the first unfinished one (after its test). */
+    stage?: number;
   } = {},
 ): WordsSession {
   const now = opts.now ?? new Date();
@@ -299,7 +378,9 @@ export function buildWordsSession(
         .all();
 
   const today = startOfDay(now).getTime();
-  const metToday = firstSeen(db, profileId).filter((r) => r.first >= today);
+  /* A word tested out of today (testWords) was not taught today: it uses up none of the day's new words. */
+  const knownNow = wordsKnowledge(db, profileId).known;
+  const metToday = firstSeen(db, profileId).filter((r) => r.first >= today && !knownNow.has(r.cardId));
   /* Groups of words first met today, so the picker does not pair a
      near-synonym with one learnt this morning. */
   const groupsToday = new Set(metToday.map((r) => lemmaForCard(r.cardId)?.group).filter((g): g is string => !!g));
@@ -334,7 +415,7 @@ export function buildWordsSession(
 
   /* Only the first stage that still has words to teach, or, from a surah,
      that surah's words in order of frequency. */
-  const firstStage = fresh.length ? lemmaForCard(fresh[0].cardId)!.stage : null;
+  const firstStage = opts.stage ?? (fresh.length ? lemmaForCard(fresh[0].cardId)!.stage : null);
   const freshIds = new Set(fresh.map((r) => r.cardId));
   const candidates = (
     fromSurah
@@ -352,23 +433,7 @@ export function buildWordsSession(
     .map((s) => stageFor(s)!)
     .filter(Boolean);
 
-  /* The distractor pool: every word of the track, with whether it is learned. */
-  const learned = new Set(states.filter((s) => s.repetitions >= KNOWN_REPS).map((s) => s.cardId));
-  const pool: MeaningOption[] = WORDS.lemmas
-    .filter((l) => canShowGloss(l.gloss))
-    .map((l) => ({ cardId: l.cardId, english: l.gloss!.text, stage: l.stage, group: l.group, learned: learned.has(l.cardId) }));
-
-  const toQuestion = (cardId: number, isNew: boolean): WordQuestion | null => {
-    const lemma = lemmaForCard(cardId);
-    if (!lemma || !canShowGloss(lemma.gloss)) return null;
-    const item = pool.find((p) => p.cardId === cardId)!;
-    const wrong = pickMeaningDistractors(item, pool, 3, random);
-    const options = shuffle(
-      [{ cardId, english: lemma.gloss.text }, ...wrong.map((w) => ({ cardId: w.cardId, english: w.english }))],
-      random,
-    );
-    return { cardId, lemma, english: lemma.gloss.text, isNew, options };
-  };
+  const toQuestion = questionMaker(new Set(states.filter((s) => s.repetitions >= KNOWN_REPS).map((s) => s.cardId)), random);
 
   if (opts.practice) {
     const met = shuffle(states.map((st) => st.cardId), random).slice(0, PRACTICE_SIZE);
