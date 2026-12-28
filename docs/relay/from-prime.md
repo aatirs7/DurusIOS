@@ -1,11 +1,11 @@
 # DurusIOS: relay from Prime
 
-Updated: 28 Dec 2026, 1:30 am
+Updated: 2026-12-28
 
 ## Now
-- **The first word fix and training (28 Dec, owner said go).** The training run 52215215915 is still going. The first word: the engine cuts its sound 0.1 to 0.3 s late at the start of a session, so its first letter was often missing, and cuts the last word too short. `src/recite/letters.ts` (`widened`) now takes 0.16 s more at an ayah's two ends. Not on phones yet: it is on branch `recite-cloud`, being tested by the workflow "Recite ends", run 52239521466, today's app against the new cut on the same clips.
-  - Real people: the owner said to use the RetaSy set (about 6,800 phone recordings from 1,287 people, many not Arabic speakers, CC BY 4.0, credit needed). 911 clips are marked correct or incorrect by listeners, with no note of which word. Used on the cloud machines only, never saved here or in git. The rest are not marked, so they can give voices but not mistakes.
-  - Resume: when the run is done, `gh run download 52239521466` into a folder, then `v5/ends.py <folder>` in the session scratchpad `t2`. Ship only if more is caught at the first and last word and wrong hints do not rise.
+- **The first word fix is on iPhones (28 Dec, update 01a2bb82-cf8b, group f2bc82c3).** The engine cut the first word of a session too late, so its first letter was often missing, and the last word too short. Same clips, before and after: waw and fa swapped on the very first letter 4% to 43%; any slip on the first letter 2% to 16%; elsewhere in the first word 20% to 23%; last word 23% to 27%. Wrong hints on 42,738 correct words: 12 before, 8 now. Tables in `docs/tilawa-v5.md`. Not tried on a phone by a person yet.
+- **Real people (28 Dec).** The owner said to use the RetaSy set (phone recordings, many not Arabic speakers, CC BY 4.0, credit needed). The app marked something in only 20 of 425 clips that listeners called incorrect, and 1 of 355 called correct. So the 33% on planted mistakes flatters it. Friends' recordings with known mistakes are what is most needed. The clips are used on the cloud machines only, never saved here or in git.
+- **Training, run 52215215915, still going (28 Dec).** The owner said to finish it. When done: compare as in the older "Training the 2.5 word checker" note below, and also try each version on the RetaSy clips (`scripts/recite-bench/cloud/real.mts` on branch `recite-cloud`). Ship only if it beats the app at the same wrong hints.
 - **Resume here (28 Dec, 1 am).** Everything is committed, pushed and on iPhones (last update 01a2bb41-0b17, group 2bbeffd5). Asked of the owner, no answer yet:
   - The wrapped: a yes to go live, needed by the night of 30 December. Then set `wrappedGate.live` to true in `src/wrapped/store.ts` (and change the test that checks it is off), and send an update before 10:00 UTC on 31 December. Still to try on a phone: the Share picture.
   - Adhkar: is 8 a day right, and the three that stay every day?
