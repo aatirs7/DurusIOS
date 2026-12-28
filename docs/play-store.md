@@ -65,8 +65,8 @@ Quran.com, provided by Quran Foundation. Full credits in Settings.
 ```
 
 - Category: Books and Reference. Tags: chosen in Play Console.
-- Website `https://durus.space`, privacy `https://durus.space/privacy`, email `hello@durus.space`.
-- Pictures: `assets/store/play-icon-512.png`, `assets/store/play-banner-1024x500.png` (npx tsx scripts/make-play-art.ts). Screenshots: at least two, to be taken from the Android build.
+- Website `https://durus.space`, privacy `https://durus.space/privacy`, email `hello@durus.space` (only once its forwarding works; see Before release).
+- Pictures: `assets/store/play-icon-512.png`, `assets/store/play-banner-1024x500.png` (npx tsx scripts/make-play-art.ts). Screenshots, in order: `assets/store/play-shot-1-search.png` to `play-shot-6-barakah.png` (1080 by 1920, from the real Android app).
 
 ## Data safety form
 
@@ -94,16 +94,18 @@ Encrypted in transit: yes. People can ask for deletion: yes. Nothing is sold.
 - Ads: none. News, health, finance and government app: no.
 - AI: search points to places in the Quran; the AI writes only the one line reason.
 - App access: everything works without an account. No sign in needed for review.
-- Account deletion address: Play wants a web page with the steps. The privacy
-  page says it by email near its end; a short page of its own is safer.
+- Account deletion address: `https://durus.space/delete-account` (live).
 
 ## Before release
 
-Done: Expo keeps the upload key; the review ask opens the Play page. On the
-durus-web branch `android-pages`, waiting for the owner's yes on the wording:
-the privacy page covers Android, and `https://durus.space/delete-account`.
+Done: Expo keeps the upload key; the review ask opens the Play page; the
+privacy page covers Android and `https://durus.space/delete-account` is live;
+the store file is built (1.0.1, version code 2, Expo build e40bd014).
 
-1. **YOU**: the Play developer account, its payment and identity check.
+hello@durus.space: the mail records point at ImprovMX, but no forwarding exists
+yet (28 Dec: its server refuses the address). The owner makes the free account.
+
+1. **YOU**: the Play developer account (company; D-U-N-S number applied for 28 Dec), its payment and identity check.
 2. The first upload to Play is by hand in Play Console (the .aab from Expo).
 3. **YOU**: agree to Google's terms and check the data safety answers above.
 4. Sign in with Google and email, reciting, sound and reminders tried on a real

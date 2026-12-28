@@ -3,6 +3,11 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, 5 pm).** This leads; the 4:50 pm entry holds for the rest.
+  - Android: the emulator shows Quran text whole (ayahs, word by word, test out). Sent to the Android production channel, group e92301d7. Six Google Play pictures are in `assets/store/play-shot-*.png`; docs/play-store.md is up to date.
+  - The owner applied for the D-U-N-S number (a few days), so the Play account will be a company one.
+  - hello@durus.space should forward to the group Gmail (the owner). DNS is ready; the free ImprovMX account is the owner's to make. When a test mail arrives: change `lib/contact.ts` in durus-web to hello@durus.space, if the owner says yes.
+  - All six film sessions started and are being watched.
 - **Resume here (28 Dec, 4:50 pm).** The owner loved Film 01 and asked for six different videos, each reviewed and revised by me, then told when all six final drafts are ready. The iPhone stays as it is in Film 01. The plan is durus-marketing `docs/FILMS.md`; films 02 to 07 are six cloud sessions started 4:47 pm, branches `claude/film-02` to `claude/film-07` (triggers trig_01HzGqXHDfTPTqqWTeE1L2nk, trig_01Fy4W3zxATB64ky6nr4whxQ, trig_011VqRk76whNmFdh9fXhaZMR, trig_01TvuuheDJcD3sqqA4rxeUk8, trig_016epmLxRJNcBu6o727VGbsL, trig_011Mgh8K82ZUTouBXbtBBQR2). When one delivers: pull frames, write notes in its `docs/film-NN.md`, start a second session on the same branch to fix them, look again, then copy the finals to the Desktop.
   - The owner is recording the onboarding: Settings, Help and about, Record onboarding (developer rows; hold Version in About Durus to show them). It goes to `assets/captures/onboarding.mp4` on durus-marketing main, with any name or city removed first.
   - Android: the store file is built (1.0.1, version code 2, build e40bd014) and that very file opens and walks clean on an emulator. Found and fixed: Android cut off the foot of Quran text (tail of a last meem, kasras, tops of pause signs). The fix (`src/theme/quranRoom.ts`, `src/components/QuranFoot.tsx`, Android only) is on the test channel; run 52391591669 has to show it whole, then send it to production for Android. Google Play pictures: six, made with the scratchpad's play/make.mjs from that run, into `assets/store`. The progress picture is left out: marking needs real reciting.
