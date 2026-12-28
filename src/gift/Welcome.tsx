@@ -240,7 +240,11 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: () => void }
                     </Arrive>
                   ) : null}
                 </ScrollView>
-                <Arrive at={Math.min(4000, 1300 + note.body.length * 700)} still={still} style={{ paddingHorizontal: MARGIN }}>
+                <Arrive at={Math.min(4000, 1300 + note.body.length * 700)} still={still} style={{ paddingHorizontal: MARGIN, gap: space(1.5) }}>
+                  {/* Owner, 27 Dec: she should know it is not gone after this. */}
+                  <Text maxFontSizeMultiplier={1.2} style={[s.again, { color: c.ink }]}>
+                    {"Want to see this again?\nIt's in Settings, under your themes."}
+                  </Text>
                   <Pill label={gift.role === "her" ? "Begin" : "Done"} c={c} onPress={onDone} />
                 </Arrive>
               </View>
@@ -260,5 +264,6 @@ const s = StyleSheet.create({
   lead: { fontFamily: FONTS.uiMedium, fontSize: 20, lineHeight: 28, textAlign: "center" },
   soft: { fontFamily: FONTS.uiRegular, fontSize: 19, lineHeight: 27, textAlign: "center" },
   note: { fontFamily: FONTS.uiMedium, fontSize: 20, lineHeight: 30, textAlign: "center" },
+  again: { fontFamily: FONTS.uiRegular, fontSize: 16, lineHeight: 23, textAlign: "center" },
   sign: { fontFamily: FONTS.uiMedium, fontSize: 22, lineHeight: 32, textAlign: "center", marginTop: space(1) },
 });

@@ -53,9 +53,19 @@ it("welcomes her once, through the looks to the note", async () => {
   await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
   expect(screen.getByLabelText("To Princess Haya")).toBeTruthy();
   expect(screen.getByText("Two.")).toBeTruthy();
+  /* She is told where to find it again, and it is there. */
+  expect(screen.getByText(/in Settings, under your themes/)).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByLabelText("Begin")));
   expect(screen.queryByTestId("gift-welcome")).toBeNull();
   expect(useExtras.getState().welcomed).toBe(true);
+  await screen.rerender(
+    <>
+      <GiftHost />
+      <GiftLinks />
+    </>,
+  );
+  await act(async () => fireEvent.press(screen.getByLabelText("Watch your welcome again")));
+  expect(screen.getByTestId("gift-welcome")).toBeTruthy();
 });
 
 const pass = (ms: number) =>

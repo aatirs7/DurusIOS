@@ -96,7 +96,7 @@ export function GiftLinks() {
   return (
     <View testID="gift-links" style={{ alignItems: "center", gap: space(1) }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space(2.5), rowGap: space(0.75) }}>
-        {link(giver ? `Preview ${gift.name}'s welcome` : "Your welcome", "welcome")}
+        {link(giver ? `Preview ${gift.name}'s welcome` : "Watch your welcome again", "welcome")}
         {gift.duas.length ? link(giver ? "Preview the Friday dua" : "This week's dua", "dua") : null}
       </View>
       <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: FONTS.uiRegular, fontSize: 13, color: theme.colors.inkSoft, textAlign: "center" }}>{`Made for ${gift.name}`}</Text>
