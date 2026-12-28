@@ -1,5 +1,6 @@
 import { lineEms, isCentred } from "./mushafFit";
 import { pageOf, pageRange, PAGES } from "./pages";
+import { asPrinted } from "./tajweedPrint";
 import { SURAHS } from "./tanzil";
 import { refOf } from "./text";
 
@@ -34,8 +35,7 @@ export const BASMALA = "\u0628\u0650\u0633\u06E1\u0645\u0650 \u0671\u0644\u0644\
 /* What comes before a surah's first ayah: its title, then the basmala, which Al-Faatiha has as an ayah and At-Tawbah not at all. */
 const opening = (surah: number): MushafRow[] => (surah === 1 || surah === 9 ? [{ kind: "title", surah }] : [{ kind: "title", surah }, { kind: "basmala", surah }]);
 
-export function mushafRows(page: number, raw: string[]): MushafRow[] {
-  const lines = greyMerged(raw);
+export function mushafRows(page: number, lines: string[]): MushafRow[] {
   const [from, to] = pageRange(page);
   let ayah = from;
   const rows: MushafRow[] = [];
@@ -67,6 +67,8 @@ export function mushafRows(page: number, raw: string[]): MushafRow[] {
     if (i > 0) w.before = words[i - 1].text;
     if (i + 1 < words.length) w.after = words[i + 1].text;
   });
+  /* Coloured as the print does; each word is still beside the source's own marks. */
+  for (const w of words) w.text = asPrinted(w.text, w.before, w.after);
   /* The ayahs do not add up: not this page's text, so it is not shown. */
   if (ayah !== to) return [];
   /* Pages 1 and 2 are short by design; on any other an empty foot holds the next surah's title. */
@@ -107,9 +109,5 @@ export function runs(text: string): Run[] {
     out.push({ text: m[1] ? m[2] : m[3], rule });
   }
   return out;
-}
-/* The same print greys a noon merged with a hum too, and greens the letter it goes into: the next word's, which may be on the next line. */
-export function greyMerged(lines: readonly string[]): string[] {
-  return lines.map((line, i) => `${line}~${lines[i + 1] ?? ""}`.replace(/\{g\u0646\}(?=[|~]\{g[\u064A\u0645\u0646\u0648])/g, "{s\u0646}").split("~")[0]);
 }
 export const plain = (text: string) => text.replace(/\{[a-z]|\}/g, "");

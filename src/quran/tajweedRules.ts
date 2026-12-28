@@ -87,7 +87,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     color: "g",
     what: "Noon with a sukoon, or tanween, before one of these fifteen letters. The noon is hidden: it is not said clearly, and a hum is held for two counts before the next letter.",
     letters: "ت ث ج د ذ ز س ش ص ض ط ظ ف ق ك",
-    example: { surah: 113, ayah: 2, from: 1, to: 2, text: "مِ{gن} {gشَ}رِّ", note: "Noon with a sukoon, then sheen." },
+    example: { surah: 113, ayah: 2, from: 1, to: 2, text: "مِ{gن} شَرِّ", note: "Noon with a sukoon, then sheen." },
   },
   {
     name: "Iqlaab",
@@ -95,7 +95,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     color: "g",
     what: "Noon with a sukoon, or tanween, before baa. The noon turns into a meem, with a hum held for two counts. The mushaf writes a small meem above it.",
     letters: "ب",
-    example: { surah: 104, ayah: 4, from: 2, to: 2, text: "لَيُ{gنۢبَ}ذَنَّ", note: "Noon before baa, so it is said as a meem." },
+    example: { surah: 104, ayah: 4, from: 2, to: 2, text: "لَيُ{sن}{gۢ}بَذَنَّ", note: "Noon before baa, so it is said as a meem." },
   },
   {
     name: "Idghaam with ghunnah",
@@ -111,7 +111,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     color: "g",
     what: "Meem with a sukoon before baa. The lips close lightly and a hum is held for two counts.",
     letters: "ب",
-    example: { surah: 105, ayah: 4, from: 1, to: 2, text: "تَرۡمِيهِ{gم} {gبِ}حِجَارَةٖ", note: "Meem, then the baa of the next word." },
+    example: { surah: 105, ayah: 4, from: 1, to: 2, text: "تَرۡمِيهِ{gم} بِحِجَارَةٖ", note: "Meem, then the baa of the next word." },
   },
   {
     name: "Idghaam shafawi",
@@ -119,7 +119,7 @@ export const TAJWEED_RULES: RuleCard[] = [
     color: "g",
     what: "Meem with a sukoon before another meem. The two become one meem, with a hum held for two counts.",
     letters: "م",
-    example: { surah: 106, ayah: 4, from: 2, to: 3, text: "أَطۡعَمَهُ{gم} {gمِّ}ن", note: "Two meems, said as one." },
+    example: { surah: 106, ayah: 4, from: 2, to: 3, text: "أَطۡعَمَهُم {gمِّ}ن", note: "Two meems, said as one." },
   },
   {
     name: "Idghaam without ghunnah",

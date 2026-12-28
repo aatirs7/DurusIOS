@@ -30,7 +30,14 @@ function units(word: string): Unit[] {
   runs(word).forEach((r, run) => {
     for (const c of r.text) {
       const last = out[out.length - 1];
-      if (MARK.test(c) && last) last.text += c;
+      if (MARK.test(c) && last) {
+        last.text += c;
+        /* A tanween coloured by itself: its rule is the letter's (src/quran/tajweedPrint.ts). */
+        if (r.rule && !last.rule) {
+          last.rule = r.rule;
+          last.run = run;
+        }
+      }
       else if (c !== " " && c !== "\u0640") out.push({ text: c, letter: c, rule: r.rule, run });
     }
   });
@@ -60,9 +67,15 @@ function nameOf(us: Unit[], i: number, prev: Unit[], next: Unit[]): string | nul
       return HAMZA.test(u.text) || (then && HAMZA.test(then.text)) ? "Madd muttasil" : "Madd munfasil";
     case "s":
       if (u.letter === WASL) return "Hamzat wasl";
+      /* A noon or tanween not heard as itself: by the letter it goes into, past the silent alif a tanween sits on. */
+      if (noonSound(u)) {
+        const on = [...us.slice(i + 1), ...next];
+        const to = on[0] && ALIF.test(on[0].text) && TANWEEN.test(u.text) ? on[1] : on[0];
+        if (to?.letter === BAA) return "Iqlaab";
+        if (to) return to.letter === LAAM || to.letter === "\u0631" ? "Idghaam without ghunnah" : "Idghaam with ghunnah";
+      }
       /* At the end of a word (bal, qul) it merges into the raa after it, which is not the laam of al-. */
       if (u.letter === LAAM) return then ? "Laam shamsiyyah" : "Silent letters";
-      if (u.letter === NOON && !then && next[0]) return next[0].letter === LAAM || next[0].letter === "\u0631" ? "Idghaam without ghunnah" : "Idghaam with ghunnah";
       return "Silent letters";
     case "g":
       return hum(us, i, prev, next);
