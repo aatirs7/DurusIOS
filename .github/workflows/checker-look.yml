@@ -1,0 +1,31 @@
+name: Checker look
+
+# Reads the word checker the app uses (MIT) and prints its steps.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/checker-look.yml"
+      - "scripts/recite-bench/train/look.py"
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv v && v/bin/pip install -q onnx numpy
+      - run: |
+          curl -sSfL --retry 3 -o checker.onnx https://tilawa.dev/v3/models/tilawa-v5-word-microscope-int8/1/model.onnx
+          echo "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013  checker.onnx" | sha256sum -c
+          v/bin/python scripts/recite-bench/train/look.py checker.onnx > graph.txt
+          head -c 3000 graph.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graph
+          path: graph.txt
+          retention-days: 14
