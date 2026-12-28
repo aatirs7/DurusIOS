@@ -77,6 +77,9 @@ type PrefsState = Hydratable & {
   setKeepPlace: (on: boolean) => void;
   /* The voice that speaks the translation after each ayah (src/quran/spoken.ts). Not there: off. */
   spoken?: string;
+  /* Urdu offered in the player beside English (Settings, Reciter and offline). Not there: off (owner, 28 Dec). */
+  urduVoice?: boolean;
+  setUrduVoice: (on: boolean) => void;
   setSpoken: (voice: string | undefined) => void;
   /* Whose recitation is kept on the phone when offlineAudio is on: only one at a time, and not changed by listening to another. */
   offlineReciter: number;
@@ -214,6 +217,8 @@ export const usePrefs = create<PrefsState>()(
       setReciter: (reciterId) => set({ reciterId }),
       setListenSpeed: (listenSpeed) => set({ listenSpeed }),
       setSpoken: (spoken) => set({ spoken }),
+      /* Turned off, it is not left speaking. */
+      setUrduVoice: (urduVoice) => set((st) => ({ urduVoice, spoken: !urduVoice && st.spoken === "ur" ? undefined : st.spoken })),
       setKeepPlace: (keepPlace) => set({ keepPlace }),
       offlineReciter: 7,
       setTranslationId: (translationId) => set({ translationId }),

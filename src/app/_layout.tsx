@@ -39,6 +39,7 @@ import { ReviewAsk } from "@/components/ReviewAsk";
 import { SignBackAsk } from "@/components/SignBackAsk";
 import { IntroFilms } from "@/components/intro/IntroFilms";
 import { PinIntro } from "@/components/PinIntro";
+import { WhatsNew } from "@/components/WhatsNew";
 import { PlaceKeeper } from "@/components/PlaceKeeper";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -461,6 +462,7 @@ export default function RootLayout() {
             <WrappedHost />
             <IntroFilms />
             <PinIntro />
+            <WhatsNew />
             <OfflinePrompt />
             <ReminderTaps />
             <PlaceKeeper />

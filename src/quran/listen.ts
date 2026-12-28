@@ -100,8 +100,8 @@ export function listenToAyah(surah: number, ayah: number, reciterId: number): vo
 }
 
 /*
-  One ayah, once: the speaker in the long-press card, and the play button
-  under each ayah of the reader (owner, 18 Dec). Its own file in the chosen
+  One ayah, once: the speaker in the long-press card, and today's ayah. (The
+  play button under each ayah of the reader goes on to the next.) Its own file in the chosen
   voice, the downloaded copy first; out of the surah's recording for a voice
   that has no file for it; another voice only when the chosen one has none.
   `audio` is the ayah's file when the page already holds it (null: it has
@@ -149,9 +149,10 @@ export function hearAyah(surah: number, ayah: number, p: { translationId: number
 /*
   Plays `from` to `to` of a surah: on to the end ("surah") or over and over
   ("loop"). The basmala plays first when a surah is begun from its ayah 1,
-  since no other surah's recording has it.
+  since no other surah's recording has it; not when ayah 1's own play button
+  was tapped (`bare`).
 */
-export function listen(mode: "surah" | "loop", surah: number, from: number, to: number, p: { translationId: number; reciterId: number; onDone?: () => void }): void {
+export function listen(mode: "surah" | "loop", surah: number, from: number, to: number, p: { translationId: number; reciterId: number; bare?: boolean; onDone?: () => void }): void {
   const { translationId, reciterId, onDone } = p;
   const start = SURAHS[surah - 1].start;
   const audioOf = (s: number, a: number) => records.get(`${s}/${translationId}/${reciterId}`)?.ayahs[a - 1]?.audio ?? null;
@@ -185,7 +186,7 @@ export function listen(mode: "surah" | "loop", surah: number, from: number, to: 
     words: (a) => (parts.has(a) ? parts.get(a) : cut ? (a === 0 ? timesFor(basmala, count(0)) : []) : timesFor(fileTimes((a === 0 ? audioOf(1, 1) : audioOf(surah, a))?.segments), count(a))),
     onDone,
     ...(cut || mode === "surah" || to > from || localSurah(reciterId, surah)?.seek ? { whole } : {}),
-    ...(mode === "surah" && from === 1 && opens(surah) ? {
+    ...(mode === "surah" && from === 1 && !p.bare && opens(surah) ? {
           intro: async () => {
             if (!cut) return fileOf(1, 1);
             const c = await ayahCut(1, 1, reciterId);

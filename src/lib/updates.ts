@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { AppState } from "react-native";
 
-import { restartInto, smoothUpdates, updatesLib, waiting } from "@/lib/launchUpdate";
+import { restartInto, updatesLib, waiting } from "@/lib/launchUpdate";
 import { comesBack } from "@/lib/place";
 import { getRecitation } from "@/lib/recitation";
 
@@ -43,7 +43,7 @@ export function useLiveUpdates(at: RefObject<string>) {
       const U = updatesLib();
       const may = mayRestart({ now, leftAt, path: at.current ?? "", playing: getRecitation()?.playing === true });
       leftAt = null;
-      if (U && may && smoothUpdates() && waiting(U.latestContext, U.updateId)) return void restartInto(U, U.latestContext);
+      if (U && may && waiting(U.latestContext, U.updateId)) return void restartInto(U, U.latestContext);
       /* At most once a minute, so flicking between apps does not spam it. */
       if (now - looked > LOOK_EVERY_MS) {
         looked = now;

@@ -2,6 +2,7 @@ import { useRouter, type Href } from "expo-router";
 import { Alert, Linking, Share } from "react-native";
 
 import { Group, LinkRow } from "@/components/Group";
+import { useWhatsNew } from "@/components/WhatsNew";
 import { emailHelp, reportProblem } from "@/lib/contact";
 import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
@@ -75,6 +76,7 @@ export default function HelpSettings() {
               Alert.alert("First visit again", "Open each tab and the reader to see what a new person sees.");
             }}
           />
+          <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true })} />
           <LinkRow label="Preview the wrapped" chevron={false} onPress={() => useWrappedOpen.setState({ open: true })} />
           <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} />
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />

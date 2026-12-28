@@ -29,6 +29,7 @@ export const SETTINGS_INDEX: readonly Found[] = [
   e("Use Durus offline", "offline", "offline download airplane no internet connection wifi data save keep"),
   e("Download the recitation", "offline", "offline audio download keep whole quran storage space mb"),
   e("Reciter", "offline", "qari voice audio sheikh recitation listen mishary"),
+  e("Urdu translation aloud", "offline", "urdu audio voice spoken english translation"),
   e("Remove downloaded surahs", "offline", "delete storage space free audio"),
   e("Translation", "reader", "english meaning language"),
   e("Script and text size", "reader", "font arabic uthmani indopak bigger smaller size"),

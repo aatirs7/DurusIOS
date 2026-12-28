@@ -776,17 +776,19 @@ export default function SurahReader() {
   /* Listening: keep the ayah being recited in view, moving only when its row changes. */
   const listenRow = listenAyah === null ? null : listenAyah === 0 ? -1 : rowOf(listenAyah);
   const looping = repeat !== null && repeat.from === repeat.to;
+  /* Started on this ayah by hand, so it is already in front of you. */
+  const begun = listening?.mode === "surah" && listening.from === listenAyah && listening.from > 1;
   const listenFlow = useRef(flow);
   useEffect(() => {
     /* The flowing page and the rows count differently: a switch opens at this ayah by itself. */
     const switched = listenFlow.current !== flow;
     listenFlow.current = flow;
     /* An ayah put on repeat is already in front of you. */
-    if (listenRow === null || looping || switched) return;
+    if (listenRow === null || looping || begun || switched) return;
     /* The basmala sits in the header, above the first row. */
     if (listenRow < 0) return void (fromRef.current === 0 && list.current?.scrollToOffset({ offset: 0, animated: true }));
     scrollRowRef.current(listenRow, { viewPosition: 0.25, animated: true });
-  }, [listenRow, looping, flow]);
+  }, [listenRow, looping, begun, flow]);
 
   /* Following: keep the ayah being recited in view. */
   useEffect(() => {
@@ -1178,7 +1180,7 @@ export default function SurahReader() {
                 <Icon d={LOOP} color={repeats(ayah) ? theme.colors.lapis : colors.soft} size={15} />
               </Pressable>
             ) : null}
-            {listens ? <AyahPlay surah={n} ayah={ayah} audio={layer ? layer.audio : undefined} soft={colors.soft} style={[s.loop, { left: 32 }]} /> : null}
+            {listens ? <AyahPlay surah={n} ayah={ayah} soft={colors.soft} style={[s.loop, { left: 32 }]} /> : null}
             {/* The bookmark, beside loop and play (owner, 18 Dec): hollow, or filled when the ayah is kept. */}
             {listens ? (
               <Pressable

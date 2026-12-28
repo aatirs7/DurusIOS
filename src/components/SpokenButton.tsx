@@ -14,8 +14,10 @@ import { usePrefs } from "@/state/prefs";
   two more buttons beside it: AR, +EN, +UR.
 */
 export function SpokenButton({ soft, on, short, style }: { soft: string; on: string; short?: boolean; style?: StyleProp<ViewStyle> }) {
-  const voices = useSpokenVoices();
   const chosen = usePrefs((st) => st.spoken);
+  /* Urdu only when turned on in Settings, or already the one chosen. */
+  const urdu = usePrefs((st) => st.urduVoice) === true || chosen === "ur";
+  const voices = useSpokenVoices().filter((v) => v.id !== "ur" || urdu);
   const setSpoken = usePrefs((st) => st.setSpoken);
   if (!canListen() || voices.length === 0) return null;
   const i = voices.findIndex((v) => v.id === chosen);

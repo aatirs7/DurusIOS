@@ -132,6 +132,26 @@ export async function notePinIntroSeen(): Promise<void> {
   await AsyncStorage.setItem(PIN, "seen").catch(() => {});
 }
 
+/*
+  What's new, with the build after 20 (owner, 28 Dec): once, for somebody who
+  used Durus before it. On a first day it is let go for good: all is new then.
+*/
+const NEW = "durus:whatsNew";
+const NEW_IN = "1.0.1";
+export async function shouldShowWhatsNew(): Promise<boolean> {
+  try {
+    if ((await AsyncStorage.getItem(NEW)) === NEW_IN) return false;
+    if ((await daysUsed()) >= FILM_MIN_DAYS) return true;
+    await noteWhatsNewSeen();
+    return false;
+  } catch {
+    return false;
+  }
+}
+export async function noteWhatsNewSeen(): Promise<void> {
+  await AsyncStorage.setItem(NEW, NEW_IN).catch(() => {});
+}
+
 async function readAsk(): Promise<ReviewAsk> {
   try {
     const s = JSON.parse((await AsyncStorage.getItem(ASK)) ?? "null") as Partial<ReviewAsk> | null;

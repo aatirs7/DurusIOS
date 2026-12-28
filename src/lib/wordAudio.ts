@@ -173,7 +173,7 @@ let held = false;
   those have Apple's sign in module too, which is how they are told apart. On
   build 20 the sound is held on leaving and carries on coming back, as before.
 */
-function playsLocked(): boolean {
+export function newBuild(): boolean {
   try {
     return Platform.OS === "ios" && requireOptionalNativeModule("ExpoAppleAuthentication") !== null;
   } catch {
@@ -182,7 +182,7 @@ function playsLocked(): boolean {
 }
 
 async function playbackMode(audio: Audio) {
-  const base = { playsInSilentMode: true, allowsRecording: false, shouldPlayInBackground: playsLocked(), shouldRouteThroughEarpiece: false };
+  const base = { playsInSilentMode: true, allowsRecording: false, shouldPlayInBackground: newBuild(), shouldRouteThroughEarpiece: false };
   await audio.setAudioModeAsync({ ...base, interruptionMode: "doNotMix" }).catch(() => undefined);
   await audio.setAudioModeAsync({ ...base, interruptionMode: "mixWithOthers" }).catch(() => undefined);
 }

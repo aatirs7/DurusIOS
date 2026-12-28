@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook } from "@testing-library/react-native";
 import { Image } from "react-native";
 
-import { usePrefs } from "@/state/prefs";
 
 import { CHECK_MS, FETCH_MS, nextStep, useLaunchUpdate, type Now } from "./launchUpdate";
 
@@ -31,7 +30,6 @@ beforeEach(async () => {
   mockReload.mockReset().mockResolvedValue(undefined);
   mockLib.latestContext = checking;
   await AsyncStorage.clear();
-  usePrefs.setState({ _hydrated: true, devTools: true });
   Image.resolveAssetSource = () => ({ uri: "file:///splash.png", width: 1000, height: 700, scale: 1 });
 });
 afterEach(() => {
@@ -105,11 +103,4 @@ it("opens when the restart is refused, or never comes", async () => {
   expect(b.result.current.open).toBe(false);
   await pass(5000);
   expect(b.result.current.open).toBe(true);
-});
-
-it("is not held at all on a phone without the developer rows, for now", async () => {
-  usePrefs.setState({ devTools: false });
-  const { result } = await start();
-  await pass(1);
-  expect(result.current.open).toBe(true);
 });

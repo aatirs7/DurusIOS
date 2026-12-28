@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import { Image } from "react-native";
 
-import { usePrefs } from "@/state/prefs";
 import { SPLASH_IMAGE_HEIGHT, SPLASH_IMAGE_WIDTH } from "@/theme/layout";
 import { THEMES } from "@/theme/tokens";
 
@@ -19,10 +18,6 @@ import { THEMES } from "@/theme/tokens";
   Durus must still open with no connection, so both waits have an end. Past
   it Durus opens as it is, and the update is used at the next opening.
 */
-
-/* Only on phones with the developer rows on until the owner has watched it work; then true. */
-export const FOR_EVERYONE = false;
-export const smoothUpdates = () => FOR_EVERYONE || usePrefs.getState().devTools;
 
 /* From when Durus itself is ready: for word of an update, and for it to arrive. */
 export const CHECK_MS = 1200;
@@ -87,7 +82,6 @@ export async function restartInto(U: Lib, now: Now): Promise<boolean> {
 export function useLaunchUpdate(ready: boolean): { open: boolean; waited: number } {
   const [open, setOpen] = useState(() => updatesLib() === null);
   const waited = useRef(0);
-  const hydrated = usePrefs((st) => st._hydrated);
 
   useEffect(() => {
     if (open || !ready) return;
@@ -107,10 +101,8 @@ export function useLaunchUpdate(ready: boolean): { open: boolean; waited: number
     };
     const U = updatesLib();
     if (!U) return finish();
-    if (!hydrated) by(CHECK_MS);
-    else if (!smoothUpdates()) finish();
     const look = (now: Now) => {
-      if (over || restarting || !hydrated) return;
+      if (over || restarting) return;
       const step = nextStep(now, U.updateId);
       if (step === "open") return finish();
       if (step !== "restart") return by(step === "fetch" ? FETCH_MS : CHECK_MS);
@@ -127,7 +119,7 @@ export function useLaunchUpdate(ready: boolean): { open: boolean; waited: number
       clearTimeout(timer);
       sub.remove();
     };
-  }, [open, ready, hydrated]);
+  }, [open, ready]);
 
   return { open, waited: waited.current };
 }
