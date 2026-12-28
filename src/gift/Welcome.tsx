@@ -93,6 +93,7 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: (start: Priv
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(0);
   const looks = useExtras((st) => st.looks);
+  const again = useExtras((st) => st.welcomed === true) && gift.role === "her";
   const [last, setLast] = useState<PrivateKey>("princess");
   const [start, setStart] = useState<PrivateKey | null>(null);
   const done = () => onDone(start);
@@ -119,13 +120,13 @@ export function GiftWelcome({ gift, onDone }: { gift: Gift; onDone: (start: Priv
               /* With one look there is nothing to choose between. */
               if (looks.length > 1) setPage(PICK);
               else {
-                setStart(looks[0] ?? null);
+                if (!again) setStart(looks[0] ?? null);
                 afterLooks();
               }
             }}
           />
         ) : page === PICK ? (
-          <Pick looks={looks} from={last} picked={start} still={still} onPick={setStart} onNext={afterLooks} />
+          <Pick looks={looks} from={last} picked={start} still={still} again={again} onPick={setStart} onNext={afterLooks} />
         ) : (
           <>
             <SceneGround look={ground} dark={THEMES[ground].dark} words={page === 3 ? "page" : undefined} />

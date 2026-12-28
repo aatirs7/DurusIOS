@@ -19,7 +19,7 @@ import { Words } from "./Words";
   she takes it; nothing is chosen for her, so the way on comes with her choice.
   It is put on when the welcome ends (gift/GiftHost).
 */
-export function Pick({ looks, from, picked, still, onPick, onNext }: { looks: readonly PrivateKey[]; /* The look it opens on: the last one she was shown. */ from: PrivateKey; picked: PrivateKey | null; still: boolean; onPick: (look: PrivateKey) => void; onNext: () => void }) {
+export function Pick({ looks, from, picked, still, again = false, onPick, onNext }: { looks: readonly PrivateKey[]; /* The look it opens on: the last one she was shown. */ from: PrivateKey; picked: PrivateKey | null; still: boolean; /* Watching it again: she already has a theme, and may keep it. */ again?: boolean; onPick: (look: PrivateKey) => void; onNext: () => void }) {
   const insets = useSafeAreaInsets();
   const look = picked ?? from;
   const [under, setUnder] = useState<PrivateKey | null>(null);
@@ -60,7 +60,7 @@ export function Pick({ looks, from, picked, still, onPick, onNext }: { looks: re
           </View>
         </Arrive>
         <View style={{ flex: 1 }} />
-        {picked ? <Pill label="Start with this one" c={c} onPress={onNext} /> : null}
+        {picked || again ? <Pill label={picked ? "Start with this one" : "Keep the one I have"} c={c} onPress={onNext} /> : null}
       </View>
     </View>
   );

@@ -87,8 +87,18 @@ it("welcomes her once, through the looks to the note", async () => {
       <GiftLinks />
     </>,
   );
+  /* Watching it again never takes her own theme away: she can go past the choice. */
+  await act(async () => useThemeChoice.getState().setChoice("dark"));
   await act(async () => fireEvent.press(screen.getByLabelText("Watch your welcome again")));
   expect(screen.getByTestId("gift-welcome")).toBeTruthy();
+  await act(async () => fireEvent.press(screen.getByLabelText("See it")));
+  while (screen.queryByLabelText("Next")) await act(async () => fireEvent.press(screen.getByLabelText("Next")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Keep the one I have")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Continue")));
+  await act(async () => fireEvent.press(screen.getByLabelText("Begin")));
+  expect(useThemeChoice.getState().privateLook).toBeNull();
+  expect(useThemeChoice.getState().choice).toBe("dark");
 });
 
 const pass = (ms: number) =>
