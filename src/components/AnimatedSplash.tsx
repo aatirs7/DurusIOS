@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
+  FadeIn,
+  FadeOut,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -52,6 +54,15 @@ export function StillSplash() {
     <View style={[StyleSheet.absoluteFill, { backgroundColor: SPLASH_THEME.colors.paper, alignItems: "center", justifyContent: "center" }]}>
       <Image source={require("@/assets/brand/splash.png")} style={{ width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_HEIGHT }} resizeMode="contain" fadeDuration={0} />
     </View>
+  );
+}
+
+/* The same splash over Durus already open, while an update arrives (src/lib/updates.ts). Nothing under it can be touched. */
+export function SplashOver() {
+  return (
+    <Animated.View testID="update-splash" entering={FadeIn.duration(160)} exiting={FadeOut.duration(280)} style={StyleSheet.absoluteFill}>
+      <StillSplash />
+    </Animated.View>
   );
 }
 

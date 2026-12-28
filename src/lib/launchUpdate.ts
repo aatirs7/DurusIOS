@@ -23,7 +23,7 @@ import { THEMES } from "@/theme/tokens";
 export const CHECK_MS = 1200;
 export const FETCH_MS = 8000;
 /* A restart that was asked for and did not come. */
-const RESTART_MS = 4000;
+export const RESTART_MS = 4000;
 /* The update last restarted into, so one that will not start is not tried at every opening. */
 const TRIED = "durus:update-tried";
 
@@ -52,11 +52,14 @@ export function nextStep(now: Now, running: string | null): "open" | "check" | "
   return now.isDownloading || now.isUpdateAvailable ? "fetch" : "check";
 }
 
+/* Whether this update was already restarted into once. */
+export const tried = async (id: string) => (await AsyncStorage.getItem(TRIED)) === id;
+
 /* Starts Durus again into the update, under a picture of the splash. False: it did not, and Durus goes on as it is. */
 export async function restartInto(U: Lib, now: Now): Promise<boolean> {
   try {
     const id = idOf(now);
-    if (!id || (await AsyncStorage.getItem(TRIED)) === id) return false;
+    if (!id || (await tried(id))) return false;
     await AsyncStorage.setItem(TRIED, id);
     const url = Image.resolveAssetSource(require("../../assets/brand/splash.png"))?.uri;
     await U.reloadAsync({
