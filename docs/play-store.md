@@ -84,7 +84,7 @@ Encrypted in transit: yes. People can ask for deletion: yes. Nothing is sold.
 | Approximate location | No: used on the phone only | No | Yes | |
 | Audio | No: reciting is checked on the phone, and voice search is heard by the phone's own speech service | No | Yes | |
 
-**YOU**: read the search row. It is the one answer that is a judgment call.
+The owner approved these answers on 28 Dec 2026.
 
 ## Other forms
 
@@ -107,7 +107,7 @@ yet (28 Dec: its server refuses the address). The owner makes the free account.
 
 1. **YOU**: the Play developer account (company; D-U-N-S number applied for 28 Dec), its payment and identity check.
 2. The first upload to Play is by hand in Play Console (the .aab from Expo).
-3. **YOU**: agree to Google's terms and check the data safety answers above.
+3. **YOU**: agree to Google's terms.
 4. Sign in with Google and email, reciting, sound and reminders tried on a real
    Android phone from the internal test track.
 5. Google sign in: add Play's own signing certificate to Clerk if it is asked for.

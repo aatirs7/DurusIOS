@@ -21,7 +21,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [pages, drills, links, store, bundle]
+        part: [pages, drills, links, store, bundle, small, tablet, arabic, life, reminders, monkey]
+        api: [35]
+        exclude:
+          - { part: tablet, api: 35 }
+        include:
+          - { part: tablet, api: 36 }
+          - { part: versions, api: 24 }
+          - { part: versions, api: 29 }
+          - { part: versions, api: 33 }
+          - { part: versions, api: 36 }
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -49,17 +58,17 @@ jobs:
       - name: Walk the app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_7
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: adb install app.apk && python3 .github/android-check/tour.py
+          script: adb install app.apk && python3 .github/android-check/${{ contains(fromJSON('["pages","drills","links","store","bundle"]'), matrix.part) && 'tour' || 'more' }}.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-shots-${{ matrix.part }}
+          name: android-shots-${{ matrix.part }}-${{ matrix.api }}
           path: shots
           retention-days: 5
