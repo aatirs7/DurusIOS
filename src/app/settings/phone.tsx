@@ -5,6 +5,7 @@ import { Alert, Share, Switch } from "react-native";
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { setHapticsEnabled } from "@/lib/haptics";
+import { backupLine } from "@/lib/platformWords";
 import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
 import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit";
@@ -37,7 +38,8 @@ export default function PhoneSettings() {
           hint={
             backupOff
               ? "Off. Your marks are only on this phone."
-              : `Marks, passed tests and bookmarks, kept safe if you delete the app.${isSignedIn ? " Signed in, so they follow you to a new phone." : " Sign in to bring them to a new phone."}${lastBackup ? ` Backed up ${ago(lastBackup, Date.now())}.` : ""}`
+              : `${backupLine(!!isSignedIn)}${lastBackup
+ ? ` Backed up ${ago(lastBackup, Date.now())}.` : ""}`
           }
         >
           <Switch

@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
-import { Modal, Pressable, View } from "react-native";
-import Svg, { Circle, G, Rect, Text as SvgText } from "react-native-svg";
+import { Children, isValidElement, useEffect, useState, type ReactNode } from "react";
+import { Modal, Platform, Pressable, View } from "react-native";
+import Svg, { Circle, G, Rect, Text as SvgText, type TextProps } from "react-native-svg";
 
+import { Arabic } from "@/components/Arabic";
 import { Text } from "@/components/Text";
 import { RADIUS, space } from "@/theme/layout";
 import { arabicStyles } from "@/theme/typography";
@@ -36,6 +37,52 @@ const AH = 120;
    style object, so it is pulled off the shared style rather than restated. */
 const AMIRI = arabicStyles.inline.fontFamily;
 
+/*
+  Arabic in a picture, centered on x. iPhone draws it with the picture.
+  react-native-svg on Android sets text a letter at a time, which pulls joined
+  letters over one another, and ignores being given a width (seen on the
+  emulator, 28 Dec 2026). So there it draws nothing, and `ArabicOver` sets the
+  same words on top of the picture as the app's own text.
+*/
+type Drawn = Omit<TextProps, "x" | "y"> & { x: number; y: number; fontSize: number; children: string };
+export function SvgArabic(props: Drawn) {
+  return Platform.OS === "android" ? null : <SvgText {...props} />;
+}
+
+/* Every Arabic word of a picture, wherever it sits in it. */
+function wordsIn(node: ReactNode): Drawn[] {
+  return Children.toArray(node).flatMap((n) => {
+    if (!isValidElement<{ children?: ReactNode }>(n)) return [];
+    return n.type === SvgArabic ? [n.props as unknown as Drawn] : wordsIn(n.props.children);
+  });
+}
+
+/* Amiri's height above and below its baseline, for one unit of size. */
+const ABOVE = 1.124;
+const BELOW = 0.634;
+
+export function ArabicOver({ art }: { art: ReactNode }) {
+  if (Platform.OS !== "android") return null;
+  return (
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={{ position: "absolute", top: space(1), width: AW, height: AH, alignSelf: "center" }}>
+      {wordsIn(art).map((w, k) => {
+        const line = Math.round(w.fontSize * 2.4);
+        const baseline = line / 2 + ((ABOVE - BELOW) / 2) * w.fontSize;
+        return (
+          <Arabic
+            key={k}
+            variant="inline"
+            allowFontScaling={false}
+            style={{ position: "absolute", left: w.x - AW / 2, width: AW, top: w.y - baseline, fontSize: w.fontSize, lineHeight: line, color: w.fill as string, opacity: Number(w.opacity ?? 1) }}
+          >
+            {w.children}
+          </Arabic>
+        );
+      })}
+    </View>
+  );
+}
+
 type Slide = { line: string; art: (t: Theme) => React.ReactNode };
 
 /* A drawn answer option. The width is fixed so four of them read as a column
@@ -56,7 +103,7 @@ function Row({
   );
 }
 
-const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
+export const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
   review: {
     title: "Review",
     slides: [
@@ -73,7 +120,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fill={t.colors.surface}
               stroke={t.colors.rule}
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={70}
               textAnchor="middle"
@@ -82,7 +129,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               بَيْت
-            </SvgText>
+            </SvgArabic>
           </>
         ),
       },
@@ -102,7 +149,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
         line: "Answer a word correctly twice and it stops offering options. From then on it asks you to type the meaning.",
         art: (t) => (
           <>
-            <SvgText
+            <SvgArabic
               x={100}
               y={34}
               textAnchor="middle"
@@ -111,7 +158,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               قَلَم
-            </SvgText>
+            </SvgArabic>
             <Rect
               x={30}
               y={50}
@@ -142,7 +189,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fill={t.colors.surfaceSunk}
               stroke={t.colors.rule}
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={48}
               textAnchor="middle"
@@ -151,7 +198,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               بَيْت
-            </SvgText>
+            </SvgArabic>
             {[46, 84, 122].map((x) => (
               <Rect
                 key={x}
@@ -170,7 +217,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               { x: 99, ch: "بَ" },
               { x: 137, ch: "يْ" },
             ].map((tile) => (
-              <SvgText
+              <SvgArabic
                 key={tile.x}
                 x={tile.x}
                 y={82}
@@ -180,7 +227,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
                 fontFamily={AMIRI}
               >
                 {tile.ch}
-              </SvgText>
+              </SvgArabic>
             ))}
           </>
         ),
@@ -247,7 +294,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               strokeDashoffset={80}
               transform="rotate(-90 100 60)"
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={70}
               textAnchor="middle"
@@ -256,7 +303,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               نَجْم
-            </SvgText>
+            </SvgArabic>
           </>
         ),
       },
@@ -267,7 +314,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
             <Circle cx={100} cy={60} r={38} fill="none" stroke={t.colors.surfaceSunk} strokeWidth={5} />
             {/* Opacity rather than a blur filter: React Native's SVG has no
                 feGaussianBlur, and a faded word says the same thing. */}
-            <SvgText
+            <SvgArabic
               x={100}
               y={70}
               textAnchor="middle"
@@ -277,7 +324,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               نَجْم
-            </SvgText>
+            </SvgArabic>
           </>
         ),
       },
@@ -322,7 +369,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
         line: "A sentence appears with the final harakah on one noun blanked out.",
         art: (t) => (
           <>
-            <SvgText
+            <SvgArabic
               x={100}
               y={56}
               textAnchor="middle"
@@ -331,7 +378,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               البَيْتُ كَبِير
-            </SvgText>
+            </SvgArabic>
             {/* The gap, drawn as the dotted circle the drill itself uses. */}
             <Circle
               cx={100}
@@ -358,25 +405,34 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
                   fill={i === 1 ? t.colors.lapisWash : t.colors.surface}
                   stroke={i === 1 ? t.colors.lapis : t.colors.rule}
                 />
-                <Circle
-                  cx={x}
-                  cy={64}
-                  r={7}
-                  fill="none"
-                  stroke={t.colors.inkFaint}
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
-                />
-                <SvgText
-                  x={x}
-                  y={58}
-                  textAnchor="middle"
-                  fill={t.colors.ink}
-                  fontSize={13}
-                  fontFamily={AMIRI}
-                >
-                  {["َ", "ُ", "ِ", "ً"][i]}
-                </SvgText>
+                {Platform.OS === "android" ? (
+                  /* A mark set on its own floats off the drawn circle there, so the two are one piece of text, as in the drill. */
+                  <SvgArabic x={x} y={65} fill={t.colors.ink} fontSize={16}>
+                    {`◌${["َ", "ُ", "ِ", "ً"][i]}`}
+                  </SvgArabic>
+                ) : (
+                  <>
+                    <Circle
+                      cx={x}
+                      cy={64}
+                      r={7}
+                      fill="none"
+                      stroke={t.colors.inkFaint}
+                      strokeWidth={1}
+                      strokeDasharray="2 3"
+                    />
+                    <SvgArabic
+                      x={x}
+                      y={58}
+                      textAnchor="middle"
+                      fill={t.colors.ink}
+                      fontSize={13}
+                      fontFamily={AMIRI}
+                    >
+                      {["َ", "ُ", "ِ", "ً"][i]}
+                    </SvgArabic>
+                  </>
+                )}
               </G>
             ))}
           </>
@@ -423,7 +479,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fill={t.colors.surface}
               stroke={t.colors.rule}
             />
-            <SvgText
+            <SvgArabic
               x={100}
               y={62}
               textAnchor="middle"
@@ -432,7 +488,7 @@ const SLIDES: Record<HelpTopic, { title: string; slides: Slide[] }> = {
               fontFamily={AMIRI}
             >
               مِفْتاح
-            </SvgText>
+            </SvgArabic>
             <SvgText x={100} y={88} textAnchor="middle" fill={t.colors.inkFaint} fontSize={10}>
               tap to turn
             </SvgText>
@@ -586,6 +642,7 @@ export function Help({
             <Svg width="100%" height={AH} viewBox={`0 0 ${AW} ${AH}`}>
               {slide.art(theme)}
             </Svg>
+            <ArabicOver art={slide.art(theme)} />
           </View>
 
           <View style={s.line}>

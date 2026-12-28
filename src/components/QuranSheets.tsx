@@ -3,6 +3,7 @@ import { FlatList, Modal, Pressable, ScrollView, Switch, View } from "react-nati
 
 import Svg, { Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { BlockRow, Group } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { JUZ_STARTS, SURAHS } from "@/quran/tanzil";
@@ -134,7 +135,7 @@ export function NavigateSheet({
                 <Text variant="label" color="inkSoft">{`${item.ayahs} ayahs`}</Text>
               </View>
               <Text selectable={false} style={s.ar}>
-                {item.ar}
+                {arabicLine(item.ar)}
               </Text>
             </Pressable>
           )}
@@ -161,7 +162,7 @@ export function NavigateSheet({
                 <Text variant="label" color="inkSoft">{`Starts at ${SURAHS[item.surah - 1].en} ${item.surah}:${item.ayah}`}</Text>
               </View>
               <Text selectable={false} style={s.ar}>
-                {SURAHS[item.surah - 1].ar}
+                {arabicLine(SURAHS[item.surah - 1].ar)}
               </Text>
             </Pressable>
           )}

@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn } from "react-native-reanimated";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { Button } from "@/components/Button";
 import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
@@ -70,7 +71,7 @@ export function ResultPreview({
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: space(1.5) }}>
               <View style={{ alignItems: "center", gap: 2 }}>
                 <Text selectable={false} style={s.ar}>
-                  {x.ar}
+                  {arabicLine(x.ar)}
                 </Text>
                 <Text variant="pageTitle" style={{ textAlign: "center" }}>
                   {x.en}

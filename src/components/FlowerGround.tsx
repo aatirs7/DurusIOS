@@ -14,6 +14,7 @@ import { windStir, windT, windX } from "@/onboarding/wind";
 import { SceneGround } from "@/scenes/SceneGround";
 import { isPrivateKey } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
+import { fromTop } from "@/lib/windowTop";
 
 /*
   The Flower theme's ground (owner, 14 Dec): the onboarding garden behind the
@@ -96,7 +97,7 @@ export function FlowerGround({ calm = false, frost = false }: { calm?: boolean; 
      status bar: a screen measured mid slide (a sheet rising) must not throw the sky off the top. */
   const box = useRef<View>(null);
   const [off, setOff] = useState(0);
-  const measure = () => box.current?.measureInWindow?.((_x, y) => setOff(Number.isFinite(y) ? Math.min(top, Math.max(0, y)) : 0));
+  const measure = () => box.current?.measureInWindow?.((_x, y) => setOff(Number.isFinite(y) ? Math.min(top, Math.max(0, fromTop(y, top))) : 0));
   return (
     <View ref={box} onLayout={measure} pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={{ position: "absolute", top: -off, left: 0, width: w, height: h, backgroundColor: GROUND_SKY.mid }}>

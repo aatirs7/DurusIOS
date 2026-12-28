@@ -11,12 +11,12 @@ import {
   ThemeProvider as NavThemeProvider,
 } from "@react-navigation/native";
 import { useFonts } from "expo-font";
-import { Stack, usePathname } from "expo-router";
+import { Stack, useNavigationContainerRef, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { AppState, Appearance, Text as RNText, View } from "react-native";
+import { AppState, Appearance, Platform, Text as RNText, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -25,6 +25,8 @@ import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { ProgressBackupGate } from "@/components/ProgressBackupGate";
 import { UsageGate } from "@/components/UsageGate";
+import { OneRoot } from "@/components/OneRoot";
+import { oneCopy } from "@/lib/oneCopy";
 import { AwayReminder } from "@/components/AwayReminder";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
@@ -145,6 +147,8 @@ export default function RootLayout() {
   const migration = useDurusMigrations();
   /* The page in front, for what may only happen on a main tab. */
   const pathname = usePathname();
+  const nav = useNavigationContainerRef();
+  const once = useMemo(() => oneCopy(() => nav.getRootState()), [nav]);
   const at = useRef(pathname);
   at.current = pathname;
 
@@ -202,7 +206,8 @@ export default function RootLayout() {
       /* null is the documented way to hand appearance back to the system.
          React Native's ColorSchemeName type omits it, so the cast is about a
          narrow type rather than an unsafe call. */
-      Appearance.setColorScheme?.(null as unknown as "light");
+      /* Android's native side stops the app on null: there the word for it is "unspecified". */
+      Appearance.setColorScheme?.(Platform.OS === "android" ? "unspecified" : (null as unknown as "light"));
     } else {
       /* Flower is a light look as far as iOS is concerned. */
       Appearance.setColorScheme?.(theme.ground !== "plain" ? (theme.dark ? "dark" : "light") : choice === "flower" ? "light" : choice);
@@ -389,6 +394,7 @@ export default function RootLayout() {
       migrations, the seed and the local account row - never on Clerk, whose
       isLoaded can require a network round trip.
     */
+    <OneRoot>
     <ClerkProvider
       publishableKey={process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!}
       tokenCache={tokenCache}
@@ -415,11 +421,11 @@ export default function RootLayout() {
               {/* One copy of each page at most: a second tap while a page is still
                   opening no longer opens it twice (the owner, 13 Dec 2026). */}
               {["settings", "settings/learning", "settings/reminders", "settings/prayer", "settings/phone", "settings/offline", "widgets", "settings/account", "settings/help", "about", "stats", "quiz", "revise", "bookmarks", "recite", "recite-lab", "prompts", "paste", "sign-in", "numbers"].map((name) => (
-                <Stack.Screen key={name} name={name} dangerouslySingular />
+                <Stack.Screen key={name} name={name} dangerouslySingular={once} />
               ))}
-              <Stack.Screen name="surah/[n]" dangerouslySingular={(_, params) => String(params.n ?? "")} />
+              <Stack.Screen name="surah/[n]" dangerouslySingular={once === true ? (_, params) => String(params.n ?? "") : once} />
               {/* The reader's page turns into the mushaf and back by a fade of its own (owner, 17 Dec), so nothing slides. */}
-              <Stack.Screen name="mushaf" options={{ animation: "none" }} dangerouslySingular />
+              <Stack.Screen name="mushaf" options={{ animation: "none" }} dangerouslySingular={once} />
               {/* Pages that swipe sideways themselves keep the edge-only back swipe. */}
               <Stack.Screen name="adhkar/[time]" options={{ fullScreenGestureEnabled: false }} />
               <Stack.Screen name="onboarding" options={{ fullScreenGestureEnabled: false }} />
@@ -430,11 +436,11 @@ export default function RootLayout() {
               />
               {/* Spec section 7.4: motion is limited to four animations, so
                 entering a drill does not slide. */}
-              <Stack.Screen name="review" options={{ animation: "none" }} dangerouslySingular />
-              <Stack.Screen name="speed" options={{ animation: "none" }} dangerouslySingular />
-              <Stack.Screen name="cases" options={{ animation: "none" }} dangerouslySingular />
-              <Stack.Screen name="cards" options={{ animation: "none" }} dangerouslySingular />
-              <Stack.Screen name="words" options={{ animation: "none" }} dangerouslySingular />
+              <Stack.Screen name="review" options={{ animation: "none" }} dangerouslySingular={once} />
+              <Stack.Screen name="speed" options={{ animation: "none" }} dangerouslySingular={once} />
+              <Stack.Screen name="cases" options={{ animation: "none" }} dangerouslySingular={once} />
+              <Stack.Screen name="cards" options={{ animation: "none" }} dangerouslySingular={once} />
+              <Stack.Screen name="words" options={{ animation: "none" }} dangerouslySingular={once} />
             </Stack>
             {/* A sibling ABOVE the Stack, so the app is already mounted
               underneath and the fade reveals a finished screen rather than an
@@ -455,5 +461,6 @@ export default function RootLayout() {
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </ClerkProvider>
+    </OneRoot>
   );
 }

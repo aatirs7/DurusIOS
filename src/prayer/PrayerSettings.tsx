@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch } from "react-native";
 
+import { PRAYER_PLACE_HINT, prayerFooter } from "@/lib/platformWords";
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
@@ -34,11 +35,11 @@ export function PrayerSettings() {
   return (
     <Group
       title="Prayer times"
-      footer={`Worked out on this phone from where you are. Add the widgets from the Home Screen or Lock Screen: press and hold, then Edit or Customize, and look for Durus.${hadithWidgetAvailable() ? " The Lock Screen also has a daily hadith." : ""}`}
+      footer={prayerFooter(hadithWidgetAvailable())}
     >
       <LinkRow
         label={place ? place.name : "Use my location"}
-        hint={busy ? "Finding where you are" : place ? "Tap to update" : "For prayer times and the widgets"}
+        hint={busy ? "Finding where you are" : place ? "Tap to update" : PRAYER_PLACE_HINT}
         onPress={async () => {
           setBusy(true);
           const r = await locate();

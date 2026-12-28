@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Keyboard, Pressable, TextInput, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { BOOKMARK_PATH } from "@/components/BookmarkGlyph";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
@@ -231,7 +232,7 @@ export default function Read() {
               {`Go to ${place.surah}:${place.ayah}`}
             </Text>
             <Text selectable={false} style={[s.ar, { fontSize: 28, lineHeight: 52 }]}>
-              {SURAHS[place.surah - 1].ar}
+              {arabicLine(SURAHS[place.surah - 1].ar)}
             </Text>
             <Text>{`${SURAHS[place.surah - 1].en}, ayah ${place.ayah}`}</Text>
           </Glass>
@@ -263,7 +264,7 @@ export default function Read() {
               selectable={false}
               style={[s.ar, { fontSize: 28, lineHeight: 52 }]}
             >
-              {SURAHS[lastRead.surah - 1].ar}
+              {arabicLine(SURAHS[lastRead.surah - 1].ar)}
             </Text>
             <Text>{`${SURAHS[lastRead.surah - 1].en}, ayah ${lastRead.ayah}`}</Text>
           </Glass>
@@ -358,7 +359,7 @@ export default function Read() {
                   >{`From ${SURAHS[item.surah - 1].en} ${item.surah}:${item.ayah}`}</Text>
                 </View>
                 <Text selectable={false} style={s.ar}>
-                  {SURAHS[item.surah - 1].ar}
+                  {arabicLine(SURAHS[item.surah - 1].ar)}
                 </Text>
               </Glass>
             </Pressable>
@@ -408,7 +409,7 @@ export default function Read() {
                 </View>
                 <View style={s.right}>
                   <Text selectable={false} style={s.ar}>
-                    {item.ar}
+                    {arabicLine(item.ar)}
                   </Text>
                   {f.m > 0 || f.u > 0 ? (
                     <View style={s.bars}>

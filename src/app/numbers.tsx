@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { arabicLine } from "@/lib/arabicLine";
 import { Arabic } from "@/components/Arabic";
 import { BackBar } from "@/components/BackBar";
 import { Button } from "@/components/Button";
@@ -154,7 +155,7 @@ export default function Numbers() {
 
               <View style={s.meta}>
                 <Arabic variant="inline" color="inkSoft">
-                  {stage.titleAr}
+                  {arabicLine(stage.titleAr)}
                 </Arabic>
               </View>
 

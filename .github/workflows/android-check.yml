@@ -1,0 +1,57 @@
+name: Android check
+
+# Installs the Android test build on an emulator, walks the app and keeps a
+# picture of every screen. No account is used. The build's address is a secret
+# so that it does not show in this public log.
+
+on:
+  push:
+    branches: [android]
+    paths:
+      - ".github/workflows/android-check.yml"
+      - ".github/android-check/**"
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, drills]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the build
+        env:
+          URL: ${{ secrets.ANDROID_CHECK_APK }}
+        run: |
+          test -n "$URL" || { echo "No build address yet"; exit 1; }
+          curl -sSfL --retry 3 -o app.apk "$URL"
+          ls -l app.apk
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: adb install app.apk && python3 .github/android-check/tour.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-shots-${{ matrix.part }}
+          path: shots
+          retention-days: 5

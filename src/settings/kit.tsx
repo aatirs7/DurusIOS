@@ -12,6 +12,7 @@ import { db } from "@/data/client";
 import { syncReminders } from "@/data/reminders";
 import { getSettingsFor, updateSettings } from "@/data/settings";
 import { requestPermission } from "@/lib/notifications";
+import { SYSTEM_SETTINGS } from "@/lib/platformWords";
 import { useSession } from "@/state/session";
 import { pendingCount } from "@/sync/engine";
 import { MARGIN, space } from "@/theme/layout";
@@ -168,7 +169,7 @@ export const reminderSwitch = (apply: (on: boolean) => void) => async (next: boo
     if (!granted) {
       Alert.alert(
         "Notifications are off",
-        "Durus cannot schedule reminders until notifications are allowed for it in iOS Settings.",
+        `Durus cannot schedule reminders until notifications are allowed for it in ${SYSTEM_SETTINGS}.`,
       );
       return;
     }

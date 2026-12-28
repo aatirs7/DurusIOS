@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, Platform, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { HardwareBack } from "@/components/HardwareBack";
 import { Text } from "@/components/Text";
 import { space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -97,8 +98,17 @@ export function BackBar({
     ]);
   };
 
+  /* Android's own back does what this bar does: asks first in a drill, and
+     falls back to a real page when there is nothing behind this one. */
+  const onHardwareBack = () => {
+    if (!confirm && router.canGoBack()) return false;
+    onPress();
+    return true;
+  };
+
   return (
     <View style={s.bar}>
+      {Platform.OS === "android" ? <HardwareBack onBack={onHardwareBack} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label === "Back" ? "Go back" : "Leave this drill"}

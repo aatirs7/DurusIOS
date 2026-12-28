@@ -12,6 +12,7 @@ import { ReciteModel } from "@/components/ReciteModel";
 import { useFollowScroll } from "@/components/useFollowScroll";
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
+import { RECITE_NEEDS } from "@/lib/platformWords";
 import { FREE_BASMALA, ayahList, cleanAyahs, countStrikes, failed, givesPartialCredit, offTrack, partWords, slipsLine, strikeLimit, testParts, testView, wordKey, type TestPart, type TestResult } from "@/quran/memoTest";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay } from "@/quran/text";
@@ -334,7 +335,7 @@ export function MemorizeTest({
 
         {!r.available ? (
           <View style={s.card}>
-            <Text style={{ textAlign: "center" }}>Reciting needs the latest version of Durus from the App Store.</Text>
+            <Text style={{ textAlign: "center" }}>{RECITE_NEEDS}</Text>
           </View>
         ) : r.model.kind !== "ready" ? (
           <ReciteModel />

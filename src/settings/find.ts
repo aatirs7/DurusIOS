@@ -1,4 +1,6 @@
-import { studioOpen } from "@/widgets/sync";
+import { Platform } from "react-native";
+
+import { liveAvailable, studioOpen } from "@/widgets/sync";
 
 /*
   Every setting, by the words someone would look for it with (owner, 18 Dec:
@@ -70,6 +72,8 @@ export function findSettings(typed: string, index: readonly Found[] = SETTINGS_I
   const hit = index.filter((x) => {
     /* Hidden with the widget studio (src/widgets/sync.ts studioOpen). */
     if (x.href === "/widgets" && !studioOpen()) return false;
+    /* Android has no Live Activity. */
+    if (Platform.OS === "android" && x.label === "Next prayer on the Lock Screen" && !liveAvailable()) return false;
     const hay = `${x.label} ${x.words} ${x.where}`.toLowerCase();
     return parts.every((p) => hay.includes(p));
   });

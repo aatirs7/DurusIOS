@@ -8,6 +8,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-nat
 import { useTabTop } from "@/components/TabSafe";
 import { GlassGrid } from "@/onboarding/Garden";
 import { SCENE_SKY, THEMES, withAlpha, type PrivateKey } from "@/theme/tokens";
+import { fromTop } from "@/lib/windowTop";
 
 import { Guard } from "./Guard";
 
@@ -114,7 +115,7 @@ export function SceneGround({ look, dark, calm = false, frost = false, words }: 
   const top = useTabTop();
   const box = useRef<View>(null);
   const [off, setOff] = useState(0);
-  const measure = () => box.current?.measureInWindow?.((_x, y) => setOff(Number.isFinite(y) ? Math.min(top, Math.max(0, y)) : 0));
+  const measure = () => box.current?.measureInWindow?.((_x, y) => setOff(Number.isFinite(y) ? Math.min(top, Math.max(0, fromTop(y, top))) : 0));
   const sky = SCENE_SKY[look];
   const scene = SCENES[look];
   const id = `sceneSky-${look}`;

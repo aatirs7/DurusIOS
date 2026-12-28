@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { requireOptionalNativeModule } from "expo-modules-core";
+import { Platform } from "react-native";
 
 import { dayOf } from "@/lib/usage";
 
@@ -142,6 +143,8 @@ async function readAsk(): Promise<ReviewAsk> {
 
 /* Whether to ask now. Never throws. */
 export async function shouldAskForReview(now = Date.now()): Promise<boolean> {
+  /* The ask opens the App Store. Android waits until Durus is on Google Play. */
+  if (Platform.OS === "android") return false;
   try {
     return reviewAskDue(await readAsk(), (await read()).days.length, now);
   } catch {
