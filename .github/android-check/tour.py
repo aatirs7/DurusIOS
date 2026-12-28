@@ -379,3 +379,5 @@ noise = re.compile(r"uiautomator|/chatty|HWUI|EGL_emulation|gralloc|goldfish|Ope
 print("Frames:", adb("shell", "dumpsys", "gfxinfo", PKG).decode(errors="replace")[:900])
 print("PROBLEMS:", problems or "none")
 sys.exit(1 if problems else 0)
+
+# Last walk: whole pixels under the Quran faces.

@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { PixelRatio, Platform } from "react-native";
 
 import { quranRoom } from "@/theme/quranRoom";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
@@ -18,8 +18,25 @@ it("gives the Quran face room above and below on Android and moves nothing", () 
   const r = quranRoom([card, { marginBottom: 6, paddingVertical: 4 }]) as Record<string, number>;
   expect(r.paddingBottom).toBeGreaterThan(30);
   expect(r.paddingTop).toBeGreaterThan(20);
-  expect(r.paddingBottom + r.marginBottom).toBe(10);
-  expect(r.paddingTop + r.marginTop).toBe(4);
+  expect(r.paddingBottom + r.marginBottom).toBeCloseTo(10, 6);
+  expect(r.paddingTop + r.marginTop).toBeCloseTo(4, 6);
+});
+
+it("asks for whole pixels on any screen, which Android's rounding down keeps", () => {
+  on("android");
+  for (const d of [1.5, 2, 2.625, 2.8125, 3, 3.5]) {
+    const spy = jest.spyOn(PixelRatio, "get").mockReturnValue(d);
+    for (const size of [20, 22, 26, 30, 64]) {
+      const r = quranRoom({ fontFamily: FONTS.quran, fontSize: size, lineHeight: Math.round(size * 1.8) }) as Record<string, number>;
+      for (const p of [r.paddingTop, r.paddingBottom]) {
+        /* As the phone does it, in 32 bit numbers. */
+        const px = Math.fround(Math.fround(p) * Math.fround(d));
+        expect(px - Math.floor(px)).toBeLessThan(0.00005);
+        expect(Math.floor(px)).toBe(Math.round(p * d));
+      }
+    }
+    spy.mockRestore();
+  }
 });
 
 it("covers every face the reader can choose, at its tightest spacing", () => {

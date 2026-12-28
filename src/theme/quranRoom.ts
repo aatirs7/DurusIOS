@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, type StyleProp, type TextStyle } from "react-native";
+import { PixelRatio, Platform, StyleSheet, type StyleProp, type TextStyle } from "react-native";
 
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
 
@@ -30,6 +30,14 @@ const FACES: Record<string, Face> = {
   [QURAN_FONTS.lateef.family]: face(0.946, 0.5),
 };
 
+/*
+  Whole pixels only. React Native rounds a text's padding down and its box up,
+  and when the two are a pixel apart Android cuts at the padding after all, as
+  if there were no room. The sliver keeps the rounding down from losing one.
+*/
+const SLIVER = 0.00002;
+const whole = (dp: number) => (Math.ceil(dp * PixelRatio.get() - 0.001) + SLIVER) / PixelRatio.get();
+
 const first = (...v: unknown[]) => v.find((x) => x !== undefined && x !== null) ?? 0;
 
 export function quranRoom(style: StyleProp<TextStyle>): TextStyle | null {
@@ -50,5 +58,7 @@ export function quranRoom(style: StyleProp<TextStyle>): TextStyle | null {
     first(s.marginBottom, s.marginVertical, s.margin),
   ];
   if (!v.every((x): x is number => typeof x === "number")) return null;
-  return { paddingTop: v[0] + up, paddingBottom: v[1] + down, marginTop: v[2] - up, marginBottom: v[3] - down };
+  const top = whole(v[0] + up);
+  const foot = whole(v[1] + down);
+  return { paddingTop: top, paddingBottom: foot, marginTop: v[2] + v[0] - top, marginBottom: v[3] + v[1] - foot };
 }
