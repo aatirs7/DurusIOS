@@ -1,0 +1,45 @@
+name: Recite scores
+
+# Scores kept from an earlier Recite check, scored again with a changed question.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/recite-score.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  score:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [2a, 2b, 3a, 3b, 4a, 4b, 6a, 6b, 7a, 7b, 9a, 9b, 12a, 12b]
+    env:
+      WORK: ${{ github.workspace }}/work
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: raw-${{ matrix.part }}
+          path: work/out
+          run-id: 52210544982
+          github-token: ${{ github.token }}
+      - run: |
+          cd scripts/recite-bench/cloud && npm install --no-audit --no-fund --silent
+          ls "$WORK/out"/*.jsonl | xargs -n1 basename | sed 's/\.jsonl$//' | xargs -n 6 -P 4 npx tsx score.mts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scores-${{ matrix.part }}
+          path: work/out/*.sc.jsonl
+          retention-days: 14
