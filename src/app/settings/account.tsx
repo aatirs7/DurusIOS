@@ -1,13 +1,12 @@
-import { useAuth, useUser } from "@clerk/clerk-expo";
+import { useAuth } from "@clerk/clerk-expo";
 import { File, Paths } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { deleteDatabaseSync } from "expo-sqlite";
 import { useCallback, useState } from "react";
-import { Alert, Platform, Share } from "react-native";
+import { Alert, Platform, Share, Switch } from "react-native";
 
 import { Field } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
-import { Text } from "@/components/Text";
 import { bootOnce, resetBootCache } from "@/data/boot";
 import { DB_NAME, db, sqlite } from "@/data/client";
 import { exportAll } from "@/data/export";
@@ -16,24 +15,32 @@ import { getSettingsFor } from "@/data/settings";
 import { refreshWordsKnown } from "@/data/words";
 import { wipeAllTables } from "@/data/wipe";
 import { setHapticsEnabled } from "@/lib/haptics";
+import { backupLine } from "@/lib/platformWords";
 import { saveCopy } from "@/lib/saveCopy";
 import { noteSignedOutByHand } from "@/lib/signBack";
-import { SettingsPage, syncLine } from "@/settings/kit";
+import { ago } from "@/quran/progress";
+import { SettingsPage, syncLine, useSwitchColors } from "@/settings/kit";
 import { clearDeviceStores } from "@/state/clear";
 import { usePrefs } from "@/state/prefs";
 import { useSession } from "@/state/session";
 import { deleteAccount } from "@/sync/deleteAccount";
 import { syncNow } from "@/sync/engine";
+import { backupProgress, deleteBackup, useLastBackup } from "@/sync/progressBackup";
 
-/* Settings, Account and data: sync, sign out, export, and deleting the account. */
+/* Settings, Account and backup: sync, sign out, backup, usage counts, export, and deleting the account. */
 export default function AccountSettings() {
   const router = useRouter();
   const profileId = useSession((st) => st.activeProfileId);
   const resetSession = useSession((st) => st.reset);
   const setActiveProfile = useSession((st) => st.setActiveProfile);
-  const devTools = usePrefs((st) => st.devTools);
+  const sw = useSwitchColors();
+  const backupOff = usePrefs((st) => st.backupOff);
+  const setBackupOff = usePrefs((st) => st.setBackupOff);
+  const lastBackup = useLastBackup();
+  const usageOff = usePrefs((st) => st.usageOff) === true;
+  const setUsageOffPref = usePrefs((st) => st.setUsageOff);
   const { isSignedIn, getToken, signOut } = useAuth();
-  const { user } = useUser();
+  const token = isSignedIn ? getToken : undefined;
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -124,15 +131,10 @@ export default function AccountSettings() {
   if (profileId === null) return null;
 
   return (
-    <SettingsPage title="Account and data" fallback="/settings">
-      <Group title="Account" footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account, your progress can come back only on this phone. Sign in to take it to a new one."}>
+    <SettingsPage title="Account and backup" fallback="/settings">
+      <Group footer={isSignedIn ? syncLine(profileId, syncTick) : "Without an account, your progress can come back only on this phone. Sign in to take it to a new one."}>
         {isSignedIn ? (
           <>
-            <Field label="Signed in">
-              <Text variant="label" color="inkSoft" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {user?.primaryEmailAddress?.emailAddress ?? ""}
-              </Text>
-            </Field>
             <LinkRow
               label={syncing ? "Syncing…" : "Sync now"}
               chevron={false}
@@ -183,9 +185,47 @@ export default function AccountSettings() {
         )}
       </Group>
 
-      <Group title="Your data" footer="The export is everything this profile has answered, as a JSON file.">
+      <Group title="Your data">
+        {/* Progress backup (src/sync/progressBackup.ts). */}
+        <Field
+          label="Back up my progress"
+          hint={
+            backupOff
+              ? "Off. Your marks are only on this phone."
+              : `${backupLine(!!isSignedIn)}${lastBackup ? ` Backed up ${ago(lastBackup, Date.now())}.` : ""}`
+          }
+        >
+          <Switch
+            value={!backupOff}
+            onValueChange={(on) => {
+              if (on) {
+                setBackupOff(false);
+                void backupProgress(token);
+                return;
+              }
+              Alert.alert("Turn off backup?", "The copy on the Durus server is deleted. Your marks stay on this phone.", [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Turn off",
+                  style: "destructive",
+                  onPress: () => {
+                    setBackupOff(true);
+                    void deleteBackup(token).then((ok) => {
+                      if (!ok) Alert.alert("Not deleted yet", "Durus could not reach its server. Turn backup on and off again when you are online.");
+                    });
+                  },
+                },
+              ]);
+            }}
+            trackColor={sw}
+          />
+        </Field>
+        <Field label="Share usage counts" hint="How often each screen is opened, added up over every phone. No account, no device, nothing you type.">
+          <Switch value={!usageOff} onValueChange={(on) => setUsageOffPref(!on)} trackColor={sw} />
+        </Field>
         <LinkRow
-          label={busy ? "Preparing…" : "Export all data"}
+          label={busy ? "Preparing…" : "Export my data"}
+          hint="Every answer you have given, as a file"
           chevron={false}
           disabled={busy}
           onPress={async () => {
@@ -206,7 +246,6 @@ export default function AccountSettings() {
             }
           }}
         />
-        {devTools ? <LinkRow label="Add cards from a pasted block" onPress={() => router.push("/paste")} /> : null}
       </Group>
 
       {/*

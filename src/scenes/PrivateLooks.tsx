@@ -13,7 +13,7 @@ import { useTheme } from "@/theme/useTheme";
 import { SCENES } from "./index";
 
 /*
-  The private looks, under the three in Settings (owner, 17 Dec). Drawn only
+  The private looks, in "Your themes" under the three in Settings (owner, 17 and 28 Dec), three to a row. Drawn only
   for an account that has some: for everyone else this is nothing at all.
   Plain glyphs with a name, no boxes; the one worn is in full ink.
 */
@@ -24,7 +24,7 @@ export function PrivateLooks() {
   const setPrivateLook = useThemeChoice((s) => s.setPrivateLook);
   if (looks.length === 0) return null;
   return (
-    <View testID="private-looks" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space(2), rowGap: space(1) }}>
+    <View testID="private-looks" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", rowGap: space(0.5) }}>
       {looks.map((k) => {
         const on = theme.key === k;
         const color = on ? theme.colors.ink : theme.colors.inkSoft;
@@ -40,10 +40,10 @@ export function PrivateLooks() {
               haptics.select();
               switchTheme(theme.key, k, () => setPrivateLook(k), still);
             }}
-            style={({ pressed }) => ({ alignItems: "center", gap: 4, minWidth: 92, paddingVertical: space(0.75), opacity: pressed ? 0.6 : 1 })}
+            style={({ pressed }) => ({ alignItems: "center", gap: 4, width: "33.3%", paddingHorizontal: 3, paddingVertical: space(0.75), opacity: pressed ? 0.6 : 1 })}
           >
             <Glyph color={color} size={24} />
-            <Text variant="label" style={{ color, textAlign: "center" }}>
+            <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color, textAlign: "center" }}>
               {PRIVATE_NAMES[k]}
             </Text>
           </Pressable>

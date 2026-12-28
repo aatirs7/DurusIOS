@@ -53,7 +53,7 @@ export default function LearningSettings() {
   return (
     <SettingsPage title="Learning" fallback="/settings">
       {/* Where you are in the course. The book is a choice only once a second book has lessons on the phone. */}
-      <Group title="Arabic course">
+      <Group>
         <Field label="Book">
           {choice ? (
             <Segmented<string>

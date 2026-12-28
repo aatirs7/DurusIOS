@@ -31,10 +31,7 @@ export default function ReminderSettings() {
             trackColor={sw}
           />
         </Field>
-      </Group>
-
-      <Group>
-        <Field label="Study reminder" hint="A time to sit down, once or twice a day">
+        <Field label="Study reminder" hint="Once or twice a day">
           <Switch
             value={config.remindersOn}
             disabled={!remindersAvailable()}
@@ -62,19 +59,21 @@ export default function ReminderSettings() {
         ) : null}
       </Group>
 
-      <Group>
-        <LinkRow
-          label="Try a reminder now"
-          chevron={false}
-          onPress={async () => {
-            const ok = await sendTestReminder();
-            Alert.alert(
-              ok ? "On its way" : "Could not schedule",
-              ok ? "It will arrive in about five seconds." : `Notifications are not allowed for Durus. Turn them on in ${SYSTEM_SETTINGS}.`,
-            );
-          }}
-        />
-      </Group>
+      {adhkarReminder || config.remindersOn ? (
+        <Group>
+          <LinkRow
+            label="Try a reminder now"
+            chevron={false}
+            onPress={async () => {
+              const ok = await sendTestReminder();
+              Alert.alert(
+                ok ? "On its way" : "Could not schedule",
+                ok ? "It will arrive in about five seconds." : `Notifications are not allowed for Durus. Turn them on in ${SYSTEM_SETTINGS}.`,
+              );
+            }}
+          />
+        </Group>
+      ) : null}
     </SettingsPage>
   );
 }

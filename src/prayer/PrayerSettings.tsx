@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Switch } from "react-native";
 
@@ -8,7 +7,7 @@ import { Group, LinkRow } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
-import { hadithWidgetAvailable, liveAvailable, studioOpen } from "@/widgets/sync";
+import { hadithWidgetAvailable, liveAvailable } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
 import { asrFor, METHODS, methodFor } from "./times";
@@ -34,7 +33,6 @@ export function PrayerSettings() {
   const label = METHODS.find((x) => x.value === m)?.label ?? m;
   return (
     <Group
-      title="Prayer times"
       footer={prayerFooter(hadithWidgetAvailable())}
     >
       <LinkRow
@@ -76,10 +74,8 @@ export function PrayerSettings() {
               onChange={(v) => setAsr(v === asrFor(place.country) ? null : v)}
             />
           </Field>
-          {/* Everything about how the widgets look is in the widget studio (owner, 19 Dec). */}
-          {studioOpen() ? <LinkRow label="Widget studio" hint="Colors, effects and what each widget shows" onPress={() => router.push("/widgets" as never)} /> : null}
           {liveAvailable() ? (
-            <Field label="Next prayer on the Lock Screen" hint="A Live Activity with a countdown, updated each time you open Durus">
+            <Field label="Next prayer on the Lock Screen" hint="A countdown, updated each time you open Durus">
               <Switch value={live} onValueChange={setLive} trackColor={sw} />
             </Field>
           ) : null}

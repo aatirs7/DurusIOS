@@ -48,9 +48,9 @@ export function OfflineRecitation() {
   const someSurahs = some.reduce((n, x) => n + x.surahs, 0);
   const someMb = Math.max(1, Math.round(some.reduce((n, x) => n + x.bytes, 0) / 1_000_000));
   return (
-    <Group title="Listen offline" footer="One reciter is saved at a time. To save a different one, choose it under Reciter first.">
+    <Group title="Listen offline" footer="One reciter is saved at a time: the one chosen below.">
       {/* Named for the reciter chosen (owner, 18 Dec: it read as if only Mishari could be saved). */}
-      <Field label={`Download ${reciterName(reciterId)}`} hint={`The whole Quran, about ${reciterSize(reciterId)}, so listening works without a connection. Keep Durus open while it downloads`}>
+      <Field label={`Download ${reciterName(reciterId)}`} hint={`The whole Quran, about ${reciterSize(reciterId)}. Keep Durus open while it downloads`}>
         <Switch
           value={on}
           onValueChange={(next) => {

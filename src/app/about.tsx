@@ -232,7 +232,7 @@ export default function About() {
           delayLongPress={800}
           onLongPress={() => {
             setDevTools(!devTools);
-            Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, under Backup, haptics and motion.");
+            Alert.alert(devTools ? "Developer rows hidden" : "Developer rows shown", "In Settings, under Help and about.");
           }}
         >
           <Text variant="eyebrow" color="inkSoft">

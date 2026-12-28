@@ -14,7 +14,7 @@ describe("findSettings", () => {
     expect(findSettings("zzzz")).toEqual([]);
   });
   it("every entry opens a real page", () => {
-    const pages = new Set(["/settings/offline", "/settings/learning", "/settings/reminders", "/settings/prayer", "/settings/phone", "/settings/account", "/settings/help", "/read", "/widgets", "/settings"]);
+    const pages = new Set(["/settings/offline", "/settings/learning", "/settings/reminders", "/settings/prayer", "/settings/account", "/settings/help", "/read", "/widgets", "/settings"]);
     for (const x of SETTINGS_INDEX) expect(pages.has(x.href)).toBe(true);
   });
 });
