@@ -147,3 +147,9 @@ export function setProfileName(db: Db, profileId: number, name: string) {
 export function activeAccount(db: Db) {
   return db.select().from(account).where(eq(account.isActive, true)).get() ?? null;
 }
+
+/* Whether an account has been signed in on this phone. "active": it was not signed out by hand here. */
+export function hadAccount(db: Db): "active" | "inactive" | null {
+  if (activeAccount(db)) return "active";
+  return db.select().from(account).get() ? "inactive" : null;
+}

@@ -36,6 +36,7 @@ import { TimeGate } from "@/components/TimeGate";
 import { ThemeFade } from "@/components/ThemeFade";
 import { GiftHost } from "@/gift/GiftHost";
 import { ReviewAsk } from "@/components/ReviewAsk";
+import { SignBackAsk } from "@/components/SignBackAsk";
 import { IntroFilms } from "@/components/intro/IntroFilms";
 import { PinIntro } from "@/components/PinIntro";
 import { Screen } from "@/components/Screen";
@@ -450,6 +451,7 @@ export default function RootLayout() {
             <ThemeFade />
             {/* The gift that goes with the private looks: nothing for anyone without it. */}
             <GiftHost />
+            <SignBackAsk />
             <ReviewAsk />
             <WrappedHost />
             <IntroFilms />

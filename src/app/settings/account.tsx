@@ -17,6 +17,7 @@ import { refreshWordsKnown } from "@/data/words";
 import { wipeAllTables } from "@/data/wipe";
 import { setHapticsEnabled } from "@/lib/haptics";
 import { saveCopy } from "@/lib/saveCopy";
+import { noteSignedOutByHand } from "@/lib/signBack";
 import { SettingsPage, syncLine } from "@/settings/kit";
 import { clearDeviceStores } from "@/state/clear";
 import { usePrefs } from "@/state/prefs";
@@ -163,6 +164,7 @@ export default function AccountSettings() {
                     style: "destructive",
                     onPress: () => {
                       void (async () => {
+                        await noteSignedOutByHand();
                         await signOut();
                         /* Off this page first, so Welcome replaces Settings as it did
                            when sign out lived there, and a back swipe does not land
