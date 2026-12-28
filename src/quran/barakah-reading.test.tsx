@@ -5,7 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import AdhkarWalk from "@/app/adhkar/[time]";
 
 import Barakah from "@/app/(tabs)/barakah";
-import { ADHKAR, adhkarFor, pick } from "@/barakah/adhkar";
+import { A_DAY, ADHKAR, EVERY_DAY, adhkarFor, adhkarOn, pick } from "@/barakah/adhkar";
 import { SURAHS } from "@/quran/tanzil";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
@@ -65,6 +65,28 @@ describe("adhkar walkthrough content", () => {
   });
 });
 
+describe("a day's adhkar", () => {
+  const days = (n: number) => Array.from({ length: n }, (_, k) => new Date(Date.UTC(2026, 11, 28 + k)).toISOString().slice(0, 10));
+  it("changes from day to day, keeps three every day, and leaves none out", () => {
+    for (const t of ["morning", "evening"] as const) {
+      const all = adhkarFor(t).map((d) => d.id);
+      const sets = days(30).map((day) => {
+        const { list, today } = adhkarOn(t, day);
+        expect(today).toBe(EVERY_DAY.length + A_DAY);
+        /* Every one is still there, once. */
+        expect(list.map((d) => d.id).sort()).toEqual([...all].sort());
+        const ids = list.slice(0, today).map((d) => d.id);
+        for (const id of EVERY_DAY) expect(ids).toContain(id);
+        /* The same all day. */
+        expect(adhkarOn(t, day).list.map((d) => d.id)).toEqual(list.map((d) => d.id));
+        return ids;
+      });
+      for (let k = 1; k < sets.length; k++) expect(sets[k]).not.toEqual(sets[k - 1]);
+      expect(new Set(sets.slice(0, 5).flat()).size).toBe(all.length);
+    }
+  });
+});
+
 describe("adhkar walkthrough screen", () => {
   beforeEach(() => {
     useBarakah.setState({ _hydrated: true, events: [], tracked: ["eveningAdhkar"], since: localToday(), adhkarRun: null });
@@ -77,9 +99,17 @@ describe("adhkar walkthrough screen", () => {
       </SafeAreaProvider>,
     );
     expect(screen.getAllByText("Ayat al-Kursi").length).toBeGreaterThan(0);
-    const n = adhkarFor("evening").length;
+    /* Today's few are the day's adhkar; the rest are there for whoever wants them. */
+    const n = EVERY_DAY.length + A_DAY;
+    expect(screen.getByText(`1 of ${n}`)).toBeTruthy();
     for (let k = 0; k < n; k++) await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
     expect(screen.getByText("Evening adhkar complete")).toBeTruthy();
     expect(useBarakah.getState().events.some((e) => e.practiceId === "eveningAdhkar" && e.value === 1)).toBe(true);
+    const all = adhkarFor("evening").length;
+    await act(async () => fireEvent.press(screen.getByText(`Say the other ${all - n} too`)));
+    expect(screen.getByText(`${n + 1} of ${all}`)).toBeTruthy();
+    for (let k = n; k < all; k++) await act(async () => fireEvent.press(screen.getByLabelText("Skip")));
+    expect(screen.getByText("Evening adhkar complete")).toBeTruthy();
+    expect(screen.queryByText(/^Say the other/)).toBeNull();
   });
 });

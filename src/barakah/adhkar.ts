@@ -372,4 +372,25 @@ export function adhkarFor(t: Time): Dhikr[] {
   return ADHKAR.filter((d) => !d.only || d.only === t);
 }
 
+/*
+  A day's adhkar (owner, 28 Dec: "it shouldn't be the same every day"). Three
+  are said every day; the others take turns, a few a day, until every one has
+  come round. All of them are always there: `list` has today's first and then
+  the rest, and `today` is how many of it are today's. Hisn's order is kept
+  within each part.
+*/
+export const EVERY_DAY = ["kursi", "quls", "sayyid"];
+export const A_DAY = 5;
+
+export function adhkarOn(t: Time, day: string): { list: Dhikr[]; today: number } {
+  const all = adhkarFor(t);
+  const turns = all.filter((d) => !EVERY_DAY.includes(d.id));
+  const n = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
+  /* The evening is half a round on, so one day's evening is not its morning again. */
+  const at = (n * A_DAY + (t === "evening" ? Math.floor(turns.length / 2) : 0)) % turns.length;
+  const chosen = new Set([...EVERY_DAY, ...Array.from({ length: A_DAY }, (_, k) => turns[(at + k) % turns.length].id)]);
+  const first = all.filter((d) => chosen.has(d.id));
+  return { list: [...first, ...all.filter((d) => !chosen.has(d.id))], today: first.length };
+}
+
 export const ADHKAR_CREDIT = "Selection and order from Hisn al-Muslim by Sa'id ibn Wahf al-Qahtani. Quran text from Tanzil.";

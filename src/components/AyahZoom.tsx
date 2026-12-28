@@ -69,6 +69,8 @@ type Props = {
   looping?: boolean;
   /* Opens as the Arabic alone, large, every time; its names are switched on for that one look (owner, 17 Dec: on the mushaf it is a zoom). */
   plain?: boolean;
+  /* Goes on to the reader, for a card opened away from it (today's ayah on Search; owner, 28 Dec). */
+  onRead?: () => void;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -353,6 +355,13 @@ export function AyahZoom(p: Props) {
                       </Text>
                     ) : null}
                   </ScrollView>
+                  {p.onRead && !focus ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="Open in the reader" onPress={p.onRead} hitSlop={8} style={{ alignSelf: "center" }}>
+                      <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                        Open in the reader
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
 
                 <Glass interactive style={s.bar}>

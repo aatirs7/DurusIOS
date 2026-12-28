@@ -1,7 +1,7 @@
 import { NavigationContext } from "@react-navigation/native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -19,6 +19,7 @@ import { ResultPreview, type Preview } from "@/components/ResultPreview";
 import { Seeking } from "@/components/Seeking";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
+import { AyahCard } from "@/components/AyahCard";
 import { BookmarksButton } from "@/components/BookmarksButton";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
@@ -33,7 +34,7 @@ import { isCut } from "@/quran/reciters";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
-import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
+import { ayahForDisplay, globalIndex, refOf, searchKeys } from "@/quran/text";
 import { spot } from "@/lib/guide";
 import { soundsLikeCrisis } from "@/lib/crisis";
 import { haptics } from "@/lib/haptics";
@@ -43,8 +44,7 @@ import { canPlayWordAudio, playThen, stopAudio } from "@/lib/wordAudio";
 import { hijriDate } from "@/lib/time";
 import { CHOSEN_GLOW } from "@/theme/tokens";
 import { NameBehind } from "@/gift/NameBehind";
-import { localDay } from "@/gift/show";
-import { ayahToShow, useExtras } from "@/state/extras";
+import { ayahToShow, CHOSEN_MS, useExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -280,7 +280,8 @@ export default function Home() {
      filled in by ClerkGate). */
   const savedName = usePrefs((st) => st.name);
   const greetName = savedName.trim().split(/\s+/)[0] ?? "";
-  const now = useMemo(() => new Date(), []);
+  /* Looked at again on coming back, at midnight, and when a chosen ayah's time is up: Durus can stay open for days. */
+  const [now, setNow] = useState(() => new Date());
   const hijri = useMemo(() => hijriDate(now), [now]);
   const typing = query.trim().length > 0;
 
@@ -649,6 +650,8 @@ export default function Home() {
     void step();
   };
 
+  /* Today's ayah, open as a card over Search. */
+  const [card, setCard] = useState<number | null>(null);
   const openTo = (surah: number, ayah?: number) => {
     Keyboard.dismiss();
     router.push(ayah ? `/surah/${surah}?ayah=${ayah}` : `/surah/${surah}`);
@@ -761,7 +764,19 @@ export default function Home() {
   /* An ayah the other one chose takes the chip's place; only a glow round it says so, blue for the giver's choices and pink for hers (owner, 25 Dec). */
   const gift = useExtras((st) => st.gift ?? null);
   const ayahOpened = useExtras((st) => st.ayahOpened ?? null);
-  const sent = ayahToShow(gift, ayahOpened, localDay(now));
+  const sent = ayahToShow(gift, ayahOpened, now);
+  const ends = sent && ayahOpened?.at === sent.at && ayahOpened.when ? ayahOpened.when + CHOSEN_MS : Infinity;
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") setNow(new Date());
+    });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    const id = setTimeout(() => setNow(new Date()), Math.max(1000, Math.min(midnight, ends) - Date.now() + 500));
+    return () => clearTimeout(id);
+  }, [now, ends]);
   const today = useMemo(
     () => (sent ? { label: `Today's ayah: ${SURAHS[sent.surah - 1].en} ${sent.surah}:${sent.ayah}`, surah: sent.surah, ayah: sent.ayah } : todayPick(now)),
     [now, sent],
@@ -828,9 +843,13 @@ export default function Home() {
           <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
             <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
               <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => {
-                  /* Kept from the first opening, so it stays for the rest of that day only. */
-                  if (sent && ayahOpened?.at !== sent.at) useExtras.getState().markAyahOpened(sent.at, localDay(now));
-                  openTo(today.surah, today.ayah);
+                  /* Kept from the first opening: it stays 24 hours from then. */
+                  if (sent && ayahOpened?.at !== sent.at) useExtras.getState().markAyahOpened(sent.at, Date.now());
+                  /* An ayah opens as a card here (owner, 28 Dec); Al Kahf on a Friday is a whole surah, so it opens to read. */
+                  if (today.ayah) {
+                    Keyboard.dismiss();
+                    setCard(globalIndex(today.surah, today.ayah));
+                  } else openTo(today.surah);
                 }}>
                 {/* A plain ring behind the glass, so the glass itself is untouched. */}
                 {sent ? (
@@ -1090,6 +1109,7 @@ export default function Home() {
       />
       {/* Flower theme: run a finger through the meadow and it rustles. Idle only, so it never sits over results. */}
       {active || typing ? null : <Rustle />}
+      <AyahCard g={card} plain={false} onClose={() => setCard(null)} onRead={openTo} />
     </TabSafe>
   );
 }

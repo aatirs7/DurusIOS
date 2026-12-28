@@ -29,7 +29,7 @@ import { Glass } from "@/components/Glass";
 import { Text } from "@/components/Text";
 import {
   ADHKAR_CREDIT,
-  adhkarFor,
+  adhkarOn,
   pick,
   type Dhikr,
   type Time,
@@ -415,7 +415,6 @@ export default function AdhkarWalk() {
   const [zoomedId, setZoomedId] = useState<string | null>(null);
   const onZoom = (id: string, zoomed: boolean) =>
     setZoomedId((now) => (zoomed ? id : now === id ? null : now));
-  const list = useMemo(() => adhkarFor(time), [time]);
 
   const log = useBarakah((st) => st.log);
   const saved = useBarakah((st) => st.adhkarRun);
@@ -423,8 +422,14 @@ export default function AdhkarWalk() {
   const today = localToday();
   const key = `${today}:${time}`;
   const resume = saved?.key === key ? saved : null;
+  /* Today's few first; the rest only when asked for. The day is the one it was opened on, so midnight does not change the page being said. */
+  const [day] = useState(today);
+  const all = useMemo(() => adhkarOn(time, day), [time, day]);
+  const [more, setMore] = useState(resume?.more === true);
+  const list = useMemo(() => (more ? all.list : all.list.slice(0, all.today)), [all, more]);
+  const left = all.list.length - list.length;
 
-  const [i, setI] = useState(resume?.i ?? 0);
+  const [i, setI] = useState(Math.min(resume?.i ?? 0, list.length));
   const [counts, setCounts] = useState<Record<string, number>>(
     resume?.counts ?? {},
   );
@@ -432,12 +437,12 @@ export default function AdhkarWalk() {
   const pager = useRef<FlatList<Dhikr>>(null);
 
   /* Kept for resuming, at most every 600 ms and on leaving: the run is saved with the whole Barakah log, so not on every tap (performance review, 16 Dec). */
-  const latest = useRef({ key, i, counts });
-  latest.current = { key, i, counts };
+  const latest = useRef({ key, i, counts, more });
+  latest.current = { key, i, counts, more };
   useEffect(() => {
     const id = setTimeout(() => setRun(latest.current), 600);
     return () => clearTimeout(id);
-  }, [key, i, counts, setRun]);
+  }, [key, i, counts, more, setRun]);
   useEffect(() => () => setRun(latest.current), [setRun]);
 
   /* Reaching the end marks the practice for today. */
@@ -548,6 +553,13 @@ export default function AdhkarWalk() {
               <Text color="paper">Done</Text>
             </Glass>
           </Pressable>
+          {left > 0 ? (
+            <Pressable accessibilityRole="button" onPress={() => setMore(true)} hitSlop={10}>
+              <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                {`Say the other ${left} too`}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => goTo(list.length - 1)}

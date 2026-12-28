@@ -41,7 +41,7 @@ type BarakahState = Hydratable & {
   setAdhkarRun: (run: AdhkarRun | null) => void;
 };
 
-export type AdhkarRun = { key: string; i: number; counts: Record<string, number> };
+export type AdhkarRun = { key: string; i: number; counts: Record<string, number>; /* Went on to the rest after today's. */ more?: boolean };
 
 /* A generous cap. Roughly three years of a dozen practices with a few edits a
    day; the oldest go first, and the fold only ever reads the latest per day. */

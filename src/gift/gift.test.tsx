@@ -271,14 +271,22 @@ it("opens her next choice on the first of the month", () => {
   expect(nextChoice("2026-12-01T00:00:00Z", now)?.toISOString()).toBe("2027-01-01T00:00:00.000Z");
 });
 
-it("shows a sent ayah until it is opened, and through that day", () => {
+it("shows a sent ayah until it is opened, and for 24 hours from then", () => {
   const sent = { surah: 13, ayah: 28, at: "a", by: "giver" as const };
   const g = { ...gift, ayah: sent };
-  expect(ayahToShow(gift, null, "2026-12-25")).toBeNull();
-  expect(ayahToShow(g, null, "2026-12-30")).toBe(sent);
-  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-25")).toBe(sent);
-  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, "2026-12-26")).toBeNull();
-  expect(ayahToShow(g, { at: "older", day: "2026-12-25" }, "2026-12-26")).toBe(sent);
+  const t = (s: string) => new Date(`2026-12-${s}`);
+  const when = t("25T22:00:00").getTime();
+  expect(ayahToShow(gift, null, t("25T12:00:00"))).toBeNull();
+  /* Not opened: it waits, however long. */
+  expect(ayahToShow(g, null, new Date("2027-03-01T12:00:00"))).toBe(sent);
+  /* Opened late in the evening: past midnight and until the same hour the next day. */
+  expect(ayahToShow(g, { at: "a", when }, t("26T21:59:00"))).toBe(sent);
+  expect(ayahToShow(g, { at: "a", when }, t("26T22:00:00"))).toBeNull();
+  /* A newer one is not the one that was opened. */
+  expect(ayahToShow(g, { at: "older", when }, t("30T12:00:00"))).toBe(sent);
+  /* Kept by an earlier version, with only its day. */
+  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, t("25T23:00:00"))).toBe(sent);
+  expect(ayahToShow(g, { at: "a", day: "2026-12-25" }, t("26T00:30:00"))).toBeNull();
   const raw = { role: "her", name: "Noor", note: { body: ["x"] } };
   expect(knownGift({ ...raw, ayah: sent })?.ayah).toEqual(sent);
   expect(knownGift({ ...raw, ayah: { ...sent, ayah: 44 } })?.ayah).toBeUndefined();

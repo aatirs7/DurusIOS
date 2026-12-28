@@ -15,7 +15,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
-import { adhkarFor } from "@/barakah/adhkar";
+import { adhkarOn } from "@/barakah/adhkar";
 import { BENEFITS } from "@/barakah/benefits";
 import { BarakahRing, DayCell } from "@/components/BarakahRing";
 import { Breath } from "@/components/Breath";
@@ -491,8 +491,9 @@ export default function Barakah() {
     let onPress = toggle;
     let label = p.title;
     if (time) {
-      const n = adhkarFor(time).length;
+      const all = adhkarOn(time, today);
       const r = run?.key === `${today}:${time}` ? run : null;
+      const n = r?.more ? all.list.length : all.today;
       line = done
         ? `${n} adhkar, done`
         : r && r.i > 0

@@ -30,6 +30,25 @@ jest.mock("react-native-safe-area-context", () => {
 });
 
 describe("search home", () => {
+  it("opens today's ayah as a card over Search, with a way on to the reader", async () => {
+    /* A Thursday, so an ayah and not Al Kahf. */
+    jest.useFakeTimers({ now: new Date("2026-12-31T12:00:00") });
+    await render(<Home />);
+    mockPush.mockClear();
+    await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
+    expect(mockPush).not.toHaveBeenCalled();
+    await act(async () => fireEvent.press(screen.getAllByLabelText("Close")[0]));
+    expect(screen.queryByLabelText("Open in the reader")).toBeNull();
+    await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
+    await act(async () => fireEvent.press(screen.getByLabelText("Open in the reader")));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/surah\/\d+\?ayah=\d+$/));
+    expect(screen.queryByLabelText("Open in the reader")).toBeNull();
+    /* Left open past midnight, the day's ayah is the new day's: here a Friday. */
+    await act(async () => jest.advanceTimersByTime(13 * 3_600_000));
+    expect(screen.getByLabelText("It's Friday: read Al Kahf")).toBeTruthy();
+    jest.useRealTimers();
+  });
+
   it("renders idle, then results for a name and for Arabic", async () => {
     await render(<Home />);
     expect(screen.getByText("What would you like to read?")).toBeTruthy();

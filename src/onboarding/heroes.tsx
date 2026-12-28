@@ -15,7 +15,7 @@ import Animated, {
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { AyahField } from "@/components/AyahField";
-import { adhkarFor } from "@/barakah/adhkar";
+import { A_DAY, EVERY_DAY } from "@/barakah/adhkar";
 import { BarakahRing } from "@/components/BarakahRing";
 import { Glass } from "@/components/Glass";
 import { PracticeIcon } from "@/components/PracticeIcon";
@@ -829,8 +829,8 @@ export function LearnHero({ width, active, still, paused }: HeroProps) {
 const START_PRACTICES = PRACTICES.filter((p) => p.byDefault);
 const TILE_LINE: Record<string, string> = {
   fajr: "Within its time",
-  morningAdhkar: `${adhkarFor("morning").length} adhkar, guided`,
-  eveningAdhkar: `${adhkarFor("evening").length} adhkar, guided`,
+  morningAdhkar: `${EVERY_DAY.length + A_DAY} adhkar, guided`,
+  eveningAdhkar: `${EVERY_DAY.length + A_DAY} adhkar, guided`,
 };
 const PRAYER_NAMES = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
 /* Beat at which each prayer is marked: late (half), then on time (full). */

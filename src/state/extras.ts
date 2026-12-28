@@ -41,6 +41,8 @@ export type NameInk = { w: number; h: number; d: string; p: number[] };
 export type GiftPlace = { look: PrivateKey; label: string; line: string };
 export type SentAyah = { surah: number; ayah: number; at: string; by: "her" | "giver" };
 
+export type AyahOpened = { at: string; day?: string; when?: number };
+
 type ExtrasState = Hydratable & {
   looks: PrivateKey[];
   setLooks: (looks: PrivateKey[]) => void;
@@ -49,14 +51,14 @@ type ExtrasState = Hydratable & {
   welcomed?: boolean;
   /* The Friday (a day key) whose dua has been shown. */
   duaSeen?: string | null;
-  /* The chosen ayah that was opened (its `at`), and the day it was. */
-  ayahOpened?: { at: string; day: string } | null;
+  /* The chosen ayah that was opened (its `at`), and when, in ms. `when` is not there in what was saved before 28 Dec, only the day. */
+  ayahOpened?: AyahOpened | null;
   /* When she last chose an ayah for the other home page: she has one a month. */
   choseAt?: string | null;
   setGift: (gift: Gift | null) => void;
   markWelcomed: () => void;
   markDuaSeen: (day: string) => void;
-  markAyahOpened: (at: string, day: string) => void;
+  markAyahOpened: (at: string, when: number) => void;
 };
 
 export const useExtras = create<ExtrasState>()(
@@ -74,7 +76,7 @@ export const useExtras = create<ExtrasState>()(
       setGift: (gift) => set({ gift }),
       markWelcomed: () => set({ welcomed: true }),
       markDuaSeen: (duaSeen) => set({ duaSeen }),
-      markAyahOpened: (at, day) => set({ ayahOpened: { at, day } }),
+      markAyahOpened: (at, when) => set({ ayahOpened: { at, when } }),
     }),
     {
       name: "durus:extras",
@@ -151,11 +153,15 @@ export function nextChoice(choseAt: string | null | undefined, now: Date): Date 
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 
-/* The chosen ayah to show today: until it is opened, and for the rest of the day it was. */
-export function ayahToShow(gift: Gift | null | undefined, opened: { at: string; day: string } | null | undefined, today: string): SentAyah | null {
+/* The chosen ayah to show: for as long as it has not been opened, then for 24 hours from when it was (owner, 28 Dec), and then the daily ones again. */
+export const CHOSEN_MS = 24 * 3_600_000;
+export function ayahToShow(gift: Gift | null | undefined, opened: AyahOpened | null | undefined, now: Date): SentAyah | null {
   const a = gift?.ayah;
   if (!a) return null;
-  return opened?.at === a.at && opened.day !== today ? null : a;
+  if (opened?.at !== a.at) return a;
+  /* Opened before the time was kept: its day began at the latest at its midnight. */
+  const when = opened.when ?? Date.parse(`${opened.day ?? ""}T00:00:00`);
+  return now.getTime() - when < CHOSEN_MS ? a : null;
 }
 
 export function forgetExtras(): void {

@@ -19,7 +19,7 @@ import { passageFrom } from "@/state/revision";
   The reader's long-press ayah card, for a page that does not hold the surah's
   layers itself: the mushaf (owner, 17 Dec). `g` is the ayah's global index.
 */
-export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void }) {
+export function AyahCard({ g, onClose, plain = true, onRead }: { g: number | null; onClose: () => void; /* The Arabic alone, large; false: with its translation and words, as the reader's card is set. */ plain?: boolean; onRead?: (surah: number, ayah: number) => void }) {
   const router = useRouter();
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const reciterId = usePrefs((st) => st.reciterId) ?? 7;
@@ -54,8 +54,16 @@ export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void
       {g !== null && at ? (
         <AyahZoom
           visible
-          plain
+          plain={plain}
           onClose={onClose}
+          onRead={
+            onRead
+              ? () => {
+                  onClose();
+                  onRead(at.surah, at.ayah);
+                }
+              : undefined
+          }
           title={`${SURAHS[at.surah - 1].en} ${at.surah}:${at.ayah}`}
           at={at}
           arabic={script ? script.ayahs[at.ayah - 1] : ayahForDisplay(g)}
