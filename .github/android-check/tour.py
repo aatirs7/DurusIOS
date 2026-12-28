@@ -211,6 +211,20 @@ for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "wo
                 break
         alive(f"{path} cards")
 
+# Testing out of a stage of Quranic Words: begun, a word not known, a word chosen.
+if PAGES:
+    go("words?test=0", wait=8)
+    if tap_words("Start the test"):
+        time.sleep(2)
+        shot("test-out-question")
+        tap_words("I don't know", "I don\u2019t know")
+        time.sleep(2)
+        shot("test-out-next")
+        alive("testing out")
+        looks_right("testing out")
+    else:
+        problems.append("Testing out did not begin")
+
 # Reciting: loads the listening engine, listens to silence, stops, starts once
 # more and leaves mid way. The engine once took the app down as it closed.
 if DRILLS:

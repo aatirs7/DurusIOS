@@ -143,6 +143,8 @@ describe("testing out of a stage", () => {
     expect(screen.getByText(/^8 words, each asked both ways/)).toBeTruthy();
     await fireEvent.press(screen.getByLabelText("Start the test"));
 
+    /* Not in the first instant, which is taken for a double tap. */
+    await act(async () => void jest.advanceTimersByTime(400));
     const missed = words[0];
     let asked = 0;
     while (!screen.queryByText("Back to Learn") && asked < 40) {

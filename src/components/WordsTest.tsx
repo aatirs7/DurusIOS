@@ -30,6 +30,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 /* Long enough to see which was right, short enough to keep pace. */
 const SHOW_MS = 450;
 const SHOW_MISS_MS = 1100;
+const TOO_SOON_MS = 250;
 
 type Ask = { q: WordQuestion; way: "meaning" | "arabic" };
 
@@ -86,10 +87,10 @@ export function WordsTest({ stage }: { stage: WordsStage }) {
     setChosen(null);
     shownAt.current = Date.now();
     if (at + 1 < asks.length) return setAt(at + 1);
-    /* The meanings are done: now the Arabic, for the ones that were right. */
+    /* The meanings are done: now the Arabic, for the ones that were right, its choices in a new order so where the answer sat is no help. */
     const right = asks[at].way === "meaning" ? asks.filter((a) => first.current.has(a.q.cardId)) : [];
     setAt(0);
-    if (right.length > 0) return setAsks(mixed(right).map(({ q }) => ({ q, way: "arabic" })));
+    if (right.length > 0) return setAsks(mixed(right).map(({ q }) => ({ q: { ...q, options: mixed(q.options) }, way: "arabic" })));
     setAsks(mixed(rounds[round + 1] ?? []).map((q) => ({ q, way: "meaning" })));
     setRound(round + 1);
   };
@@ -97,10 +98,12 @@ export function WordsTest({ stage }: { stage: WordsStage }) {
   /* null: "I don't know". */
   const answer = (id: number | null) => {
     if (!ask || chosen !== null || timer.current) return;
+    const now = Date.now();
+    /* The second half of a double tap would answer the next question unread. */
+    if (now - shownAt.current < TOO_SOON_MS) return;
     haptics.select();
     const { q, way } = ask;
     const right = id === q.cardId;
-    const now = Date.now();
     const given: TestAnswer = { at: new Date(now), ms: now - shownAt.current };
     if (right && way === "meaning") first.current.set(q.cardId, given);
     else if (right) {
@@ -168,7 +171,7 @@ export function WordsTest({ stage }: { stage: WordsStage }) {
           {total > 0 ? (
             <Text color="inkSoft" style={s.center}>
               {[
-                knew > 0 ? "The ones you know come back for review in a few days." : null,
+                knew > 0 ? "The ones you know come back now and then for review." : null,
                 rest > 0 ? `${rest === 1 ? "The other one is" : knew > 0 ? `The other ${rest} are` : "They are all"} here for you to learn.` : null,
               ]
                 .filter(Boolean)

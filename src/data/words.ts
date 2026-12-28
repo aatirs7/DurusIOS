@@ -62,6 +62,17 @@ export const PAUSE_NEW_AT_DUE = 40;
 
 const MAX_REVIEWS = 100;
 
+/*
+  Words tested out of (testRounds) all come due in the same few days: a stage
+  or ten at once would be 100 reviews a day for a week, and no new words. So
+  until a tested word has had its first review, it comes back at most this
+  many to a session, after the ordinary reviews, and does not count toward
+  the pause. The rest simply wait their turn.
+*/
+export const TESTED_PER_SESSION = 15;
+/* A test's two answers fall within one sitting; a lesson's two correct ones are a day apart. */
+const ONE_SITTING_MS = 6 * 3_600_000;
+
 function wordsDeck() {
   return eq(lessons.deck, "words");
 }
@@ -217,10 +228,14 @@ export type WordsSession = {
   practice: boolean;
 };
 
-/* When each words card was first answered, for what counts as met today. */
-function firstSeen(db: Db, profileId: number): { cardId: number; first: number }[] {
+/* When each words card was first and last answered: what counts as met today, and what was only ever tested. */
+function firstSeen(db: Db, profileId: number): { cardId: number; first: number; last: number }[] {
   return db
-    .select({ cardId: reviews.cardId, first: sql<number>`min(${reviews.reviewedAt})`.mapWith(Number) })
+    .select({
+      cardId: reviews.cardId,
+      first: sql<number>`min(${reviews.reviewedAt})`.mapWith(Number),
+      last: sql<number>`max(${reviews.reviewedAt})`.mapWith(Number),
+    })
     .from(reviews)
     .innerJoin(cards, eq(cards.id, reviews.cardId))
     .innerJoin(lessons, eq(lessons.id, cards.lessonId))
@@ -357,7 +372,10 @@ export function buildWordsSession(
   const random = opts.random ?? Math.random;
 
   const fromSurah = opts.surah !== undefined && !opts.practice;
-  const dueRows = fromSurah
+  const seen = firstSeen(db, profileId);
+  const knownNow = wordsKnowledge(db, profileId).known;
+  const tested = new Set(seen.filter((r) => knownNow.has(r.cardId) && r.last - r.first < ONE_SITTING_MS).map((r) => r.cardId));
+  const allDue = fromSurah
     ? []
     : db
         .select({ cardId: cards.id, english: cards.english })
@@ -374,13 +392,13 @@ export function buildWordsSession(
           ),
         )
         .orderBy(asc(cardStates.dueAt))
-        .limit(MAX_REVIEWS)
         .all();
+  const ordinary = allDue.filter((r) => !tested.has(r.cardId)).slice(0, MAX_REVIEWS);
+  const dueRows = [...ordinary, ...allDue.filter((r) => tested.has(r.cardId)).slice(0, Math.min(TESTED_PER_SESSION, MAX_REVIEWS - ordinary.length))];
 
   const today = startOfDay(now).getTime();
   /* A word tested out of today (testWords) was not taught today: it uses up none of the day's new words. */
-  const knownNow = wordsKnowledge(db, profileId).known;
-  const metToday = firstSeen(db, profileId).filter((r) => r.first >= today && !knownNow.has(r.cardId));
+  const metToday = seen.filter((r) => r.first >= today && !knownNow.has(r.cardId));
   /* Groups of words first met today, so the picker does not pair a
      near-synonym with one learnt this morning. */
   const groupsToday = new Set(metToday.map((r) => lemmaForCard(r.cardId)?.group).filter((g): g is string => !!g));
@@ -391,7 +409,7 @@ export function buildWordsSession(
         ? (opts.extraNew ?? NEW_PER_DAY)
         : opts.extraNew
         ? opts.extraNew
-        : dueRows.length >= PAUSE_NEW_AT_DUE
+        : ordinary.length >= PAUSE_NEW_AT_DUE
           ? 0
           : Math.max(0, NEW_PER_DAY - metToday.length);
 

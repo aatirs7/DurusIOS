@@ -16,7 +16,7 @@ import * as schema from "../schema";
 import { cardStates, cards, lessons, profiles, reviews } from "../schema";
 import { seedContent } from "../seed";
 import { seedWords } from "../seedWords";
-import { buildWordsSession, NEW_PER_DAY, nextStageToTest, passWord, testRounds, TEST_ROUND, wordsProgress } from "../words";
+import { buildWordsSession, NEW_PER_DAY, nextStageToTest, passWord, testRounds, TEST_ROUND, TESTED_PER_SESSION, wordsProgress } from "../words";
 import { PATH_CARD_IDS, WORDS, lemmaForCard } from "../wordsContent";
 import { coverageFor, surahCards } from "../wordsMap";
 
@@ -253,6 +253,22 @@ describe("testing out of a stage", () => {
     /* From the stage just tested, though an earlier one is unfinished. */
     const seventh = buildWordsSession(db, profileId, { now: later(120_000), random: () => 0.3, extraNew: NEW_PER_DAY, stage: 7 });
     expect(new Set(seventh.newCards.map((l) => l.stage))).toEqual(new Set([7]));
+  });
+
+  it("brings tested words back a few at a time, and keeps teaching new ones", () => {
+    const { db, profileId } = populated();
+    seedWords(db);
+    for (const id of PATH_CARD_IDS.slice(0, 120)) passWord(db, profileId, "device-a", id, [{ at, ms: 1500 }, { at: later(60_000), ms: 1500 }]);
+    const day = later(8 * 86_400_000);
+    const s = buildWordsSession(db, profileId, { now: day, random: () => 0.3 });
+    expect(s.reviews).toBe(TESTED_PER_SESSION);
+    expect(s.newCards.length).toBeGreaterThan(0);
+    /* Reviewed once, a tested word is an ordinary one from then on. */
+    const reviewed = s.questions.filter((q) => !q.isNew).map((q) => q.cardId);
+    for (const cardId of reviewed) submitGrade(db, profileId, "device-a", { cardId, direction: "recognition", grade: "good", msToAnswer: 2000 }, { now: day, random: rng });
+    const next = buildWordsSession(db, profileId, { now: new Date(day.getTime() + 60_000), random: () => 0.3 });
+    expect(next.reviews).toBe(TESTED_PER_SESSION);
+    expect(next.questions.some((q) => reviewed.includes(q.cardId))).toBe(false);
   });
 
   it("goes on to the next stage with words left, then round to the start", () => {

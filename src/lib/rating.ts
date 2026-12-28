@@ -69,7 +69,8 @@ export async function maybeAskForRating(now = Date.now()): Promise<boolean> {
   other day"). Tapping through to write one ends it for good; Apple never
   says whether a review was really written, so that tap is all there is.
 */
-export const REVIEW_URL = "https://apps.apple.com/app/id6805107973?action=write-review";
+export const REVIEW_URL =
+  Platform.OS === "android" ? "https://play.google.com/store/apps/details?id=com.elysiumventures.durus" : "https://apps.apple.com/app/id6805107973?action=write-review";
 /* A new key with the full screen ask (18 Dec, later the same day), so those who saw the small sheet are asked properly once. */
 const ASK = "durus:reviewAsk2";
 const ASK_MIN_DAYS = 2;
@@ -133,6 +134,23 @@ export async function notePinIntroSeen(): Promise<void> {
 }
 
 /*
+  Testing out of a stage, announced in Learn (owner, 28 Dec), on the pin's
+  terms: once, on a second day of use or later.
+*/
+const TEST_OUT = "durus:testOutIntro";
+export async function shouldShowTestOutIntro(): Promise<boolean> {
+  try {
+    if ((await AsyncStorage.getItem(TEST_OUT)) === "seen") return false;
+    return (await daysUsed()) >= FILM_MIN_DAYS;
+  } catch {
+    return false;
+  }
+}
+export async function noteTestOutIntroSeen(): Promise<void> {
+  await AsyncStorage.setItem(TEST_OUT, "seen").catch(() => {});
+}
+
+/*
   What's new, with the build after 20 (owner, 28 Dec): once, for somebody who
   used Durus before it. On a first day it is let go for good: all is new then.
 */
@@ -163,8 +181,6 @@ async function readAsk(): Promise<ReviewAsk> {
 
 /* Whether to ask now. Never throws. */
 export async function shouldAskForReview(now = Date.now()): Promise<boolean> {
-  /* The ask opens the App Store. Android waits until Durus is on Google Play. */
-  if (Platform.OS === "android") return false;
   try {
     return reviewAskDue(await readAsk(), (await read()).days.length, now);
   } catch {

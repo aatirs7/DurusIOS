@@ -11,6 +11,7 @@ import { FitScroll } from "@/components/FitScroll";
 import { Glass, GlassButton } from "@/components/Glass";
 import { Screen } from "@/components/Screen";
 import { SurahWordsSheet } from "@/components/SurahWordsSheet";
+import { TestOutIntro } from "@/components/TestOutIntro";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
@@ -140,7 +141,7 @@ const useStyles = makeStyles((t) => ({
 /* The quiet line under a stage: a fact, never praise. */
 function stageLine(st: WordsStageView, current: boolean): string {
   if (st.items > 0 && st.learned >= st.items)
-    return `${st.titleEn}: every word known`;
+    return "Every word known";
   if (current || st.introduced > 0)
     return `${st.learned} of ${st.items} words known`;
   return `${st.items} words`;
@@ -558,6 +559,7 @@ export default function Today() {
         </FitScroll>
       ) : null}
 
+      <TestOutIntro onShow={() => setMode("words")} />
       <SurahWordsSheet
         visible={surahOpen}
         onClose={() => setSurahOpen(false)}
