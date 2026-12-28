@@ -35,14 +35,16 @@ for d in sys.argv[6:]:
             for w, s in zip(a["w"], b["sites"]):
                 if w["conf"] < .75: continue
                 said = lambda i: "" if i is None else (b["got"] if slip and b["wrong"] and i == b["wi"] else SOUND[str(i)])
-                t = [said(w["pv"]), said(w["wi"]), said(w["nx"])]; hit = slip and b["wi"] in (w["pv"], w["wi"], w["nx"]); me = slip and w["wi"] == b["wi"]
+                t = [said(w["pw"]), said(w["wi"]), said(w["nw"])]; hit = slip and b["wi"] in (w["pw"], w["wi"], w["nw"]); i0, i1 = w["there"]; at = len(t[0]); me = slip and w["wi"] == b["wi"]
                 if me: rival = b["want"] if b["wrong"] else b["got"]
                 elif hit and b["wrong"]: continue
                 else:
                     c = w["ch"][0] if w["ch"] else None; q = t[1]
                     if not c and len(q) > 1: i = random.randrange(len(q)); v = q[i] in "aiuAIU"; c = [i, random.choice([z for z in ("aiuAIU" if v else "ءبتثجحخدذرزسشصضطظعغفقكلمنهوي") if z != q[i]])]
                     rival = q[:c[0]] + c[1] + q[c[0] + 1:] if c else None
-                rows.append((len(feeds) - 1, s[-2], s[-1], "".join(t), None if rival is None else t[0] + rival + t[2], 2 if me and b["wrong"] else 1 if me else 0))
+                right = "".join(t)[i0:i1]; other = None if rival is None else (t[0] + rival + t[2])[i0:i1]; other = None if other == right else other
+                if me and other is None: continue
+                rows.append((len(feeds) - 1, s[-2], s[-1], right, other, 2 if me and b["wrong"] else 1 if me else 0))
 
 rows = [r for r in rows if len(r[3]) and r[2] // 2 >= 1.3 * len(r[3])]; kinds = np.bincount([r[5] for r in rows], minlength=3); print("words", len(rows), "correct, control, mistaken", kinds.tolist(), flush=True)
 teacher = load(src); new = load(src); T, N = padded(teacher), padded(new)
@@ -56,7 +58,7 @@ with torch.no_grad():
     plain = load(src); rs = random.sample(rows, 24); x, n = batch(rs); (lp, *_), m = N(x, n); worst = 0
     for i, r in enumerate(rs): (one, *_), k = plain(x[i:i + 1, :r[2]], n[i:i + 1]); worst = max(worst, float((one[0] - lp[i, :int(k)]).exp().sub(1).abs().mul(one[0].exp()).max()))
 print("batched against one at a time, biggest change in a probability", round(worst, 5), flush=True); assert worst < 1e-3
-random.shuffle(rows); val, rows = rows[:1500], rows[1500:]; plant = [r for r in rows if r[5]]; good = [r for r in rows if not r[5]]
+random.shuffle(rows); V = min(1500, len(rows) // 5); val, rows = rows[:V], rows[V:]; plant = [r for r in rows if r[5]]; good = [r for r in rows if not r[5]]
 def judge(run):
     ok = {0: [], 1: [], 2: []}; c = []
     with torch.no_grad():
@@ -68,7 +70,7 @@ print("before", judge(T), flush=True); new.train(); BASE = 2e-4
 opt = torch.optim.AdamW(new.parameters(), lr=BASE, weight_decay=0.01); avg = {k: v.clone() for k, v in new.state_dict().items()}; t0 = time.time(); step = 0
 while (gone := (time.time() - t0) / 60 / minutes) < 1:
     for g in opt.param_groups: g["lr"] = BASE * min(1, (step + 1) / 200) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * gone)))
-    pool = sorted(random.sample(good, 40 * 8) + random.sample(plant, min(len(plant), 24 * 8)), key=lambda r: r[2])
+    pool = sorted(random.choices(good, k=40 * 8) + random.choices(plant, k=24 * 8), key=lambda r: r[2])
     for i in random.sample(range(8), 8):
         rs = pool[i * 64:(i + 1) * 64]; x, n = batch(rs)
         # Hidden stripes of time and pitch, small ones: practice at hearing with something missing.

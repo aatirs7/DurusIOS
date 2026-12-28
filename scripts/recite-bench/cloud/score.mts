@@ -16,7 +16,10 @@ export function changes(lp: Float32Array, n: number, ids: number[], from: number
   for (let s = end; s < S; s++) B[(n - 1) * S + s] = lp[(n - 1) * V + tk(s)];
   for (let t = n - 2; t >= 0; t--) for (let s = 0; s < S; s++) { let v = B[(t + 1) * S + s]; if (s + 1 < S) v = add(v, B[(t + 1) * S + s + 1]); if (s + 2 < S && s & 1 && tk(s) !== tk(s + 2)) v = add(v, B[(t + 1) * S + s + 2]); B[t * S + s] = v + lp[t * V + tk(s)]; }
   let written = NO; for (let s = end; s < S; s++) written = add(written, A[(n - 1) * S + s]); const out: [number, string, number][] = [];
-  if (written === NO) return { written, out };
+  /* Which of the sounds asked about are in the crop: the likeliest first and last. For training, which needs exactly what is there. */
+  let first = 0, last = end; for (let s = 1; s <= 2 * from + 1; s++) if (B[s] > B[first]) first = s; for (let s = end; s < S; s++) if (A[(n - 1) * S + s] > A[(n - 1) * S + last]) last = s;
+  const there = [first >> 1, (last + 1) >> 1];
+  if (written === NO) return { written, out, there };
   for (let k = from; k < to; k++) { const s = 2 * k + 1;
     for (const c of TRY) { const x = id.get(c)!; if (x === ids[k]) continue;
       let f = NO, tot = NO;
@@ -28,7 +31,7 @@ export function changes(lp: Float32Array, n: number, ids: number[], from: number
       for (let e = end; e < s; e++) tot = add(tot, A[(n - 1) * S + e]);
       if (tot - written > 1.5) out.push([k - from, c, +(tot - written).toFixed(1)]);
     } }
-  return { written, out };
+  return { written, out, there };
 }
 if (process.argv[1].endsWith("score.mts")) for (const tag of process.argv.slice(2)) {
   const fd = openSync(`${WORK}/out/${tag}.bin`, "r"), rows: string[] = []; const t0 = Date.now();
@@ -38,8 +41,8 @@ if (process.argv[1].endsWith("score.mts")) for (const tag of process.argv.slice(
       const [pr, me, ne] = [near(wi, -1), sounds(wi), near(wi, 1)];
       const buf = Buffer.alloc(n * 78); readSync(fd, buf, 0, n * 78, off * 78); const q = new Int16Array(buf.buffer, buf.byteOffset, n * 39);
       const lp = new Float32Array(n * V); for (let t = 0; t < n; t++) for (let j = 0; j < V; j++) lp[t * V + j] = q[t * 39 + j] / 256;
-      const { written, out } = changes(lp, n, [...(pr + me + ne)].map((x) => id.get(x)!), pr.length, pr.length + me.length, pa === 1);
-      return { wi, pv, nx, conf, pa, pb, n, fit: +written.toFixed(1), app: js.filter((j: any) => j[1] === "confirmed"), ch: out.sort((a, b) => b[2] - a[2]).slice(0, 12) };
+      const { written, out, there } = changes(lp, n, [...(pr + me + ne)].map((x) => id.get(x)!), pr.length, pr.length + me.length, pa === 1);
+      return { wi, pw: pr ? wi - 1 : null, nw: ne ? wi + 1 : null, there, pv, nx, conf, pa, pb, n, fit: +written.toFixed(1), app: js.filter((j: any) => j[1] === "confirmed"), ch: out.sort((a, b) => b[2] - a[2]).slice(0, 12) };
     });
     rows.push(JSON.stringify({ ...c, w }));
   }

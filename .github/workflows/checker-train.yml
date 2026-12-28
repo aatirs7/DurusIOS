@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: trial, keep: 1, rival: 1, reciters: "7", judges: "11", ayahs: 20, each: 3, changed: 10, minutes: 2 }
+          - { name: trial, keep: 1, rival: 1, reciters: "7", judges: "11", ayahs: 20, each: 3, changed: 10, minutes: 3 }
     env:
       REPO: ${{ github.workspace }}
       ONNXRUNTIME_NODE_INSTALL: skip
