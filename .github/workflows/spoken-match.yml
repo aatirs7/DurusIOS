@@ -1,0 +1,34 @@
+name: Spoken match
+
+# Which written translation each spoken one reads. Prints scores only.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/spoken-match.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  match:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, ur]
+        part: [0, 1, 2, 3]
+    env:
+      LANG_: ${{ matrix.lang }}
+      PART: ${{ matrix.part }}
+      PARTS: 4
+      N: 160
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q faster-whisper
+      - run: python tools/spoken_match.py
