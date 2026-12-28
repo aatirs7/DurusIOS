@@ -21,6 +21,9 @@ PART = os.environ.get("PART", "")
 PAGES = PART in ("", "pages")
 DRILLS = PART in ("", "drills")
 LINKS = PART in ("", "links")
+# Clean screens for the Google Play pictures: Flower look, no name, some surahs marked.
+STORE = PART == "store"
+MARKED = ("Al-Faatiha", "An-Naba", "Abasa", "At-Takwir", "Al-Infitaar", "Al-Burooj", "At-Taariq", "Al-A'laa", "Al-Fajr", "Ash-Shams")
 DRILL_PATHS = ("review", "speed", "quiz", "recite", "revise", "numbers", "cases")
 OUT.mkdir(exist_ok=True)
 problems: list[str] = []
@@ -153,6 +156,16 @@ for step in range(24):
         # Done puts the keyboard away: the buttons are under it.
         adb("shell", "input", "keyevent", "66")
         time.sleep(2)
+    if STORE:
+        tap_words("Flower look")
+        if "what should we call you?" in words:
+            tap_words("Skip")
+            time.sleep(3)
+            continue
+        if any("memorized?" in w for w in words):
+            for s in MARKED:
+                tap_words(s)
+        time.sleep(1)
     # The phone's own questions (notifications, place) come first: a no is enough here.
     hit = tap_words("Don't allow", "Don\u2019t allow") or tap_words(*FORWARD)
     print("setup", step, "tapped", hit, flush=True)
@@ -194,7 +207,7 @@ if PAGES:
         time.sleep(2)
 
 for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "words", "lessons", "review", "speed", "quiz", "recite", "revise",
-             "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/phone", "settings/offline",
+             "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/offline",
              "settings/learning", "settings/account", "settings/help", "sign-in", "welcome"]:
     if not (DRILLS if path in DRILL_PATHS else PAGES):
         continue
@@ -210,6 +223,57 @@ for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "wo
             if hit == "Got it":
                 break
         alive(f"{path} cards")
+
+if STORE:
+    def tips():
+        for _ in range(3):
+            if not tap_words("Skip", "Got it", "Not now", "Don't download", "Don\u2019t download"):
+                return
+            time.sleep(1)
+
+    for tab in ["Read", "Progress", "Learn", "Barakah", "Search"]:
+        tap_words(tab)
+        time.sleep(4)
+        tips()
+        time.sleep(1)
+        shot(f"store-{tab}")
+        if tab == "Progress":
+            for view in ("Wall", "Juz"):
+                tap_words(view)
+                time.sleep(3)
+                shot(f"store-{view}")
+        if tab == "Learn":
+            tap_words("Begin", "Continue")
+            time.sleep(4)
+            tips()
+            shot("store-words")
+    field = [b for _, _, c, b in nodes() if c.endswith("EditText")]
+    if field:
+        tap(field[0])
+        time.sleep(2)
+        adb("shell", "input", "text", "I%sfeel%sanxious")
+        adb("shell", "input", "keyevent", "66")
+        time.sleep(5)
+        tap_words("Continue")
+        time.sleep(15)
+        shot("store-results")
+    for path in ("surah/94", "surah/13?ayah=28", "surah/1"):
+        go(path, wait=6)
+        tips()
+        time.sleep(1)
+        shot(f"store-{path}")
+        for name in ("Translation", "Transliteration"):
+            tap_words(name)
+            time.sleep(4)
+            shot(f"store-{path}-after-{name}")
+        tap_words("Word by word")
+        time.sleep(1)
+    go("adhkar/morning", wait=5)
+    go("words?test=0", wait=6)
+    tap_words("Start the test")
+    time.sleep(2)
+    shot("store-test-out")
+    alive("store pictures")
 
 # Testing out of a stage of Quranic Words: begun, a word not known, a word chosen.
 if PAGES:

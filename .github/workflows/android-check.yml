@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [pages, drills, links]
+        part: [pages, drills, links, store]
     env:
       PART: ${{ matrix.part }}
     steps:
