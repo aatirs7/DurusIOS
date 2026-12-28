@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 
 import Mushaf from "@/app/mushaf";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
@@ -115,6 +116,37 @@ describe("mushaf pages", () => {
     await fireEvent(screen.getAllByText(/﴿١﴾/)[0], "longPress");
     expect(screen.getByText("Al-Ikhlaas 112:1")).toBeTruthy();
     expect(screen.getByText("Memorized")).toBeTruthy();
+  });
+
+  it("the magnifying glass resizes the words and wraps them, and again puts the printed page back", async () => {
+    const real = (fixture as Record<string, string[]>)["300"];
+    (getQuran as jest.Mock).mockImplementation((path: string) =>
+      path === "mushaf/6" ? Promise.resolve({ from: 251, to: 300, pages: Array.from({ length: 50 }, (_, i) => (i === 49 ? real : real.map(() => ""))) }) : Promise.reject(new Error("offline")),
+    );
+    params.page = "300";
+    usePrefs.setState({ mushafZoom: undefined });
+    await render(<Mushaf />);
+    await act(async () => {});
+    const glass = screen.getByLabelText("Larger words");
+    const printedPx = StyleSheet.flatten(screen.getAllByText("وَلَقَدۡ")[0].props.style as never as { fontSize: number }).fontSize;
+    expect(screen.getByTestId("mushaf-page-300")).toBeTruthy();
+    await fireEvent.press(glass);
+    expect(screen.queryByTestId("mushaf-page-300")).toBeNull();
+    expect(screen.getByTestId("mushaf-zoom-300")).toBeTruthy();
+    /* The letters themselves are larger, not only the lines further apart. */
+    const px = (el: { props: Record<string, unknown> }) => StyleSheet.flatten(el.props.style as never as { fontSize: number }).fontSize;
+    expect(px(screen.getAllByText("وَلَقَدۡ")[0])).toBeGreaterThan(printedPx * 1.3);
+    expect(screen.getAllByText("وَلَقَدۡ").length).toBeGreaterThan(0);
+    /* The other pages turn as before, and a held word still opens its ayah. */
+    expect(screen.getByTestId("mushaf-list").props.scrollEnabled).toBe(true);
+    await fireEvent(screen.getAllByText("وَلَقَدۡ")[0], "longPress");
+    expect(screen.getByText("Memorized")).toBeTruthy();
+    await fireEvent.press(glass);
+    expect(screen.getByTestId("mushaf-page-300")).toBeTruthy();
+    /* Left at the printed size, it opens larger again rather than looking the same. */
+    await act(async () => usePrefs.setState({ mushafZoom: 1 }));
+    await fireEvent.press(glass);
+    expect(usePrefs.getState().mushafZoom).toBe(1.5);
   });
 
   it("the pages do not turn while one is zoomed in, and do again after", async () => {

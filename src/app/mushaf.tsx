@@ -20,6 +20,7 @@ import { count } from "@/lib/usage";
 import { canListen, listen, prepareListen } from "@/quran/listen";
 import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
 import { setAlongLook, useWordState, type WordState } from "@/quran/mushafAlong";
+import { blocksOf, FlowingWords, ZOOM, ZoomPage, zoomTo } from "@/quran/MushafZoom";
 import { BASMALA, mushafRows, plain, runs, type MushafRow, type MushafWord } from "@/quran/mushafPage";
 import { leavingMushaf, setMushafReturn, takeMushafReturn } from "@/quran/mushafReturn";
 import { useMushafLines } from "@/quran/mushafText";
@@ -55,6 +56,9 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   with the space shared between them, sized from its measured width
   (src/quran/mushafFit.ts) so it can never wrap.
 
+  The magnifying glass is the other zoom (owner, 27 Dec): the words resize and
+  wrap to the screen instead (src/quran/MushafZoom.tsx).
+
   The lines come from the phone (src/quran/mushafText.ts), all fetched soon
   after install. Until then, or offline before that, a page shows its ayahs in
   the reader's typeface, with the right page breaks but not the printed lines.
@@ -84,6 +88,7 @@ const useStyles = makeStyles((t) => ({
   centred: { justifyContent: "center" },
   title: { alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderBottomWidth: 1 },
   gap: { width: 44 },
+  pair: { flexDirection: "row", gap: space(0.75) },
   bottomBtn: { position: "absolute", left: MARGIN, right: MARGIN + 8, flexDirection: "row", alignItems: "center", gap: space(1) },
   alongBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
   lit: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
@@ -227,12 +232,12 @@ function fitSize(pieces: PagePiece[], width: number, height: number): number {
 }
 
 /* Without the printed lines: the page's ayahs run on in the reader's typeface. Scrolls inside its box if it is too long for it. */
-function PlainPage({ page, size, look, markColor, onHold }: { page: number; size: PageSize; look: Look; markColor: (g: number) => string; onHold: Hold }) {
+function PlainPage({ page, size, z, look, markColor, onHold }: { page: number; size: PageSize; /* Zoomed: this many times its size, as long as it needs. */ z?: number; look: Look; markColor: (g: number) => string; onHold: Hold }) {
   const s = useStyles();
   const type = useQuranType();
   const pieces = useMemo(() => pageContent(page), [page]);
   const box = size.line * LINES;
-  const px = fitSize(pieces, size.text, box);
+  const px = fitSize(pieces, size.text, box) * (z ?? 1);
   const quran = { fontFamily: type.fontFamily, fontSize: px, lineHeight: Math.round(px * 1.95), color: look.ink, textAlign: "justify" as const, writingDirection: "rtl" as const };
   /* Ayahs between surah titles run on as one paragraph. */
   const blocks: ({ kind: "head"; piece: PagePiece & { kind: "surah" } } | { kind: "text"; ayahs: (PagePiece & { kind: "ayah" })[] })[] = [];
@@ -242,9 +247,7 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
     else if (last?.kind === "text") last.ayahs.push(p);
     else blocks.push({ kind: "text", ayahs: [p] });
   }
-  return (
-    <ScrollView style={{ height: box }} contentContainerStyle={{ minHeight: box, justifyContent: "center" }} bounces={false} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-      {blocks.map((b, k) =>
+  const body = blocks.map((b, k) =>
         b.kind === "head" ? (
           <View key={`h${k}`}>
             <View style={[s.title, { borderColor: look.rule, marginVertical: space(0.5) }]}>
@@ -270,7 +273,11 @@ function PlainPage({ page, size, look, markColor, onHold }: { page: number; size
             ))}
           </Text>
         ),
-      )}
+      );
+  if (z) return <View>{body}</View>;
+  return (
+    <ScrollView style={{ height: box }} contentContainerStyle={{ minHeight: box, justifyContent: "center" }} bounces={false} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+      {body}
     </ScrollView>
   );
 }
@@ -280,7 +287,7 @@ const ZOOMED = 1.04;
 type Frame = { width: number; height: number; top: number; bottom: number };
 
 /* The page itself: its heading, its lines and its number. */
-function PageBody({ page, size, look, markColor, onHold }: { page: number; size: PageSize; look: Look; markColor: (g: number) => string; onHold: Hold }) {
+function PageBody({ page, size, z, look, markColor, onHold }: { page: number; size: PageSize; /* The words this many times the printed size, wrapped to the page. */ z?: number; look: Look; markColor: (g: number) => string; onHold: Hold }) {
   const s = useStyles();
   const lines = useMushafLines(page);
   const fontReady = useFontsReady([FONTS.mushaf]);
@@ -295,6 +302,10 @@ function PageBody({ page, size, look, markColor, onHold }: { page: number; size:
     return () => clearTimeout(id);
   }, [fontReady]);
   const printed = rows.length > 0 && fontReady;
+  const theme = useTheme();
+  const blocks = useMemo(() => (z ? blocksOf(rows) : []), [z === undefined, rows]); // eslint-disable-line react-hooks/exhaustive-deps
+  const flow = useMemo(() => ({ ink: look.ink, tajweed: look.tajweed }), [look.ink, look.tajweed]);
+  const lookFor = useCallback((_: MushafWord, state: WordState) => lookOf(state, theme, look.dark), [theme, look.dark]);
   const waiting = !printed && !gaveUp && (lines === undefined || rows.length > 0);
   return (
     <View style={{ width: size.text }}>
@@ -304,11 +315,19 @@ function PageBody({ page, size, look, markColor, onHold }: { page: number; size:
           {look.still ? `Juz ${juzOf(from)}` : `${surahs.map((n) => SURAHS[n - 1].en).join(", ")} · Juz ${juzOf(from)}`}
         </Text>
       </View>
-      <View style={{ height: size.line * LINES, justifyContent: "center" }}>
-        {waiting ? null : printed ? (
+      <View style={z ? { minHeight: size.line * LINES, justifyContent: "center" } : { height: size.line * LINES, justifyContent: "center" }}>
+        {waiting ? null : printed && z ? (
+          blocks.map((b, i) =>
+            b.kind === "text" ? (
+              <FlowingWords key={i} words={b.words} centred={b.centred} full={z < 1.8} px={size.font * z} colors={flow} lookFor={lookFor} markColor={markColor} onHold={onHold} onRule={look.onRule} />
+            ) : (
+              <Row key={i} row={b} size={b.kind === "title" ? size : { ...size, font: Math.min(size.font * z, size.text / 11), line: size.line * Math.min(z, 1.6) }} look={look} markColor={markColor} onHold={onHold} />
+            ),
+          )
+        ) : printed ? (
           rows.map((r, i) => <Row key={i} row={r} size={size} look={look} markColor={markColor} onHold={onHold} />)
         ) : (
-          <PlainPage page={page} size={size} look={look} markColor={markColor} onHold={onHold} />
+          <PlainPage page={page} size={size} z={z} look={look} markColor={markColor} onHold={onHold} />
         )}
       </View>
       {/* Where one page ends and the next begins. */}
@@ -323,10 +342,16 @@ function PageBody({ page, size, look, markColor, onHold }: { page: number; size:
   );
 }
 
-const Page = memo(function Page({ page, size, frame, look, onHold, onZoom }: { page: number; size: PageSize; frame: Frame; look: Look; onHold: Hold; onZoom: (page: number, zoomed: boolean) => void }) {
+const Page = memo(function Page({ page, size, frame, look, onHold, onZoom, z, onSize, onPinching }: { page: number; size: PageSize; frame: Frame; look: Look; onHold: Hold; onZoom: (page: number, zoomed: boolean) => void; z?: number; onSize: (z: number) => void; onPinching: (on: boolean) => void }) {
   const theme = useTheme();
   const maps = useStatusMaps();
   const markColor = useCallback((g: number) => (maps.understood[g] ? theme.colors.verdigris : maps.memorized[g] ? theme.colors.saffron : look.soft), [maps, theme, look.soft]);
+  if (z)
+    return (
+      <ZoomPage page={page} frame={frame} width={size.text} z={z} onSize={onSize} onPinching={onPinching}>
+        {(now) => <PageBody page={page} size={size} z={now} look={look} markColor={markColor} onHold={onHold} />}
+      </ZoomPage>
+    );
   const zoom = (e: NativeSyntheticEvent<NativeScrollEvent>) => onZoom(page, e.nativeEvent.zoomScale > ZOOMED);
 
   return (
@@ -609,7 +634,24 @@ export default function Mushaf() {
   /* A new width draws the pages afresh, at their own size. */
   useEffect(() => setZoomedPage(null), [width]);
   const onZoom = useCallback((p: number, zoomed: boolean) => setZoomedPage((now) => (zoomed ? p : now === p ? null : now)), []);
-  const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} size={size} frame={frame} look={look} onHold={onHold} onZoom={onZoom} />, [size, frame, look, onHold, onZoom]);
+  /* The magnifying glass: the words resized and wrapped, at the size they were last left. */
+  const [larger, setLarger] = useState(false);
+  const [pinching, setPinching] = useState(false);
+  const setKept = usePrefs((st) => st.setMushafZoom);
+  const kept = usePrefs((st) => st.mushafZoom) ?? ZOOM.first;
+  const z = larger ? zoomTo(kept) : undefined;
+  const tapLarger = () => {
+    haptics.select();
+    if (!larger) count("mushaf:zoom");
+    /* Left at the printed size last time, it would open looking as if nothing had happened. */
+    if (!larger && kept < 1.15) setKept(ZOOM.first);
+    setZoomedPage(null);
+    setPinching(false);
+    fade.value = 0.35;
+    fade.value = withTiming(1, { duration: 300 });
+    setLarger(!larger);
+  };
+  const renderItem = useCallback(({ item }: { item: number }) => <Page page={item} size={size} frame={frame} look={look} onHold={onHold} onZoom={onZoom} z={z} onSize={setKept} onPinching={setPinching} />, [size, frame, look, onHold, onZoom, z, setKept]);
   const onViewable = useRef(({ viewableItems }: { viewableItems: ViewToken<number>[] }) => {
     const p = viewableItems[0]?.item;
     if (typeof p === "number") setPage(p);
@@ -639,7 +681,7 @@ export default function Mushaf() {
         inverted
         pagingEnabled
         bounces={false}
-        scrollEnabled={zoomedPage === null}
+        scrollEnabled={zoomedPage === null && !pinching}
         renderItem={renderItem}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         initialScrollIndex={pageRef.current - 1}
@@ -652,6 +694,7 @@ export default function Mushaf() {
       />
       </Animated.View>
       <View style={[s.topBar, { top: insets.top + space(1) }]} pointerEvents="box-none">
+        <View style={s.pair}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => leave(() => (router.canGoBack() ? router.back() : router.replace("/read")))}>
           <Glass interactive style={s.round}>
             <Svg width={20} height={20} viewBox="0 0 24 24">
@@ -659,10 +702,20 @@ export default function Mushaf() {
             </Svg>
           </Glass>
         </Pressable>
+        <View style={s.gap} />
+        </View>
         <Glass style={s.pill}>
           <Text variant="label">{`Page ${page} of ${PAGES}`}</Text>
         </Glass>
-        {/* As wide as the back button, so the page number sits in the middle. Nothing to share while the page is hidden. */}
+        <View style={s.pair}>
+        <Pressable accessibilityRole="switch" accessibilityLabel="Larger words" accessibilityHint="Pinch to resize them" accessibilityState={{ checked: larger }} onPress={tapLarger}>
+          <Glass interactive style={s.round}>
+            <View style={[s.lit, larger && { backgroundColor: theme.colors.lapisWash }]}>
+              <Icon d="M11 4.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13zM15.8 15.8L20 20M11 8.4v5.2M8.4 11h5.2" color={larger ? theme.colors.lapis : theme.colors.ink} />
+            </View>
+          </Glass>
+        </Pressable>
+        {/* As many on each side, so the page number sits in the middle. Nothing to share while the page is hidden. */}
         {along.on ? (
           <View style={s.gap} />
         ) : (
@@ -672,6 +725,7 @@ export default function Mushaf() {
             </Glass>
           </Pressable>
         )}
+        </View>
       </View>
       {along.on || along.review ? (
         <View style={[s.alongBar, { bottom: insets.bottom + space(1.5) }]} pointerEvents="box-none">

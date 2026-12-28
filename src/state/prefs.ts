@@ -34,6 +34,9 @@ type PrefsState = Hydratable & {
   /* Tajweed colours on the mushaf pages (a friend's ask, 17 Dec). */
   mushafTajweed: boolean;
   setMushafTajweed: (on: boolean) => void;
+  /* How large the mushaf's words were last made with the magnifying glass, times the printed size (owner, 27 Dec). */
+  mushafZoom?: number;
+  setMushafZoom: (z: number) => void;
   /* Layers turned off on the long-press ayah card (owner, 17 Dec). */
   cardHidden: CardLayer[];
   toggleCard: (layer: CardLayer) => void;
@@ -183,6 +186,7 @@ export const usePrefs = create<PrefsState>()(
       readerBarHidden: false,
       mushafTajweed: false,
       setMushafTajweed: (mushafTajweed) => set({ mushafTajweed }),
+      setMushafZoom: (mushafZoom) => set({ mushafZoom }),
       cardHidden: [],
       toggleCard: (layer) => set((st) => ({ cardHidden: (st.cardHidden ?? []).includes(layer) ? st.cardHidden.filter((x) => x !== layer) : [...(st.cardHidden ?? []), layer] })),
       gardenLook: "bloomGarden",
