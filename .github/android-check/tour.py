@@ -3,8 +3,9 @@
 Run by .github/workflows/android-check.yml. Never signs in and types nothing
 but a made up first name. Fails if the app stops at any point.
 
-PART splits the walk over two emulators at once: "drills" is the drills and
-reciting, "pages" is all the rest. Without it one emulator does both.
+PART splits the walk over emulators at once: "drills" is the drills and
+reciting, "links" is a link opening the closed app, "pages" is all the rest.
+Without it one emulator does everything.
 """
 import os
 import re
@@ -17,8 +18,9 @@ from pathlib import Path
 PKG = "com.elysiumventures.durus"
 OUT = Path("shots")
 PART = os.environ.get("PART", "")
-PAGES = PART != "drills"
-DRILLS = PART != "pages"
+PAGES = PART in ("", "pages")
+DRILLS = PART in ("", "drills")
+LINKS = PART in ("", "links")
 DRILL_PATHS = ("review", "speed", "quiz", "recite", "revise", "numbers", "cases")
 OUT.mkdir(exist_ok=True)
 problems: list[str] = []
@@ -260,6 +262,25 @@ if PAGES:
             if PKG not in adb("shell", "dumpsys", "activity", "activities").decode(errors="replace").split("ResumedActivity", 1)[-1][:200]:
                 break
         go("settings", wait=6)
+
+# Opened from its icon, closed with Back, then opened by a link: the link once
+# lost and Search opened instead. Then the same from fully closed.
+if LINKS:
+    for turn in range(4):
+        adb("shell", "am", "force-stop", PKG)
+        time.sleep(1)
+        if turn < 3:
+            adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+            time.sleep(10)
+            for _ in range(6):
+                back()
+                time.sleep(1)
+                if PKG not in adb("shell", "dumpsys", "activity", "activities").decode(errors="replace").split("ResumedActivity", 1)[-1][:200]:
+                    break
+        go("surah/18", wait=8)
+        if not any("al-kahf" in (t + d).lower() for t, d, *_ in nodes()):
+            problems.append(f"The link was lost, turn {turn}")
+            print(problems[-1], flush=True)
 
 log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
 keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]

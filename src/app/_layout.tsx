@@ -30,6 +30,7 @@ import { oneCopy } from "@/lib/oneCopy";
 import { AwayReminder } from "@/components/AwayReminder";
 import { GuideHost } from "@/components/Guide";
 import { OfflinePrompt } from "@/components/OfflinePrompt";
+import { LinkAgain } from "@/components/LinkAgain";
 import { ReminderTaps } from "@/components/ReminderTaps";
 import { TimeGate } from "@/components/TimeGate";
 import { ThemeFade } from "@/components/ThemeFade";
@@ -453,6 +454,7 @@ export default function RootLayout() {
             <PinIntro />
             <OfflinePrompt />
             <ReminderTaps />
+            <LinkAgain />
             <TimeGate />
             {/* Page guides dim the real page over everything, tab bar included. */}
             <GuideHost />
