@@ -39,6 +39,7 @@ import { ReviewAsk } from "@/components/ReviewAsk";
 import { SignBackAsk } from "@/components/SignBackAsk";
 import { IntroFilms } from "@/components/intro/IntroFilms";
 import { PinIntro } from "@/components/PinIntro";
+import { PlaceKeeper } from "@/components/PlaceKeeper";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { bootOnce } from "@/data/boot";
@@ -458,6 +459,7 @@ export default function RootLayout() {
             <PinIntro />
             <OfflinePrompt />
             <ReminderTaps />
+            <PlaceKeeper />
             <LinkAgain />
             <TimeGate />
             {/* Page guides dim the real page over everything, tab bar included. */}
