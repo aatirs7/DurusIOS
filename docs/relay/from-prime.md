@@ -3,6 +3,14 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, evening): all on iPhones, update 14680503, commit 676e515.** The entry under this holds for the rest.
+  - The owner watched the splash: "very smooth, way better". It is on for everyone now (the gate and its test are gone from `src/lib/launchUpdate.ts`).
+  - The play button under an ayah goes on to the next, to the end of the surah, unless the ayah is on repeat. The long-press card and today's ayah still play one alone.
+  - Repeat: the wheels are back, as before. The ayah number picker keeps its grid and is on glass, with jumps (1, 50, 100...) for long surahs.
+  - Urdu is off by default and not in the player's voice button until turned on: Settings, Reciter and offline, Translation aloud (`usePrefs.urduVoice`).
+  - Recite to find: what was found is on glass, its buttons under it.
+  - `src/components/WhatsNew.tsx`: the What's new window for the next build (owner's ask): how to turn the spoken translation on and off, where Urdu is, and a line for each new thing in `LINES`. Add a line there only when the build has it. It shows once, only on a build after 20 (`newBuild()` in wordAudio.ts), only to somebody who used Durus before. To look at it: Settings, Help and about, Preview what's new (developer rows).
+  - A summary of the app for planning marketing in any AI chat is on the owner's desktop, "Durus current state.md"; not in the repo.
 - **Resume here (28 Dec, later afternoon): Settings cleaned up; everything is on iPhones (update df1abf61, commit 620875b).** This replaces "built, committed and pushed, NOT YET SENT" below: that work is sent too.
   - The recordings match the written translation: English (20) best on 160 of 160 ayahs, Urdu (234) on 158 of 160 (one miss is 73:3, eight words long).
   - Settings (owner: "extremely cluttered and confusing"): one line a setting with its value on the right, no small print, no headings. Three cards: Reciter and offline, Prayer times, Reminders, Arabic course, Widget studio (goes straight there); switches for Match the phone, Open where I left off, Haptics, Reduce motion; Account and backup, Help and about. "Backup, haptics and motion" is gone: backup, usage counts and export are in Account, tips and the problem log in Help, developer rows in a group of their own at the end of Help. The private looks and gift links are folded into one line, "Your themes", under the three looks, only for an account that has them.
