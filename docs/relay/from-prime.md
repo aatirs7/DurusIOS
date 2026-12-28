@@ -4,7 +4,7 @@ Updated: 2026-12-28
 
 ## Now
 - **Resume here (28 Dec, later): the owner said yes to the whole rebuild list. STILL DO NOT BUILD until they say go ("Don't do the rebuild until I give executive permission").**
-  - Committed in this entry's commit, NOT sent to phones yet. Next step: run the full checks once more, then the iPhone update. Last full run before it: 1,506 tests, only the 3 of Recite to find failed, because the tests' stand-in for the animation library had no frame callback; added, and those pass now. In it:
+  - SENT to iPhones 28 Dec: update 01a2bdb6-65c1, group 5bded33c. All 1,506 tests pass. In it:
     - Updates no longer restart the app in front of the person (`src/lib/updates.ts`, owner's ask). Fetched quietly, used at the next start from closed. Only an update that has waited two days restarts, on coming back after 8 hours away. This one update still restarts once, by the old code.
     - Stop signs on the ayah by ayah page (`src/quran/stops.ts`, `assets/quran/stops.json`, `scripts/make-stops.ts`). Tanzil's marked text without its signs is our text exactly, all 6,236 ayahs; 4,364 signs. The text and word counts are unchanged.
     - Today's ayah: a Listen button with the words lit, a back arrow from the meaning, and a gold glitter round the chip until it is opened (`TodayCard.tsx`, `ChipGlitter.tsx`, `todayOpened` in prefs).
