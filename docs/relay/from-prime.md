@@ -3,6 +3,10 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, 6:50 pm).** This leads; the 5:50 pm entry holds for the rest. Nothing is uncommitted, no watchers or cloud sessions are needed.
+  - Done: all 7 films sent to the owner in chat (Film 01 as a 10 MB copy; the full one is in the Desktop folder). Three app fixes are on both phones (commit b37814d).
+  - Next, mine: Welcome on Android 8, "I have an account" sits over the flowers and is hard to read (promised to fix; Android only, the iPhone must not change).
+  - Waiting on the owner: Android 8 and up for the Play version (I said yes; needs a new Android store build, minSdk 26); favorite films and shots, then the film kit; a test mail to hello@durus.space and a yes to put it on the site; whether the update splash on coming back looks right (first seen on the next update); the wrapped review by the night of 30 Dec; the go for the iPhone build (none until then); D-U-N-S number.
 - **Resume here (28 Dec, 5:50 pm).** This leads; the 5:30 pm entry holds for the rest.
   - **Sent to both phones** (iPhone group d5b7977c, Android group 61744a93, commit b37814d): (1) whole pause signs on iPhone, seen whole on an iPhone simulator with no text moved; (2) the test reminder is no longer wiped; (3) updates on coming back.
   - **Updates on coming back (from the owner).** Many people never close Durus. Now, coming back after 10 seconds or more away: an update already here starts at once behind the splash; otherwise one is looked for, and if word comes within 2 seconds the splash goes up, it is fetched (8 seconds at most) and Durus starts again at the same place. Never during a drill, a test, signing in or listening: then at the next return. `src/lib/updates.ts`, `SplashOver`. It first shows on the update AFTER this one, so the owner has not seen it.
