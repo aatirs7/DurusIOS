@@ -19,7 +19,7 @@ import { ResultPreview, type Preview } from "@/components/ResultPreview";
 import { Seeking } from "@/components/Seeking";
 import { TabSafe, useTabTop } from "@/components/TabSafe";
 import { Text } from "@/components/Text";
-import { AyahCard } from "@/components/AyahCard";
+import { TodayCard, type TodayAyah } from "@/components/TodayCard";
 import { BookmarksButton } from "@/components/BookmarksButton";
 import { TOP_BAR_HEIGHT, TopBar } from "@/components/TopBar";
 import { Typewriter } from "@/components/Typewriter";
@@ -34,7 +34,8 @@ import { isCut } from "@/quran/reciters";
 import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
-import { ayahForDisplay, globalIndex, refOf, searchKeys } from "@/quran/text";
+import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
+import { DAILY } from "@/quran/whyAyah";
 import { spot } from "@/lib/guide";
 import { soundsLikeCrisis } from "@/lib/crisis";
 import { haptics } from "@/lib/haptics";
@@ -177,11 +178,6 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
   The chip above the search: something small for today. On Friday, Al Kahf;
   any other day, one well loved ayah, the same all day and new tomorrow.
 */
-const DAILY: [number, number][] = [
-  [94, 5], [13, 28], [2, 286], [2, 152], [65, 3], [39, 53], [2, 186], [3, 139], [20, 25], [93, 5],
-  [50, 16], [2, 153], [29, 69], [3, 173], [8, 46], [17, 82], [21, 87], [14, 7], [65, 2], [11, 115],
-  [40, 60], [57, 4], [3, 159], [16, 97], [2, 201], [25, 74], [9, 40], [12, 87], [55, 13], [3, 8],
-];
 const CHIP_H = 40;
 function todayPick(d: Date): { label: string; surah: number; ayah?: number } {
   if (d.getDay() === 5) return { label: "It's Friday: read Al Kahf", surah: 18 };
@@ -651,7 +647,7 @@ export default function Home() {
   };
 
   /* Today's ayah, open as a card over Search. */
-  const [card, setCard] = useState<number | null>(null);
+  const [card, setCard] = useState<TodayAyah | null>(null);
   const openTo = (surah: number, ayah?: number) => {
     Keyboard.dismiss();
     router.push(ayah ? `/surah/${surah}?ayah=${ayah}` : `/surah/${surah}`);
@@ -848,7 +844,7 @@ export default function Home() {
                   /* An ayah opens as a card here (owner, 28 Dec); Al Kahf on a Friday is a whole surah, so it opens to read. */
                   if (today.ayah) {
                     Keyboard.dismiss();
-                    setCard(globalIndex(today.surah, today.ayah));
+                    setCard({ surah: today.surah, ayah: today.ayah });
                   } else openTo(today.surah);
                 }}>
                 {/* A plain ring behind the glass, so the glass itself is untouched. */}
@@ -1109,7 +1105,7 @@ export default function Home() {
       />
       {/* Flower theme: run a finger through the meadow and it rustles. Idle only, so it never sits over results. */}
       {active || typing ? null : <Rustle />}
-      <AyahCard g={card} plain={false} onClose={() => setCard(null)} onRead={openTo} />
+      <TodayCard at={card} onClose={() => setCard(null)} onRead={openTo} />
     </TabSafe>
   );
 }

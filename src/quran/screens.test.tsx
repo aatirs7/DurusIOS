@@ -5,6 +5,7 @@ import Home from "@/app/(tabs)/home";
 import MapTab from "@/app/(tabs)/map";
 import SurahReader from "@/app/surah/[n]";
 import { DEFAULT_LOOK, usePrefs } from "@/state/prefs";
+import { DAILY, whyAyah } from "@/quran/whyAyah";
 import { useQuranStatus } from "@/state/quranStatus";
 
 /*
@@ -30,6 +31,10 @@ jest.mock("react-native-safe-area-context", () => {
 });
 
 describe("search home", () => {
+  it("has a line for every daily ayah", () => {
+    for (const [s, a] of DAILY) expect(whyAyah(s, a)).toBeTruthy();
+  });
+
   it("opens today's ayah as a card over Search, with a way on to the reader", async () => {
     /* A Thursday, so an ayah and not Al Kahf. */
     jest.useFakeTimers({ now: new Date("2026-12-31T12:00:00") });
@@ -37,12 +42,16 @@ describe("search home", () => {
     mockPush.mockClear();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
     expect(mockPush).not.toHaveBeenCalled();
-    await act(async () => fireEvent.press(screen.getAllByLabelText("Close")[0]));
-    expect(screen.queryByLabelText("Open in the reader")).toBeNull();
+    await act(async () => fireEvent.press(screen.getByLabelText("Close today's ayah")));
+    expect(screen.queryByText("What it means")).toBeNull();
     await act(async () => fireEvent.press(screen.getByLabelText(/^Today's ayah/)));
-    await act(async () => fireEvent.press(screen.getByLabelText("Open in the reader")));
+    /* The Arabic first; then what it means, why it matters, and the reader. */
+    expect(screen.queryByText("Open in the reader")).toBeNull();
+    await act(async () => fireEvent.press(screen.getByText("What it means")));
+    expect(screen.getByText("Why it matters")).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByText("Open in the reader")));
     expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/surah\/\d+\?ayah=\d+$/));
-    expect(screen.queryByLabelText("Open in the reader")).toBeNull();
+    expect(screen.queryByText("Open in the reader")).toBeNull();
     /* Left open past midnight, the day's ayah is the new day's: here a Friday. */
     await act(async () => jest.advanceTimersByTime(13 * 3_600_000));
     expect(screen.getByLabelText("It's Friday: read Al Kahf")).toBeTruthy();
