@@ -20,28 +20,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Outside the repo, or the app's own Metro and Babel settings are picked up.
       - name: Make the page
         run: |
-          mkdir page && cd page
+          R="$GITHUB_WORKSPACE"; mkdir "$RUNNER_TEMP/page" && cd "$RUNNER_TEMP/page"
           cat > package.json <<'E'
           {"name":"textpage","version":"1.0.0","private":true,"main":"index.js","dependencies":{"expo":"~55.0.29","expo-font":"~55.0.8","react":"19.2.0","react-native":"0.83.10","@expo-google-fonts/amiri":"^0.4.1","@expo-google-fonts/amiri-quran":"^0.4.1"},"devDependencies":{"typescript":"~5.9.2","@types/react":"~19.2.0"}}
           E
           echo '{"expo":{"name":"textpage","slug":"textpage","ios":{"bundleIdentifier":"test.textpage"},"plugins":["expo-font"]}}' > app.json
           echo '{"extends":"expo/tsconfig.base","compilerOptions":{"paths":{"@/*":["./src/*"]}}}' > tsconfig.json
           echo 'import { registerRootComponent } from "expo"; import App from "./App"; registerRootComponent(App);' > index.js
-          cp ../.github/ios-text/App.js . && mkdir -p src assets && cp -R ../src/theme src/theme && cp -R ../assets/fonts assets/fonts
+          cp "$R/.github/ios-text/App.js" . && mkdir -p src assets && cp -R "$R/src/theme" src/theme && cp -R "$R/assets/fonts" assets/fonts
           npm install --no-audit --no-fund
           npx expo prebuild -p ios
       - name: Build it
         run: |
-          cd page/ios && set -o pipefail
+          cd "$RUNNER_TEMP/page/ios" && set -o pipefail
           xcodebuild -workspace textpage.xcworkspace -scheme textpage -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../dd ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build | tail -40
       - name: Draw it
         run: |
           mkdir -p shots
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'iOS' in k][-1])")
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
-          xcrun simctl install "$id" "$(ls -d page/dd/Build/Products/Release-iphonesimulator/*.app | head -1)"
+          xcrun simctl install "$id" "$(ls -d "$RUNNER_TEMP"/page/dd/Build/Products/Release-iphonesimulator/*.app | head -1)"
           xcrun simctl launch "$id" test.textpage; sleep 25
           xcrun simctl io "$id" screenshot shots/text.png
       - uses: actions/upload-artifact@v4
