@@ -279,6 +279,9 @@ if STORE:
     tap_words("Start the test")
     time.sleep(2)
     shot("store-test-out")
+    # The tightest spacing cuts Quran text first: page, words, and a big word with a low tail.
+    for path in ("surah/1", "surah/112", "words"):
+        go(path, wait=6)
     alive("store pictures")
 
 # Testing out of a stage of Quranic Words: begun, a word not known, a word chosen.
