@@ -3,6 +3,10 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, later that night): two fixes from users, on iPhones, update c182c744, commit d6ab4a6.** The entries under this hold for the rest.
+  - Every switch sat high in its row: React Native pins its own to the top on an iPhone. All now use `src/components/Switch.tsx`, and lint refuses the other one. Not yet seen on a phone; a test checks the style.
+  - Learn's word stages and the Arabic Course could not be scrolled past the tab bar; they now have room for it.
+  - Under discussion, not built: a quicker way through the words track ("test out"). Proposed to the owner: a check that asks every word of a stage once, counts the ones known, and leaves the rest to be learned.
 - **Resume here (28 Dec, night): Recite to find is lighter; on iPhones, update c322ee19, commit 3c5d8e0.** The entry under this holds for the rest, with everything it lists as waiting on the owner.
   - The found ayah sits on a faint wash with no edge and no glass; under it one small button, "Open at", and a plain line, "Read the surah from the start" (the owner's ask).
   - Seen in a browser in light, flower and dark, not on a phone. The wash is one number, 0.24 in `src/components/ReciteFind.tsx`.
