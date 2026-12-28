@@ -62,9 +62,11 @@ function Later({ children, ms, still }: { children: ReactNode; ms: number; still
   );
 }
 function Num({ n, unit, hour }: { n: string; unit: string; hour: Hour }) {
+  /* Sized by its length, never by adjustsFontSizeToFit: inside a centred box iPhone shrinks that to nothing (owner, 28 Dec). */
+  const size = n.length <= 3 ? 92 : 72;
   return (
-    <View accessible accessibilityLabel={`${n} ${unit}`} style={{ alignItems: "center" }}>
-      <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 92, lineHeight: 100, color: hour.ink, textAlign: "center" }} numberOfLines={1} adjustsFontSizeToFit>
+    <View accessible accessibilityLabel={`${n} ${unit}`} style={{ alignSelf: "stretch" }}>
+      <Text style={{ fontFamily: FONTS.uiMedium, fontSize: size, lineHeight: Math.round(size * 1.1), color: hour.ink, textAlign: "center" }}>
         {n}
       </Text>
       <Big hour={hour} size={26}>
