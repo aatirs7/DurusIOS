@@ -44,7 +44,7 @@ it("asks only for vowels, and only where it was asked to", async () => {
   mockStart.mockClear();
   await (await E.listen(ayah, () => undefined, undefined, { vowels: true })).stop();
   await (await E.listen(ayah, () => undefined)).stop();
-  expect(mockStart.mock.calls[0][1]).toMatchObject({ pronunciation: { classes: ["short_vowel", "letter"] } });
+  expect(mockStart.mock.calls[0][1]).toMatchObject({ pronunciation: { classes: ["short_vowel", "vowel_length", "letter"] } });
   expect(mockStart.mock.calls[1][1]).not.toHaveProperty("pronunciation");
 });
 

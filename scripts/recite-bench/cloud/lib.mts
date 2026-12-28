@@ -11,7 +11,7 @@ export const core: any = await load(`${V5}/node_modules/@tilawa/core/dist/index.
 const { createTilawa }: any = await load(`${V5}/node_modules/@tilawa/core/dist/node.js`);
 const onnx: any = await load(`${V5}/node_modules/onnxruntime-node/dist/index.js`);
 const ort = [onnx, onnx.default, onnx.default?.default].find((m) => m?.InferenceSession);
-const { LETTER, withLetters }: any = await load(process.env.LETTERS ?? `${REPO}/src/recite/letters.ts`);
+const { LENGTH, LETTER, withLetters }: any = await (process.env.LETTERS ? import(process.env.LETTERS) : load(`${REPO}/src/recite/letters.ts`));
 export const index: any = core.loadReferenceIndex(JSON.parse(readFileSync(`${V5}/node_modules/@tilawa/core/assets/ref-v3.json`, "utf8")));
 export const place = new Map<string, number>(index.words.map((w: any, i: number) => [`${w.surah}:${w.ayah}:${w.word}`, i]));
 export const sounds = (i: number): string => index.phonemes.slice(index.words[i].start, index.words[i].end);
@@ -68,7 +68,7 @@ export async function recite(tag: string, clips: Row[], make: (c: Row) => Float3
   for (const c of clips) for (const vo of voices) {
     let x: Float32Array; try { x = voice(make(c), vo, c.id); } catch (e) { console.log("skip", c.id, String(e).slice(0, 80)); continue; }
     sites = [];
-    const s = tilawa.startMemorization({ surah: c.s, fromAyah: c.a, toAyah: c.a }, { confirm: { after: "next-word" }, pronunciation: { classes: ["short_vowel", LETTER] } });
+    const s = tilawa.startMemorization({ surah: c.s, fromAyah: c.a, toAyah: c.a }, { confirm: { after: "next-word" }, pronunciation: { classes: ["short_vowel", LETTER, ...(LENGTH ? [LENGTH] : [])] } });
     for (let i = 0; i < x.length; i += 1600) await s.pushAudio(x.subarray(i, i + 1600), 16000);
     await s.pushAudio(new Float32Array(16000), 16000); await s.end();
     const marks = s.mistakes().filter((m: any) => m.state === "confirmed").map((m: any) => [m.errorClass, m.location.word, m.expected, m.observed]);

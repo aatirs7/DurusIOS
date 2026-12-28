@@ -1,0 +1,66 @@
+name: Recite final
+
+# Surahs and reciters kept aside while the rules were made, recited once to
+# today's checker and to the new one.
+
+on:
+  push:
+    branches: [recite-cloud]
+    paths:
+      - ".github/workflows/recite-final.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  recite:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { reciter: 2, group: a, surahs: "17,29,43", seed: 920 }
+          - { reciter: 2, group: b, surahs: "21,39,57", seed: 921 }
+          - { reciter: 3, group: a, surahs: "17,29,43", seed: 930 }
+          - { reciter: 3, group: b, surahs: "21,39,57", seed: 931 }
+          - { reciter: 4, group: a, surahs: "17,29,43", seed: 940 }
+          - { reciter: 4, group: b, surahs: "21,39,57", seed: 941 }
+          - { reciter: 5, group: a, surahs: "17,29,43", seed: 950 }
+          - { reciter: 5, group: b, surahs: "21,39,57", seed: 951 }
+          - { reciter: 6, group: a, surahs: "17,29,43", seed: 960 }
+          - { reciter: 6, group: b, surahs: "21,39,57", seed: 961 }
+          - { reciter: 7, group: a, surahs: "17,29,43", seed: 970 }
+          - { reciter: 7, group: b, surahs: "21,39,57", seed: 971 }
+          - { reciter: 9, group: a, surahs: "17,29,43", seed: 990 }
+          - { reciter: 9, group: b, surahs: "21,39,57", seed: 991 }
+          - { reciter: 10, group: a, surahs: "17,29,43", seed: 1000 }
+          - { reciter: 10, group: b, surahs: "21,39,57", seed: 1001 }
+          - { reciter: 11, group: a, surahs: "17,29,43", seed: 1010 }
+          - { reciter: 11, group: b, surahs: "21,39,57", seed: 1011 }
+          - { reciter: 12, group: a, surahs: "17,29,43", seed: 1020 }
+          - { reciter: 12, group: b, surahs: "21,39,57", seed: 1021 }
+    env:
+      RECITER: ${{ matrix.reciter }}
+      SURAHS: ${{ matrix.surahs }}
+      SEED: ${{ matrix.seed }}
+      AYAHS: 120
+      EACH: 16
+      CHANGED: 80
+      WORK: ${{ github.workspace }}/work
+      REPO: ${{ github.workspace }}
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm install --no-audit --no-fund
+        working-directory: scripts/recite-bench/cloud
+      - run: bash scripts/recite-bench/cloud/final.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-${{ matrix.reciter }}${{ matrix.group }}
+          path: work/kept
+          retention-days: 30
