@@ -121,3 +121,30 @@ Checked on surahs 6, 20, 24, 33 and 48, in the same four voices, with the limits
 | a vowel swapped, marked | 31 of 192 |
 
 So it misses much more than before: on the tuning surahs the old limits heard 144 of 240, 45 of 240 and 116 of 240. The letter check other than fa and waw now does very little. The step 1 checks in the plan above were measured on clean sound only, and need these voices before they ship.
+
+## Every sound weighed (27 Dec)
+
+Two things were wrong with the question asked of the scores.
+
+1. The sound cut out for a word ends partway into the next word, but the whole next word was asked for. 42% of correctly recited words fitted badly for that reason alone. Now any end of the word before and any beginning of the word after will do, and before a pause the word's own last sound may be cut off. Under 1% fit badly.
+2. One limit for all letters is too blunt. Now every one-sound change (letters, short vowels, a long vowel said short and the reverse) is weighed: the two sounds, how much likelier the change is, how clear the word was, how many of its other sounds are in doubt. The weights are in `src/recite/sure.ts`, fitted on planted mistakes and correct recitation, each reciter judged by a fit that had not heard them. The limit was set for 3 wrong hints in 10,000 words. Tilawa's own vowel hints are held back, so a word has one answer.
+
+Final test, run once, after the rules were frozen: surahs 17, 21, 29, 39, 43 and 57, ten reciters (5, 10 and 11 never used before), plain and four changed voices, the app's whole engine, the same clips to both.
+
+| planted mistake (640 of each) | before | now |
+|---|---|---|
+| waw and fa swapped | 75% | 81% |
+| similar letters | 0% | 27% |
+| other letters | 1% | 7% |
+| a vowel inside a word | 37% | 48% |
+| the vowel at a word's end | 12% | 31% |
+| long vowel said short | 0% | 26% |
+| short vowel said long | 0% | 12% |
+| all | 18% | 33% |
+| wrong hints on 104,732 correct words | 27 | 26 |
+
+On the three reciters never used before it is lower: similar letters 14%, long said short 20%, other letters 0%, with 10 wrong hints in 31,989 words (12 before).
+
+These are studio reciters with sounds swapped by a script, not learners. Recordings of real mistakes on a phone are still the only fair test. The held back surahs have now been used and cannot serve as a final test of these rules again.
+
+The rig and the cloud runs are on the branch `recite-cloud` (`scripts/recite-bench/cloud` and `train`, GitHub's free ARM machines). Only scores are kept there, never recordings.

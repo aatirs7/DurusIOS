@@ -4,7 +4,7 @@ import { reportError } from "@/lib/errorReport";
 import { note, noteError, sessionBeat, sessionEnded, sessionStarted } from "@/lib/problemLog";
 import { setReciting } from "@/lib/timeSpent";
 
-import { LETTER, withLetters } from "./letters";
+import { LENGTH, LETTER, withLetters } from "./letters";
 import { openMic, type Mic } from "./mic";
 import { modelPaths, pathFor, readReference, storedBytes, verifierReady } from "./model";
 import { TIMED_OUT, stallNow, within, type Stall } from "./watchdog";
@@ -157,7 +157,7 @@ async function begin(tilawa: Tilawa, passage: Passage | null, onEvent: (e: Engin
   /* Vowels and letters: Tilawa's Pronunciation Mode with the v5 verifier, only in a passage. Its other checks (ghunna, heavy letters,
      qalqalah) marked well known reciters wrong when tested, so they stay off (docs/tilawa-v5.md). */
   const session = passage
-    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.vowels ? { pronunciation: { classes: ["short_vowel", LETTER as "short_vowel"] } } : {}) })
+    ? tilawa.startMemorization(passage, { confirm: { after: "next-word" }, ...(opts.vowels ? { pronunciation: { classes: ["short_vowel", LENGTH, LETTER as "short_vowel"] } } : {}) })
     : tilawa.startFreeRecitation();
   const unsubscribe = session.subscribe(onEvent);
   let busyMs = 0;

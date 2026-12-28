@@ -144,7 +144,14 @@ const LETTERS: Record<string, string> = {
 };
 /* The name and the letter itself, since two names can be spelled alike; the mark after it keeps the line reading left to right. */
 const named = (c: string) => LETTERS[c] && `${LETTERS[c]} ${c}\u200e`;
+/* Tilawa writes a long vowel as A, I or U. */
+function lengthNote(expected = "", observed = ""): string | null {
+  const at = [...expected].findIndex((c, i) => c !== observed[i]);
+  if (at < 0 || expected.length !== observed.length) return null;
+  return "AIU".includes(expected[at]) ? "long vowel, heard short" : "short vowel, heard long";
+}
 export function vowelNote(expected?: string, observed?: string, errorClass = "short_vowel"): string | null {
+  if (errorClass === "vowel_length") return lengthNote(expected, observed);
   const names = errorClass === "short_vowel" ? (c: string) => VOWEL[c] : errorClass === "letter" ? named : null;
   if (!names || !expected || !observed || expected.length !== observed.length) return null;
   const at = [...expected].flatMap((c, i) => (c === observed[i] ? [] : [i]));
@@ -157,6 +164,7 @@ export function vowelNote(expected?: string, observed?: string, errorClass = "sh
 export const TAJWEED: Record<string, string> = {
   short_vowel: "check the short vowel",
   letter: "check the letter",
+  vowel_length: "check the vowel's length",
   consonant_h_ha: "ح or ه: check the letter",
   consonant_ain_hamza: "ع or ء: check the letter",
   consonant_sad_sin: "ص or س: check the letter",
