@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useRef } from "react";
-import { Pressable, ScrollView, View, type TextStyle } from "react-native";
+import { Platform, Pressable, ScrollView, View, type TextStyle } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { Sheet } from "@/components/Sheet";
@@ -99,6 +99,9 @@ function Line({ ayah, colors, onFootnote, centred, lit }: LineProps & { lit?: { 
   );
 }
 
+/* Android cuts a word's first stroke at its own width; there it takes its column's whole width. */
+const wide: TextStyle | null = Platform.OS === "android" ? { alignSelf: "stretch" } : null;
+
 /*
   The ayah as a row of words, each with its reading or its meaning under it
   (owner, 17 Dec: transliteration is always word by word). The Arabic is the
@@ -138,7 +141,7 @@ export function WordGrid({
     <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: centred ? "center" : "flex-start", columnGap: space(1.75), rowGap: space(1) }}>
       {ayah.words.map((w, i) => (
         <View key={w.position} style={{ alignItems: "center", maxWidth: 150 }}>
-          <Text selectable={false} testID={heard && said === w.position ? "heard-word" : undefined} style={[quran, { textAlign: "center" }, same && known?.(i), heard && (said === undefined || said === w.position) && lit]}>
+          <Text selectable={false} testID={heard && said === w.position ? "heard-word" : undefined} style={[quran, { textAlign: "center" }, wide, same && known?.(i), heard && (said === undefined || said === w.position) && lit]}>
             {same ? (shown?.[i] ?? own[i]) : w.text}
           </Text>
           {/* What the word being recited means (or how it reads) lights with it (owner, 17 Dec). */}
