@@ -80,6 +80,7 @@ export default function HelpSettings() {
           <LinkRow label="Preview the wrapped" chevron={false} onPress={() => useWrappedOpen.setState({ open: true })} />
           <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} />
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
+          <LinkRow label="Record onboarding" onPress={() => router.push("/onboarding?preview=1&record=1")} />
           {canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}
           <LinkRow label="Add cards from a pasted block" onPress={() => router.push("/paste")} />
         </Group>

@@ -536,8 +536,10 @@ export default function Onboarding() {
     reminders or completion is written, sign in is shown but skipped, and
     the last button or "Exit preview" goes back to Settings.
   */
-  const q = useLocalSearchParams<{ preview?: string; rerun?: string }>();
+  const q = useLocalSearchParams<{ preview?: string; rerun?: string; record?: string }>();
   const preview = q.preview === "1";
+  /* The preview, clean for a screen recording (owner, 28 Dec): no Exit preview pill, no name filled in, the real sign in buttons (they do nothing). The last button leaves. */
+  const record = preview && q.record === "1";
   /*
     Run setup again (Settings): the questions again, saved, but setup stays
     done the whole time, so closing the app midway changes nothing (the
@@ -552,7 +554,7 @@ export default function Onboarding() {
   const setThemeChoice = useThemeChoice((st) => st.setChoice);
   const storeName = usePrefs((st) => st.setName);
   const setName = preview ? (_: string) => {} : storeName;
-  const [name, setNameDraft] = useState(savedName);
+  const [name, setNameDraft] = useState(record ? "" : savedName);
   const setToConfirm = useQuranStatus((st) => st.setToConfirm);
   const { isSignedIn } = useAuth();
 
@@ -676,7 +678,7 @@ export default function Onboarding() {
       </Glass>
     </Pressable>
   );
-  const exitPreview = preview || rerun ? exitPill(false) : null;
+  const exitPreview = (preview && !record) || rerun ? exitPill(false) : null;
 
   /* The garden runs through the whole first run for everyone (owner, 14 Dec: Bloom garden),
      and after "Choose your look" only if they picked Flower: Light and Dark get the app's own ground. */
@@ -705,7 +707,7 @@ export default function Onboarding() {
         {/* No Exit preview pill here: it sat on the progress bars and Skip. */}
         {/* The Garden welcome, Bloom garden for everyone (src/onboarding/Tour.tsx, THE_LOOK). The preview and
             Run setup again keep their Exit or Cancel pill in a row above it. */}
-        {preview || rerun ? (
+        {(preview && !record) || rerun ? (
           <>
             <Garden look={THE_LOOK} top={PICKER_H} onDone={() => setStep("theme")} />
             <LookPicker looks={false} value={THE_LOOK} onChange={() => {}} extra={exitPill(true)} />
@@ -727,7 +729,7 @@ export default function Onboarding() {
       {flowery ? null : <WordField />}
       <View style={s.pad}>
         <TopBar
-          exit={preview || rerun ? exitPill(true) : undefined}
+          exit={(preview && !record) || rerun ? exitPill(true) : undefined}
           toggle={step !== "theme"}
           onBack={
             step === "theme"
@@ -855,7 +857,11 @@ export default function Onboarding() {
                     </Text>
                   </View>
                   {/* The sign in buttons stand on the page, no card around them (the owner, 14 Dec 2026). */}
-                  {preview ? (
+                  {record ? (
+                    <View pointerEvents="none">
+                      <SignInPanel onSignedIn={() => {}} />
+                    </View>
+                  ) : preview ? (
                     <Glass style={s.signCard}>
                       <View style={{ gap: space(2), alignItems: "center" }}>
                         <Text color="inkSoft" style={{ textAlign: "center" }}>
@@ -868,7 +874,7 @@ export default function Onboarding() {
                     <SignInPanel onSignedIn={() => void finish()} />
                   )}
                   {/* Guest mode: everything works on this phone; sign in any time from Settings. */}
-                  {preview ? null : (
+                  {preview && !record ? null : (
                     <Pressable accessibilityRole="button" onPress={() => void finish()} style={s.textButton}>
                       <Text color="lapis">Continue without an account</Text>
                     </Pressable>

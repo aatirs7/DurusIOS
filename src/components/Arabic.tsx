@@ -1,7 +1,7 @@
 import { Platform, Text as RNText, type TextProps as RNTextProps } from "react-native";
 
+import { WithFoot, useQuranRoom } from "@/components/QuranFoot";
 import { stripHarakat } from "@/engine/harakat";
-import { quranRoom } from "@/theme/quranRoom";
 import type { ColorToken } from "@/theme/tokens";
 import { arabicStyles, type ArabicVariant } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
@@ -42,6 +42,7 @@ export function Arabic({
   const text = showHarakat ? children : stripHarakat(children);
 
   const size = arabicStyles[variant];
+  const room = useQuranRoom([size, style], rest.numberOfLines);
 
   return (
     /* Larger Text is honoured up to 1.3x, as for English (src/components/Text.tsx): Arabic sits in boxes of a set height (a flashcard, the Search mark) that a larger size ran out of. */
@@ -55,10 +56,10 @@ export function Arabic({
         Platform.OS === "android" && variant === "card" && { alignSelf: "stretch" },
         { color: theme.colors[color], writingDirection: "rtl", textAlign: "center" },
         style,
-        quranRoom([size, style]),
+        room?.style,
       ]}
     >
-      {text}
+      {room?.foot ? <WithFoot height={room.foot}>{text}</WithFoot> : text}
     </RNText>
   );
 }

@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from "react-native";
 
-import { quranRoom } from "@/theme/quranRoom";
+import { WithFoot, useQuranRoom } from "@/components/QuranFoot";
 import type { ColorToken } from "@/theme/tokens";
 import { textStyles, type TextVariant } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
@@ -29,15 +29,18 @@ const softInk = (c: ColorToken) => c === "inkSoft" || c === "inkFaint";
   rule 3: Arabic and English never share a text node, because bidi reorders them
   around each other.
 */
-export function Text({ variant = "body", color = "ink", bare = false, style, ...rest }: TextProps) {
+export function Text({ variant = "body", color = "ink", bare = false, style, children, ...rest }: TextProps) {
   const theme = useTheme();
+  const room = useQuranRoom(style, rest.numberOfLines);
   return (
     /* Larger Text sizes are honoured up to 1.3x, so the one-screen layouts
        (Progress, Barakah) still fit on a small iPhone with large text. */
     <RNText
       maxFontSizeMultiplier={1.3}
       {...rest}
-      style={[textStyles[variant], { color: theme.colors[bare && theme.ground === "scene" && softInk(color) ? "ink" : color] }, style, quranRoom(style)]}
-    />
+      style={[textStyles[variant], { color: theme.colors[bare && theme.ground === "scene" && softInk(color) ? "ink" : color] }, style, room?.style]}
+    >
+      {room?.foot ? <WithFoot height={room.foot}>{children}</WithFoot> : children}
+    </RNText>
   );
 }

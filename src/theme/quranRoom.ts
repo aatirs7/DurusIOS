@@ -30,24 +30,26 @@ const FACES: Record<string, Face> = {
   [QURAN_FONTS.lateef.family]: face(0.946, 0.5),
 };
 
-/*
-  Whole pixels only. React Native rounds a text's padding down and its box up,
-  and when the two are a pixel apart Android cuts at the padding after all, as
-  if there were no room. The sliver keeps the rounding down from losing one.
-*/
-const SLIVER = 0.00002;
-const whole = (dp: number) => (Math.ceil(dp * PixelRatio.get() - 0.001) + SLIVER) / PixelRatio.get();
+/* Whole pixels, so that what is given and what is taken back are the same. */
+const whole = (dp: number) => Math.ceil(dp * PixelRatio.get() - 0.001) / PixelRatio.get();
 
 const first = (...v: unknown[]) => v.find((x) => x !== undefined && x !== null) ?? 0;
 
-export function quranRoom(style: StyleProp<TextStyle>): TextStyle | null {
+/*
+  `foot` is the height of an empty last line the caller adds inside the text
+  (src/components/QuranFoot.tsx). Padding below is not to be relied on: React
+  Native rounds it down and the box up, and wherever the two land a pixel apart
+  Android cuts at the padding after all. Above, padding is always kept.
+  A text held to a number of lines has no line to spare, so it gets padding.
+*/
+export function quranRoom(style: StyleProp<TextStyle>, clamped = false): { style: TextStyle; foot: number } | null {
   if (Platform.OS !== "android") return null;
   const s = StyleSheet.flatten(style);
   const f = s?.fontFamily ? FACES[s.fontFamily] : undefined;
   if (!f || !s.fontSize || !s.lineHeight || s.height !== undefined) return null;
   const spare = (s.lineHeight - (f.above + f.below) * s.fontSize) / 2;
   /* Larger Text can grow the letters by up to 1.3. */
-  const room = (need: number, own: number) => Math.max(0, Math.ceil(((need - own) * s.fontSize! - spare) * 1.3));
+  const room = (need: number, own: number) => whole(Math.max(0, ((need - own) * s.fontSize! - spare) * 1.3));
   const up = room(f.top, f.above);
   const down = room(f.foot, f.below);
   if (!up && !down) return null;
@@ -58,7 +60,8 @@ export function quranRoom(style: StyleProp<TextStyle>): TextStyle | null {
     first(s.marginBottom, s.marginVertical, s.margin),
   ];
   if (!v.every((x): x is number => typeof x === "number")) return null;
-  const top = whole(v[0] + up);
-  const foot = whole(v[1] + down);
-  return { paddingTop: top, paddingBottom: foot, marginTop: v[2] + v[0] - top, marginBottom: v[3] + v[1] - foot };
+  return {
+    style: { paddingTop: v[0] + up, marginTop: v[2] - up, marginBottom: v[3] - down, ...(clamped ? { paddingBottom: v[1] + down } : null) },
+    foot: clamped ? 0 : down,
+  };
 }

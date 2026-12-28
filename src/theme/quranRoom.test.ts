@@ -1,4 +1,4 @@
-import { PixelRatio, Platform } from "react-native";
+import { Platform } from "react-native";
 
 import { quranRoom } from "@/theme/quranRoom";
 import { FONTS, QURAN_FONTS } from "@/theme/typography";
@@ -15,28 +15,19 @@ it("changes nothing on iPhone", () => {
 
 it("gives the Quran face room above and below on Android and moves nothing", () => {
   on("android");
-  const r = quranRoom([card, { marginBottom: 6, paddingVertical: 4 }]) as Record<string, number>;
-  expect(r.paddingBottom).toBeGreaterThan(30);
-  expect(r.paddingTop).toBeGreaterThan(20);
-  expect(r.paddingBottom + r.marginBottom).toBeCloseTo(10, 6);
-  expect(r.paddingTop + r.marginTop).toBeCloseTo(4, 6);
-});
-
-it("asks for whole pixels on any screen, which Android's rounding down keeps", () => {
-  on("android");
-  for (const d of [1.5, 2, 2.625, 2.8125, 3, 3.5]) {
-    const spy = jest.spyOn(PixelRatio, "get").mockReturnValue(d);
-    for (const size of [20, 22, 26, 30, 64]) {
-      const r = quranRoom({ fontFamily: FONTS.quran, fontSize: size, lineHeight: Math.round(size * 1.8) }) as Record<string, number>;
-      for (const p of [r.paddingTop, r.paddingBottom]) {
-        /* As the phone does it, in 32 bit numbers. */
-        const px = Math.fround(Math.fround(p) * Math.fround(d));
-        expect(px - Math.floor(px)).toBeLessThan(0.00005);
-        expect(Math.floor(px)).toBe(Math.round(p * d));
-      }
-    }
-    spy.mockRestore();
-  }
+  const style = [card, { marginBottom: 6, paddingVertical: 4 }];
+  const r = quranRoom(style)!;
+  const x = r.style as Record<string, number>;
+  expect(r.foot).toBeGreaterThan(30);
+  expect(x.paddingTop).toBeGreaterThan(20);
+  /* The empty last line is taken back from the margin; the padding below is the caller's own. */
+  expect(r.foot + x.marginBottom).toBeCloseTo(6, 6);
+  expect(x.paddingTop + x.marginTop).toBeCloseTo(4, 6);
+  expect(x.paddingBottom).toBeUndefined();
+  /* A text held to a number of lines cannot take one more. */
+  const held = quranRoom(style, true)!;
+  expect(held.foot).toBe(0);
+  expect((held.style.paddingBottom as number) + (held.style.marginBottom as number)).toBeCloseTo(10, 6);
 });
 
 it("covers every face the reader can choose, at its tightest spacing", () => {
