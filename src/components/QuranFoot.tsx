@@ -7,7 +7,7 @@ import { quranRoom } from "@/theme/quranRoom";
 const Footed = createContext(false);
 const Inside = (unstable_TextAncestorContext as Context<boolean> | undefined) ?? Footed;
 
-/* The room a Quran face needs on Android (src/theme/quranRoom.ts). Words inside a longer text are left to it. */
+/* The room a Quran face needs (src/theme/quranRoom.ts). Words inside a longer text are left to it. */
 export function useQuranRoom(style: StyleProp<TextStyle>, numberOfLines?: number) {
   const inside = useContext(Inside);
   const footed = useContext(Footed);

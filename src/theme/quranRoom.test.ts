@@ -8,9 +8,21 @@ const os = Platform.OS;
 const on = (x: string) => Object.defineProperty(Platform, "OS", { value: x, configurable: true });
 afterEach(() => on(os));
 
-it("changes nothing on iPhone", () => {
-  on("ios");
+it("leaves the web alone", () => {
+  on("web");
   expect(quranRoom(card)).toBeNull();
+});
+
+it("gives an iPhone its room as padding, most of it above, and moves nothing", () => {
+  on("ios");
+  const r = quranRoom([card, { marginBottom: 6, paddingVertical: 4 }])!;
+  const x = r.style as Record<string, number>;
+  expect(r.foot).toBe(0);
+  /* A pause sign reaches 2 em up; the line leaves 115 less what hangs below. */
+  expect(x.paddingTop - 4).toBeGreaterThanOrEqual(2 * 64 - (115 - 0.634 * 64));
+  expect(x.paddingTop - 4).toBeGreaterThan(x.paddingBottom - 4);
+  expect(x.paddingTop + x.marginTop).toBeCloseTo(4, 6);
+  expect(x.paddingBottom + x.marginBottom).toBeCloseTo(10, 6);
 });
 
 it("gives the Quran face room above and below on Android and moves nothing", () => {
