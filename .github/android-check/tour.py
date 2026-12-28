@@ -380,4 +380,4 @@ print("Frames:", adb("shell", "dumpsys", "gfxinfo", PKG).decode(errors="replace"
 print("PROBLEMS:", problems or "none")
 sys.exit(1 if problems else 0)
 
-# Last walk: whole pixels under the Quran faces.
+# Last walk: the room under Quran text is an empty last line.
