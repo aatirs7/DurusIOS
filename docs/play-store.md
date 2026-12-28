@@ -1,7 +1,7 @@
 # Google Play listing and forms
 
-Drafted 27 Dec 2026 for the first Android version: no widgets, no reciting, no
-review ask, no private gift. The iPhone listing is docs/app-store-metadata.md.
+Updated 28 Dec 2026 for the first Android version. It has everything the iPhone
+has except the widgets, the lock screen countdown and the private gift. The iPhone listing is docs/app-store-metadata.md.
 Check every line against the build that is really uploaded. **YOU** = the owner.
 
 ## Listing
@@ -31,14 +31,18 @@ The Quran in the Uthmani script with translation, word by word meanings and
 transliteration, one tap apart. Pick your Arabic typeface and size, and pick up
 where you left off.
 
+RECITE
+Recite an ayah and Durus finds where it is. Follow along as you read, or test
+what you have memorized. It listens on your phone; no recording leaves it.
+
 PROGRESS
 Every ayah of the Quran as a single dot. Mark what you have memorized and
 understood, and watch the map fill in, surah by surah and juz by juz.
 
 LEARN
 Learn Arabic one word at a time. Each word comes back just before you would
-forget it, and the question gets harder as the word gets easier: choose the
-meaning, then type it, then produce the Arabic yourself.
+forget it, and the question gets harder as the word gets easier. Know some
+already? Test out of a stage and go straight past it.
 
 BARAKAH
 Small daily practices, done consistently: the five prayers, the morning and
@@ -78,7 +82,7 @@ Encrypted in transit: yes. People can ask for deletion: yes. Nothing is sold.
 | Performance (search timing, ends 15 Jan 2027) | Yes, no identifier | No | No | Analytics |
 | Device or other IDs (the backup's random key, one per phone for sync) | Yes | No | Yes | App functionality |
 | Approximate location | No: used on the phone only | No | Yes | |
-| Audio | No: voice search is heard by the phone's own speech service | No | Yes | |
+| Audio | No: reciting is checked on the phone, and voice search is heard by the phone's own speech service | No | Yes | |
 
 **YOU**: read the search row. It is the one answer that is a judgment call.
 
@@ -95,13 +99,13 @@ Encrypted in transit: yes. People can ask for deletion: yes. Nothing is sold.
 
 ## Before release
 
-1. durus.space/privacy speaks only of iPhone things: keychain, Apple's map
-   service, iOS Settings, Apple's speech recognition. Add Android's (Google's
-   location and speech services, a backup key that goes when the app is deleted).
-2. A web page for account deletion.
-3. **YOU**: the Play developer account, its payment and identity check.
-4. **YOU**: the OK for Expo to make and keep the upload key, then
-   `npx eas-cli build -p android --profile production`.
-5. The first upload to Play is by hand in Play Console.
-6. Sign in with Google and email tried on a real Android phone.
-7. The review ask on Android, pointed at the Play page.
+Done: Expo keeps the upload key; the review ask opens the Play page. On the
+durus-web branch `android-pages`, waiting for the owner's yes on the wording:
+the privacy page covers Android, and `https://durus.space/delete-account`.
+
+1. **YOU**: the Play developer account, its payment and identity check.
+2. The first upload to Play is by hand in Play Console (the .aab from Expo).
+3. **YOU**: agree to Google's terms and check the data safety answers above.
+4. Sign in with Google and email, reciting, sound and reminders tried on a real
+   Android phone from the internal test track.
+5. Google sign in: add Play's own signing certificate to Clerk if it is asked for.
