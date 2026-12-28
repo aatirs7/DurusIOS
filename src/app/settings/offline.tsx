@@ -4,7 +4,6 @@ import { Group } from "@/components/Group";
 import { Text } from "@/components/Text";
 import { OfflineRecitation } from "@/settings/OfflineRecitation";
 import { ReciterPicker } from "@/settings/ReciterPicker";
-import { SpokenPicker } from "@/settings/SpokenPicker";
 import { SettingsPage } from "@/settings/kit";
 import { space } from "@/theme/layout";
 
@@ -35,7 +34,6 @@ export default function OfflineSettings() {
         </View>
       </Group>
       <ReciterPicker />
-      <SpokenPicker />
       <OfflineRecitation />
     </SettingsPage>
   );

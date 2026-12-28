@@ -36,7 +36,7 @@ import { search } from "@/quran/search";
 import { surahLine } from "@/quran/surahLines";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, refOf, searchKeys } from "@/quran/text";
-import { DAILY } from "@/quran/whyAyah";
+import { todayPick } from "@/quran/todayPick";
 import { spot } from "@/lib/guide";
 import { soundsLikeCrisis } from "@/lib/crisis";
 import { haptics } from "@/lib/haptics";
@@ -175,18 +175,7 @@ function PlayButton({ on, color, label, onPress }: { on: boolean; color: string;
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
-/*
-  The chip above the search: something small for today. On Friday, Al Kahf;
-  any other day, one well loved ayah, the same all day and new tomorrow.
-*/
 const CHIP_H = 40;
-function todayPick(d: Date): { label: string; surah: number; ayah?: number } {
-  if (d.getDay() === 5) return { label: "It's Friday: read Al Kahf", surah: 18 };
-  const day = Math.floor((d.getTime() - d.getTimezoneOffset() * 60_000) / 86_400_000);
-  const [surah, ayah] = DAILY[day % DAILY.length];
-  return { label: `Today's ayah: ${SURAHS[surah - 1].en} ${surah}:${ayah}`, surah, ayah };
-}
-
 /* Spoken words, each fading in as it arrives; the line keeps its end in view. */
 function HeardWords({ text, still }: { text: string; still: boolean }) {
   const theme = useTheme();

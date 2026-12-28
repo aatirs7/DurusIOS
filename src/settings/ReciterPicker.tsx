@@ -9,7 +9,6 @@ import { haptics } from "@/lib/haptics";
 import { playRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
 import { RECITERS, reciterName } from "@/quran/reciters";
 import { ayahAudioUrl } from "@/quran/remote";
-import { SpokenPicker } from "@/settings/SpokenPicker";
 import { usePrefs } from "@/state/prefs";
 import { MARGIN, space } from "@/theme/layout";
 import { useTheme } from "@/theme/useTheme";
@@ -39,7 +38,6 @@ export function ReciterSheet({ visible, onClose }: { visible: boolean; onClose: 
   return (
     <Sheet visible={visible} onClose={onClose} maxHeight={0.7} accessibilityLabel="Choose a reciter">
       <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: MARGIN, paddingTop: space(1), paddingBottom: space(2), gap: space(2.5) }}>
-        <SpokenPicker />
         <ReciterPicker onPick={onClose} />
       </ScrollView>
     </Sheet>

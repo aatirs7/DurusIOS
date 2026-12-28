@@ -73,7 +73,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /* Flat line glyphs, drawn like the gear and the moon in the top bar. */
-type GlyphName = "book" | "bell" | "sunrise" | "phone" | "person" | "info" | "down";
+type GlyphName = "book" | "bell" | "sunrise" | "phone" | "person" | "info" | "down" | "pin";
 function Glyph({ name, color, size = 22 }: { name: GlyphName; color: string; size?: number }) {
   const p = { stroke: color, strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
   return (
@@ -87,6 +87,11 @@ function Glyph({ name, color, size = 22 }: { name: GlyphName; color: string; siz
         <>
           <Path d="M12 4v10M7.5 10.5L12 15l4.5-4.5" {...p} />
           <Path d="M5 19.5h14" {...p} />
+        </>
+      ) : name === "pin" ? (
+        <>
+          <Path d="M12 20.5c4-4.3 6-7.4 6-10a6 6 0 10-12 0c0 2.6 2 5.7 6 10z" {...p} />
+          <Circle cx={12} cy={10.5} r={2.2} {...p} />
         </>
       ) : name === "bell" ? (
         <>
@@ -237,6 +242,8 @@ export default function SettingsHub() {
   const name = usePrefs((st) => st.name);
   const setName = usePrefs((st) => st.setName);
   const adhkarReminder = usePrefs((st) => st.adhkarReminder);
+  const keepPlace = usePrefs((st) => st.keepPlace) === true;
+  const setKeepPlace = usePrefs((st) => st.setKeepPlace);
   const offlineAudio = usePrefs((st) => st.offlineAudio) === true;
   const place = usePrayer((st) => st.place);
   const method = usePrayer((st) => st.method);
@@ -368,6 +375,7 @@ export default function SettingsHub() {
           rows={found.map((x) => ({ label: x.label, hint: x.where, href: x.href as Href }))}
           onPick={(r) => {
             /* A setting in the hub opens its section here; one in the reader goes there. */
+            if (r.href === "/settings") return setFind("");
             if (!String(r.href).startsWith("/settings/")) return router.push(r.href);
             setFind("");
             toggle(String(r.href), true);
@@ -404,6 +412,27 @@ export default function SettingsHub() {
 
       {found.length > 0 || find.trim() ? null : (
         <>
+          {/* On the page itself, not inside a section (a friend's ask; owner, 28 Dec: "less hidden"). */}
+          <Glass style={[s.card, s.row, { paddingVertical: space(1.5) }]}>
+            <View style={s.glyph}>
+              <Glyph name="pin" color={theme.colors.lapis} />
+            </View>
+            <View style={s.texts}>
+              <Text style={s.label}>Open where I left off</Text>
+              <Text variant="label" color="inkSoft">
+                {keepPlace ? "Always opens on the page you were on" : "Opens on Home after an hour away"}
+              </Text>
+            </View>
+            <Switch
+              value={keepPlace}
+              onValueChange={(on) => {
+                haptics.select();
+                setKeepPlace(on);
+              }}
+              trackColor={sw}
+              accessibilityLabel="Open where I left off"
+            />
+          </Glass>
           <View style={s.part}>
             <Text variant="eyebrow" color="inkSoft" style={s.partTitle}>
               Quran

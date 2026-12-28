@@ -52,6 +52,12 @@ jest.mock("@/lib/wordAudio", () => ({
 }));
 jest.mock("@/quran/remote", () => ({
   quranApiConfigured: () => true,
+  getQuran: jest.fn(async () => ({
+    voices: [
+      { id: "en", language: "English", credit: "", base: "https://spoken.test/en/" },
+      { id: "ur", language: "Urdu", credit: "", base: "https://spoken.test/ur/" },
+    ],
+  })),
   loadChapter: jest.fn(async () => mockChapter),
   loadVerseTranslations: jest.fn(async () => ({})),
   prefetchChapters: jest.fn(async () => undefined),
@@ -118,6 +124,47 @@ it("the speed goes round at a tap, is kept, and changes what is playing at once"
   await fireEvent.press(screen.getAllByLabelText("Speed 1.25x. Change the speed")[1]);
   expect(usePrefs.getState().listenSpeed).toBe(1.5);
   expect(wordAudio.setAudioRate).toHaveBeenLastCalledWith(1.5);
+});
+
+it("the translation goes round in the player: Arabic alone, then English, then Urdu, from the same ayah", async () => {
+  await render(<SurahReader />);
+  await flush();
+  /* Nowhere until something is playing. */
+  expect(screen.queryByText("Arabic")).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Listen to the surah"));
+  await flush();
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played.at(-1)).toBe("https://verses.test/1:2.mp3");
+  const settle = () => act(async () => new Promise((r) => setTimeout(r, 600)));
+
+  await fireEvent.press(screen.getByText("Arabic"));
+  expect(usePrefs.getState().spoken).toBe("en");
+  expect(screen.getByText("+ English")).toBeTruthy();
+  const before = mockSound.played.length;
+  await settle();
+  await flush();
+  expect(mockSound.played.slice(before)).toEqual(["https://verses.test/1:2.mp3"]);
+  await act(async () => mockSound.onEnd?.());
+  await flush();
+  expect(mockSound.played.at(-1)).toBe("https://spoken.test/en/001002.mp3");
+
+  /* Straight through Urdu, back to Arabic alone: nothing is started for the one passed through. */
+  const then = mockSound.played.length;
+  await fireEvent.press(screen.getByText("+ English"));
+  expect(screen.getByText("+ Urdu")).toBeTruthy();
+  await fireEvent.press(screen.getByText("+ Urdu"));
+  expect(usePrefs.getState().spoken).toBeUndefined();
+  expect(mockSound.played.length).toBe(then);
+  await settle();
+  await flush();
+  expect(mockSound.played.slice(then)).toEqual(["https://verses.test/1:2.mp3"]);
+});
+
+it("each ayah has its number in English", async () => {
+  await render(<SurahReader />);
+  await flush();
+  expect(screen.getByText("2")).toBeTruthy();
 });
 
 it("plays the surah ayah after ayah, with a small player to pause and stop", async () => {

@@ -20,7 +20,7 @@ import { AppState, Appearance, Platform, Text as RNText, View } from "react-nati
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AnimatedSplash } from "@/components/AnimatedSplash";
+import { AnimatedSplash, StillSplash } from "@/components/AnimatedSplash";
 import { Button } from "@/components/Button";
 import { ClerkGate } from "@/components/ClerkGate";
 import { ProgressBackupGate } from "@/components/ProgressBackupGate";
@@ -63,6 +63,7 @@ import { useSession } from "@/state/session";
 import { useThemeChoice } from "@/state/theme";
 import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
 import { tokenCache } from "@/lib/tokenCache";
+import { useLaunchUpdate } from "@/lib/launchUpdate";
 import { useLiveUpdates } from "@/lib/updates";
 import { installErrorReporting, reportError } from "@/lib/errorReport";
 import { installProblemLog, noteError } from "@/lib/problemLog";
@@ -143,7 +144,6 @@ async function startAgain(): Promise<void> {
 }
 
 export default function RootLayout() {
-  useLiveUpdates();
   /* Prayer widgets and the Live Activity (build 15 on; a no-op before it). */
   usePrayerWidgets();
   const theme = useTheme();
@@ -155,6 +155,7 @@ export default function RootLayout() {
   const once = useMemo(() => oneCopy(() => nav.getRootState()), [nav]);
   const at = useRef(pathname);
   at.current = pathname;
+  useLiveUpdates(at);
 
   const hydrated = useSession((s) => s._hydrated);
   const stuck = useStorageStuck();
@@ -301,7 +302,10 @@ export default function RootLayout() {
         ? boot.error
         : null;
 
-  const ready = !!boot?.ok && hydrated && (fontsLoaded || !!fontError);
+  const booted = !!boot?.ok && hydrated && (fontsLoaded || !!fontError);
+  /* A new update is waited for here, behind the splash, for a short while at most (src/lib/launchUpdate.ts). */
+  const launch = useLaunchUpdate(booted);
+  const ready = booted && launch.open;
 
   /*
     The overlay outlives the native splash. It is dismissed by its own fade
@@ -323,8 +327,8 @@ export default function RootLayout() {
     sides of it.
   */
   useEffect(() => {
-    if (failure || (stuck && !ready)) SplashScreen.hideAsync().catch(() => {});
-  }, [failure, stuck, ready]);
+    if (failure || (stuck && !booted)) SplashScreen.hideAsync().catch(() => {});
+  }, [failure, stuck, booted]);
 
   /*
     A migration or seed failure must not hide the splash into a broken app. It
@@ -363,7 +367,7 @@ export default function RootLayout() {
   }
 
   /* Saved data that will not open yet: say so, and keep trying behind it (src/state/safeStorage.ts). */
-  if (!ready && stuck) {
+  if (!booted && stuck) {
     return (
       <SafeAreaProvider>
         <Screen>
@@ -376,7 +380,7 @@ export default function RootLayout() {
     );
   }
 
-  if (!ready) return null;
+  if (!ready) return <StillSplash />;
 
   const base = theme.dark ? DarkTheme : DefaultTheme;
   const navTheme = {
@@ -464,7 +468,7 @@ export default function RootLayout() {
             <TimeGate />
             {/* Page guides dim the real page over everything, tab bar included. */}
             <GuideHost />
-            {introDone ? null : <AnimatedSplash onDone={endIntro} />}
+            {introDone ? null : <AnimatedSplash onDone={endIntro} waited={launch.waited} />}
           </NavThemeProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>

@@ -22,6 +22,9 @@ export type Place = { tab: string; page: string | null; at: number };
 
 const PAGES_KEPT = [/^\/surah\/\d{1,3}$/, /^\/mushaf$/, /^\/adhkar\/(morning|evening)$/, /^\/lessons$/, /^\/lessons\/\d{1,3}$/, /^\/bookmarks$/];
 
+/* Whether a restart from here would open here again. */
+export const comesBack = (path: string) => MAIN_TABS.includes(path) || PAGES_KEPT.some((r) => r.test(path));
+
 /* The place after going to `path`. null: nowhere to come back to (setup, signed out). */
 export function placeAt(path: string, before: Place | null, now: number): Place | null {
   if (path === "/onboarding" || path === "/welcome") return null;

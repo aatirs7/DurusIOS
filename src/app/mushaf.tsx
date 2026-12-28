@@ -18,6 +18,7 @@ import { getRecitation, stopRecitation, useRecitation, watchRecitedWord } from "
 import { useReadingTime } from "@/lib/timeSpent";
 import { count } from "@/lib/usage";
 import { canListen, listen, prepareListen } from "@/quran/listen";
+import { useVoiceChange } from "@/quran/useVoiceChange";
 import { FOOT, HEAD, LINES, lineFont, pageSize, type PageSize } from "@/quran/mushafFit";
 import { setAlongLook, useWordState, type WordState } from "@/quran/mushafAlong";
 import { blocksOf, FlowingWords, ZOOM, ZoomPage, zoomTo } from "@/quran/MushafZoom";
@@ -582,6 +583,7 @@ export default function Mushaf() {
   const listenFrom = (surah: number, ayah: number) =>
     listen("surah", surah, ayah, SURAHS[surah - 1].ayahs, { translationId, reciterId, onDone: () => surah < 114 && alive.current && listenFrom(surah + 1, 1) });
   const alive = useRef(true);
+  useVoiceChange((at) => (at.mode === "loop" ? listen("loop", at.surah, at.from, at.last, { translationId, reciterId }) : listenFrom(at.surah, Math.max(1, at.ayah))));
   const play = () => {
     haptics.select();
     count("mushaf:listen");

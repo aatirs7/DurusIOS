@@ -27,6 +27,7 @@ import { NavigateSheet, ViewSheet, juzOf, useQuranType, useReaderColors } from "
 import { spot } from "@/lib/guide";
 import { ReaderRow, type RowItem } from "@/components/ReaderRow";
 import { SpeedButton } from "@/components/SpeedButton";
+import { SpokenButton } from "@/components/SpokenButton";
 import { haptics } from "@/lib/haptics";
 import { PinGlyph } from "@/components/PinGlyph";
 import { getRecitation, pauseRecitation, resumeRecitation, stopRecitation, useRecitation } from "@/lib/recitation";
@@ -44,6 +45,7 @@ import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
 import { useSurahWords, warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
 import { SURAHS } from "@/quran/tanzil";
+import { useVoiceChange } from "@/quran/useVoiceChange";
 import { useIndopak, withScript, wordsIn } from "@/quran/indopak";
 import { withStops } from "@/quran/stops";
 import { surahForDisplay } from "@/quran/text";
@@ -434,16 +436,11 @@ export default function SurahReader() {
     setSelected(null);
     listen("surah", n, ayah, meta.ayahs, { translationId, reciterId });
   };
-  /* Another reciter, or a spoken translation, chosen while listening: it goes on from the same ayah. */
-  const spoken = usePrefs((st) => st.spoken);
-  const voice = useRef(`${reciterId}/${spoken}`);
-  useEffect(() => {
-    const now = `${reciterId}/${spoken}`;
-    if (voice.current === now) return;
-    voice.current = now;
-    if (repeat) listen("loop", n, repeat.from, repeat.to, { translationId, reciterId });
-    else if (listening) listen("surah", n, Math.max(1, listening.ayah), meta.ayahs, { translationId, reciterId });
-  }, [reciterId, spoken]); // eslint-disable-line react-hooks/exhaustive-deps
+  useVoiceChange((at) => {
+    if (at.surah !== n) return;
+    if (at.mode === "loop") listen("loop", n, at.from, at.last, { translationId, reciterId });
+    else listen("surah", n, Math.max(1, at.ayah), meta.ayahs, { translationId, reciterId });
+  });
   /* A new surah, or leaving the reader, stops it. */
   useEffect(
     () => () => {
@@ -536,7 +533,7 @@ export default function SurahReader() {
     neither change feeds back into it. The player may cover the footer, never
     an ayah: then it scrolls.
   */
-  const { height: screenH } = useWindowDimensions();
+  const { height: screenH, width } = useWindowDimensions();
   const [measured, setMeasured] = useState({ n: 0, core: Infinity });
   const core = measured.n === n ? measured.core : Infinity;
   const [footH, setFootH] = useState(0);
@@ -1059,6 +1056,8 @@ export default function SurahReader() {
 
   /* The IndoPak text ends each ayah with its own number (Al-Faatiha's run one lower there: that print does not count the basmala), so ours is not put beside it. */
   const numbered = look.numbers && !script;
+  /* Ayah by ayah, the number in English at the bottom right (a friend, 28 Dec), beside the IndoPak text's own too; not in its Al-Faatiha, where the two would disagree. */
+  const counted = look.numbers && !(script && n === 1);
 
   const renderAyah = (index: number) => {
     const ayah = index + 1;
@@ -1153,7 +1152,7 @@ export default function SurahReader() {
           ) : null
         ) : null}
         </View>
-        {numbered || m || u || aw || listens || bookmarks.includes(g) ? (
+        {counted || m || u || aw || listens || bookmarks.includes(g) ? (
           <View style={s.meta}>
             {listens ? (
               <Pressable
@@ -1217,10 +1216,10 @@ export default function SurahReader() {
                 </Text>
               ) : null}
             </View>
-            {numbered ? (
+            {counted ? (
               <View style={s.marker}>
                 <Text variant="label" color="saffron">
-                  {toArabicDigits(ayah)}
+                  {ayah}
                 </Text>
               </View>
             ) : null}
@@ -1533,7 +1532,8 @@ export default function SurahReader() {
               style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }, repeat && { borderRadius: RADIUS.pill, backgroundColor: theme.colors.lapisWash, marginRight: 4 }]}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: listening.playing ? 1 : 0.35 }} />
-              <Text variant="label">{`${!listening.playing ? "Paused" : repeat ? "Repeating" : "Listening"}${listenAt && `, ${listenAt}`}`}</Text>
+              {/* Repeating a run, on most phones: the ayahs alone, or the bar is wider than the phone. */}
+              <Text variant="label">{repeat && listenAt && width < 430 ? listenAt : `${!listening.playing ? "Paused" : repeat ? "Repeating" : "Listening"}${listenAt && `, ${listenAt}`}`}</Text>
               {repeat ? <Icon d="M8 10l4 4 4-4" color={theme.colors.lapis} size={14} /> : null}
             </Pressable>
             <Pressable
@@ -1545,6 +1545,7 @@ export default function SurahReader() {
               <Icon d={listening.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z"} color={theme.colors.lapis} />
             </Pressable>
             <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, { paddingHorizontal: space(0.75) }]} />
+            <SpokenButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, { paddingHorizontal: space(0.75) }]} />
             <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" onPress={stopRecitation} style={s.tool}>
               <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
             </Pressable>

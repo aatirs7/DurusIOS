@@ -27,8 +27,6 @@ export default function PhoneSettings() {
   const lastBackup = useLastBackup();
   const usageOff = usePrefs((st) => st.usageOff) === true;
   const setUsageOffPref = usePrefs((st) => st.setUsageOff);
-  const keepPlace = usePrefs((st) => st.keepPlace) === true;
-  const setKeepPlace = usePrefs((st) => st.setKeepPlace);
   const wrappedRow = useWrapped((st) => st.seen) && wrappedGate.live && inSeason(new Date());
   const { isSignedIn, getToken } = useAuth();
   const token = isSignedIn ? getToken : undefined;
@@ -84,9 +82,6 @@ export default function PhoneSettings() {
         />
       </Group>
       <Group>
-        <Field label="Open where I left off" hint={keepPlace ? "Durus always opens on the page you were on." : "Off. Durus opens on Home once you have been away for an hour."}>
-          <Switch value={keepPlace} onValueChange={setKeepPlace} trackColor={sw} />
-        </Field>
         <Field label="Haptics" hint="A tap when you choose an answer">
           <Switch
             value={config.hapticsEnabled}

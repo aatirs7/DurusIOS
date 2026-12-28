@@ -1,6 +1,6 @@
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useRef } from "react";
-import { Image, StyleSheet } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   runOnJS,
@@ -46,12 +46,25 @@ import { THEMES } from "@/theme/tokens";
 */
 const SPLASH_THEME = THEMES.light;
 
-export function AnimatedSplash({ onDone }: { onDone: () => void }) {
+/* The splash as it stands, with nothing moving: under the native one until Durus is ready, so nothing bare shows when an update starts Durus again. */
+export function StillSplash() {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: SPLASH_THEME.colors.paper, alignItems: "center", justifyContent: "center" }]}>
+      <Image source={require("@/assets/brand/splash.png")} style={{ width: SPLASH_IMAGE_WIDTH, height: SPLASH_IMAGE_HEIGHT }} resizeMode="contain" fadeDuration={0} />
+    </View>
+  );
+}
+
+/* Held a little even when it has already been up a while, so what is under it has drawn. */
+const LEAST_HOLD_MS = 400;
+
+/* `waited`: how long the splash was already held for an update (src/lib/launchUpdate.ts), taken off its own hold. */
+export function AnimatedSplash({ onDone, waited = 0 }: { onDone: () => void; waited?: number }) {
   const opacity = useSharedValue(1);
 
   useEffect(() => {
     opacity.value = withDelay(
-      SPLASH_HOLD_MS,
+      Math.max(LEAST_HOLD_MS, SPLASH_HOLD_MS - waited),
       withTiming(
         0,
         /*
@@ -66,7 +79,7 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
         },
       ),
     );
-  }, [opacity, onDone]);
+  }, [opacity, onDone, waited]);
 
   const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
