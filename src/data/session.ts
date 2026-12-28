@@ -148,8 +148,7 @@ export function activeAccount(db: Db) {
   return db.select().from(account).where(eq(account.isActive, true)).get() ?? null;
 }
 
-/* Whether an account has been signed in on this phone. "active": it was not signed out by hand here. */
-export function hadAccount(db: Db): "active" | "inactive" | null {
-  if (activeAccount(db)) return "active";
-  return db.select().from(account).get() ? "inactive" : null;
+/* Whether an account has ever been signed in on this phone: sign out keeps its row. */
+export function hadAccount(db: Db): boolean {
+  return db.select().from(account).get() !== undefined;
 }

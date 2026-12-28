@@ -7,10 +7,11 @@ import { daysApart } from "@/lib/rating";
   by itself after 7 days, so some people were signed out without asking to be.
 
   Who: only someone who has had an account on this phone and is signed out
-  now. Someone who never made one is not asked. An account still marked
-  active was not signed out by hand on this phone: they are asked up to three
-  times, two days apart. One marked inactive may have been signed out on
-  purpose, so it is asked once. Signing out in Settings from now on ends it.
+  now. Someone who never made one is not asked. Up to three times, two days
+  apart. Before 28 Dec the phone did not note who signed out by hand, so they
+  are asked too; signing out in Settings from now on ends it. A time counts
+  when it is answered, not when it comes up, because an update can restart
+  the app under it.
   The words are about this one time, so it stops by itself on 1 March 2027.
 */
 const STORE = "durus:signBack";
@@ -19,11 +20,9 @@ const TIMES = 3;
 const UNTIL = Date.UTC(2027, 2, 1);
 
 export type SignBack = { times: number; at: number | null; done: boolean };
-export type HadAccount = "active" | "inactive" | null;
 
-export function signBackDue(s: SignBack, had: HadAccount, now: number): boolean {
-  if (had === null || s.done || now >= UNTIL) return false;
-  if (s.times >= (had === "active" ? TIMES : 1)) return false;
+export function signBackDue(s: SignBack, had: boolean, now: number): boolean {
+  if (!had || s.done || s.times >= TIMES || now >= UNTIL) return false;
   return s.at === null || daysApart(s.at, now) >= AGAIN_DAYS;
 }
 
@@ -33,7 +32,7 @@ async function read(): Promise<SignBack> {
 }
 
 /* Never throws; when unsure, it does not ask. */
-export async function shouldAskSignBack(had: HadAccount, now = Date.now()): Promise<boolean> {
+export async function shouldAskSignBack(had: boolean, now = Date.now()): Promise<boolean> {
   try {
     return signBackDue(await read(), had, now);
   } catch {
@@ -41,7 +40,7 @@ export async function shouldAskSignBack(had: HadAccount, now = Date.now()): Prom
   }
 }
 
-export async function noteSignBackShown(now = Date.now()): Promise<void> {
+export async function noteSignBackAnswered(now = Date.now()): Promise<void> {
   try {
     const s = await read();
     await AsyncStorage.setItem(STORE, JSON.stringify({ ...s, times: s.times + 1, at: now }));

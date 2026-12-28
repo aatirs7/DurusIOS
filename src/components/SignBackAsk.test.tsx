@@ -7,19 +7,19 @@ import { noteSignedOutByHand } from "@/lib/signBack";
 import { SignBackAsk } from "./SignBackAsk";
 
 let mockAuth = { isLoaded: true, isSignedIn: false };
-let mockHad: string | null = "active";
+let mockHad: () => boolean = () => true;
 let mockPath = "/home";
 const mockPush = jest.fn();
 jest.mock("@clerk/clerk-expo", () => ({ useAuth: () => mockAuth }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), usePathname: () => mockPath }));
 jest.mock("@/data/client", () => ({ db: {} }));
-jest.mock("@/data/session", () => ({ hadAccount: () => mockHad }));
+jest.mock("@/data/session", () => ({ hadAccount: () => mockHad() }));
 
 const TITLE = "Please sign back in";
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date("2026-12-28T12:00:00Z") });
   mockAuth = { isLoaded: true, isSignedIn: false };
-  mockHad = "active";
+  mockHad = () => true;
   mockPath = "/home";
   mockPush.mockClear();
   resetFullScreen();
@@ -30,7 +30,7 @@ afterEach(() => jest.useRealTimers());
 const show = async () => {
   const r = await render(<SignBackAsk />);
   await act(async () => {
-    jest.advanceTimersByTime(1600);
+    jest.advanceTimersByTime(2300);
     for (let i = 0; i < 8; i++) await Promise.resolve();
   });
   return r;
@@ -53,10 +53,20 @@ it("is not asked twice the same day", async () => {
   expect(screen.queryByText(TITLE)).toBeNull();
 });
 
+it("comes back if an update restarted the app before it was answered", async () => {
+  const r = await show();
+  expect(screen.getByText(TITLE)).toBeTruthy();
+  await r.unmount();
+  resetFullScreen();
+  await show();
+  expect(screen.getByText(TITLE)).toBeTruthy();
+});
+
 it.each([
   ["signed in", () => (mockAuth = { isLoaded: true, isSignedIn: true })],
   ["not known yet, or offline", () => (mockAuth = { isLoaded: false, isSignedIn: false })],
-  ["never had an account", () => (mockHad = null)],
+  ["never had an account", () => (mockHad = () => false)],
+  ["the phone's record cannot be read", () => (mockHad = () => { throw new Error("db"); })],
   ["in the middle of something", () => (mockPath = "/surah/2")],
   ["another full screen came up", () => claimFullScreen()],
   ["signed out by hand", () => noteSignedOutByHand()],
