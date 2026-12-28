@@ -18,6 +18,12 @@ jobs:
   walk:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, drills]
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - name: Fetch the build
@@ -46,6 +52,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-shots
+          name: android-shots-${{ matrix.part }}
           path: shots
           retention-days: 5

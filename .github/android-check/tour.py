@@ -2,7 +2,11 @@
 
 Run by .github/workflows/android-check.yml. Never signs in and types nothing
 but a made up first name. Fails if the app stops at any point.
+
+PART splits the walk over two emulators at once: "drills" is the drills and
+reciting, "pages" is all the rest. Without it one emulator does both.
 """
+import os
 import re
 import subprocess
 import sys
@@ -12,6 +16,10 @@ from pathlib import Path
 
 PKG = "com.elysiumventures.durus"
 OUT = Path("shots")
+PART = os.environ.get("PART", "")
+PAGES = PART != "drills"
+DRILLS = PART != "pages"
+DRILL_PATHS = ("review", "speed", "quiz", "recite", "revise", "numbers", "cases")
 OUT.mkdir(exist_ok=True)
 problems: list[str] = []
 count = 0
@@ -156,35 +164,38 @@ for step in range(24):
 else:
     problems.append("Setup never reached the tabs")
 
-for tab in ["Read", "Progress", "Learn", "Barakah", "Search"]:
-    for _ in range(3):
-        if not tap_words("Skip"):
-            break
-        time.sleep(1)
-    hit = tap_words(tab)
-    if not hit:
-        problems.append(f"No tab called {tab}")
-    time.sleep(4)
-    shot(f"tab-{tab}")
-    alive(f"tab {tab}")
+if PAGES:
+    for tab in ["Read", "Progress", "Learn", "Barakah", "Search"]:
+        for _ in range(3):
+            if not tap_words("Skip"):
+                break
+            time.sleep(1)
+        hit = tap_words(tab)
+        if not hit:
+            problems.append(f"No tab called {tab}")
+        time.sleep(4)
+        shot(f"tab-{tab}")
+        alive(f"tab {tab}")
 
-field = [b for _, _, c, b in nodes() if c.endswith("EditText")]
-if field:
-    tap(field[0])
-    time.sleep(2)
-    shot("search-keyboard")
-    adb("shell", "input", "text", "patience")
-    adb("shell", "input", "keyevent", "66")
-    time.sleep(10)
-    shot("search-results")
-    alive("search")
-    # The keyboard may still be up, and takes the first Back.
-    back()
-    time.sleep(2)
+    field = [b for _, _, c, b in nodes() if c.endswith("EditText")]
+    if field:
+        tap(field[0])
+        time.sleep(2)
+        shot("search-keyboard")
+        adb("shell", "input", "text", "patience")
+        adb("shell", "input", "keyevent", "66")
+        time.sleep(10)
+        shot("search-results")
+        alive("search")
+        # The keyboard may still be up, and takes the first Back.
+        back()
+        time.sleep(2)
 
 for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "words", "lessons", "review", "speed", "quiz", "recite", "revise",
              "numbers", "cases", "stats", "about", "settings", "settings/prayer", "settings/reminders", "settings/phone", "settings/offline",
              "settings/learning", "settings/account", "settings/help", "sign-in", "welcome"]:
+    if not (DRILLS if path in DRILL_PATHS else PAGES):
+        continue
     go(path)
     # The drills open on a few drawn cards: each is kept, then the drill under them.
     if path in ("review", "speed", "cases"):
@@ -200,53 +211,55 @@ for path in ["surah/1", "surah/18", "mushaf", "adhkar/morning", "bookmarks", "wo
 
 # Reciting: loads the listening engine, listens to silence, stops, starts once
 # more and leaves mid way. The engine once took the app down as it closed.
-adb("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
-go("recite", wait=8)
-for turn in range(2):
-    hit = None
-    for _ in range(12):
-        hit = tap_words("Start reciting", "Download")
-        if hit == "Start reciting":
-            break
-        time.sleep(5)
+if DRILLS:
+    adb("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
+    go("recite", wait=8)
+    for turn in range(2):
+        hit = None
+        for _ in range(12):
+            hit = tap_words("Start reciting", "Download")
+            if hit == "Start reciting":
+                break
+            time.sleep(5)
+        time.sleep(12)
+        shot(f"reciting-{turn}-{hit}")
+        alive("reciting")
+        looks_right("reciting")
+        if turn == 0:
+            print("stop:", tap_words("Stop"), flush=True)
+            time.sleep(4)
+            shot("reciting-stopped")
+            alive("reciting stopped")
+            go("recite", wait=6)
+    back()
+    time.sleep(3)
+    alive("left while reciting")
+
+if PAGES:
+    back()
+    time.sleep(2)
+    shot("after-back")
+    adb("shell", "cmd", "uimode", "night", "yes")
+    for path in ["home", "read", "surah/1", "settings"]:
+        go(path)
+    # Settings was once empty here: slow to draw, or stuck?
     time.sleep(12)
-    shot(f"reciting-{turn}-{hit}")
-    alive("reciting")
-    looks_right("reciting")
-    if turn == 0:
-        print("stop:", tap_words("Stop"), flush=True)
-        time.sleep(4)
-        shot("reciting-stopped")
-        alive("reciting stopped")
-        go("recite", wait=6)
-back()
-time.sleep(3)
-alive("left while reciting")
+    shot("settings-later")
+    back()
+    go("settings", wait=10)
+    # Pages reopened from further back in the stack, which once closed the app.
+    for path in ["surah/18", "stats", "surah/1", "settings", "surah/18", "stats", "settings"]:
+        go(path)
 
-back()
-time.sleep(2)
-shot("after-back")
-adb("shell", "cmd", "uimode", "night", "yes")
-for path in ["home", "read", "surah/1", "settings"]:
-    go(path)
-# Settings was once empty here: slow to draw, or stuck?
-time.sleep(12)
-shot("settings-later")
-back()
-go("settings", wait=10)
-# Pages reopened from further back in the stack, which once closed the app.
-for path in ["surah/18", "stats", "surah/1", "settings", "surah/18", "stats", "settings"]:
-    go(path)
-
-# Closed with Back and opened again at once: the new window once started
-# before the old one had gone, and stayed on the error page.
-for turn in range(3):
-    for _ in range(12):
-        back()
-        time.sleep(0.4)
-        if PKG not in adb("shell", "dumpsys", "activity", "activities").decode(errors="replace").split("ResumedActivity", 1)[-1][:200]:
-            break
-    go("settings", wait=6)
+    # Closed with Back and opened again at once: the new window once started
+    # before the old one had gone, and stayed on the error page.
+    for turn in range(3):
+        for _ in range(12):
+            back()
+            time.sleep(0.4)
+            if PKG not in adb("shell", "dumpsys", "activity", "activities").decode(errors="replace").split("ResumedActivity", 1)[-1][:200]:
+                break
+        go("settings", wait=6)
 
 log = adb("logcat", "-d", "-v", "time").decode(errors="replace")
 keep = [ln for ln in log.splitlines() if re.search(r"AndroidRuntime|FATAL|ReactNativeJS|DEBUG   :|ANR in|libc    : Fatal", ln)]
