@@ -27,7 +27,9 @@ jobs:
           - { part: tablet, api: 35 }
         include:
           - { part: tablet, api: 36 }
-          - { part: versions, api: 24 }
+          # Google's own Android 7 image never finishes starting there: the plain one.
+          - { part: versions, api: 24, image: default }
+          - { part: versions, api: 26 }
           - { part: versions, api: 29 }
           - { part: versions, api: 33 }
           - { part: versions, api: 36 }
@@ -59,7 +61,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          target: ${{ matrix.image || 'google_apis' }}
           arch: x86_64
           profile: pixel_7
           ram-size: 4096M
