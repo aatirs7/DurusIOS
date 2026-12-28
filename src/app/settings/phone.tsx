@@ -12,6 +12,8 @@ import { SettingsPage, useSettingsConfig, useSwitchColors } from "@/settings/kit
 import { ago } from "@/quran/progress";
 import { usePrefs } from "@/state/prefs";
 import { backupProgress, deleteBackup, useLastBackup } from "@/sync/progressBackup";
+import { inSeason } from "@/wrapped/figures";
+import { useWrapped, useWrappedOpen, wrappedGate } from "@/wrapped/store";
 
 /* Settings, This phone: haptics, motion, tips, and recitation kept offline. */
 export default function PhoneSettings() {
@@ -25,6 +27,7 @@ export default function PhoneSettings() {
   const lastBackup = useLastBackup();
   const usageOff = usePrefs((st) => st.usageOff) === true;
   const setUsageOffPref = usePrefs((st) => st.setUsageOff);
+  const wrappedRow = useWrapped((st) => st.seen) && wrappedGate.live && inSeason(new Date());
   const { isSignedIn, getToken } = useAuth();
   const token = isSignedIn ? getToken : undefined;
   if (!config) return null;
@@ -114,6 +117,10 @@ export default function PhoneSettings() {
             }}
           />
         ) : null}
+        {/* In January, once it is out: to see it again. */}
+        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: "mine" })} /> : null}
+        {devTools ? <LinkRow label="Preview the wrapped: my year" chevron={false} onPress={() => useWrappedOpen.setState({ open: "mine" })} /> : null}
+        {devTools ? <LinkRow label="Preview the wrapped: a light year" chevron={false} onPress={() => useWrappedOpen.setState({ open: "light" })} /> : null}
         {devTools ? <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} /> : null}
         {devTools ? <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} /> : null}
         {devTools && canRecite() ? <LinkRow label="Recitation test" onPress={() => router.push("/recite-lab")} /> : null}

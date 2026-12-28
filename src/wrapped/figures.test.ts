@@ -1,0 +1,65 @@
+import { DAYS, ENOUGH, figuresOf, inSeason, LAUNCH_DAY, pagesFor, timeWords, type Raw } from "./figures";
+
+const none: Raw = { readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: [] };
+const upTo = (n: number) => Array.from({ length: n }, (_, k) => k);
+
+it("counts the days Durus had in 2026", () => {
+  expect(Math.round((Date.parse("2027-01-01") - Date.parse(LAUNCH_DAY)) / 86_400_000)).toBe(DAYS);
+});
+
+it("gives an empty year a full story, with nothing about them in it", () => {
+  const f = figuresOf({ ...none, began: [new Date(2026, 11, 20).getTime()] });
+  expect(f.first).toBe("2026-12-20");
+  expect(pagesFor(f)).toEqual(["open", "days", "early", "kawthar", "common", "flower", "wish", "end"]);
+});
+
+it("shows each page about the person from its threshold, and not a step before", () => {
+  const at: Raw = {
+    readLog: { "2026-12-20": upTo(ENOUGH.ayahs), "2026-12-21": [0] },
+    spent: { "2026-12-20": { read: 100, listen: 100, recite: 100 } },
+    passedAt: { 0: new Date(2026, 11, 20).getTime() },
+    barakah: [1, 2, 3].map((d) => ({ day: `2026-12-2${d}`, practiceId: "fajr", value: 1 })),
+    words: ENOUGH.words,
+    share: 0.05,
+    began: [],
+  };
+  expect(pagesFor(figuresOf(at)).slice(3, -3)).toEqual(["time", "ayahs", "surah", "words", "heart", "good"]);
+  const under: Raw = {
+    readLog: { "2026-12-20": upTo(ENOUGH.ayahs - 1) },
+    spent: { "2026-12-20": { read: 299, listen: 0, recite: 0 } },
+    passedAt: {},
+    /* Ticked and unticked again is not a third. */
+    barakah: [...at.barakah, { day: "2026-12-23", practiceId: "fajr", value: 0 }],
+    words: ENOUGH.words - 1,
+    share: 0.05,
+    began: [],
+  };
+  expect(pagesFor(figuresOf(under)).slice(3, -3)).toEqual(["kawthar", "common"]);
+});
+
+it("ends with 2026, however late it is opened", () => {
+  const f = figuresOf({
+    ...none,
+    readLog: { "2026-12-31": upTo(12), "2027-01-01": upTo(50), "2027-01-02": upTo(50) },
+    spent: { "2026-12-31": { read: 360, listen: 0, recite: 0 }, "2027-01-02": { read: 9000, listen: 0, recite: 0 } },
+    passedAt: { 1: new Date(2026, 11, 31, 23, 59).getTime(), 2: new Date(2027, 0, 1, 0, 1).getTime() },
+    barakah: [{ day: "2027-01-01", practiceId: "fajr", value: 1 }],
+  });
+  expect(f).toMatchObject({ ayahs: 12, minutes: 6, byHeart: 1, good: 0, surah: null });
+});
+
+it("is not for someone who began in 2027", () => {
+  expect(figuresOf({ ...none, readLog: { "2027-01-02": [1] }, began: [new Date(2027, 0, 2).getTime(), "2027-01-02", null] }).first).toBeNull();
+});
+
+it("comes in January 2027 only", () => {
+  expect(inSeason(new Date(2026, 11, 31, 23, 59))).toBe(false);
+  expect(inSeason(new Date(2027, 0, 1, 0, 0))).toBe(true);
+  expect(inSeason(new Date(2027, 1, 1))).toBe(false);
+});
+
+it("says time plainly", () => {
+  expect(timeWords(25)).toEqual({ n: "25", unit: "minutes" });
+  expect(timeWords(119)).toEqual({ n: "1", unit: "hour" });
+  expect(timeWords(180)).toEqual({ n: "3", unit: "hours" });
+});

@@ -1,0 +1,73 @@
+import { usePathname, useRouter } from "expo-router";
+import { useEffect, useMemo, useRef } from "react";
+import { AppState, Modal } from "react-native";
+
+import { claimFullScreen, MAIN_TABS } from "@/lib/fullScreen";
+import { count } from "@/lib/usage";
+import { useExtras } from "@/state/extras";
+
+import { lightFigures, myFigures, ready } from "./collect";
+import { inSeason } from "./figures";
+import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
+import { Story } from "./Story";
+
+/*
+  Opens the wrapped by itself, once, on a main tab in January 2027, for people
+  who began in 2026. Its wait is shorter than the announcements' (2.5 s and
+  on), so on that day it has the screen and they come another time; never over
+  a gift's welcome still to be seen.
+*/
+const WAIT_MS = 1800;
+
+function useComesOnce() {
+  const pathname = usePathname();
+  const at = useRef(pathname);
+  at.current = pathname;
+  const busy = useExtras((st) => st.gift?.role === "her" && st.welcomed !== true);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(id);
+      if (!wrappedGate.live) return;
+      id = setTimeout(() => {
+        const s = useWrapped.getState();
+        if (!s._hydrated || s.seen || !inSeason(new Date()) || !ready()) return;
+        if (busyRef.current || useWrappedOpen.getState().open || !MAIN_TABS.includes(at.current)) return;
+        if (myFigures().first === null || !claimFullScreen()) return;
+        useWrapped.setState({ seen: true });
+        count("wrapped:shown");
+        useWrappedOpen.setState({ open: "mine" });
+      }, WAIT_MS);
+    };
+    look();
+    const sub = AppState.addEventListener("change", (state) => (state === "active" ? look() : clearTimeout(id)));
+    return () => {
+      clearTimeout(id);
+      sub.remove();
+    };
+  }, []);
+}
+
+const close = () => useWrappedOpen.setState({ open: null });
+
+export function WrappedHost() {
+  useComesOnce();
+  const router = useRouter();
+  const open = useWrappedOpen((s) => s.open);
+  const f = useMemo(() => (open === "mine" ? myFigures() : open === "light" ? lightFigures() : null), [open]);
+  if (!f) return null;
+  return (
+    <Modal visible animationType="fade" onRequestClose={close} statusBarTranslucent>
+        <Story
+          f={f}
+          onDone={close}
+          onRead={(surah, ayah) => {
+            close();
+            router.push(`/surah/${surah}?ayah=${ayah}`);
+          }}
+        />
+    </Modal>
+  );
+}

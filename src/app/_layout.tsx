@@ -67,6 +67,7 @@ import { installProblemLog, noteError } from "@/lib/problemLog";
 import { space } from "@/theme/layout";
 import { THEMES } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
+import { WrappedHost } from "@/wrapped/WrappedHost";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -450,6 +451,7 @@ export default function RootLayout() {
             {/* The gift that goes with the private looks: nothing for anyone without it. */}
             <GiftHost />
             <ReviewAsk />
+            <WrappedHost />
             <IntroFilms />
             <PinIntro />
             <OfflinePrompt />

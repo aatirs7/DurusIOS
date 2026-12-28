@@ -8,6 +8,8 @@ import { usePrefs } from "./prefs";
 import { useQuranStatus } from "./quranStatus";
 import { useRevision } from "./revision";
 import { useTimeSpent } from "./timeSpent";
+import { useWrapped } from "@/wrapped/store";
+
 import { flushCopies } from "./safeStorage";
 
 /*
@@ -20,6 +22,7 @@ export function clearDeviceStores() {
   useRevision.setState({ log: {} });
   useAyahQuiz.setState({ history: {} });
   useTimeSpent.setState({ days: {}, since: null });
+  useWrapped.setState({ flower: null, wishes: [] });
   /* Downloaded recitation goes with the account, and the choice to keep it. */
   removeAllRecitations();
   /* The saved place goes too; the widgets then ask for one again. */

@@ -17,7 +17,7 @@ import { saveCopy } from "@/lib/saveCopy";
 const SETTLE_MS = 400;
 const GIVE_UP_MS = 6000;
 
-export function Picture({ width, height, ground, name, children, onDone }: { width: number; height: number; ground: string; name: string; children: ReactNode; onDone: (ok: boolean) => void }) {
+export function Picture({ width, height, ground, name, art, children, onDone }: { width: number; height: number; ground: string; name: string; /* Svg nodes drawn behind the views. */ art?: ReactNode; children: ReactNode; onDone: (ok: boolean) => void }) {
   const svg = useRef<Svg>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -64,8 +64,9 @@ export function Picture({ width, height, ground, name, children, onDone }: { wid
     <View testID="picture" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: "absolute", left: -3 * w, top: 0, width: w, height: h }}>
       <Svg ref={svg} width={w} height={h}>
         <Rect x={0} y={0} width={w} height={h} fill={ground} />
+        {art}
         <ForeignObject x={0} y={0} width={w} height={h}>
-          <View collapsable={false} style={{ width: w, height: h, backgroundColor: ground }}>
+          <View collapsable={false} style={{ width: w, height: h, backgroundColor: art ? "transparent" : ground }}>
             {children}
           </View>
         </ForeignObject>
