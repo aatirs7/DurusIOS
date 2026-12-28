@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   TextInput,
@@ -115,6 +116,9 @@ const useStyles = makeStyles((t) => ({
   sub: { fontSize: 17, lineHeight: 24, textAlign: "center", maxWidth: 320 },
   actions: { gap: space(1.5), paddingBottom: space(1), alignItems: "stretch" },
   textButton: { alignSelf: "center", paddingVertical: space(1) },
+  /* Android's navigation bar lifts "I have an account" into the Flower look's garden, so there it has the
+     same pill as Skip. */
+  accountPill: { backgroundColor: t.colors.surface, borderRadius: RADIUS.pill, paddingHorizontal: space(2.5) },
 
   /* Open */
   /* The content of a FitScroll: centred where it fits, and it scrolls where it cannot (a short phone with
@@ -431,7 +435,7 @@ function Open({
               <Pressable
                 accessibilityRole="button"
                 onPress={onAccount}
-                style={s.textButton}
+                style={[s.textButton, Platform.OS === "android" && s.accountPill]}
               >
                 <Text color="lapis">I have an account</Text>
               </Pressable>

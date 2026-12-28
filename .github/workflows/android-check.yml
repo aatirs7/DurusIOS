@@ -27,8 +27,7 @@ jobs:
           - { part: tablet, api: 35 }
         include:
           - { part: tablet, api: 36 }
-          # Google's own Android 7 image never finishes starting there: the plain one.
-          - { part: versions, api: 24, image: default }
+          # Android 7 (24) is not here: neither of its images finishes starting on GitHub.
           - { part: versions, api: 26 }
           - { part: versions, api: 29 }
           - { part: versions, api: 33 }
