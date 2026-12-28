@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
 import { Backdrop } from "@/components/Backdrop";
-import { Glass, GlassButton, GlassCard } from "@/components/Glass";
+import { Glass } from "@/components/Glass";
 import { RecitedAyah } from "@/components/RecitedAyah";
 import { ReciteModel } from "@/components/ReciteModel";
 import { Text } from "@/components/Text";
@@ -34,9 +34,11 @@ const useStyles = makeStyles((t) => ({
   cross: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   body: { flexGrow: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: MARGIN, gap: space(4) },
   words: { alignItems: "center", alignSelf: "stretch", gap: space(1) },
-  /* What was found is glass over the blurred page, and its buttons are under it, not in it (owner, 28 Dec: "more modern to fit the page"). */
-  found: { alignSelf: "stretch", gap: space(1.5) },
-  card: { borderRadius: 32, paddingVertical: space(2.5), paddingHorizontal: space(2.5), gap: space(1), overflow: "hidden" },
+  /* What was found sits on a faint wash of the page, no edge and no glass, so it hardly reads as a box; one small button and a line of words under it (owner, 28 Dec). */
+  found: { alignSelf: "stretch", alignItems: "center", gap: space(1) },
+  card: { alignSelf: "stretch", borderRadius: 32, paddingVertical: space(2.5), paddingHorizontal: space(2.5), gap: space(1), backgroundColor: withAlpha(t.colors.surface, 0.24) },
+  open: { minHeight: 44, marginTop: space(1), paddingHorizontal: space(3), borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
+  start: { minHeight: 44, paddingHorizontal: space(2), alignItems: "center", justifyContent: "center" },
   ayah: { fontFamily: FONTS.quran, fontSize: 30, lineHeight: 62, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
 }));
 
@@ -111,15 +113,21 @@ export function ReciteFind({ visible, onClose, onOpen }: { visible: boolean; onC
               {found && meta ? (
                 /* Taps inside the card must not close it. */
                 <Pressable accessible={false} onPress={() => {}} style={s.found}>
-                  <GlassCard dark={theme.dark} fill={withAlpha(theme.colors.surface, 0.5)} edge={withAlpha(theme.colors.surface, 0.8)} style={s.card}>
+                  <View style={s.card}>
                     <RecitedAyah words={ayahForDisplay(meta.start + found.ayah - 1).split(" ")} style={s.ayah} current={found.word} />
                     <Text style={{ fontFamily: FONTS.uiMedium, textAlign: "center" }}>{`${meta.en} ${found.surah}:${found.ayah}`}</Text>
                     <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
                       {meta.meaning}
                     </Text>
-                  </GlassCard>
-                  <GlassButton primary label={`Open at ${found.surah}:${found.ayah}`} onPress={() => open(found.surah, found.ayah)} />
-                  <GlassButton label="Read the surah from the start" onPress={() => open(found.surah)} />
+                  </View>
+                  <Pressable accessibilityRole="button" onPress={() => open(found.surah, found.ayah)} style={({ pressed }) => [s.open, pressed && { opacity: 0.8 }]}>
+                    <Text color="paper" style={{ fontFamily: FONTS.uiMedium }}>{`Open at ${found.surah}:${found.ayah}`}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => open(found.surah)} style={({ pressed }) => [s.start, pressed && { opacity: 0.6 }]}>
+                    <Text variant="label" color="ink">
+                      Read the surah from the start
+                    </Text>
+                  </Pressable>
                 </Pressable>
               ) : (
                 <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
