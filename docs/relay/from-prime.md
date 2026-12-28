@@ -3,6 +3,10 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, last): testing out of a stage of Quranic Words, on iPhones, update 0fa70c12, commit 2b899d0.** This replaces "under discussion" in the entry below, which holds for the rest.
+  - The owner: repetition in the lessons stays as it is; people further on needed a quick way through. So a tap on a stage in Learn opens its test (`src/components/WordsTest.tsx`; `testRounds`, `passWord` in `src/data/words.ts`).
+  - Each word not known yet is asked both ways, meaning then Arabic, with "I don't know". Right both times is the two correct answers "known" already means, logged as real answers, so sync rebuilds it. A miss writes nothing and the word is taught as usual. No pass or fail. Words tested out do not use up the day's five new ones.
+  - Seen in a browser with stand-in words, not on a phone. Watch: someone who tests out of a lot gets those words back for review about 4 or 5 days later, all together, and 40 or more due pauses the day's new words.
 - **Resume here (28 Dec, later that night): two fixes from users, on iPhones, update c182c744, commit d6ab4a6.** The entries under this hold for the rest.
   - Every switch sat high in its row: React Native pins its own to the top on an iPhone. All now use `src/components/Switch.tsx`, and lint refuses the other one. Not yet seen on a phone; a test checks the style.
   - Learn's word stages and the Arabic Course could not be scrolled past the tab bar; they now have room for it.
