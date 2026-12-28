@@ -3,6 +3,9 @@
 Updated: 2026-12-28
 
 ## Now
+- **Resume here (28 Dec, night): Recite to find is lighter; on iPhones, update c322ee19, commit 3c5d8e0.** The entry under this holds for the rest, with everything it lists as waiting on the owner.
+  - The found ayah sits on a faint wash with no edge and no glass; under it one small button, "Open at", and a plain line, "Read the surah from the start" (the owner's ask).
+  - Seen in a browser in light, flower and dark, not on a phone. The wash is one number, 0.24 in `src/components/ReciteFind.tsx`.
 - **Resume here (28 Dec, evening): all on iPhones, update 14680503, commit 676e515.** The entry under this holds for the rest.
   - The owner watched the splash: "very smooth, way better". It is on for everyone now (the gate and its test are gone from `src/lib/launchUpdate.ts`).
   - The play button under an ayah goes on to the next, to the end of the surah, unless the ayah is on repeat. The long-press card and today's ayah still play one alone.
