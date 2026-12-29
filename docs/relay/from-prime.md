@@ -4,6 +4,13 @@ Updated: 2026-12-28
 
 ## Now
 
+**Films 06 and 04 redesigned, previews with the owner (28 Dec, 8 pm)**
+- Both low-resolution previews were sent to the owner and are in the Desktop folder as "Film 06 redesign - preview" and "Film 04 redesign - preview". The seven originals are untouched.
+- Waiting on the owner: is this the direction. No full size, sound, second opening or other films until then.
+- A repeat run with nothing changed drew 0 of 300 pictures for each film. The first draw took 215 s (06) and 144 s (04).
+- For the finals: a sharp recording of the reader (13:28, tap to Word by word), and a neutral search if the ad should not use "i feel anxious".
+- Android: the Welcome fix ("I have an account" on a pill) is live for Android, update group c0d93eb5. All 15 emulator checks pass. Some needed a rerun; the long-use check failed twice before passing (no sound, no search field) and the cause is not known.
+
 ### Resume here (28 Dec, 7:50 pm)
 
 This leads; the 6:50 pm entry holds for the rest.
