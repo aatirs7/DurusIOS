@@ -3,6 +3,21 @@
 Updated: 2026-12-28
 
 ## Now
+
+### Resume here (28 Dec, 7:50 pm)
+
+This leads; the 6:50 pm entry holds for the rest.
+
+**Films, a new direction from the owner.** A new brief replaces the old motion: one unbroken shot of the real screen, no floating cards or flips. Meta ads first, then X. Films 06 and 04 only, as small previews, until the owner approves. The seven first films are untouched.
+- Work is on durus-marketing, branch `claude/one-take`; read `docs/ONE-TAKE.md` there first (how it works, what was slow, what to tell the owner).
+- Both previews are made and checked as frames (run 52415542364, good enough to show). Run 52416640977 is drawing the last version: faster, and no phone corner in 04's close-up. **The owner has not been sent them yet.**
+- Next: get that run (`bash $S/film-get.sh 52416640977 r4`), look at the sheets, send both previews to the owner and copy them to the Desktop folder with "preview" in the name (never over the originals). Then run once more to see that saved pictures are reused, and compare the times.
+- Do not make full size versions or the other five until the owner says yes.
+
+**Android Welcome.** "I have an account" now has a pill, so it reads over the flowers (f059782, Android only). Seen on Android 8 and 15. Checks passed: 1,566 tests, types clean, lint as before.
+- **Not sent to Android production yet.** Four emulator walks failed. Three crossed midnight UTC, so the "Skip the words you know" card (only for people who used Durus before today) covered the tabs: the app was right. The fourth (life) said "Listening made no sound" and "No search field" and has not been explained. The failed ones are running again in run 52412365431: 13 and 16 pass now, pages and life are still going.
+- Next: read those two, look at life's pictures if it fails again, then send the Android production update.
+
 - **Resume here (28 Dec, 6:50 pm).** This leads; the 5:50 pm entry holds for the rest. Nothing is uncommitted, no watchers or cloud sessions are needed.
   - Done: all 7 films sent to the owner in chat (Film 01 as a 10 MB copy; the full one is in the Desktop folder). Three app fixes are on both phones (commit b37814d).
   - Next, mine: Welcome on Android 8, "I have an account" sits over the flowers and is hard to read (promised to fix; Android only, the iPhone must not change).
