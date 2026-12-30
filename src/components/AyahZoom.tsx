@@ -308,9 +308,9 @@ export function AyahZoom(p: Props) {
 
                     {/* Listening, here in the card: this ayah alone, its speed, and on repeat. The card stays open. */}
                     {canHear && p.layer && !focus ? (
-                      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(3) }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(2) }}>
                         <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={{ minWidth: 44, height: 36, justifyContent: "center" }} />
-                        <SpokenButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={{ minWidth: 44, height: 36, justifyContent: "center" }} />
+                        <SpokenButton />
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={sounding ? "Pause the ayah" : onThis ? "Carry on playing the ayah" : "Play the ayah"}

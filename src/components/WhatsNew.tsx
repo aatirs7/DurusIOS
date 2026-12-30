@@ -4,6 +4,7 @@ import { AppState, Modal, Pressable, View } from "react-native";
 import { create } from "zustand";
 
 import { GlassButton } from "@/components/Glass";
+import { SpokenLabel } from "@/components/SpokenButton";
 import { Text } from "@/components/Text";
 import { claimFullScreen, MAIN_TABS } from "@/lib/fullScreen";
 import { haptics } from "@/lib/haptics";
@@ -51,11 +52,8 @@ function MiniPlayer() {
             haptics.select();
             setEnglish(!english);
           }}
-          style={{ height: 36, minWidth: 84, borderRadius: RADIUS.pill, alignItems: "center", justifyContent: "center", backgroundColor: c.lapisWash }}
         >
-          <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
-            {english ? "+ English" : "Arabic"}
-          </Text>
+          <SpokenLabel on={english} />
         </Pressable>
       </View>
       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
@@ -119,7 +117,7 @@ export function WhatsNew() {
           <Text variant="pageTitle" style={{ textAlign: "center" }}>
             Hear the translation
           </Text>
-          <Text style={{ textAlign: "center" }}>Play any ayah, then tap Arabic in the player to hear the English after each one. Tap again to turn it off.</Text>
+          <Text style={{ textAlign: "center" }}>Play any ayah, then tap Translation in the player to hear the English after each one. Tap again to turn it off.</Text>
           <MiniPlayer />
           <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
             Prefer Urdu? Turn it on in Settings, under Reciter and offline.

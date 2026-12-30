@@ -10,12 +10,11 @@ import { RADIUS } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 const useStyles = makeStyles(() => ({
-  bar: { height: 44, flexDirection: "row", alignItems: "center", borderRadius: RADIUS.pill, paddingHorizontal: 4, overflow: "hidden" },
-  label: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, paddingRight: 5, height: 44 },
-  tool: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  bar: { height: 44, flexDirection: "row", alignItems: "center", borderRadius: RADIUS.pill, paddingHorizontal: 3, overflow: "hidden" },
+  label: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 8, paddingRight: 3, height: 44 },
+  tool: { width: 32, height: 36, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   /* Wide enough for "1.25x". */
-  speed: { width: 38 },
-  spoken: { width: 34 },
+  speed: { width: 36 },
 }));
 
 /* The player on the mushaf: where the recitation is, pause and stop, in the place of the buttons that start one. */
@@ -39,7 +38,7 @@ export function ListenPill({ at, onPlace }: { at: Recitation; onPlace: () => voi
         {icon(at.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z", theme.colors.lapis, 18)}
       </Pressable>
       <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, s.speed]} />
-      <SpokenButton short soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, s.spoken]} />
+      <SpokenButton short />
       <Pressable accessibilityRole="button" accessibilityLabel="Stop listening" hitSlop={4} onPress={stopRecitation} style={s.tool}>
         {icon("M6 6l12 12M18 6L6 18", theme.colors.inkSoft, 15)}
       </Pressable>

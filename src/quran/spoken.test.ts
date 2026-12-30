@@ -54,7 +54,7 @@ it("asks once and keeps the answer, but not a failure", async () => {
 it("with a voice chosen, leaves the one recording and says each translation", async () => {
   listen("surah", 112, 1, 4, { translationId: 20, reciterId: 7 });
   const { source, extras } = call();
-  expect(await extras.whole()).toBeNull();
+  expect(await extras.aloud()).toBe(true);
   expect(await extras.after(2)).toBe("https://a.test/en/112002.mp3");
   expect(await source(2)).toBe("7/112:2");
 });
@@ -65,14 +65,15 @@ it("a reciter with whole surahs only is played part by part, in the same voice",
   mockPlay.mockClear();
   hearAyah(112, 2, { translationId: 20, reciterId: MAHER });
   expect(await call().source(2)).toMatchObject({ url: "whole", fromMs: 3000 });
-  expect(await call().extras.whole()).toBeNull();
+  expect(await call().extras.aloud()).toBe(true);
 });
 
 it("listens as before when it is off, or when the server offers no such voice", async () => {
   usePrefs.setState({ spoken: undefined });
   listen("surah", 112, 1, 4, { translationId: 20, reciterId: 7 });
   expect((await call().extras.whole()).url).toBe("whole");
-  expect(call().extras.after).toBeUndefined();
+  expect(await call().extras.aloud()).toBe(false);
+  expect(await call().extras.after(1)).toBeNull();
   expect(mockRemote.asked).toBe(0);
 
   for (const voices of [[], null]) {
@@ -81,7 +82,7 @@ it("listens as before when it is off, or when the server offers no such voice", 
     mockRemote.voices = voices;
     usePrefs.setState({ spoken: "en" });
     listen("surah", 112, 1, 4, { translationId: 20, reciterId: 7 });
-    expect((await call().extras.whole()).url).toBe("whole");
+    expect(await call().extras.aloud()).toBe(false);
     expect(await call().extras.after(1)).toBeNull();
   }
 });

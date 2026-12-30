@@ -66,7 +66,7 @@ export function ReciterPicker({ onPick }: { onPick?: () => void }) {
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               onPress={() => {
-                if (on) return;
+                if (on) return onPick?.();
                 haptics.select();
                 setReciter(r.id);
                 onPick?.();

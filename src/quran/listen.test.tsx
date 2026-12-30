@@ -49,6 +49,8 @@ jest.mock("@/lib/wordAudio", () => ({
   stopAudio: jest.fn(),
   seekAudio: jest.fn(),
   setAudioRate: jest.fn(),
+  stopAudioAt: jest.fn(),
+  endAudioLoop: jest.fn(),
   setMicOpen: jest.fn(),
 }));
 jest.mock("@/quran/remote", () => ({
@@ -146,11 +148,11 @@ it("the speed goes round at a tap, is kept, and changes what is playing at once"
   expect(wordAudio.setAudioRate).toHaveBeenLastCalledWith(1.5);
 });
 
-it("the translation goes round in the player: Arabic alone, then English, then Urdu when it is turned on, from the same ayah", async () => {
+it("the translation goes round in the player: Arabic alone, then English, then Urdu when it is turned on, and nothing begins again", async () => {
   await render(<SurahReader />);
   await flush();
   /* Nowhere until something is playing. */
-  expect(screen.queryByText("Arabic")).toBeNull();
+  expect(screen.queryByLabelText(/^Spoken translation/)).toBeNull();
   await fireEvent.press(screen.getByLabelText("Listen to the surah"));
   await flush();
   await act(async () => mockSound.onEnd?.());
@@ -158,31 +160,35 @@ it("the translation goes round in the player: Arabic alone, then English, then U
   expect(mockSound.played.at(-1)).toBe("https://verses.test/1:2.mp3");
   const settle = () => act(async () => new Promise((r) => setTimeout(r, 600)));
 
-  await fireEvent.press(screen.getByText("Arabic"));
+  const button = () => screen.getByLabelText(/^Spoken translation/);
+  expect(button().props.accessibilityState.selected).toBe(false);
+  await fireEvent.press(button());
   expect(usePrefs.getState().spoken).toBe("en");
-  expect(screen.getByText("+ English")).toBeTruthy();
+  expect(button().props.accessibilityState.selected).toBe(true);
   const before = mockSound.played.length;
   await settle();
   await flush();
-  expect(mockSound.played.slice(before)).toEqual(["https://verses.test/1:2.mp3"]);
+  expect(mockSound.played.length).toBe(before);
   await act(async () => mockSound.onEnd?.());
   await flush();
   expect(mockSound.played.at(-1)).toBe("https://spoken.test/en/001002.mp3");
 
   /* Urdu is not offered until it is turned on in Settings. */
-  expect(screen.getAllByLabelText("Arabic, then English. Change to Arabic only").length).toBe(1);
+  expect(screen.getByLabelText("Spoken translation: English. Turn off")).toBeTruthy();
   await act(async () => usePrefs.getState().setUrduVoice(true));
 
-  /* Straight through Urdu, back to Arabic alone: nothing is started for the one passed through. */
+  /* While it is being said: Urdu says it instead, and off goes on to the next ayah at once. */
   const then = mockSound.played.length;
-  await fireEvent.press(screen.getByText("+ English"));
-  expect(screen.getByText("+ Urdu")).toBeTruthy();
-  await fireEvent.press(screen.getByText("+ Urdu"));
+  expect(screen.getByText("Translation EN")).toBeTruthy();
+  await fireEvent.press(button());
+  await flush();
+  expect(screen.getByText("Translation UR")).toBeTruthy();
+  await fireEvent.press(button());
+  await flush();
   expect(usePrefs.getState().spoken).toBeUndefined();
-  expect(mockSound.played.length).toBe(then);
   await settle();
   await flush();
-  expect(mockSound.played.slice(then)).toEqual(["https://verses.test/1:2.mp3"]);
+  expect(mockSound.played.slice(then)).toEqual(["https://spoken.test/ur/001002.mp3", expect.stringContaining("/1:3.mp3")]);
   /* Turned off while it speaks: it stops being the voice. */
   usePrefs.getState().setSpoken("ur");
   usePrefs.getState().setUrduVoice(false);
@@ -207,10 +213,10 @@ it("playing from an ayah has the player too, says the translation chosen there, 
   await flush();
   expect(screen.getByText("Listening, 1:2")).toBeTruthy();
   const before = mockSound.played.length;
-  await fireEvent.press(screen.getByText("Arabic"));
+  await fireEvent.press(screen.getByLabelText(/^Spoken translation/));
   await act(async () => new Promise((r) => setTimeout(r, 600)));
   await flush();
-  expect(mockSound.played.slice(before)).toEqual(["https://verses.test/1:2.mp3"]);
+  expect(mockSound.played.length).toBe(before);
   await act(async () => mockSound.onEnd?.());
   await flush();
   expect(mockSound.played.at(-1)).toBe("https://spoken.test/en/001002.mp3");

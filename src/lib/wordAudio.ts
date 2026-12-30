@@ -195,6 +195,7 @@ function halt(next: string | null, replacing: boolean) {
   clipTimer = null;
   endSub?.remove();
   endSub = null;
+  restop = null;
   if (endWatch) clearInterval(endWatch);
   endWatch = null;
   if (timeWatch) clearInterval(timeWatch);
@@ -254,6 +255,20 @@ export function prepareSound(url: string) {
     } else spare = { player: audio.createAudioPlayer(url, { keepAudioSessionActive: true }) as unknown as Player, url };
   } catch {
     /* It loads when its turn comes. */
+  }
+}
+
+/* Set by the sound that is playing: gives it another place to stop at, or none. */
+let restop: ((stop: Start["stopAt"]) => void) | null = null;
+export function stopAudioAt(stop: Start["stopAt"]) {
+  restop?.(stop);
+}
+/* A sound on repeat ends after this round instead. */
+export function endAudioLoop() {
+  try {
+    if (player?.loop) player.loop = false;
+  } catch {
+    /* Nothing playing. */
   }
 }
 
@@ -347,13 +362,21 @@ export function startSound(url: string, o: Start = {}): boolean {
       }
       /* A sound that faded out leaves the player quiet. */
       loud(p, 1);
-      const stop = o.stopAt;
+      let stop = o.stopAt;
+      restop = (next) => {
+        if (my !== gen) return;
+        stop = next;
+        if (stopWatch) clearInterval(stopWatch);
+        stopWatch = null;
+        loud(p, 1);
+      };
       /* Close to the stop: looked at often, by the player's own place, so a pause or another speed changes nothing. */
       const nearStop = () => {
-        if (!stop || stopWatch) return;
+        const to = stop;
+        if (!to || stopWatch) return;
         stopWatch = setInterval(() => {
           if (my !== gen || typeof p.currentTime !== "number") return;
-          const left = (stop.ms - p.currentTime * 1000) / rate;
+          const left = (to.ms - p.currentTime * 1000) / rate;
           if (left <= FADE_STEP_MS / 2) {
             if (stopWatch) clearInterval(stopWatch);
             stopWatch = null;
@@ -362,7 +385,7 @@ export function startSound(url: string, o: Start = {}): boolean {
             } catch {
               /* Already stopped. */
             }
-            stop.onStop();
+            to.onStop();
           } else if (!held) loud(p, Math.min(1, left / FADE_MS));
         }, FADE_STEP_MS);
       };

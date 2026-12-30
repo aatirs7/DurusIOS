@@ -40,7 +40,7 @@ import { chapterFromDisk, loadChapter, loadVerseTranslations, prefetchChapters, 
 import { reciterName } from "@/quran/reciters";
 import { ReciterSheet } from "@/settings/ReciterPicker";
 import { askKeepSurah, askRemoveSurah } from "@/settings/surahDownload";
-import { canListen, hearAyah, listen, prepareListen } from "@/quran/listen";
+import { canListen, listen, prepareListen } from "@/quran/listen";
 import { onMushafLeave, takeMushafReturn } from "@/quran/mushafReturn";
 import { useSurahWords, warmMushaf } from "@/quran/mushafText";
 import { PAGE_START_SET, pageOf } from "@/quran/pages";
@@ -445,7 +445,6 @@ export default function SurahReader() {
   };
   useVoiceChange((at) => {
     if (at.surah !== n) return;
-    if (at.mode === "ayah") return hearAyah(n, at.ayah, { translationId, reciterId, page: zoom === null });
     if (at.mode === "loop") listen("loop", n, at.from, at.last, { translationId, reciterId });
     else listen("surah", n, Math.max(1, at.ayah), meta.ayahs, { translationId, reciterId });
   });
@@ -1546,8 +1545,8 @@ export default function SurahReader() {
               style={[s.toolLabel, { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: space(1) }, repeat && { borderRadius: RADIUS.pill, backgroundColor: theme.colors.lapisWash, marginRight: 4 }]}
             >
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.lapis, opacity: bar.playing ? 1 : 0.35 }} />
-              {/* Repeating a run, on most phones: the ayahs alone, or the bar is wider than the phone. */}
-              <Text variant="label">{repeat && listenAt && width < 430 ? listenAt : `${!bar.playing ? "Paused" : repeat ? "Repeating" : "Listening"}${listenAt && `, ${listenAt}`}`}</Text>
+              {/* On most phones: the ayahs alone, or the bar is wider than the phone. */}
+              <Text variant="label">{listenAt && width < 430 ? listenAt : `${!bar.playing ? "Paused" : repeat ? "Repeating" : "Listening"}${listenAt && `, ${listenAt}`}`}</Text>
               {repeat ? <Icon d="M8 10l4 4 4-4" color={theme.colors.lapis} size={14} /> : null}
             </Pressable>
             <Pressable
@@ -1559,7 +1558,7 @@ export default function SurahReader() {
               <Icon d={bar.playing ? "M9 6.5v11M15 6.5v11" : "M8 5.5v13l10.5-6.5z"} color={theme.colors.lapis} />
             </Pressable>
             <SpeedButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, { paddingHorizontal: space(0.75) }]} />
-            <SpokenButton soft={theme.colors.inkSoft} on={theme.colors.lapis} style={[s.tool, { paddingHorizontal: space(0.75) }]} />
+            <SpokenButton short={width < 430 && !!repeat && repeat.to > repeat.from} />
             <Pressable accessibilityRole="button" accessibilityLabel="Stop bar" onPress={stopRecitation} style={s.tool}>
               <Icon d="M6 6l12 12M18 6L6 18" color={theme.colors.inkSoft} size={16} />
             </Pressable>

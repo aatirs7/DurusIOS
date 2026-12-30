@@ -48,7 +48,7 @@ jest.mock("expo", () => ({ requireOptionalNativeModule: () => ({}) }));
 jest.mock("expo-audio", () => mockAudio);
 
 const settle = async () => {
-  for (let i = 0; i < 6; i++) await Promise.resolve();
+  for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
 /* Nothing left playing, so the end watch's timer never outlives a test. */
@@ -483,6 +483,32 @@ describe("a translation spoken after each ayah", () => {
     await settle();
     expect(getRecitation()).toMatchObject({ ayah: 3 });
     expect(getRecitation()?.speaking).toBeFalsy();
+  });
+
+  it("turned on while the surah's one recording plays: it stops at that ayah's end, not a moment into the next", async () => {
+    jest.useFakeTimers();
+    both({ playing: true, currentTime: 3.1, isLoaded: true });
+    const whole = async () => ({ url: "surah.mp3", seek: true, starts: [0, 3000, 5500, 8500] });
+    playRecitation("surah", 112, 1, 4, async (a) => `ayah${a}.mp3`, { whole, after, aloud: async () => usePrefs.getState().spoken === "en" });
+    await settle();
+    jest.advanceTimersByTime(100);
+    expect(getRecitation()).toMatchObject({ ayah: 2 });
+    calls.length = 0;
+    usePrefs.setState({ spoken: "en" });
+    await settle();
+    /* Nothing is started or stopped by the choice itself. */
+    expect(calls.filter((c) => c === "play" || c === "pause")).toEqual([]);
+    both({ currentTime: 5.28 });
+    jest.advanceTimersByTime(140);
+    await settle();
+    expect(getRecitation()?.speaking).toBeFalsy();
+    both({ currentTime: 5.3 });
+    jest.advanceTimersByTime(20);
+    await settle();
+    await settle();
+    expect(getRecitation()).toMatchObject({ ayah: 2, speaking: true });
+    usePrefs.setState({ spoken: undefined });
+    await settle();
   });
 });
 

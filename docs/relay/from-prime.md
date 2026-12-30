@@ -1,8 +1,17 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-12-28
+Updated: 2026-12-30
 
 ## Now
+
+**Listening fixes from the owner (30 Dec)**
+- Turning the spoken translation on or off no longer starts the ayah again. On: the ayah finishes, then its translation is said. Off during a translation: on to the next ayah at once. In the reader, the mushaf, the long-press card and on repeat (`src/lib/recitation.ts`).
+- The button says "Translation" with a speaker: filled when on, dim when off. With Urdu turned on in Settings it also says EN or UR.
+- On most phones the player shows the place alone ("2:255"), without "Listening", to make room.
+- Tapping the reciter already chosen closes the list.
+- All 1,573 tests pass. Not yet seen or heard on a phone.
+- Open: on some surahs the owner cannot change the reciter from the line under the title. Cause not found. One lead: a surah reopened part way has no title area until it is scrolled to the top. Asked which surah and what happens.
+- Tilawa 161 and 162 were merged on 29 Dec and shipped in 3.1.0. The maintainer saw one more wrong word caught on each of their two sets for 161 and no extra false notes for either; they could not confirm the size of the gain for 162. Durus stays on 2.5.
 
 **Films 06 and 04 redesigned, previews with the owner (28 Dec, 8 pm)**
 - Both low-resolution previews were sent to the owner and are in the Desktop folder as "Film 06 redesign - preview" and "Film 04 redesign - preview". The seven originals are untouched.
@@ -116,7 +125,7 @@ This leads; the 6:50 pm entry holds for the rest.
   - The next ayah was heard starting at the end of today's ayah (owner). An ayah taken out of a whole surah recording was stopped only at the next look at the clock, up to a tenth of a second late, and in most voices the next ayah starts within that. Now it stops 0.2 s ahead where the last word allows it, timed closely, with a short fade. Measured on 12 ayahs in nine voices. Badr al-Turki sometimes begins before his mark, so a trace may be left there. The single ayah files are clean (186 checked). A repeated run still turns back the old way.
   - Today's ayah: swiping back from the meaning works (own swipe in `TodayCard.tsx`).
   - "Open where I left off" in Settings, Backup, haptics and motion (a friend asked): off, the place is kept for an hour as before; on, for good.
-  - Tilawa: pull requests 161 and 162 and the question on issue 156 have no reply yet (looked 28 Dec).
+  - Tilawa: pull requests 161 and 162 were merged and are in Tilawa 3.1.0 (29 Dec). The question on issue 156 has no reply yet (looked 30 Dec).
   - Decided by the owner (28 Dec): push notifications go in the build, unused for now. Translation audio is off by default (Arabic only) and is to be switched on the reading page, not in Settings, without clutter. Settings, Backup, haptics and motion is an odd place for "Open where I left off".
   - Asked, waiting for an answer: (1) translation audio as a small button in the player bar beside the speed ("Arabic", "+ English", "+ Urdu", round at a tap; the mushaf's bar too), and `SpokenPicker` taken out of the Settings page, the Aa sheet and the reciter sheet; (2) "Open where I left off" moved to the reader's Aa sheet (it covers adhkar and lessons too); (3) the adhan: Aaqib Azeez, CC0 by the uploader's own word, commons.wikimedia.org "The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3", 87 s with a natural pause at 27 s (alert sounds are 30 s at most); second choice "Beautiful adhan.ogg", CC0, no name. Not downloaded; the owner is to listen first. (4) The owner opens Chrome soon, for the Clerk Native applications check.
   - Also still to do: the build's contents (list below), the widgets and prayer alerts shown to the owner first, then the build only on their go. For later builds they were told: Skia, push, the phone's own voice, spare widgets and the 13 Expo updates go in this one; a Watch app, Siri commands, app icons and a new Expo version each need their own.
