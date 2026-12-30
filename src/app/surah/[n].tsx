@@ -986,23 +986,26 @@ export default function SurahReader() {
       {quranApiConfigured() ? <AboutSurah key={n} surah={n} colors={colors} wash={selColor} last={meta.ayahs} open={about} onToggle={toggleAbout} onAyah={goTo} /> : null}
       {/* Whoever is chosen, always named; a tap changes it (owner, 17 Dec: only a saved surah used to say). */}
       {listens ? (
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1.5), paddingTop: space(1) }}>
+        /* 44 points to tap, over what is around it: the basmala's text, just below, took part of the room (owner, 30 Dec: the name was hard to hit). The margins give the room back, so the line sits where it did. */
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: -5, marginBottom: -13, zIndex: 1 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Recitation by ${reciterName(reciterId)}. Change the reciter`}
-          hitSlop={8}
           onPress={() => {
             haptics.select();
             setReciters(true);
           }}
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, flexShrink: 1 }}
+          style={{ flexShrink: 1, minHeight: 44, justifyContent: "center", paddingLeft: space(2), paddingRight: 6 }}
         >
-          <Text variant="label" numberOfLines={1} style={{ color: colors.soft, flexShrink: 1 }}>
-            {`Recitation by ${reciterName(reciterId)}`}
-          </Text>
-          <Icon d="M6 9.5l6 6 6-6" color={colors.soft} size={12} />
+          {/* The name and the arrow never take the tap themselves: the button does. */}
+          <View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 }}>
+            <Text variant="label" numberOfLines={1} style={{ color: colors.soft, flexShrink: 1 }}>
+              {`Recitation by ${reciterName(reciterId)}`}
+            </Text>
+            <Icon d="M6 9.5l6 6 6-6" color={colors.soft} size={12} />
+          </View>
         </Pressable>
-        <SpeedButton soft={colors.soft} on={colors.accent} />
+        <SpeedButton soft={colors.soft} on={colors.accent} slop={0} style={{ minHeight: 44, justifyContent: "center", paddingLeft: 6, paddingRight: space(2) }} />
         </View>
       ) : null}
       {basmala ? (

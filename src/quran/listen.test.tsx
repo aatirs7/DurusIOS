@@ -195,6 +195,16 @@ it("the translation goes round in the player: Arabic alone, then English, then U
   expect(usePrefs.getState().spoken).toBeUndefined();
 });
 
+it("the reciter's name under the title opens the list, and a name chosen there is kept", async () => {
+  await render(<SurahReader />);
+  await flush();
+  await fireEvent.press(screen.getByLabelText(/^Recitation by Mishari/));
+  await fireEvent.press(screen.getByText("Yasser al-Dosari"));
+  expect(usePrefs.getState().reciterId).toBe(174);
+  await act(async () => usePrefs.setState({ reciterId: 7 }));
+  await flush();
+});
+
 it("each ayah has its number in English", async () => {
   await render(<SurahReader />);
   await flush();

@@ -9,8 +9,8 @@ Updated: 2026-12-30
 - The button says "Translation" with a speaker: filled when on, dim when off. With Urdu turned on in Settings it also says EN or UR.
 - On most phones the player shows the place alone ("2:255"), without "Listening", to make room.
 - Tapping the reciter already chosen closes the list.
-- All 1,573 tests pass. Not yet seen or heard on a phone.
-- Open: on some surahs the owner cannot change the reciter from the line under the title. Cause not found. One lead: a surah reopened part way has no title area until it is scrolled to the top. Asked which surah and what happens.
+- Live on iPhone and Android. All tests pass. Not yet seen or heard on a phone.
+- The reciter line under a surah's title: the whole line, name and arrow, is now a 44 point button. Before, it was about 29 points high, and the basmala's text below covered part of it on surahs that have one. Not tried on a phone, so the cause is likely, not proven. For the owner to confirm on their phone.
 - Tilawa 161 and 162 were merged on 29 Dec and shipped in 3.1.0. The maintainer saw one more wrong word caught on each of their two sets for 161 and no extra false notes for either; they could not confirm the size of the gain for 162. Durus stays on 2.5.
 
 **Films 06 and 04 redesigned, previews with the owner (28 Dec, 8 pm)**
