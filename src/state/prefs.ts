@@ -40,9 +40,6 @@ type PrefsState = Hydratable & {
   /* Which today's ayah was last opened from its chip (28 Dec); until then the chip glitters. */
   todayOpened?: string;
   setTodayOpened: (key: string) => void;
-  /* Layers turned off on the long-press ayah card (owner, 17 Dec). */
-  cardHidden: CardLayer[];
-  toggleCard: (layer: CardLayer) => void;
   /* The reader's quick options bar, folded down to one round button. */
   readerBarHidden: boolean;
   /* Which Garden look the onboarding preview shows (owner testing, 13 Dec; picked with the chips on top of it). */
@@ -136,8 +133,6 @@ type PrefsState = Hydratable & {
   setShareParts: (parts: ShareParts) => void;
 };
 
-/* What the long-press card can show around the ayah. */
-export type CardLayer = "transliteration" | "meanings" | "translation";
 /* "indopak" is its own text as well as a typeface (src/quran/indopak.ts). */
 export type ReaderFont = "amiriQuran" | "indopak" | "scheherazade" | "naskh" | "amiri" | "lateef";
 export type ReaderLook = {
@@ -200,8 +195,6 @@ export const usePrefs = create<PrefsState>()(
       setMushafTajweed: (mushafTajweed) => set({ mushafTajweed }),
       setMushafZoom: (mushafZoom) => set({ mushafZoom }),
       setTodayOpened: (todayOpened) => set({ todayOpened }),
-      cardHidden: [],
-      toggleCard: (layer) => set((st) => ({ cardHidden: (st.cardHidden ?? []).includes(layer) ? st.cardHidden.filter((x) => x !== layer) : [...(st.cardHidden ?? []), layer] })),
       gardenLook: "bloomGarden",
       setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),

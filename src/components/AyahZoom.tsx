@@ -19,7 +19,7 @@ import { SpokenButton } from "@/components/SpokenButton";
 import { hearAyah as playAyah } from "@/quran/listen";
 import { isCut } from "@/quran/reciters";
 import { useTranslationId } from "@/quran/written";
-import { usePrefs, type CardLayer } from "@/state/prefs";
+import { usePrefs } from "@/state/prefs";
 import { wordAudioFor, type QfAyah, type QfWord } from "@/quran/qf";
 import { RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -27,8 +27,9 @@ import { Backdrop } from "@/components/Backdrop";
 
 /*
   Long press an ayah and it lifts off the page into a Liquid Glass zoom: the
-  ayah large, every word over its reading and meaning, the translation, and the
-  ayah's actions. Tap a word to zoom in on that word and hear it; the speaker
+  Arabic alone, large, and the ayah's actions. It opens so every time, whatever
+  the page shows (owner, 30 Dec); each word's reading and meaning, and the
+  translation, are switched on by name for that one look. Tap a word to zoom in on that word and hear it; the speaker
   in the corner recites the whole ayah (on builds with the audio module).
   The speaker is a play and pause switch on the app's one recitation
   (src/lib/recitation.ts): if the surah is already playing this ayah, it
@@ -69,8 +70,6 @@ type Props = {
   /* Repeat this ayah until stopped (owner, 17 Dec). It goes on after the zoom closes; the reader's small player stops it. */
   onLoop?: () => void;
   looping?: boolean;
-  /* Opens as the Arabic alone, large, every time; its names are switched on for that one look (owner, 17 Dec: on the mushaf it is a zoom). */
-  plain?: boolean;
 };
 
 const useStyles = makeStyles((t) => ({
@@ -89,6 +88,7 @@ const useStyles = makeStyles((t) => ({
 }));
 
 /* The card's layers: the reading and the meaning under each word, and the translation below. */
+type CardLayer = "transliteration" | "meanings" | "translation";
 const CARD_LAYERS: [CardLayer, string][] = [
   ["transliteration", "Transliteration"],
   ["meanings", "Word by word"],
@@ -149,13 +149,11 @@ export function AyahZoom(p: Props) {
   const lit = heardLook(theme.dark);
   const downloaded = surah ? localSurah(reciterId, surah) : null;
   const inSurah = downloaded?.seek ? downloaded : null;
-  /* What the card shows around the ayah; the choice is kept. */
-  const hidden = usePrefs((st) => st.cardHidden) ?? [];
-  const toggleKept = usePrefs((st) => st.toggleCard);
+  /* What the card shows around the ayah: nothing until asked, and not kept. */
   const [asked, setAsked] = useState<CardLayer[]>([]);
-  const shows = (layer: CardLayer) => (p.plain ? asked.includes(layer) : !hidden.includes(layer));
-  const toggleCard = (layer: CardLayer) => (p.plain ? setAsked((x) => (x.includes(layer) ? x.filter((y) => y !== layer) : [...x, layer])) : toggleKept(layer));
-  const alone = !!p.plain && asked.length === 0;
+  const shows = (layer: CardLayer) => asked.includes(layer);
+  const toggleCard = (layer: CardLayer) => setAsked((x) => (x.includes(layer) ? x.filter((y) => y !== layer) : [...x, layer]));
+  const alone = asked.length === 0;
   const hearAyah = () => {
     if (!p.layer) return;
     if (onThis) return rec.playing ? pauseRecitation() : resumeRecitation();
@@ -285,7 +283,7 @@ export function AyahZoom(p: Props) {
                         ))}
                       </View>
                     ) : (
-                      <Text selectable={false} style={[big, p.plain ? { fontSize: 44, lineHeight: 90 } : { fontSize: 36, lineHeight: 76 }]}>
+                      <Text selectable={false} style={[big, { fontSize: 44, lineHeight: 90 }]}>
                         {p.arabic}
                       </Text>
                     )}
@@ -340,11 +338,6 @@ export function AyahZoom(p: Props) {
 
                     {focus ? null : <SendAyah surah={p.at.surah} ayah={p.at.ayah} />}
 
-                    {p.layerState === "loading" && !p.plain ? (
-                      <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-                        Loading the words, transliteration and translation.
-                      </Text>
-                    ) : null}
                     {p.layerState === "unavailable" ? (
                       <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
                         Word by word, transliteration and translation are not available right now.

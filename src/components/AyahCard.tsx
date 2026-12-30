@@ -55,7 +55,6 @@ export function AyahCard({ g, onClose }: { g: number | null; onClose: () => void
       {g !== null && at ? (
         <AyahZoom
           visible
-          plain
           onClose={onClose}
           title={`${SURAHS[at.surah - 1].en} ${at.surah}:${at.ayah}`}
           at={at}

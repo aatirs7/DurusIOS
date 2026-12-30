@@ -11,7 +11,6 @@ const no = () => {};
 const card = (visible: boolean) => (
   <AyahZoom
     visible={visible}
-    plain
     onClose={no}
     title="t"
     at={{ surah: 112, ayah: 1 }}
@@ -29,8 +28,8 @@ const card = (visible: boolean) => (
   />
 );
 
-/* Owner, 17 Dec: held on the mushaf, an ayah opens as the Arabic alone, large; every time. */
-it("on the mushaf it opens with every option off, and again the next time", async () => {
+/* Owner, 30 Dec: held anywhere, an ayah opens as the Arabic alone, large; every time. */
+it("it opens with every option off, and again the next time", async () => {
   const { rerender } = await render(card(true));
   expect(screen.getByText("\u0642\u064F\u0644")).toBeTruthy();
   for (const x of ["qul", "Say", "A line"]) expect(screen.queryByText(x, { exact: false })).toBeNull();

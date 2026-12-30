@@ -53,7 +53,7 @@ jest.mock("react-native-safe-area-context", () => {
   return { ...actual, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 
-afterEach(() => usePrefs.setState({ readerView: "arabic", readerWords: false, cardHidden: [], reader: DEFAULT_LOOK }));
+afterEach(() => usePrefs.setState({ readerView: "arabic", readerWords: false, reader: DEFAULT_LOOK }));
 
 /* Its last word is the footnote's button, with the number raised on it. */
 const LINE = "Praise belongs to God, Lord of the ";
@@ -178,22 +178,24 @@ it("with the translation showing, a tap keeps it as it is", async () => {
   expect(screen.queryByText(word.translit!)).toBeNull();
 });
 
-it("the long-press card shows or hides each layer, and keeps the choice", async () => {
+/* Owner, 30 Dec: Arabic only when held, whatever the page itself shows. */
+it.each(["arabic", "translation"] as const)("the long-press card opens in Arabic alone with the page on %s, every time", async (readerView) => {
+  usePrefs.setState({ readerView, readerWords: true });
   await render(<SurahReader />);
   await act(async () => {});
-  await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
   const word = mockChapter.ayahs[1].words[0];
-  expect(screen.getByText(word.translit!)).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Transliteration"));
-  expect(screen.queryByText(word.translit!)).toBeNull();
-  expect(screen.getByText(word.meaning!)).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Word by word"));
-  expect(screen.queryByText(word.meaning!)).toBeNull();
-  await fireEvent.press(screen.getByLabelText("Translation"));
-  expect(screen.queryByText(`${LINE}Worlds,`)).toBeNull();
-  expect(usePrefs.getState().cardHidden).toEqual(["transliteration", "meanings", "translation"]);
-  await fireEvent.press(screen.getByLabelText("Translation"));
-  expect(screen.getByText(`${LINE}Worlds,`)).toBeTruthy();
+  const names = ["Transliteration", "Word by word", "Translation"];
+  const off = () => names.forEach((x) => expect(screen.getByRole("switch", { name: x })).not.toBeChecked());
+  await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
+  off();
+  const before = screen.queryAllByText(word.meaning!).length;
+  await fireEvent.press(screen.getByRole("switch", { name: "Word by word" }));
+  expect(screen.queryAllByText(word.meaning!)).toHaveLength(before + 1);
+  await fireEvent.press(screen.getByRole("switch", { name: "Translation" }));
+  expect(screen.getByRole("switch", { name: "Translation" })).toBeChecked();
+  await fireEvent.press(screen.getAllByLabelText("Close")[0]);
+  await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
+  off();
 });
 
 it("zooms into an ayah on long press, then into a word", async () => {
@@ -201,7 +203,7 @@ it("zooms into an ayah on long press, then into a word", async () => {
   await fireEvent(screen.getByLabelText("Ayah 2"), "longPress");
   await act(async () => {});
   expect(screen.getByText("Transliteration")).toBeTruthy();
-  expect(screen.getByText("Praise belongs to God, Lord of the Worlds,")).toBeTruthy();
+  expect(screen.queryByText("Praise belongs to God, Lord of the Worlds,")).toBeNull();
   const word = mockChapter.ayahs[1].words[0];
   await fireEvent.press(screen.getByLabelText(word.meaning!));
   expect(screen.getByText("Tap to go back to the ayah")).toBeTruthy();
