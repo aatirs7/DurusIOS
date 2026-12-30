@@ -4,6 +4,13 @@ Updated: 2026-12-30
 
 ## Now
 
+**Wrapped: four versions for the owner to pick from (30 Dec)**
+- Tiles (bold color, star patterns, ends in a star made from your numbers), Night town (move a light to find each page, windows light up, dawn at the end), Water (hold to pour, the water rises through your number) and Garden, the first one.
+- To try them: Settings, Help and about, developer rows, "Preview the wrapped". A switch there shows what someone who hardly used Durus would see.
+- Same promises in all: no zero, no streak, no blame, and good deeds never go on the shared picture. Tests read every page of each.
+- On iPhone and Android, but still off for everyone. Looked at in a browser only, not yet on a phone.
+- Blocked on the owner: which one (parts can be mixed), then a yes. To arrive for January 1 everywhere it must go out before 10:00 UTC on December 31.
+
 **Listening fixes from the owner (30 Dec)**
 - Turning the spoken translation on or off no longer starts the ayah again. On: the ayah finishes, then its translation is said. Off during a translation: on to the next ayah at once. In the reader, the mushaf, the long-press card and on repeat (`src/lib/recitation.ts`).
 - The button says "Translation" with a speaker: filled when on, dim when off. With Urdu turned on in Settings it also says EN or UR.
