@@ -1,0 +1,32 @@
+# Resume here: moving to the new laptop
+
+Written 30 December 2026, 7 pm Eastern. The relay (`from-prime.md`) has the detail of each piece; this is the short way back in.
+
+## State
+- `main` holds everything finished. No build, update, watch or local server was running at the stop.
+- iPhone and Android both have the last update sent (Wrapped previews, listening fixes, ayah card in Arabic only).
+
+## Urgent
+- **Wrapped.** Four versions are in the app, off for everyone. The owner has to pick one (or a mix) and say yes. To arrive everywhere for January 1 it must be sent before 10:00 UTC (5 am Eastern) on December 31. If the move is not finished by then, send it from the old laptop.
+- Steps after the yes: make the picked style the default in `src/wrapped/WrappedHost.tsx`, set `wrappedGate.live` to true in `src/wrapped/store.ts`, change the test "is switched off in the app until the owner says yes", run all checks, send to iPhone, then Android.
+
+## Half done
+- Films 06 and 04 in the new direction: low-resolution previews made, waiting on the owner. Repo durus-marketing, branch `claude/one-take`, start with `docs/ONE-TAKE.md`. The seven originals stay untouched.
+- Recitation checker: Durus stays on Tilawa 2.5. Test scripts are on the local branch `tilawa-work` and `recite-rules` has three local commits; neither is on GitHub.
+- Android: ready but for the owner's D-U-N-S number, the company Play account and an hour on a real Android phone.
+
+## Waits on the owner
+- The Wrapped pick and yes (above).
+- The next iPhone build: its contents are agreed, but the owner has said not to build until they say go.
+- Whether the film direction is right; a sharp reader recording (13:28 into Word by word); whether "i feel anxious" may be used in a paid ad.
+- Whether the Play version should need Android 8 or newer.
+- A test mail to hello@durus.space, then a yes to using it on the site.
+- A look on their phone at: the reciter name opening its list on every surah, the Translation button, the ayah card, the update splash on coming back.
+
+## Setting up the new laptop
+1. Pull `main`; the old laptop's main checkout was far behind on purpose, work was done in a worktree.
+2. `npm ci` in DurusIOS and durus-web. Packages, `dist` and `.expo` are rebuilt, not copied.
+3. Sign in to GitHub, Expo and Vercel there. Private files come from the owner, never through git.
+4. Run tsc, lint and jest before the first change. Expected: tsc clean, lint 60 known problems, 1,583 tests passing.
+5. Updates go by `eas-cli update`, channel production, iPhone first and then Android, one after the other.
+6. Work from one laptop at a time: pull before starting, push when finished.

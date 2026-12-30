@@ -4,6 +4,10 @@ Updated: 2026-12-30
 
 ## Now
 
+**Moving to the new laptop (30 Dec, 7 pm)**
+- Work has stopped cleanly for the move. The way back in is `docs/relay/resume.md`.
+- The Wrapped still has its deadline: a pick and a yes, sent before 10:00 UTC on December 31.
+
 **Wrapped: four versions for the owner to pick from (30 Dec)**
 - Tiles (bold color, star patterns, ends in a star made from your numbers), Night town (move a light to find each page, windows light up, dawn at the end), Water (hold to pour, the water rises through your number) and Garden, the first one.
 - To try them: Settings, Help and about, developer rows, "Preview the wrapped". A switch there shows what someone who hardly used Durus would see.
