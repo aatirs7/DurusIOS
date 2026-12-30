@@ -9,6 +9,8 @@ Updated: 2026-12-30
 - To try them: Settings, Help and about, developer rows, "Preview the wrapped". A switch there shows what someone who hardly used Durus would see.
 - Same promises in all: no zero, no streak, no blame, and good deeds never go on the shared picture. Tests read every page of each.
 - On iPhone and Android, but still off for everyone. Looked at in a browser only, not yet on a phone.
+- Sent: iPhone update group 642b102a, Android 95993f29. Pictures of all four went to the owner; Water was recommended.
+- Next, only after the pick and the yes: make the picked style the default in `src/wrapped/WrappedHost.tsx` (now garden), set `wrappedGate.live` to true in `src/wrapped/store.ts`, change the test "is switched off in the app until the owner says yes", run all checks, send to iPhone then Android.
 - Blocked on the owner: which one (parts can be mixed), then a yes. To arrive for January 1 everywhere it must go out before 10:00 UTC on December 31.
 
 **Listening fixes from the owner (30 Dec)**
