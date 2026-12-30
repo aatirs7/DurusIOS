@@ -30,7 +30,10 @@ export const useWrapped = create<WrappedState>()(
   ),
 );
 
-export const useWrappedOpen = create<{ open: boolean }>(() => ({ open: false }));
+/* The directions there are (owner, 30 Dec: to pick from). "garden" is the first one, and what comes by itself until another is chosen. */
+export type WrappedStyle = "garden" | "tiles" | "town" | "water";
+/* `light`: a preview with next to no numbers, as someone who hardly used Durus would see it. */
+export const useWrappedOpen = create<{ open: boolean; style?: WrappedStyle; light?: boolean }>(() => ({ open: false }));
 
 /*
   Off until the owner has seen it and said yes. While it is off nobody gets it,

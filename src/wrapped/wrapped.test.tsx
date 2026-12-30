@@ -9,8 +9,12 @@ import { useSession } from "@/state/session";
 import { useTimeSpent } from "@/state/timeSpent";
 
 import { figuresOf, pagesFor } from "./figures";
+import { pictureLines } from "./kit";
 import { shareLines, Story } from "./Story";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
+import { Tiles } from "./Tiles";
+import { TownStory } from "./Town";
+import { Water } from "./Water";
 import { WrappedHost } from "./WrappedHost";
 
 let mockPath = "/home";
@@ -42,6 +46,50 @@ it("tells a light year without a zero or a word of blame, to the end", async () 
   expect(screen.queryByLabelText("Put my reading numbers on the picture")).toBeNull();
   await act(async () => fireEvent.press(screen.getByLabelText("Done")));
   expect(done).toHaveBeenCalled();
+});
+
+const light = () => figuresOf({ readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: ["2026-12-28"] });
+const busy = () => figuresOf({ readLog: { "2026-12-20": Array.from({ length: 640 }, (_, k) => k) }, spent: { "2026-12-20": { read: 7200, listen: 0, recite: 0 } }, passedAt: Object.fromEntries(Array.from({ length: 36 }, (_, k) => [6100 + k, Date.parse("2026-12-25")])), barakah: [1, 2, 3, 4].map((d) => ({ day: `2026-12-2${d}`, practiceId: "fajr", value: 1 })), words: 120, share: 0.38, began: ["2026-12-18"] });
+
+/* The other versions keep the same promises, whatever each asks for before it goes on. */
+describe.each([["tiles", Tiles], ["town", TownStory], ["water", Water]] as const)("the %s version", (_, Telling) => {
+  it.each([["light", light], ["full", busy]] as const)("tells a %s year to the end, without a zero or a word of blame", async (kind, year) => {
+    const f = year();
+    const done = jest.fn();
+    await render(<Telling f={f} onDone={done} onRead={jest.fn()} />);
+    const clean = () => {
+      const said = words(screen.toJSON());
+      expect(said).not.toMatch(/(^|[^\d:,.])0([^\d:]|$)/);
+      expect(said).not.toMatch(/missed|only read|streak|out of|less than|haven't|behind/i);
+    };
+    /* Each may leave out a page of its own accord, so it is read until it offers Done. */
+    for (let k = 0; k < 14; k++) {
+      clean();
+      const light = screen.queryByLabelText("Light it all up");
+      if (light) await act(async () => fireEvent.press(light));
+      const pour = screen.queryByLabelText("Hold to pour");
+      if (pour) await act(async () => fireEvent(pour, "accessibilityTap"));
+      clean();
+      if (screen.queryByLabelText("Done")) break;
+      await act(async () => fireEvent.press(screen.getByLabelText(k === 0 ? "Start" : "Next")));
+    }
+    expect(words(screen.toJSON())).toContain("And that was only the first 16 days");
+    expect(!!screen.queryByLabelText("Put my reading numbers on the picture")).toBe(kind === "full");
+    await act(async () => fireEvent.press(screen.getByLabelText("Done")));
+    expect(done).toHaveBeenCalled();
+  });
+});
+
+it("keeps worship off the other versions' picture", () => {
+  expect(pagesFor(busy())).toContain("good");
+  expect(pictureLines(busy()).join(" ")).not.toMatch(/good|deed|prayer|adhkar/i);
+});
+
+it("opens the version that was picked in the preview", async () => {
+  await act(async () => useWrappedOpen.setState({ open: true, style: "water", light: true }));
+  await render(<WrappedHost />);
+  expect(screen.getByText("Drop by drop")).toBeTruthy();
+  await act(async () => useWrappedOpen.setState({ open: false, style: undefined, light: false }));
 });
 
 it("keeps worship off the picture", () => {

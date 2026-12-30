@@ -58,7 +58,7 @@ export default function HelpSettings() {
           }
         />
         {/* In January, once it is out: to see it again. */}
-        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: true })} /> : null}
+        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: true, style: undefined, light: false })} /> : null}
       </Group>
       <Group>
         <LinkRow label="About Durus" onPress={() => router.push("/about")} />
@@ -77,7 +77,7 @@ export default function HelpSettings() {
             }}
           />
           <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true })} />
-          <LinkRow label="Preview the wrapped" chevron={false} onPress={() => useWrappedOpen.setState({ open: true })} />
+          <LinkRow label="Preview the wrapped" hint="Four versions to pick from" onPress={() => router.push("/wrapped-preview" as Href)} />
           <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} />
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
           <LinkRow label="Record onboarding" onPress={() => router.push("/onboarding?preview=1&record=1")} />

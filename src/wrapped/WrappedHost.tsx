@@ -7,9 +7,12 @@ import { count } from "@/lib/usage";
 import { useExtras } from "@/state/extras";
 
 import { myFigures, ready } from "./collect";
-import { inSeason } from "./figures";
+import { figuresOf, inSeason, LAUNCH_DAY } from "./figures";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
 import { Story } from "./Story";
+import { Tiles } from "./Tiles";
+import { TownStory } from "./Town";
+import { Water } from "./Water";
 
 /*
   Opens the wrapped by itself, once, on a main tab in January 2027, for people
@@ -38,7 +41,7 @@ function useComesOnce() {
         if (myFigures().first === null || !claimFullScreen()) return;
         useWrapped.setState({ seen: true });
         count("wrapped:shown");
-        useWrappedOpen.setState({ open: true });
+        useWrappedOpen.setState({ open: true, style: undefined, light: false });
       }, WAIT_MS);
     };
     look();
@@ -50,17 +53,21 @@ function useComesOnce() {
   }, []);
 }
 
+const STORIES = { garden: Story, tiles: Tiles, town: TownStory, water: Water };
+const lightYear = () => figuresOf({ readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: [LAUNCH_DAY] });
 const close = () => useWrappedOpen.setState({ open: false });
 
 export function WrappedHost() {
   useComesOnce();
   const router = useRouter();
   const open = useWrappedOpen((s) => s.open);
-  const f = useMemo(() => (open ? myFigures() : null), [open]);
+  const light = useWrappedOpen((s) => !!s.light);
+  const Telling = STORIES[useWrappedOpen((s) => s.style) ?? "garden"];
+  const f = useMemo(() => (open ? (light ? lightYear() : myFigures()) : null), [open, light]);
   if (!f) return null;
   return (
     <Modal visible animationType="fade" onRequestClose={close} statusBarTranslucent>
-        <Story
+        <Telling
           f={f}
           onDone={close}
           onRead={(surah, ayah) => {
