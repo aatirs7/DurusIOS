@@ -8,6 +8,7 @@ import { useExtras } from "@/state/extras";
 
 import { myFigures, ready } from "./collect";
 import { figuresOf, inSeason, LAUNCH_DAY } from "./figures";
+import { LookHost } from "./looks/LookHost";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
 import { Story } from "./Story";
 import { Tiles } from "./Tiles";
@@ -64,7 +65,7 @@ export function WrappedHost() {
   const light = useWrappedOpen((s) => !!s.light);
   const Telling = STORIES[useWrappedOpen((s) => s.style) ?? "garden"];
   const f = useMemo(() => (open ? (light ? lightYear() : myFigures()) : null), [open, light]);
-  if (!f) return null;
+  if (!f) return <LookHost />;
   return (
     <Modal visible animationType="fade" onRequestClose={close} statusBarTranslucent>
         <Telling

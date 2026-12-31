@@ -9,13 +9,14 @@ import { canRecite } from "@/recite/native";
 import { SettingsPage } from "@/settings/kit";
 import { usePrefs } from "@/state/prefs";
 import { inSeason } from "@/wrapped/figures";
-import { useWrapped, useWrappedOpen, wrappedGate } from "@/wrapped/store";
+import { useMayPreview, useWrapped, useWrappedOpen, wrappedGate } from "@/wrapped/store";
 
 /* Settings, Help and about: getting help, seeing something again, and what Durus is. */
 export default function HelpSettings() {
   const router = useRouter();
   const resetTips = usePrefs((st) => st.resetTips);
   const devTools = usePrefs((st) => st.devTools);
+  const mayPreview = useMayPreview();
   const wrappedRow = useWrapped((st) => st.seen) && wrappedGate.live && inSeason(new Date());
   return (
     <SettingsPage title="Help and about" fallback="/settings">
@@ -64,6 +65,12 @@ export default function HelpSettings() {
         <LinkRow label="About Durus" onPress={() => router.push("/about")} />
         <LinkRow label="Privacy policy" onPress={() => void Linking.openURL("https://durus.space/privacy")} />
       </Group>
+      {/* On the owner's account only (owner, 31 Dec: "Nobody else should be able to"). */}
+      {mayPreview ? (
+        <Group>
+          <LinkRow label="Preview the wrapped" hint="Five new looks to pick from" onPress={() => router.push("/wrapped-preview" as Href)} />
+        </Group>
+      ) : null}
       {/* Hidden unless switched on by holding the version in About. All of them here, apart from everyone's settings. */}
       {devTools ? (
         <Group title="Developer">
@@ -77,7 +84,6 @@ export default function HelpSettings() {
             }}
           />
           <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true })} />
-          <LinkRow label="Preview the wrapped" hint="Four versions to pick from" onPress={() => router.push("/wrapped-preview" as Href)} />
           <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} />
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
           <LinkRow label="Record onboarding" onPress={() => router.push("/onboarding?preview=1&record=1")} />
