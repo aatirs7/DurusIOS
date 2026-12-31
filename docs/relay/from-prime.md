@@ -4,10 +4,32 @@ Updated: 2026-12-31
 
 ## Now
 
-**Wrapped: starting over (31 Dec, afternoon)**
-- The owner did not like the four versions: wants completely new designs, and content that makes sense (no good deeds count, no "14% of the Quran").
-- Three new looks made as a playable preview outside the app: Cut paper, Marbled paint, Silk. All tell one new, shorter story: the surah you came back to, time, what you know by heart, an ayah you saved, words you understand, what is next. Someone who barely used Durus gets five pages with no numbers.
-- Waiting on the owner to pick a look. Then it is built in the app. It stays off until a yes, and can go out any time in January. The entry below about the four versions is out of date.
+**Listen to count (31 Dec, evening): on the owner's account only**
+- Say dhikr aloud and Durus counts it. A small microphone on the Istighfar and Salawat squares and in the card a long press opens; and one at the top of the morning and evening adhkar, where it counts each one and turns the page.
+- Any of six phrases counts: Astaghfirullah, SubhanAllah, Alhamdulillah, Allahu akbar, La ilaha illa Allah, salawat. Nothing is recorded and nothing leaves the phone.
+- Tested on recordings of real people: istighfar 15 of 15; a tasbih of SubhanAllah, Alhamdulillah and Allahu akbar gave 34, 34 and 35, about one over; every one of the 23 adhkar heard exactly once. 11 minutes of ordinary talk, Quran and noise gave one false count.
+- Weak spots: fast, slurred "Allahu akbar" was checked on one voice only, the one it was tuned on. Clips of SubhanAllah with the start cut off are often missed (80 of 96 runs right).
+- Not yet heard through a phone's own microphone, so only the owner sees it. To give it to everyone: `aloudGate.everyone` in `src/recite/aloud.ts`, and the test "is the owner only".
+- The check is `scripts/dhikr-bench`, run by pushing to the branch `dhikr-bench`.
+
+**Recitation was broken for new users (31 Dec), fixed**
+- Tilawa took the files our version downloads off their site, so anyone new could not get the recitation model. Phones that already had it were fine.
+- Durus now takes exact copies from other addresses and checks each one. Those copies sit on other people's accounts.
+- Question for the owner: may we host our own copy (about 35 MB, the license allows it)?
+
+**Voice search no longer stops at a short pause (31 Dec)**
+- It waits five seconds after the last word, and carries on through pauses.
+
+**Wrapped: five new looks, on the owner's phone (31 Dec)**
+- Cut paper, Silk, Marbled paint, Glass, Glow, with a new, shorter story. Settings, Help and about, "Preview the wrapped". Only the owner's account has that row. Off for everyone else until a pick and a yes; any time in January is fine.
+
+**Barakah and the reader (31 Dec)**
+- Unticking a counted practice no longer loses its count. Tahajjud is a new practice. "Looking back" replaces "This month": prayers and practices over 7 days, 30 days or a month.
+- The arrows beside the surah name change the page in place, with no swipe or flash.
+- Sent to iPhone and Android, not seen on a phone.
+
+**Question for the owner**
+- One button for both finding by reciting and finding by describing a meaning? Search already does the second. Suggested: two words on the Recite to find page, Recite and Describe.
 
 **Notes from a user, 31 Dec**
 - Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. Sent from the new laptop: iPhone group 6dd3293c, Android 28f1c315. Not seen on a phone.

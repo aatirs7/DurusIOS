@@ -20,6 +20,7 @@ import { BENEFITS } from "@/barakah/benefits";
 import { BarakahRing } from "@/components/BarakahRing";
 import { BarakahStats } from "@/components/BarakahStats";
 import { Breath } from "@/components/Breath";
+import { DhikrListen, MicMark } from "@/components/DhikrListen";
 import { Glass } from "@/components/Glass";
 import { PracticeIcon } from "@/components/PracticeIcon";
 import { TabSafe } from "@/components/TabSafe";
@@ -43,6 +44,7 @@ import {
   type Practice,
 } from "@/engine/barakah";
 import { gregorianDate, hijriDate } from "@/lib/time";
+import { useCountAloud } from "@/recite/aloud";
 import { localToday, useBarakah } from "@/state/barakah";
 import { usePrefs } from "@/state/prefs";
 import { PrayerLine } from "@/prayer/PrayerLine";
@@ -84,6 +86,9 @@ const SHORT: Record<string, string> = {
   fastMonThu: "Monday, Thursday",
   whiteDays: "13th to 15th",
 };
+
+/* Counted practices that are said, so can be counted by listening (the other count is of prayers). */
+const SAID_ALOUD = ["istighfar", "salawat"];
 
 const useStyles = makeStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.paper },
@@ -172,6 +177,8 @@ const useStyles = makeStyles((t) => ({
     borderColor: t.colors.verdigris,
     backgroundColor: t.colors.verdigris,
   },
+  mic: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapisWash },
+  listen: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space(1), alignSelf: "center", borderRadius: RADIUS.pill, backgroundColor: t.colors.lapisWash, paddingVertical: space(1.25), paddingHorizontal: space(2.5) },
   chip: {
     flexDirection: "row",
     alignItems: "center",
@@ -451,6 +458,9 @@ export default function Barakah() {
   const fills = due.map((p) => fill(p, valueOn(values, day, p.id)));
   const percent = consistency(values, tracked, today, since ?? today);
   /* The count on the open card, and the one just cleared, to bring back. */
+  /* Counting aloud (owner, 31 Dec): the practice being listened for. The day too, so midnight does not move the count. */
+  const mayListen = useCountAloud();
+  const [aloud, setAloud] = useState<{ p: Practice; day: string } | null>(null);
   const infoCount = info ? valueOn(values, day, info.id) : 0;
   const setCount = (n: number) => {
     if (info) log(day, info.id, Math.max(0, info.max ? Math.min(info.max, n) : n));
@@ -551,10 +561,19 @@ export default function Barakah() {
                 </Text>
                 <Chevron color={theme.colors.lapis} size={13} />
               </View>
-            ) : p.input === "count" && value > 0 ? (
-              <Text variant="numeral" style={{ fontSize: 20, lineHeight: 24 }}>
-                {String(value)}
-              </Text>
+            ) : p.input === "count" ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: space(1) }}>
+                {value > 0 ? (
+                  <Text variant="numeral" style={{ fontSize: 20, lineHeight: 24 }}>
+                    {String(value)}
+                  </Text>
+                ) : null}
+                {SAID_ALOUD.includes(p.id) && mayListen ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${p.title}, listen and count`} onPress={() => setAloud({ p, day })} hitSlop={12} style={s.mic}>
+                    <MicMark color={theme.colors.lapis} size={16} />
+                  </Pressable>
+                ) : null}
+              </View>
             ) : null}
           </View>
           <View style={{ alignItems: "center", gap: 2 }}>
@@ -959,6 +978,21 @@ export default function Barakah() {
                         <Text>+</Text>
                       </Pressable>
                     </View>
+                    {SAID_ALOUD.includes(info.id) && mayListen ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          const p = info;
+                          setInfo(null);
+                          /* iPhone will not open one full screen layer while another is closing. */
+                          setTimeout(() => setAloud({ p, day }), 250);
+                        }}
+                        style={s.listen}
+                      >
+                        <MicMark color={theme.colors.lapis} />
+                        <Text color="lapis">Listen and count</Text>
+                      </Pressable>
+                    ) : null}
                     {/* Always there, so the card does not jump: starting over, then taking that back. */}
                     <Pressable
                       accessibilityRole="button"
@@ -999,6 +1033,16 @@ export default function Barakah() {
           </View>
         ) : null}
       </Modal>
+
+      <DhikrListen
+        visible={aloud !== null}
+        title={aloud?.p.title ?? ""}
+        before={aloud ? valueOn(values, aloud.day, aloud.p.id) : 0}
+        onDone={(added) => {
+          if (aloud && added !== 0) log(aloud.day, aloud.p.id, Math.min(aloud.p.max ?? Infinity, Math.max(0, valueOn(values, aloud.day, aloud.p.id) + added)));
+          setAloud(null);
+        }}
+      />
 
       <Sheet
         visible={sheet === "month"}

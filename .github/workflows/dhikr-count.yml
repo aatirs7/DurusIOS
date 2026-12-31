@@ -1,0 +1,32 @@
+name: Dhikr count
+
+# Counts dhikr in real recordings with the app's own counter
+# (src/recite/dhikr.ts). Recordings stay on the machine and go with it.
+
+on:
+  push:
+    branches: [dhikr-bench]
+
+permissions:
+  contents: read
+
+jobs:
+  count:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["adhkar", "real", "phrases 0 4", "phrases 1 4", "phrases 2 4", "phrases 3 4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          mkdir b && cd b && cp -r ../src ../scripts . && echo '{"type":"module"}' > package.json
+          npm i --no-audit --no-fund @tilawa/core@2.5.0 onnxruntime-node@1.31.1 tsx
+          npx tsx scripts/dhikr-bench/bench.mts ${{ matrix.part }}
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip

@@ -25,7 +25,10 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { AyahCard } from "@/components/AyahCard";
 import { Breath } from "@/components/Breath";
+import { MicMark } from "@/components/DhikrListen";
 import { Glass } from "@/components/Glass";
+import { ReciteModel } from "@/components/ReciteModel";
+import { Sheet } from "@/components/Sheet";
 import { Text } from "@/components/Text";
 import {
   ADHKAR_CREDIT,
@@ -34,8 +37,13 @@ import {
   type Dhikr,
   type Time,
 } from "@/barakah/adhkar";
+import { stayAwake } from "@/lib/awake";
 import { surahForDisplay } from "@/quran/text";
 import { SURAHS } from "@/quran/tanzil";
+import { dhikrLine } from "@/recite/dhikrLine";
+import { useModelState } from "@/recite/model";
+import { useCountAloud } from "@/recite/aloud";
+import { useTally } from "@/recite/useTally";
 import { localToday, useBarakah } from "@/state/barakah";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
@@ -466,9 +474,13 @@ export default function AdhkarWalk() {
 
   const d = list[Math.min(i, list.length - 1)];
   const count = counts[d.id] ?? 0;
+  /* The number so far, whatever has been drawn: two heard close together both count. */
+  const said = useRef({ id: d.id, n: count });
+  said.current = { id: d.id, n: count };
   const tap = () => {
     if (finished) return;
-    const next = Math.min(d.repeat, count + 1);
+    const next = Math.min(d.repeat, said.current.n + 1);
+    said.current = { id: d.id, n: next };
     setCounts((c) => ({ ...c, [d.id]: next }));
     if (!still)
       pulse.value = withSequence(
@@ -476,6 +488,27 @@ export default function AdhkarWalk() {
         withTiming(1, { duration: 160, easing: Easing.out(Easing.cubic) }),
       );
     if (next >= d.repeat) setTimeout(() => goTo(i + 1), still ? 0 : 420);
+  };
+
+  /* Listen to count (owner, 31 Dec): said aloud, each one counts itself and the pages turn on their own. */
+  const mayListen = useCountAloud();
+  const ready = useModelState().kind === "ready";
+  const [getting, setGetting] = useState(false);
+  const tally = useTally((id) => {
+    if (id === d.id && !finished) tap();
+  });
+  const listening = tally.phase === "on" || tally.phase === "starting";
+  const line = useMemo(() => [{ id: d.id, sounds: [dhikrLine(d, time)] }], [d, time]);
+  const { expect, stop: hush, start: listen } = tally;
+  useEffect(() => expect(line), [expect, line]);
+  useEffect(() => {
+    if (finished) void hush();
+  }, [finished, hush]);
+  useEffect(() => (listening ? stayAwake("adhkar") : undefined), [listening]);
+  const mic = () => {
+    if (listening) void hush();
+    else if (!ready) setGetting(true);
+    else void listen(line);
   };
 
   const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -500,11 +533,25 @@ export default function AdhkarWalk() {
         </Pressable>
         <View style={{ flex: 1, alignItems: "center" }}>
           <Text>{title}</Text>
-          <Text bare variant="label" color="inkSoft">
-            {finished ? "Complete" : `${i + 1} of ${list.length}`}
+          <Text bare variant="label" color={!finished && (tally.phase === "denied" || tally.phase === "error") ? "clay" : "inkSoft"} style={{ textAlign: "center" }}>
+            {finished
+              ? "Complete"
+              : tally.phase === "denied"
+                ? "Allow the microphone in Settings"
+                : tally.phase === "error"
+                  ? (tally.error ?? "Listening stopped.")
+                  : `${i + 1} of ${list.length}${listening ? ", listening" : ""}`}
           </Text>
         </View>
-        <View style={{ width: 40 }} />
+        {mayListen && !finished ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: listening }} accessibilityLabel={listening ? "Stop listening" : "Listen and count"} onPress={mic}>
+            <Glass interactive primary={listening} style={s.iconBtn}>
+              <MicMark color={listening ? theme.colors.paper : theme.colors.lapis} size={19} />
+            </Glass>
+          </Pressable>
+        ) : (
+          <View style={{ width: 40 }} />
+        )}
       </View>
       <View style={s.track}>
         {list.map((x, k) => (
@@ -648,6 +695,11 @@ export default function AdhkarWalk() {
           </View>
         </>
       )}
+      <Sheet visible={getting && !ready} onClose={() => setGetting(false)} accessibilityLabel="Listen and count">
+        <View style={{ paddingBottom: space(3) }}>
+          <ReciteModel />
+        </View>
+      </Sheet>
       <AyahCard g={held} onClose={() => setHeld(null)} />
     </SafeAreaView>
   );
