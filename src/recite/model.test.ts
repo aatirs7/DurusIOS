@@ -96,3 +96,33 @@ it("a phone that already has the model gets the verifier alone; until then the m
   expect(M.storedBytes("v5@1/model.onnx")).toBe(4);
   expect(M.storedBytes("something/else")).toBeNull();
 });
+
+it("takes the copy when a file is gone from Tilawa's own address, and gives up only when it is nowhere", async () => {
+  jest.useFakeTimers();
+  const sum = "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a";
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const tier = (require("@tilawa/core") as { MODEL_REGISTRY: { tiers: { sha256: string }[] } }).MODEL_REGISTRY.tiers[0];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const Crypto = require("expo-crypto") as { digest: unknown };
+  const plain = Crypto.digest;
+  Crypto.digest = async (_: unknown, b: Uint8Array) => (b.length === 5 ? Uint8Array.from(sum.match(/../g)!.map((x) => parseInt(x, 16))).buffer : new Uint8Array([0xab]).buffer);
+  tier.sha256 = sum;
+  const ok = globalThis.fetch;
+  const run = async (gone: (u: string) => boolean) => {
+    M.removeModel();
+    mockFiles.clear();
+    asked.length = 0;
+    globalThis.fetch = (async (u: string, o: never) => (gone(u) ? (asked.push(u), { status: 404 }) : ok(u, o))) as unknown as typeof fetch;
+    const done = M.downloadModel().then(() => "ready", (e: Error) => e.message);
+    await jest.advanceTimersByTimeAsync(60000);
+    return done;
+  };
+  expect(await run((u) => u === "https://t/m/model.onnx")).toBe("ready");
+  expect(asked.filter((u) => u.includes("model.onnx"))).toEqual(["https://t/m/model.onnx", expect.stringMatching(/^https:\/\/huggingface\.co\/.*\/resolve\/[0-9a-f]{40}\//)]);
+  expect(M.modelState().kind).toBe("ready");
+  expect(await run((u) => u.includes("model.onnx"))).toMatch(/kept dropping/);
+  expect(M.modelState().kind).toBe("error");
+  Crypto.digest = plain;
+  tier.sha256 = "ab";
+  jest.useRealTimers();
+});

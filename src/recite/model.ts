@@ -107,6 +107,31 @@ async function sha256(file: File): Promise<string> {
 const CHUNK = 2_000_000;
 
 /*
+  Where else each file is, by its sha256. Tilawa took its v3 files off
+  tilawa.dev (found 31 Dec 2026: 404, so nobody new could recite); the license
+  allows copies. Each address is pinned to one version, and a file is used only
+  if it matches the sha256 Tilawa published, so a copy can be missing but never
+  different.
+*/
+const COPIES: Record<string, readonly string[]> = {
+  "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a": [
+    "https://huggingface.co/karreemm/tilawa-v3-assets/resolve/15ed8f50b34d8d53ec2676c888834cc1562dd12b/v3/models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
+    "https://huggingface.co/rayenrgg/tilawa-v3-lite-c16-l256-int8/resolve/edb722341092175cc4fbfd4882f689423c5a3199/model.onnx",
+    "https://huggingface.co/hamzabouajila/tilawa-v3-lite-c16-l256-int8/resolve/2154c7008eb9cb1cf5ddd0e7d542977cd41a6a5b/model.onnx",
+  ],
+  "9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077": [
+    "https://cdn.jsdelivr.net/npm/@tilawa/core@2.5.0/assets/ref-v3.json",
+    "https://huggingface.co/karreemm/tilawa-v3-assets/resolve/15ed8f50b34d8d53ec2676c888834cc1562dd12b/v3/reference/ref-v3.json",
+  ],
+  "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013": [
+    "https://raw.githubusercontent.com/kamel934/lafzya-ios/90ce30ea643e7f90ee6cdb2e410932f5630472cc/Lafzya/Corpus/Voice/tilawa-v5-word-microscope-int8%401/model.onnx",
+    "https://cdn.jsdelivr.net/gh/kamel934/lafzya-ios@90ce30ea643e7f90ee6cdb2e410932f5630472cc/Lafzya/Corpus/Voice/tilawa-v5-word-microscope-int8%401/model.onnx",
+  ],
+};
+/* Tries on one address before the next: a dropped connection is not a missing file. */
+const TRIES = 4;
+
+/*
   One file, in 2 MB ranges appended in order, each retried on its own, so a
   dropped connection costs one piece rather than the file. A partial file
   from an earlier try is carried on from where it stopped. Then checked.
@@ -119,17 +144,25 @@ async function fetchFile(url: string, to: File, bytes: number, hash: string, onB
   }
   let have = to.size ?? 0;
   onBytes(have);
+  const from = [url, ...(COPIES[hash] ?? [])];
+  let at = 0;
   let fails = 0;
+  let here = 0;
   /* tilawa.dev cut every transfer at about 147 KB on 4 Dec 2026, ranges
      included: a failed piece halves the next one, down to 128 KB. */
   let chunk = CHUNK;
   while (have < bytes) {
     const end = Math.min(bytes, have + chunk) - 1;
     try {
-      const res = await fetch(url, { headers: { Range: `bytes=${have}-${end}` } });
-      if (res.status !== 206) throw new Error(`status ${res.status}`);
-      const part = new Uint8Array(await res.arrayBuffer());
-      if (part.length !== end - have + 1) throw new Error("short range");
+      const res = await fetch(from[at], { headers: { Range: `bytes=${have}-${end}` } });
+      /* Not there at all: no use asking again. */
+      if (res.status === 404 || res.status === 410) here = TRIES;
+      if (res.status !== 206 && res.status !== 200) throw new Error(`status ${res.status}`);
+      const got = new Uint8Array(await res.arrayBuffer());
+      /* 200 is the whole file: jsDelivr answers so whenever it compresses. */
+      const part = res.status === 200 && got.length === bytes ? got.subarray(have) : got;
+      const whole = part !== got;
+      if (!whole && part.length !== end - have + 1) throw new Error("short range");
       const h = to.open();
       try {
         h.offset = have;
@@ -139,9 +172,13 @@ async function fetchFile(url: string, to: File, bytes: number, hash: string, onB
       }
       have += part.length;
       fails = 0;
+      here = 0;
       onBytes(have);
     } catch {
-      chunk = Math.max(128_000, Math.floor(chunk / 2));
+      if (++here >= TRIES && at < from.length - 1) {
+        at++;
+        here = 0;
+      } else chunk = Math.max(128_000, Math.floor(chunk / 2));
       if (++fails > 12) throw new Error("The download kept dropping. Try again on Wi-Fi.");
       await new Promise((r) => setTimeout(r, 300 * fails));
     }
