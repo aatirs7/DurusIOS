@@ -5,7 +5,7 @@ Updated: 2026-12-31
 ## Now
 
 **Notes from a user, 31 Dec**
-- Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. In main, not sent yet (Expo is signed out on the new laptop). Not seen on a phone.
+- Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. Sent from the new laptop: iPhone group 6dd3293c, Android 28f1c315. Not seen on a phone.
 - Rating screen: tapping "Rate Durus 5 stars" already ends it for good. Someone who rated in the App Store on their own has no way to say so. Proposed: an "I already rated" button. Waiting on the owner.
 - Times when prayer is not allowed: explained to the owner, who had not heard of them. Not started; waiting on a yes.
 - Barakah tab feels like too much: the owner is asking for more detail. The logo stays, and marketing is on hold.
