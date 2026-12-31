@@ -1,8 +1,14 @@
 # DurusIOS: relay from Prime
 
-Updated: 2026-12-30
+Updated: 2026-12-31
 
 ## Now
+
+**Notes from a user, 31 Dec**
+- Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. In main, not sent yet (Expo is signed out on the new laptop). Not seen on a phone.
+- Rating screen: tapping "Rate Durus 5 stars" already ends it for good. Someone who rated in the App Store on their own has no way to say so. Proposed: an "I already rated" button. Waiting on the owner.
+- Times when prayer is not allowed: explained to the owner, who had not heard of them. Not started; waiting on a yes.
+- Barakah tab feels like too much: the owner is asking for more detail. The logo stays, and marketing is on hold.
 
 **Moving to the new laptop (30 Dec, 7 pm)**
 - Work has stopped cleanly for the move. The way back in is `docs/relay/resume.md`.

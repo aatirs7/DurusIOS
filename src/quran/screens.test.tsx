@@ -18,9 +18,10 @@ import { useQuranStatus } from "@/state/quranStatus";
 
 const params: { n: string; ayah?: string; stay?: string } = { n: "1" };
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 jest.mock("expo-router", () => ({
   useSegments: () => [],
-  useRouter: () => ({ push: mockPush, replace: jest.fn(), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, replace: (...a: unknown[]) => mockReplace(...a), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => params,
   usePathname: () => "/home",
   useFocusEffect: () => {},
@@ -152,6 +153,28 @@ describe("reader variants", () => {
     expect(usePrefs.getState().pins?.[112]).toBe(1);
     await act(async () => fireEvent.press(screen.getByLabelText(/Tap to unpin$/)));
     expect(usePrefs.getState().pins?.[112]).toBeUndefined();
+  });
+
+  it("goes to the surah before and after from the top bar, and stops at either end of the Quran", async () => {
+    const at = async (n: string) => {
+      params.n = n;
+      params.ayah = undefined;
+      mockReplace.mockClear();
+      return render(<SurahReader />);
+    };
+    const mulk = await at("67");
+    await act(async () => fireEvent.press(screen.getByLabelText(/^Next surah, /)));
+    expect(mockReplace).toHaveBeenLastCalledWith("/surah/68?stay=1");
+    await act(async () => fireEvent.press(screen.getByLabelText(/^Previous surah, /)));
+    expect(mockReplace).toHaveBeenLastCalledWith("/surah/66?stay=1");
+    await mulk.unmount();
+    const first = await at("1");
+    await act(async () => fireEvent.press(screen.getByLabelText("No previous surah")));
+    expect(mockReplace).not.toHaveBeenCalled();
+    await first.unmount();
+    await at("114");
+    await act(async () => fireEvent.press(screen.getByLabelText("No next surah")));
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it("every fresh opening starts on the Arabic with its translation, ayah by ayah", async () => {

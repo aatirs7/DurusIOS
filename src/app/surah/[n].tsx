@@ -113,10 +113,12 @@ const toArabicDigits = (n: number) => String(n).replace(/\d/g, (d) => "٠١٢٣�
 
 const useStyles = makeStyles((t) => ({
   page: { flex: 1, backgroundColor: t.colors.paper },
-  topBar: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: space(1), paddingHorizontal: MARGIN },
+  topBar: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: space(0.5), paddingHorizontal: MARGIN },
   topSide: { flexGrow: 1, flexBasis: 2 * TOP_BUTTON + 6 },
   round: { width: TOP_BUTTON, height: TOP_BUTTON, borderRadius: TOP_BUTTON / 2, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  pill: { height: 40, borderRadius: 20, paddingHorizontal: space(1.75), alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  pill: { height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  pillName: { flexShrink: 1, height: 40, justifyContent: "center" },
+  step: { width: STEP, height: 40, alignItems: "center", justifyContent: "center" },
   toolbar: { flexDirection: "row", alignItems: "center", alignSelf: "center", borderRadius: RADIUS.pill, padding: 4, gap: 2, overflow: "hidden" },
   toolLabel: { paddingHorizontal: space(1.25) },
   bottomBar: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: space(1) },
@@ -187,6 +189,35 @@ function Icon({ d, color, size = 18 }: { d: string; color: string; size?: number
   );
 }
 
+/* An arrow in the top pill, to the surah before or after. At either end of the Quran it stays, dim, so the name keeps its place. */
+function SurahStep({ to, back = false, color, onGo }: { to: number; back?: boolean; color: `#${string}`; onGo: (surah: number) => void }) {
+  const s = useStyles();
+  const surah = SURAHS[to - 1];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={surah ? `${back ? "Previous" : "Next"} surah, ${surah.en}` : `No ${back ? "previous" : "next"} surah`}
+      accessibilityState={{ disabled: !surah }}
+      disabled={!surah}
+      hitSlop={{ top: 6, bottom: 6, [back ? "left" : "right"]: 4 }}
+      onPress={() => onGo(to)}
+      style={s.step}
+    >
+      <Icon d={back ? "M14.5 7l-5 5 5 5" : "M9.5 7l5 5-5 5"} color={surah ? color : withAlpha(color, 0.25)} size={20} />
+    </Pressable>
+  );
+}
+
+/* The name and juz as they fit between the arrows: a little smaller for a long name, and on a narrow phone the name alone rather than a cut line. */
+function pillTitle(name: string, juz: number, width: number, fontScale: number): { text: string; size?: number } {
+  const room = width - 2 * MARGIN - 2 * (2 * TOP_BUTTON + 6) - 2 * space(0.5) - 2 * STEP;
+  const full = `${name}, Juz ${juz}`;
+  const fits = (text: string, size: number) => text.length * size * 0.52 * fontScale <= room;
+  if (fits(full, 13)) return { text: full };
+  if (fits(full, 12)) return { text: full, size: 12 };
+  return fits(name, 13) ? { text: name } : { text: name, size: 12 };
+}
+
 /* Two arrows chasing each other: repeat. */
 const LOOP = "M17 2.5l3.5 3.5L17 9.5M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5L3.5 18 7 14.5M20.5 12.5V14a4 4 0 0 1-4 4h-13";
 
@@ -197,6 +228,8 @@ const TIGHT = space(4) + 16 + space(7.5);
 const FEW = 10;
 /* The round buttons at the top. */
 const TOP_BUTTON = 38;
+/* The arrows in the top pill. */
+const STEP = 26;
 /* How many ayahs are above one that opens in the middle. */
 const ABOVE = 3;
 /* The bottom bar's height (QuickBar's bubble and padding), for the listening player above it. */
@@ -540,7 +573,7 @@ export default function SurahReader() {
     neither change feeds back into it. The player may cover the footer, never
     an ayah: then it scrolls.
   */
-  const { height: screenH, width } = useWindowDimensions();
+  const { height: screenH, width, fontScale } = useWindowDimensions();
   const [measured, setMeasured] = useState({ n: 0, core: Infinity });
   const core = measured.n === n ? measured.core : Infinity;
   const [footH, setFootH] = useState(0);
@@ -901,6 +934,12 @@ export default function SurahReader() {
   const quran = { fontFamily: type.fontFamily, fontSize: type.fontSize, lineHeight: type.lineHeight, color: colors.ink, textAlign: look.align, writingDirection: "rtl" as const };
   const top = insets.top + space(1);
   const juz = juzOf(meta.start + visibleAyah - 1);
+  const title = pillTitle(meta.en, juz, width, fontScale);
+  const step = (surah: number) => {
+    haptics.select();
+    count("reader:step");
+    router.replace(`/surah/${surah}?stay=1`);
+  };
   const selColor = colors.dark ? colors.rule : theme.colors.lapisWash;
   const knownLine = useMemo(
     () => ({
@@ -1440,11 +1479,18 @@ export default function SurahReader() {
             </Glass>
           </Pressable>
         </View>
-        <Pressable ref={spot("reader.nav")} style={{ flexShrink: 1 }} accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
+        {/* The surah before and after, either side of the name (a friend's ask, 31 Dec: going through a juz surah by surah). One pill, so all three stay readable over the page. */}
+        <View ref={spot("reader.nav")} collapsable={false} style={{ flexShrink: 1 }}>
           <Glass interactive style={s.pill}>
-            <Text variant="label" numberOfLines={1}>{`${meta.en}, Juz ${juz}`}</Text>
+            <SurahStep to={n - 1} back color={theme.colors.ink} onGo={step} />
+            <Pressable style={s.pillName} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="button" accessibilityLabel="Go to a surah or juz" onPress={() => setNavOpen(true)}>
+              <Text variant="label" numberOfLines={1} style={title.size ? { fontSize: title.size } : undefined}>
+                {title.text}
+              </Text>
+            </Pressable>
+            <SurahStep to={n + 1} color={theme.colors.ink} onGo={step} />
           </Glass>
-        </Pressable>
+        </View>
         <View style={[s.topSide, { flexDirection: "row", justifyContent: "flex-end", gap: 6 }]} pointerEvents="box-none">
           <GuideButton id="reader" round size={TOP_BUTTON} />
           <Pressable ref={spot("reader.view")} accessibilityRole="button" accessibilityLabel="Reading view" hitSlop={6} onPress={() => setViewOpen(true)}>
