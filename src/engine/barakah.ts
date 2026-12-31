@@ -45,6 +45,7 @@ export const PRACTICES: Practice[] = [
   { id: "quran", title: "Daily Quran portion", line: "Read the portion you set for the day.", input: "check", schedule: { kind: "daily" }, byDefault: true },
   { id: "duha", title: "Duha", line: "The forenoon prayer.", input: "check", schedule: { kind: "daily" }, byDefault: false },
   { id: "rawatib", title: "Sunnah rawatib", line: "The sunnah prayers around the obligatory ones.", input: "count", max: 12, schedule: { kind: "daily" }, byDefault: false },
+  { id: "tahajjud", title: "Tahajjud", line: "Voluntary prayer in the night, before Fajr.", input: "check", schedule: { kind: "daily" }, byDefault: false },
   { id: "witr", title: "Witr", line: "The odd prayer to close the night.", input: "check", schedule: { kind: "daily" }, byDefault: false },
   { id: "istighfar", title: "Istighfar", line: "Asking forgiveness. Tap to count.", input: "count", schedule: { kind: "daily" }, byDefault: false },
   { id: "salawat", title: "Salawat", line: "Sending blessings on the Prophet. Tap to count.", input: "count", schedule: { kind: "daily" }, byDefault: false },
@@ -217,6 +218,65 @@ export function consistency(
   }
   if (applicable === 0) return null;
   return Math.round((done / applicable) * 100);
+}
+
+/* ---------- looking back ---------- */
+
+/*
+  The five daily prayers. Fajr's mark is the Fajr practice itself, so the two
+  always agree; the other four are logged under their own ids, outside the
+  tracked practices, so they never change the ring or the consistency figure.
+*/
+export const PRAYERS: { id: string; name: string }[] = [
+  { id: "fajr", name: "Fajr" },
+  { id: "prayer:dhuhr", name: "Dhuhr" },
+  { id: "prayer:asr", name: "Asr" },
+  { id: "prayer:maghrib", name: "Maghrib" },
+  { id: "prayer:isha", name: "Isha" },
+];
+
+/* The first day there is anything to look back on: when tracking began, or an earlier day filled in since. */
+export function firstDay(events: BarakahEvent[], since: string): string {
+  return events.reduce((min, e) => (e.value > 0 && e.day < min ? e.day : min), since);
+}
+
+/* `n` days ending on `end`, oldest first. */
+export function daysTo(end: string, n: number): string[] {
+  return Array.from({ length: n }, (_, k) => addDays(end, k - n + 1));
+}
+
+export type PrayerRecord = { id: string; name: string; onTime: number; late: number; marks: number[] };
+
+/*
+  The prayers over `days`: one row each, with a mark a day (0, LATE or 1). A
+  day with no mark is only that, never a "missed" prayer: nobody has said so.
+*/
+export function prayerRecord(values: DayValues, days: string[]): { rows: PrayerRecord[]; onTime: number; late: number } {
+  const rows = PRAYERS.map(({ id, name }) => {
+    const marks = days.map((d) => valueOn(values, d, id));
+    const onTime = marks.filter(isDone).length;
+    return { id, name, onTime, late: marks.filter((v) => v > 0).length - onTime, marks };
+  });
+  const sum = (k: "onTime" | "late") => rows.reduce((n, r) => n + r[k], 0);
+  return { rows, onTime: sum("onTime"), late: sum("late") };
+}
+
+/* A tracked practice over `days`: how many of its days it was done on, and for a counted one, the count in all. */
+export function practiceRecord(values: DayValues, tracked: string[], days: string[]): { practice: Practice; done: number; of: number; total: number }[] {
+  return tracked.flatMap((id) => {
+    const practice = PRACTICE_BY_ID.get(id);
+    if (!practice) return [];
+    const mine = days.filter((d) => appliesOn(practice, d)).map((d) => valueOn(values, d, id));
+    if (mine.length === 0) return [];
+    return [{ practice, done: mine.filter(isDone).length, of: mine.length, total: mine.reduce((a, b) => a + b, 0) }];
+  });
+}
+
+/* The first of the month `n` months from the one `day` is in. */
+export function addMonths(day: string, n: number): string {
+  const { y, m } = parseDay(day);
+  const k = y * 12 + (m - 1) + n;
+  return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}-01`;
 }
 
 /* The days of the month containing `day`, as day keys, plus the weekday of the first. */

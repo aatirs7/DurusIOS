@@ -34,6 +34,10 @@ export const BENEFITS: Record<string, Benefit> = {
     why: "Whoever prays twelve voluntary rakahs in a day and night, a house is built for them in Paradise.",
     source: "Sahih Muslim 728",
   },
+  tahajjud: {
+    why: "The most excellent prayer after the prescribed ones is prayer during the night.",
+    source: "Sahih Muslim 1163",
+  },
   witr: {
     why: "Allah is One and loves what is odd, so pray witr.",
     source: "Sunan Abi Dawud 1416",

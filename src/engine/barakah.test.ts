@@ -1,4 +1,10 @@
 import {
+  LATE,
+  addMonths,
+  daysTo,
+  firstDay,
+  practiceRecord,
+  prayerRecord,
   DEFAULT_TRACKED,
   PRACTICES,
   PRACTICE_BY_ID,
@@ -112,5 +118,28 @@ describe("prayers marked late", () => {
     expect(isDone(LATE)).toBe(false);
     expect(fill(fajr, 1)).toBe(1);
     expect(isDone(1)).toBe(true);
+  });
+});
+
+describe("looking back", () => {
+  const ev = (day: string, practiceId: string, value: number, at = 1) => ({ at, day, practiceId, value });
+  const events = [ev("2026-12-29", "fajr", 1), ev("2026-12-30", "fajr", LATE), ev("2026-12-30", "prayer:asr", 1), ev("2026-12-30", "istighfar", 40), ev("2026-12-31", "istighfar", 60)];
+  const days = daysTo("2026-12-31", 7);
+
+  it("counts each prayer on time and late, a mark a day", () => {
+    const r = prayerRecord(fold(events), days);
+    expect([r.onTime, r.late]).toEqual([2, 1]);
+    expect(r.rows.map((x) => x.name)).toEqual(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]);
+    expect(r.rows[0].marks).toEqual([0, 0, 0, 0, 1, LATE, 0]);
+  });
+  it("adds up a counted practice and leaves out one with no days in the stretch", () => {
+    const r = practiceRecord(fold(events), ["istighfar", "kahf"], ["2026-12-30", "2026-12-31"]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ done: 2, of: 2, total: 100 });
+  });
+  it("starts at the earliest day filled in, and turns months across a year", () => {
+    expect(firstDay(events, "2026-12-30")).toBe("2026-12-29");
+    expect(addMonths("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addMonths("2026-01-31", -1)).toBe("2025-12-01");
   });
 });

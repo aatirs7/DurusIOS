@@ -249,6 +249,18 @@ function EndedAyah({ text, color }: { text: string; color?: string }) {
   );
 }
 
+/* Where a surah was left: a pinned place first, then the last one read, else its top. */
+function leftAt(n: number): number | null {
+  const { pins, surahPos } = usePrefs.getState();
+  const pinned = pins?.[n];
+  if (pinned && pinned >= 1 && pinned <= SURAHS[n - 1].ayahs) return pinned;
+  const left = surahPos?.[n];
+  return left && left > 1 && left <= SURAHS[n - 1].ayahs ? left : null;
+}
+
+/* A step to the next surah waits this long at most for its translation, so the page is drawn once and not twice. */
+const STEP_WAIT_MS = 350;
+
 export default function SurahReader() {
   const s = useStyles();
   const theme = useTheme();
@@ -273,17 +285,10 @@ export default function SurahReader() {
   const targetAyah = params.ayah ? Number(params.ayah) : null;
   /* Where to open: the ayah asked for, else where this surah was left, else
      the top. Read once, on opening. */
-  const [startAyah] = useState<number | null>(() => {
-    if (targetAyah) return targetAyah;
-    /* A pinned place first, then where it was left. */
-    const pinned = usePrefs.getState().pins?.[n];
-    if (pinned && pinned >= 1 && pinned <= SURAHS[n - 1].ayahs) return pinned;
-    const left = usePrefs.getState().surahPos?.[n];
-    return left && left > 1 ? left : null;
-  });
+  const [startAyah, setStartAyah] = useState<number | null>(() => targetAyah || leftAt(n));
   const meta = SURAHS[n - 1];
   /* Opened at an ayah asked for by itself, not where you left off (`top`). Read once, on opening. */
-  const [centred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && (fresh || usePrefs.getState().reader?.layout !== "flow"));
+  const [centred, setCentred] = useState(() => targetAyah !== null && targetAyah >= 1 && targetAyah <= meta.ayahs && !params.top && (fresh || usePrefs.getState().reader?.layout !== "flow"));
 
   /* The chosen script: the IndoPak text once it is on the phone, else the Uthmani. */
   const { script } = useIndopak(n, usePrefs((st) => st.reader)?.font === "indopak");
@@ -346,7 +351,9 @@ export default function SurahReader() {
 
   /* Layers from Quran Foundation, loaded per surah and kept offline. */
   const wantsLayers = view !== "arabic" && view !== "flow" && quranApiConfigured();
-  const [qf, setQf] = useState<QfChapter | null>(null);
+  /* With the surah it belongs to: stepping to the next one never shows the last one's. */
+  const [loadedQf, setLoadedQf] = useState<{ n: number; c: QfChapter } | null>(null);
+  const qf = loadedQf?.n === n ? loadedQf.c : null;
   const [qfState, setQfState] = useState<"idle" | "loading" | "error">("idle");
   const [footnote, setFootnote] = useState<FootnoteRef | null>(null);
   /* About this surah, open in the header. It folds open and shut in place (src/components/Fold.tsx). */
@@ -434,9 +441,9 @@ export default function SurahReader() {
     loadChapter(n, translationId, reciterId)
       .then((c) => {
         if (!alive) return;
-        setQf(c);
+        setLoadedQf({ n, c });
         setQfState("idle");
-        void prefetchChapters([n + 1], translationId, reciterId);
+        void prefetchChapters([n + 1, n - 1], translationId, reciterId);
       })
       .catch(() => alive && setQfState("error"));
     return () => {
@@ -606,14 +613,6 @@ export default function SurahReader() {
     const id = requestAnimationFrame(() => list.current?.scrollToIndex({ index: w.row, viewPosition: w.viewPosition, viewOffset: w.viewOffset, animated: w.animated }));
     return () => cancelAnimationFrame(id);
   }, [fromRow]);
-  const firstN = useRef(n);
-  useEffect(() => {
-    if (firstN.current === n) return;
-    firstN.current = n;
-    moved.current = false;
-    setFromAyah(meta.ayahs <= FEW ? 1 : (startAyah ?? 1));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [n]);
   /* Whether a finger has moved this list yet. Until then nothing goes above the ayah it opened at. */
   const moved = useRef(false);
   const earlier = () => {
@@ -625,7 +624,9 @@ export default function SurahReader() {
   const list = useRef<FlatList<number | number[]>>(null);
   const [highlight, setHighlight] = useState<number | null>(targetAyah);
   const [selected, setSelected] = useState<number | null>(null);
-  const [visibleAyah, setVisibleAyah] = useState(startAyah ?? 1);
+  const [lastVisible, setVisibleAyah] = useState(startAyah ?? 1);
+  /* Never past the end, for the one draw between a new surah and its own place. */
+  const visibleAyah = Math.min(lastVisible, meta.ayahs);
   const [navOpen, setNavOpen] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
 
@@ -761,12 +762,65 @@ export default function SurahReader() {
     }, 900);
     return () => clearTimeout(id);
   }, [view, fade]);
+  /*
+    The next surah, or the one before, in this same page (owner, 31 Dec: the
+    whole page sliding in "like a swipe" was too much). The buttons stay where
+    they are; only the text fades out, and the new surah fades in at its place,
+    with its translation already there. `aim` is where quick taps have got to.
+  */
+  const placed = useRef(Date.now());
+  const aim = useRef(n);
+  const stepping = useRef(0);
+  const stepTo = (surah: number) => {
+    const to = Math.min(114, Math.max(1, aim.current + surah - n));
+    if (to === aim.current) return;
+    aim.current = to;
+    const mine = ++stepping.current;
+    fade.value = withTiming(0, { duration: 140 });
+    const load = quranApiConfigured() ? loadChapter(to, translationId, reciterId).then((c) => ({ n: to, c }), () => null) : Promise.resolve(null);
+    const wait = new Promise<null>((r) => setTimeout(() => r(null), STEP_WAIT_MS));
+    void Promise.all([Promise.race([load, wait]), new Promise((r) => setTimeout(r, 150))]).then(([c]) => {
+      if (mine !== stepping.current) return;
+      if (c) setLoadedQf(c);
+      /* `ayah` and `top` were how the last surah was opened. */
+      router.setParams({ n: String(to), ayah: undefined, top: undefined, stay: "1" });
+      /* Should the page ever not follow, its text comes back rather than staying out of sight. */
+      setTimeout(() => {
+        if (mine === stepping.current && fade.value < 0.05) fade.value = withTiming(1, { duration: 200 });
+      }, 700);
+    });
+  };
+  /* Leaving the page calls off a step still on its way. */
+  useEffect(() => () => void stepping.current++, []);
+  const drawnN = useRef(n);
+  useLayoutEffect(() => {
+    aim.current = n;
+    if (drawnN.current === n) return;
+    drawnN.current = n;
+    const at = leftAt(n);
+    moved.current = false;
+    focus.current = null;
+    hidden.current = false;
+    waiting.current = null;
+    landing.current = null;
+    placed.current = Date.now();
+    setCentred(false);
+    setStartAyah(at);
+    setFromAyah(meta.ayahs <= FEW ? 1 : (at ?? 1));
+    setVisibleAyah(at ?? 1);
+    setHighlight(null);
+    setSelected(null);
+    setZoom(null);
+    /* A new list, so it begins at its place with nothing scrolled past. */
+    setJump((j) => j + 1);
+    fade.value = withDelay(60, withTiming(1, { duration: 260 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
   /* Listening or reciting moves the page by itself from here on. */
   useEffect(() => {
     if (listening || following) focus.current = null;
   }, [listening, following]);
   /* A short surah scrolls to the ayah asked for; its translations arriving make the rows above it taller, so once more then. */
-  const placed = useRef(Date.now());
   const loaded = !!qf;
   useEffect(() => {
     if (!loaded || centred || !startAyah || startAyah < 2 || meta.ayahs > FEW || Date.now() - placed.current > 4000) return;
@@ -938,7 +992,7 @@ export default function SurahReader() {
   const step = (surah: number) => {
     haptics.select();
     count("reader:step");
-    router.replace(`/surah/${surah}?stay=1`);
+    stepTo(surah);
   };
   const selColor = colors.dark ? colors.rule : theme.colors.lapisWash;
   const knownLine = useMemo(
@@ -1083,7 +1137,7 @@ export default function SurahReader() {
         {`${script ? "IndoPak text and typeface, translation" : "Arabic text from Tanzil. Translation"} and transliteration from Quran.com, provided by Quran Foundation.${ayahWords && !flow ? ` ${WORDS_MAP_ATTRIBUTION}.` : ""}`}
       </Text>
       {n < 114 ? (
-        <Pressable accessibilityRole="button" onPress={() => router.replace(`/surah/${n + 1}?stay=1`)} style={[s.next, { borderColor: colors.rule }]}>
+        <Pressable accessibilityRole="button" onPress={() => stepTo(n + 1)} style={[s.next, { borderColor: colors.rule }]}>
           <Text style={{ color: colors.ink }}>{`Next: ${SURAHS[n].en}`}</Text>
         </Pressable>
       ) : null}

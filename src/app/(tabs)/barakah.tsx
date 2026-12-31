@@ -17,7 +17,8 @@ import Svg, { Path } from "react-native-svg";
 
 import { adhkarOn } from "@/barakah/adhkar";
 import { BENEFITS } from "@/barakah/benefits";
-import { BarakahRing, DayCell } from "@/components/BarakahRing";
+import { BarakahRing } from "@/components/BarakahRing";
+import { BarakahStats } from "@/components/BarakahStats";
 import { Breath } from "@/components/Breath";
 import { Glass } from "@/components/Glass";
 import { PracticeIcon } from "@/components/PracticeIcon";
@@ -28,13 +29,13 @@ import { TopBar } from "@/components/TopBar";
 import { spot } from "@/lib/guide";
 import {
   PRACTICES,
+  PRAYERS,
   PRACTICE_BY_ID,
   addDays,
   appliesOn,
   consistency,
   fill,
   fold,
-  monthDays,
   parseDay,
   summarise,
   valueOn,
@@ -73,6 +74,7 @@ const SHORT: Record<string, string> = {
   quran: "Your daily portion",
   duha: "The forenoon prayer",
   rawatib: "Sunnah prayers",
+  tahajjud: "In the night",
   witr: "To close the night",
   istighfar: "Tap to count",
   salawat: "Tap to count",
@@ -262,12 +264,8 @@ const useStyles = makeStyles((t) => ({
     borderBottomWidth: 1,
     borderBottomColor: t.colors.rule,
   },
-  monthGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    width: 7 * 40,
-    alignSelf: "center",
-  },
+  /* Inside the glass card, so not glass itself. */
+  plainStep: { backgroundColor: t.colors.lapisWash },
   stepper: { flexDirection: "row", alignItems: "center", gap: space(2) },
   step: {
     width: 40,
@@ -357,20 +355,6 @@ function Chevron({
   );
 }
 
-/*
-  The five daily prayers, one dot each. Fajr's dot is the Fajr practice
-  itself, so the dot and the "Fajr on time" tile always agree; the other four
-  are logged under their own ids, outside the tracked practices, so they
-  never change the ring or the consistency figure.
-*/
-const PRAYERS: { id: string; name: string }[] = [
-  { id: "fajr", name: "Fajr" },
-  { id: "prayer:dhuhr", name: "Dhuhr" },
-  { id: "prayer:asr", name: "Asr" },
-  { id: "prayer:maghrib", name: "Maghrib" },
-  { id: "prayer:isha", name: "Isha" },
-];
-
 /* A stable fallback: a fresh {} inside a selector re-renders forever. */
 const NO_LOG: Record<string, number[]> = {};
 
@@ -436,6 +420,7 @@ export default function Barakah() {
   const [sheet, setSheet] = useState<"month" | "edit" | null>(null);
   /* Long press on a tile: what the practice is and how the app counts it. */
   const [info, setInfo] = useState<Practice | null>(null);
+  const [cleared, setCleared] = useState(0);
   const still = useReducedMotion();
   const isToday = day === today;
 
@@ -465,7 +450,11 @@ export default function Barakah() {
   const summary = summarise(values, tracked, day);
   const fills = due.map((p) => fill(p, valueOn(values, day, p.id)));
   const percent = consistency(values, tracked, today, since ?? today);
-  const month = useMemo(() => monthDays(day), [day]);
+  /* The count on the open card, and the one just cleared, to bring back. */
+  const infoCount = info ? valueOn(values, day, info.id) : 0;
+  const setCount = (n: number) => {
+    if (info) log(day, info.id, Math.max(0, info.max ? Math.min(info.max, n) : n));
+  };
   const last7 = useMemo(
     () => Array.from({ length: 7 }, (_, k) => addDays(today, k - 6)),
     [today],
@@ -535,6 +524,7 @@ export default function Barakah() {
         onLongPress={() => {
           haptics.hold();
           setInfo(p);
+          setCleared(0);
         }}
         delayLongPress={350}
         style={{ flex: 1 }}
@@ -546,9 +536,8 @@ export default function Barakah() {
               accessibilityState={{ checked: done }}
               accessibilityLabel={`${p.title} done`}
               onPress={
-                p.input === "count"
-                  ? () => log(day, p.id, done ? 0 : 1)
-                  : toggle
+                /* A count is never lost to a tap on its tick (owner, 31 Dec): it counts one, like the rest of the tile. Lowering it is in the card a long press opens. */
+                p.input === "count" ? onPress : toggle
               }
               hitSlop={12}
               style={[s.mark, done && s.markOn]}
@@ -692,7 +681,7 @@ export default function Barakah() {
           <Pressable
             ref={spot("barakah.week")}
             accessibilityRole="button"
-            accessibilityLabel="Open the month"
+            accessibilityLabel="Look back over your days"
             onPress={() => setSheet("month")}
             style={{ flex: 1, gap: 2 }}
           >
@@ -759,7 +748,7 @@ export default function Barakah() {
                   />
                 </Svg>
               <Text variant="label" color="lapis">
-                This month
+                Looking back
               </Text>
             </Glass>
           </Pressable>
@@ -946,6 +935,50 @@ export default function Barakah() {
                     </Text>
                   </View>
                 ) : null}
+                {info.input === "count" ? (
+                  <View style={{ alignItems: "center", gap: space(1), paddingTop: space(1) }}>
+                    <View style={s.stepper}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="One less"
+                        disabled={infoCount === 0}
+                        onPress={() => setCount(infoCount - 1)}
+                        style={[s.step, s.plainStep, infoCount === 0 && { opacity: 0.35 }]}
+                      >
+                        <Text>−</Text>
+                      </Pressable>
+                      <Text variant="numeral" style={{ fontSize: 32, lineHeight: 38, minWidth: 72, textAlign: "center" }}>
+                        {String(infoCount)}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="One more"
+                        onPress={() => setCount(infoCount + 1)}
+                        style={[s.step, s.plainStep]}
+                      >
+                        <Text>+</Text>
+                      </Pressable>
+                    </View>
+                    {/* Always there, so the card does not jump: starting over, then taking that back. */}
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={infoCount === 0 && !cleared}
+                      hitSlop={10}
+                      onPress={() => {
+                        if (infoCount === 0) setCount(cleared);
+                        else {
+                          setCount(0);
+                          setCleared(infoCount);
+                        }
+                      }}
+                      style={{ opacity: infoCount === 0 && !cleared ? 0 : 1 }}
+                    >
+                      <Text variant="label" color="lapis" style={{ textAlign: "center" }}>
+                        {infoCount === 0 && cleared ? `Bring back ${cleared}` : "Start over"}
+                      </Text>
+                    </Pressable>
+                  </View>
+                ) : null}
                 <Text
                   variant="label"
                   color="inkFaint"
@@ -970,42 +1003,14 @@ export default function Barakah() {
       <Sheet
         visible={sheet === "month"}
         onClose={() => setSheet(null)}
-        title="This month"
+        title="Looking back"
       >
-        <Text color="inkSoft" style={{ paddingBottom: space(2) }}>
-          {percent === null
-            ? "Consistency starts counting today."
-            : `${percent}% of your practices done over the last 30 days. Tap a day to see it.`}
-        </Text>
-        <View style={s.monthGrid}>
-          {Array.from({ length: month.firstWeekday }, (_, k) => (
-            <View key={`b${k}`} style={{ width: 40, height: 40 }} />
-          ))}
-          {month.days.map((d) => {
-            const sum = summarise(values, tracked, d);
-            const ratio = sum.applicable === 0 ? 0 : sum.done / sum.applicable;
-            const future = d > today;
-            return (
-              <Pressable
-                key={d}
-                accessibilityRole="button"
-                accessibilityLabel={`${d}, ${sum.done} of ${sum.applicable}`}
-                disabled={future}
-                onPress={() => {
-                  setDay(d);
-                  setSheet(null);
-                }}
-              >
-                <DayCell
-                  ratio={ratio}
-                  label={String(parseDay(d).d)}
-                  selected={d === day}
-                  future={future}
-                />
-              </Pressable>
-            );
-          })}
-        </View>
+        <BarakahStats
+          onDay={(d) => {
+            setDay(d);
+            setSheet(null);
+          }}
+        />
       </Sheet>
 
       <Sheet

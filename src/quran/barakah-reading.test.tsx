@@ -113,3 +113,34 @@ describe("adhkar walkthrough screen", () => {
     expect(screen.queryByText(/^Say the other/)).toBeNull();
   });
 });
+
+describe("a count on a tile", () => {
+  const n = () => useBarakah.getState().events.at(-1)?.value;
+  beforeEach(() => {
+    useBarakah.setState({ _hydrated: true, events: [], tracked: ["istighfar"], since: localToday() });
+  });
+  it("is not lost to a tap on the tick, and can be started over and brought back from the card", async () => {
+    const screen = await render(<Barakah />);
+    for (let k = 0; k < 5; k++) await act(async () => fireEvent.press(screen.getByLabelText("Istighfar, add one")));
+    await act(async () => fireEvent.press(screen.getByLabelText("Istighfar done")));
+    expect(n()).toBe(6);
+    await act(async () => fireEvent(screen.getByLabelText("Istighfar, add one"), "longPress"));
+    await act(async () => fireEvent.press(screen.getByLabelText("One less")));
+    expect(n()).toBe(5);
+    await act(async () => fireEvent.press(screen.getByText("Start over")));
+    expect(n()).toBe(0);
+    await act(async () => fireEvent.press(screen.getByText("Bring back 5")));
+    expect(n()).toBe(5);
+  });
+  it("looks back over prayers and practices", async () => {
+    const day = localToday();
+    useBarakah.setState({ events: [{ at: 1, day, practiceId: "fajr", value: 1 }, { at: 2, day, practiceId: "prayer:asr", value: 0.5 }, { at: 3, day, practiceId: "istighfar", value: 1200 }] });
+    const screen = await render(<Barakah />);
+    await act(async () => fireEvent.press(screen.getByText("Looking back", { includeHiddenElements: true })));
+    expect(screen.getByLabelText("Fajr, 1 on time, 0 late")).toBeTruthy();
+    expect(screen.getByLabelText("Asr, 0 on time, 1 late")).toBeTruthy();
+    expect(screen.getByText("1,200")).toBeTruthy();
+    for (const r of ["7 days", "Month"]) await act(async () => fireEvent.press(screen.getByText(r)));
+    expect(screen.getByText("Day by day")).toBeTruthy();
+  });
+});

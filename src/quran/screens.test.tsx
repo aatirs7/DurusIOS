@@ -19,9 +19,10 @@ import { useQuranStatus } from "@/state/quranStatus";
 const params: { n: string; ayah?: string; stay?: string } = { n: "1" };
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
+const mockSetParams = jest.fn();
 jest.mock("expo-router", () => ({
   useSegments: () => [],
-  useRouter: () => ({ push: mockPush, replace: (...a: unknown[]) => mockReplace(...a), back: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, replace: (...a: unknown[]) => mockReplace(...a), setParams: (p: object) => mockSetParams(p), back: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => params,
   usePathname: () => "/home",
   useFocusEffect: () => {},
@@ -156,24 +157,35 @@ describe("reader variants", () => {
   });
 
   it("goes to the surah before and after from the top bar, and stops at either end of the Quran", async () => {
-    const at = async (n: string) => {
-      params.n = n;
-      params.ayah = undefined;
-      mockReplace.mockClear();
-      return render(<SurahReader />);
-    };
-    const mulk = await at("67");
-    await act(async () => fireEvent.press(screen.getByLabelText(/^Next surah, /)));
-    expect(mockReplace).toHaveBeenLastCalledWith("/surah/68?stay=1");
-    await act(async () => fireEvent.press(screen.getByLabelText(/^Previous surah, /)));
-    expect(mockReplace).toHaveBeenLastCalledWith("/surah/66?stay=1");
-    await mulk.unmount();
-    const first = await at("1");
+    /* In the same page: never a new one sliding in. */
+    const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+    mockReplace.mockClear();
+    mockSetParams.mockClear();
+    mockSetParams.mockImplementation((p: { n: string }) => void (params.n = p.n));
+    params.n = "67";
+    params.ayah = undefined;
+    const page = await render(<SurahReader />);
+    const next = () => act(async () => fireEvent.press(screen.getByLabelText(/^Next surah, /)));
+    await next();
+    await settle();
+    expect(mockSetParams).toHaveBeenLastCalledWith(expect.objectContaining({ n: "68" }));
+    await page.rerender(<SurahReader />);
+    expect(screen.getByLabelText("Next surah, Al-Haaqqa")).toBeTruthy();
+    /* Two quick taps go two surahs on. */
+    await next();
+    await next();
+    await settle();
+    expect(mockSetParams).toHaveBeenCalledTimes(2);
+    expect(params.n).toBe("70");
+    await page.rerender(<SurahReader />);
+    params.n = "1";
+    await page.rerender(<SurahReader />);
     await act(async () => fireEvent.press(screen.getByLabelText("No previous surah")));
-    expect(mockReplace).not.toHaveBeenCalled();
-    await first.unmount();
-    await at("114");
+    params.n = "114";
+    await page.rerender(<SurahReader />);
     await act(async () => fireEvent.press(screen.getByLabelText("No next surah")));
+    await settle();
+    expect(mockSetParams).toHaveBeenCalledTimes(2);
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

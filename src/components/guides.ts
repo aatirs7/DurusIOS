@@ -39,7 +39,7 @@ export const GUIDES: Record<GuideId, readonly GuideStep[]> = {
   ],
   barakah: [
     { spot: "barakah.ring", line: "How much of today's practice is done." },
-    { spot: "barakah.week", line: "Your last seven days. Tap for the whole month.", gesture: "tap" },
+    { spot: "barakah.week", line: "Your last seven days. Tap to look back at your prayers and practices.", gesture: "tap" },
     { spot: "barakah.tile", line: "Tap a practice to tick it.", gesture: "tap" },
     { spot: "barakah.tile", line: "Press and hold one for what it is and why.", gesture: "hold" },
     { spot: "barakah.prayer", line: "Prayers: tap once for prayed late, twice for on time.", gesture: "twice" },
