@@ -4,6 +4,9 @@ Updated: 2026-12-31
 
 ## Now
 
+**Recite or Describe (31 Dec, night)**
+- The Recite to find page has two words at the top. Recite works as before. Describe: say in English what an ayah is about, and Search opens with it. It opens on Recite every time. Not seen on a phone yet.
+
 **Listen to count (31 Dec, evening): on the owner's account only**
 - Say dhikr aloud and Durus counts it. A small microphone on the Istighfar and Salawat squares and in the card a long press opens; and one at the top of the morning and evening adhkar, where it counts each one and turns the page.
 - Any of six phrases counts: Astaghfirullah, SubhanAllah, Alhamdulillah, Allahu akbar, La ilaha illa Allah, salawat. Nothing is recorded and nothing leaves the phone.
@@ -14,8 +17,7 @@ Updated: 2026-12-31
 
 **Recitation was broken for new users (31 Dec), fixed**
 - Tilawa took the files our version downloads off their site, so anyone new could not get the recitation model. Phones that already had it were fine.
-- Durus now takes exact copies from other addresses and checks each one. Those copies sit on other people's accounts.
-- Question for the owner: may we host our own copy (about 35 MB, the license allows it)?
+- Durus now takes our own copy (owner said yes, 31 Dec): the release `tilawa-v3-copy` of this repository, with Tilawa's license and credits. Other people's copies are only a spare. Every file is checked before use. Never delete that release while a version of Durus uses it.
 
 **Voice search no longer stops at a short pause (31 Dec)**
 - It waits five seconds after the last word, and carries on through pauses.
@@ -28,8 +30,6 @@ Updated: 2026-12-31
 - The arrows beside the surah name change the page in place, with no swipe or flash.
 - Sent to iPhone and Android, not seen on a phone.
 
-**Question for the owner**
-- One button for both finding by reciting and finding by describing a meaning? Search already does the second. Suggested: two words on the Recite to find page, Recite and Describe.
 
 **Notes from a user, 31 Dec**
 - Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. Sent from the new laptop: iPhone group 6dd3293c, Android 28f1c315. Not seen on a phone.

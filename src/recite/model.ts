@@ -111,19 +111,25 @@ const CHUNK = 2_000_000;
   tilawa.dev (found 31 Dec 2026: 404, so nobody new could recite); the license
   allows copies. Each address is pinned to one version, and a file is used only
   if it matches the sha256 Tilawa published, so a copy can be missing but never
-  different.
+  different. The first is our own copy (owner, 31 Dec), a release of this
+  repository made by .github/workflows/model-copy.yml: never delete it while a
+  version of Durus that asks for it is in use.
 */
+const OURS = "https://github.com/aatirs7/DurusIOS/releases/download/tilawa-v3-copy/";
 const COPIES: Record<string, readonly string[]> = {
   "532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a": [
+    `${OURS}tilawa-v3-lite-c16-l256-int8.onnx`,
     "https://huggingface.co/karreemm/tilawa-v3-assets/resolve/15ed8f50b34d8d53ec2676c888834cc1562dd12b/v3/models/tilawa-v3-lite-c16-l256-int8/1/model.onnx",
     "https://huggingface.co/rayenrgg/tilawa-v3-lite-c16-l256-int8/resolve/edb722341092175cc4fbfd4882f689423c5a3199/model.onnx",
     "https://huggingface.co/hamzabouajila/tilawa-v3-lite-c16-l256-int8/resolve/2154c7008eb9cb1cf5ddd0e7d542977cd41a6a5b/model.onnx",
   ],
   "9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077": [
+    `${OURS}ref-v3.json`,
     "https://cdn.jsdelivr.net/npm/@tilawa/core@2.5.0/assets/ref-v3.json",
     "https://huggingface.co/karreemm/tilawa-v3-assets/resolve/15ed8f50b34d8d53ec2676c888834cc1562dd12b/v3/reference/ref-v3.json",
   ],
   "419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013": [
+    `${OURS}tilawa-v5-word-microscope-int8.onnx`,
     "https://raw.githubusercontent.com/kamel934/lafzya-ios/90ce30ea643e7f90ee6cdb2e410932f5630472cc/Lafzya/Corpus/Voice/tilawa-v5-word-microscope-int8%401/model.onnx",
     "https://cdn.jsdelivr.net/gh/kamel934/lafzya-ios@90ce30ea643e7f90ee6cdb2e410932f5630472cc/Lafzya/Corpus/Voice/tilawa-v5-word-microscope-int8%401/model.onnx",
   ],

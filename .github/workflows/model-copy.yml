@@ -1,0 +1,44 @@
+name: Model copy
+
+# Our own copy of the recitation model files (owner, 31 Dec 2026: yes to
+# hosting it), as a release of this repository. Each file is taken from an
+# address src/recite/model.ts already trusts and must match its sha256.
+# Run by pushing to the branch model-copy.
+
+on:
+  push:
+    branches: [model-copy]
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          get() { # sha256 name
+            for u in $(node -e '
+              const s = require("fs").readFileSync("src/recite/model.ts", "utf8").split(process.argv[1])[1].split("]")[0];
+              console.log(s.match(/https:[^"]+/g).filter((x) => !x.includes("/releases/")).join("\n"))' "$1"); do
+              if curl -sfL --retry 3 -o "$2" "$u" && echo "$1  $2" | sha256sum -c -; then return 0; fi
+            done
+            echo "no good copy of $2"; exit 1
+          }
+          get 532f6195f75e4801ce4f99797de891debc5dc6bde27d9cfc4d9a8ab87409533a tilawa-v3-lite-c16-l256-int8.onnx
+          get 9e9cdfa8e6cf394306b0980d9a0db33040aa187fbb1ad2c797271eaf555ed077 ref-v3.json
+          get 419d9d508b8898e015043e64611961d63cbcee956f963f965b62f63827058013 tilawa-v5-word-microscope-int8.onnx
+          # Their license and credits go with the copies.
+          npm pack --silent @tilawa/core@2.5.0 && tar -xzf tilawa-core-2.5.0.tgz && cp package/LICENSE TILAWA-LICENSE.txt && cp package/NOTICE.md TILAWA-NOTICE.md
+          ls -l *.onnx ref-v3.json
+          cat > notes.md <<'N'
+          Exact, unchanged copies of files published by Tilawa (https://tilawa.dev), kept here because the version this app uses is no longer served there.
+
+          Credit: Tilawa (tilawa.dev) and the sources in TILAWA-NOTICE.md. Model weights are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The reference, ref-v3.json, is derived from the Uthmani text of Tanzil (https://tanzil.net). No changes were made; each file matches the sha256 Tilawa published. Not affiliated with or endorsed by Tilawa.
+          N
+          gh release create tilawa-v3-copy --latest=false --title "Recitation model files (copies from Tilawa)" --notes-file notes.md tilawa-v3-lite-c16-l256-int8.onnx ref-v3.json tilawa-v5-word-microscope-int8.onnx TILAWA-LICENSE.txt TILAWA-NOTICE.md

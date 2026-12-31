@@ -117,10 +117,14 @@ it("takes the copy when a file is gone from Tilawa's own address, and gives up o
     await jest.advanceTimersByTimeAsync(60000);
     return done;
   };
+  const ours = "https://github.com/aatirs7/DurusIOS/releases/download/tilawa-v3-copy/tilawa-v3-lite-c16-l256-int8.onnx";
   expect(await run((u) => u === "https://t/m/model.onnx")).toBe("ready");
-  expect(asked.filter((u) => u.includes("model.onnx"))).toEqual(["https://t/m/model.onnx", expect.stringMatching(/^https:\/\/huggingface\.co\/.*\/resolve\/[0-9a-f]{40}\//)]);
+  expect(asked.filter((u) => u.endsWith(".onnx"))).toEqual(["https://t/m/model.onnx", ours]);
+  /* Ours gone too: someone else's, pinned to one version. */
+  expect(await run((u) => u === "https://t/m/model.onnx" || u === ours)).toBe("ready");
+  expect(asked.filter((u) => u.endsWith(".onnx"))).toEqual(["https://t/m/model.onnx", ours, expect.stringMatching(/^https:\/\/huggingface\.co\/.*\/resolve\/[0-9a-f]{40}\//)]);
   expect(M.modelState().kind).toBe("ready");
-  expect(await run((u) => u.includes("model.onnx"))).toMatch(/kept dropping/);
+  expect(await run((u) => u.endsWith(".onnx"))).toMatch(/kept dropping/);
   expect(M.modelState().kind).toBe("error");
   Crypto.digest = plain;
   tier.sha256 = "ab";

@@ -1078,6 +1078,10 @@ export default function Home() {
           setFinding(false);
           openTo(surah, ayah);
         }}
+        onDescribe={(text) => {
+          setFinding(false);
+          setQuery(text);
+        }}
       />
       <ResultPreview
         preview={preview}
