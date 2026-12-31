@@ -22,7 +22,8 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
   "more compelling, less avoidable ... a big full screen thing"), a few
   seconds after the app opens, only on a main tab, never over the first run,
   signing in, reciting or a lesson. "Maybe later" is always there in the
-  end, but it arrives a moment after the rest.
+  end, but it arrives a moment after the rest. "I already rated" is there from
+  the start and ends the ask for good (owner, 31 Dec: Apple never says who has).
 */
 
 const WAIT_MS = 4000;
@@ -36,7 +37,8 @@ const useStyles = makeStyles((t) => ({
   stars: { flexDirection: "row", gap: space(1), paddingBottom: space(1) },
   title: { textAlign: "center", fontSize: 30, lineHeight: 38 },
   foot: { paddingHorizontal: MARGIN, gap: space(0.5) },
-  later: { minHeight: 48, alignItems: "center", justifyContent: "center" },
+  others: { flexDirection: "row" },
+  later: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
 }));
 
 /* One star, arriving in its turn. Opacity on a plain view: nothing glass is under it. */
@@ -100,10 +102,11 @@ export function ReviewAsk() {
     return () => clearTimeout(id);
   }, [open]);
 
-  const close = (wrote: boolean) => {
+  const close = (how: "rate" | "rated" | "later") => {
     setOpen(false);
-    void noteReviewAsk(wrote);
-    if (wrote) {
+    void noteReviewAsk(how !== "later");
+    if (how === "rated") count("review:already");
+    if (how === "rate") {
       count("review:opened");
       void Linking.openURL(REVIEW_URL).catch(() => undefined);
     }
@@ -111,7 +114,7 @@ export function ReviewAsk() {
 
   if (!open) return null;
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={() => close(false)} statusBarTranslucent>
+    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={() => close("later")} statusBarTranslucent>
       <View style={[s.page, { paddingTop: insets.top, paddingBottom: insets.bottom + space(2) }]} accessibilityViewIsModal>
         <Breath calm frost />
         <View style={s.body}>
@@ -132,21 +135,35 @@ export function ReviewAsk() {
           </Text>
         </View>
         <View style={s.foot}>
-          <GlassButton primary label="Rate Durus 5 stars" onPress={() => close(true)} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Maybe later"
-            disabled={!later}
-            onPress={() => {
-              haptics.select();
-              close(false);
-            }}
-            style={s.later}
-          >
-            <Text variant="label" color={later ? "inkSoft" : "paper"} style={{ textAlign: "center" }}>
-              Maybe later
-            </Text>
-          </Pressable>
+          <GlassButton primary label="Rate Durus 5 stars" onPress={() => close("rate")} />
+          <View style={s.others}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                haptics.select();
+                close("rated");
+              }}
+              style={s.later}
+            >
+              <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+                I already rated
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Maybe later"
+              disabled={!later}
+              onPress={() => {
+                haptics.select();
+                close("later");
+              }}
+              style={s.later}
+            >
+              <Text variant="label" color={later ? "inkSoft" : "paper"} style={{ textAlign: "center" }}>
+                Maybe later
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>

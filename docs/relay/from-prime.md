@@ -6,8 +6,8 @@ Updated: 2026-12-31
 
 **Notes from a user, 31 Dec**
 - Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. Sent from the new laptop: iPhone group 6dd3293c, Android 28f1c315. Not seen on a phone.
-- Rating screen: tapping "Rate Durus 5 stars" already ends it for good. Someone who rated in the App Store on their own has no way to say so. Proposed: an "I already rated" button. Waiting on the owner.
-- Times when prayer is not allowed: explained to the owner, who had not heard of them. Not started; waiting on a yes.
+- Rating screen: "I already rated" now sits beside "Maybe later" and ends the ask for good on that phone (owner, 31 Dec). "Maybe later" still brings it back every other day.
+- Times when prayer is not allowed: the owner said not yet (31 Dec).
 - Barakah tab feels like too much: the owner is asking for more detail. The logo stays, and marketing is on hold.
 
 **Moving to the new laptop (30 Dec, 7 pm)**

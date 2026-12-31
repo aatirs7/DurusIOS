@@ -66,8 +66,8 @@ export async function maybeAskForRating(now = Date.now()): Promise<boolean> {
   with no native code. Everyone is asked once they have opened Durus on two
   different days, and then every other day (owner, 19 Dec: "anybody who has
   not given us an App Store review gets the full screen review thing every
-  other day"). Tapping through to write one ends it for good; Apple never
-  says whether a review was really written, so that tap is all there is.
+  other day"). Tapping through to write one ends it for good, and so does
+  "I already rated"; Apple never says whether a review was really written.
 */
 export const REVIEW_URL =
   Platform.OS === "android" ? "https://play.google.com/store/apps/details?id=com.elysiumventures.durus" : "https://apps.apple.com/app/id6805107973?action=write-review";
@@ -188,7 +188,7 @@ export async function shouldAskForReview(now = Date.now()): Promise<boolean> {
   }
 }
 
-/* The ask was shown; `wrote`: they went to write one. */
+/* The ask was shown; `wrote`: they went to write one, or say they already have. */
 export async function noteReviewAsk(wrote: boolean, now = Date.now()): Promise<void> {
   const s = await readAsk();
   await AsyncStorage.setItem(ASK, JSON.stringify({ times: s.times + 1, at: now, done: s.done || wrote })).catch(() => {});
