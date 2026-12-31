@@ -2,6 +2,20 @@
 
 Written 30 December 2026, 7 pm Eastern. The relay (`from-prime.md`) has the detail of each piece; this is the short way back in.
 
+## Where things stand, 31 Dec 2026, night (read this first)
+
+Everything is committed, pushed and sent. Last code commit c674a88; iPhone update f84c21d1, Android e307bdc9. Nothing is half done.
+
+Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looking back, smooth surah arrows, voice search through a pause, five Wrapped looks (owner only), listen to count (owner only), Recite or Describe, the recitation model from our own release `tilawa-v3-copy` (never delete it).
+
+Next, each waiting on the owner:
+1. They say 33 of each dhikr on their phone. If the numbers are right and they say yes: `aloudGate.everyone` to true in `src/recite/aloud.ts`, and change the test "is the owner only" in `src/quran/count-aloud.test.tsx`. If not: `scripts/dhikr-bench`, pushed to the branch `dhikr-bench`.
+2. They pick a Wrapped look, then a yes: `wrappedGate.live` in `src/wrapped/store.ts`, with the picked look as the one shown.
+3. They try Describe.
+4. No iPhone build until the owner gives permission.
+
+Do not edit project files while an update is bundling.
+
 ## State
 - `main` holds everything finished. No build, update, watch or local server was running at the stop.
 - iPhone and Android both have the last update sent (Wrapped previews, listening fixes, ayah card in Arabic only).

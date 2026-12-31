@@ -5,7 +5,7 @@ Updated: 2026-12-31
 ## Now
 
 **Recite or Describe (31 Dec, night)**
-- The Recite to find page has two words at the top. Recite works as before. Describe: say in English what an ayah is about, and Search opens with it. It opens on Recite every time. Not seen on a phone yet.
+- The Recite to find page has two words at the top. Recite works as before. Describe: say in English what an ayah is about, and Search opens with it. It opens on Recite every time. Sent: iPhone f84c21d1, Android e307bdc9. Not seen on a phone yet.
 
 **Listen to count (31 Dec, evening): on the owner's account only**
 - Say dhikr aloud and Durus counts it. A small microphone on the Istighfar and Salawat squares and in the card a long press opens; and one at the top of the morning and evening adhkar, where it counts each one and turns the page.
