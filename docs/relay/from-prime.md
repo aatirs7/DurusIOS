@@ -4,6 +4,11 @@ Updated: 2026-12-31
 
 ## Now
 
+**Wrapped: starting over (31 Dec, afternoon)**
+- The owner did not like the four versions: wants completely new designs, and content that makes sense (no good deeds count, no "14% of the Quran").
+- Three new looks made as a playable preview outside the app: Cut paper, Marbled paint, Silk. All tell one new, shorter story: the surah you came back to, time, what you know by heart, an ayah you saved, words you understand, what is next. Someone who barely used Durus gets five pages with no numbers.
+- Waiting on the owner to pick a look. Then it is built in the app. It stays off until a yes, and can go out any time in January. The entry below about the four versions is out of date.
+
 **Notes from a user, 31 Dec**
 - Surah arrows: the reader's top pill now has an arrow on each side of the name, left for the surah before and right for the one after. Sent from the new laptop: iPhone group 6dd3293c, Android 28f1c315. Not seen on a phone.
 - Rating screen: "I already rated" now sits beside "Maybe later" and ends the ask for good on that phone (owner, 31 Dec). "Maybe later" still brings it back every other day.
