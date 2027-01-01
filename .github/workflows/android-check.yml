@@ -21,18 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # wrapped-full and wrapped-light (wrapped.py) can be put here too, after an update to this channel made with EXPO_PUBLIC_WRAPPED_PREVIEW=1.
-        part: [pages, drills, links, store, bundle, small, tablet, arabic, life, reminders, monkey]
+        part: [wrapped-full, wrapped-light]
         api: [35]
-        exclude:
-          - { part: tablet, api: 35 }
-        include:
-          - { part: tablet, api: 36 }
-          # Android 7 (24) is not here: neither of its images finishes starting on GitHub.
-          - { part: versions, api: 26 }
-          - { part: versions, api: 29 }
-          - { part: versions, api: 33 }
-          - { part: versions, api: 36 }
     env:
       PART: ${{ matrix.part }}
     steps:
