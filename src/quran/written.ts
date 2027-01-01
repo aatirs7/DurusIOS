@@ -11,7 +11,7 @@ import { useFontsReady } from "@/theme/lazyFonts";
 */
 const READS: Record<string, number> = { en: 20, ur: 234 };
 
-const writtenFor = (st: { translationId?: number; spoken?: string }) => READS[st.spoken ?? ""] ?? st.translationId ?? 20;
+export const writtenFor = (st: { translationId?: number; spoken?: string }) => READS[st.spoken ?? ""] ?? st.translationId ?? 20;
 export const useTranslationId = () => usePrefs(writtenFor);
 
 /* A translation chosen by hand wins: a voice that reads another one is turned off. */

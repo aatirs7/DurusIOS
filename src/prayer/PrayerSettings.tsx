@@ -1,17 +1,20 @@
 import { useState } from "react";
-import { Pressable } from "react-native";
+import { Alert, Pressable, View } from "react-native";
 
-import { PRAYER_PLACE_HINT, prayerFooter } from "@/lib/platformWords";
+import { adhanAvailable, remindersAvailable, sendTestAlert } from "@/lib/notifications";
+import { PRAYER_PLACE_HINT, prayerFooter, SYSTEM_SETTINGS } from "@/lib/platformWords";
 import { Field, Segmented } from "@/components/Field";
 import { Group, LinkRow } from "@/components/Group";
 import { Switch } from "@/components/Switch";
 import { Text } from "@/components/Text";
+import { reminderSwitch } from "@/settings/kit";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
 import { hadithWidgetAvailable, liveAvailable } from "@/widgets/sync";
 
 import { canLocate, locate } from "./location";
-import { asrFor, METHODS, methodFor } from "./times";
+import { ALL_FIVE, type AlertSound } from "./alerts";
+import { asrFor, METHODS, methodFor, PRAYER_NAMES } from "./times";
 
 /*
   Prayer times in Settings (owner, 14 Dec): the place, the calculation
@@ -75,6 +78,7 @@ export function PrayerSettings() {
               onChange={(v) => setAsr(v === asrFor(place.country) ? null : v)}
             />
           </Field>
+          {remindersAvailable() ? <PrayerAlerts /> : null}
           {liveAvailable() ? (
             <Field label="Next prayer on the Lock Screen" hint="A countdown, updated each time you open Durus">
               <Switch value={live} onValueChange={setLive} trackColor={sw} />
@@ -83,5 +87,59 @@ export function PrayerSettings() {
         </>
       ) : null}
     </Group>
+  );
+}
+
+/* An alert at each prayer (src/prayer/alerts.ts): on or off, what it sounds like, and for which prayers. */
+function PrayerAlerts() {
+  const theme = useTheme();
+  const on = usePrayer((s) => s.alerts) ?? false;
+  const kept = usePrayer((s) => s.alertSound) ?? "adhan";
+  const sound: AlertSound = kept === "adhan" && !adhanAvailable() ? "phone" : kept;
+  const prayers = usePrayer((s) => s.alertPrayers) ?? ALL_FIVE;
+  const { setAlerts, setAlertSound, setAlertPrayers } = usePrayer.getState();
+  return (
+    <>
+      <Field label="Prayer alerts" hint="When each prayer comes in">
+        <Switch value={on} onValueChange={reminderSwitch(setAlerts)} trackColor={{ true: theme.colors.lapis, false: theme.colors.rule }} />
+      </Field>
+      {on ? (
+        <>
+          <Field label="Sound">
+            <Segmented
+              value={sound}
+              options={[...(adhanAvailable() ? [{ value: "adhan" as AlertSound, label: "Adhan" }] : []), { value: "phone" as AlertSound, label: "Phone" }, { value: "none" as AlertSound, label: "None" }]}
+              onChange={setAlertSound}
+            />
+          </Field>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10 }}>
+            {ALL_FIVE.map((p) => {
+              const has = prayers.includes(p);
+              return (
+                <Pressable
+                  key={p}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: has }}
+                  accessibilityLabel={`Alert for ${PRAYER_NAMES[p]}`}
+                  hitSlop={8}
+                  onPress={() => setAlertPrayers(has ? prayers.filter((x) => x !== p) : [...prayers, p].sort())}
+                  style={{ minHeight: 32, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: has ? theme.colors.lapis : "transparent" }}
+                >
+                  <Text color={has ? "lapis" : "inkFaint"}>{PRAYER_NAMES[p]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <LinkRow
+            label="Hear it now"
+            chevron={false}
+            onPress={async () => {
+              const ok = await sendTestAlert(sound);
+              Alert.alert(ok ? "On its way" : "Could not schedule", ok ? "It will arrive in about five seconds." : `Notifications are not allowed for Durus. Turn them on in ${SYSTEM_SETTINGS}.`);
+            }}
+          />
+        </>
+      ) : null}
+    </>
   );
 }

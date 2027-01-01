@@ -2,6 +2,7 @@ import { usePathname, useRouter, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { onReminderTap } from "@/lib/notifications";
+import { onShortcut } from "@/lib/shortcuts";
 import { useSession } from "@/state/session";
 
 /*
@@ -16,6 +17,8 @@ export function ReminderTaps() {
   const onboarded = useSession((st) => st.onboardedAt) !== null;
   const [to, setTo] = useState<string | null>(null);
   useEffect(() => onReminderTap(setTo), []);
+  /* And the shortcuts under the app icon, which wait in the same way. */
+  useEffect(() => onShortcut(setTo), []);
   useEffect(() => {
     if (!to || !onboarded || path === "/" || path.startsWith("/onboarding") || path.startsWith("/welcome")) return;
     setTo(null);

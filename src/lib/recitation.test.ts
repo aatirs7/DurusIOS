@@ -14,6 +14,7 @@ jest.mock("./wordAudio", () => ({
   prepareSound: jest.fn(),
   pauseAudio: jest.fn(),
   resumeAudio: () => true,
+  audioSounding: () => true,
   /* As the real one does: whoever had the player is told it is gone. */
   stopAudio: () => {
     mockP.stopped += 1;
@@ -31,7 +32,7 @@ import { renderHook, act } from "@testing-library/react-native";
 
 import { usePrefs } from "@/state/prefs";
 
-import { fileTimes, getRecitation, pauseRecitation, playRecitation, resumeRecitation, stopRecitation, timesFor, useRecitedWord, wordAt } from "./recitation";
+import { fileTimes, getRecitation, pauseRecitation, playRecitation, recitationCommand, resumeRecitation, stopRecitation, timesFor, useRecitedWord, wordAt } from "./recitation";
 
 const whole = { url: "whole", seek: true, starts: [0, 3000, 5500, 8500], words: [[1, 0, 400, 2, 400, 2900], [1, 2950, 4000, 2, 4000, 5400], [1, 5500, 8400], [1, 8500, 13000]] };
 const ready = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
@@ -246,5 +247,78 @@ describe("the spoken translation, changed on the way", () => {
     expect(mockP.plays).toEqual(["basmala"]);
     await end();
     expect(mockP.plays).toEqual(["basmala", "file1"]);
+  });
+});
+
+describe("the lock screen and AirPods buttons", () => {
+  const press = (c: Parameters<typeof recitationCommand>[0]) => act(async () => recitationCommand(c));
+
+  it("move inside the one recording, and a late report of the old place changes nothing", async () => {
+    playRecitation("surah", 112, 1, 4, source, { whole: async () => whole });
+    await ready();
+    await at(3200);
+    await press("next");
+    expect(mockP.seeks).toEqual([5500]);
+    expect(getRecitation()?.ayah).toBe(3);
+    await at(3300);
+    expect(getRecitation()?.ayah).toBe(3);
+    await at(5600);
+    await press("previous");
+    expect(mockP.seeks).toEqual([5500, 3000]);
+    await at(5700);
+    expect(getRecitation()?.ayah).toBe(2);
+    await at(3100);
+    await at(5600);
+    expect(getRecitation()?.ayah).toBe(3);
+    expect(mockP.plays).toEqual(["whole"]);
+  });
+
+  it("go from file to file, two quick presses landing on the last one asked for", async () => {
+    playRecitation("surah", 112, 1, 4, source);
+    await ready();
+    await act(async () => {
+      recitationCommand("next");
+      recitationCommand("next");
+    });
+    await ready();
+    expect(getRecitation()?.ayah).toBe(3);
+    expect(mockP.plays).toEqual(["file1", "file3"]);
+  });
+
+  it("stop at the ends, and go round on repeat", async () => {
+    playRecitation("surah", 112, 3, 4, source, { whole: async () => whole });
+    await ready();
+    await at(8600);
+    await press("next");
+    expect(getRecitation()?.ayah).toBe(4);
+    playRecitation("loop", 112, 2, 3, source, { whole: async () => whole });
+    await ready();
+    await press("previous");
+    expect(getRecitation()?.ayah).toBe(3);
+    await press("next");
+    expect(getRecitation()?.ayah).toBe(2);
+  });
+
+  it("next during the basmala starts the first ayah, and only once", async () => {
+    playRecitation("surah", 112, 1, 4, source, { intro: async () => "basmala" });
+    await ready();
+    const end = mockP.end;
+    await press("next");
+    await ready();
+    await act(async () => end());
+    await ready();
+    expect(mockP.plays).toEqual(["basmala", "file1"]);
+  });
+
+  it("toggle pauses and carries on; next while paused plays", async () => {
+    playRecitation("surah", 112, 1, 4, source, { whole: async () => whole });
+    await ready();
+    await press("toggle");
+    expect(getRecitation()?.playing).toBe(false);
+    await press("toggle");
+    expect(getRecitation()?.playing).toBe(true);
+    await press("pause");
+    await press("next");
+    expect(getRecitation()).toMatchObject({ ayah: 2, playing: true });
   });
 });

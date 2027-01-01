@@ -6,7 +6,8 @@ import { asrFor, methodFor, type Place } from "@/prayer/times";
 import { WIDGET_SKIES } from "@/theme/tokens";
 
 import { hadithTimeline } from "./hadith";
-import { dailyHadithLayout, prayerSkyLayout, prayerTimesLayout } from "./layouts";
+import { dailyAyahLayout, dailyHadithLayout, memorizationMapLayout, prayerSkyLayout, prayerTimesLayout } from "./layouts";
+import { ayahTimeline, mapTimeline } from "./quran";
 import { FALLBACK_MARKS, withFallbackColours } from "./splice";
 import { CUSTOM, hadithDress, styled, type WidgetStyle } from "./style";
 
@@ -63,6 +64,8 @@ const SOURCES = {
   times: prayerTimesLayout as unknown as string,
   sky: prayerSkyLayout as unknown as string,
   hadith: dailyHadithLayout as unknown as string,
+  ayah: dailyAyahLayout as unknown as string,
+  map: memorizationMapLayout as unknown as string,
 };
 const NAMES = Object.keys(SOURCES) as (keyof typeof SOURCES)[];
 
@@ -85,7 +88,15 @@ const DESIGNS: [string | null, WidgetStyle | null][] = [
   [CUSTOM, { paint: "ocean", lockTop: "none", lockCircle: "symbol", lockInline: "city", hideNext: true, hideIcon: true, hideCount: true, hideSub: true, hideTitle: true, hideSource: true }],
 ];
 
+let ayahs: { date: Date; props: object }[] = [];
+beforeAll(async () => {
+  ayahs = await ayahTimeline(NOWS[0]);
+});
+const MAPS = [0, 0.05, 0.5, 1].map((v) => ({ cells: Array.from({ length: 114 }, (_, i) => (i % 3 ? v : 0)), surahs: v === 1 ? 76 : 0, ayahs: Math.round(v * 4000) }));
+
 function realProps(name: keyof typeof SOURCES): { at: number; props: unknown }[] {
+  if (name === "ayah") return [...ayahs, ...ayahs.map((e) => ({ ...e, props: { ...e.props, en: "Short, and it fits.", by: "A translation" } }))].flatMap((e, i) => [{ at: e.date.getTime(), props: { ...e.props, ...hadithDress(...DESIGNS[i % DESIGNS.length]) } }]);
+  if (name === "map") return DESIGNS.flatMap(([look, style]) => [...MAPS, ...mapTimeline(NOWS[0]).map((e) => e.props)].map((p) => ({ at: NOWS[0], props: { ...p, ...hadithDress(look, style) } })));
   if (name === "hadith") {
     const bare = hadithTimeline(NOWS[0]).map((e) => ({ at: e.date.getTime(), props: e.props as unknown }));
     /* And as the app sends it: dressed in each design made in the widget studio. */
@@ -145,7 +156,7 @@ describe.each(NAMES)("%s layout, as the string the widget extension runs", (name
     }
   });
 
-  if (name !== "hadith") {
+  if (name === "times" || name === "sky") {
     it.each(FAMILIES)("%s: asks for a place when none is set", (family) => {
       const tree = layout(plain(placeholder(NOWS[0])), { widgetFamily: family, date: new Date(NOWS[0]) });
       check(tree);
@@ -261,4 +272,29 @@ describe("the daily hadith on the Lock Screen", () => {
   it("with nothing stored yet, asks for the app to be opened", () => {
     expect(texts(layout({}, { widgetFamily: "accessoryRectangular" }))).toEqual(["Open Durus for today's hadith"]);
   });
+});
+
+describe("the ayah of the day", () => {
+  const layout = runtime(withFallbackColours(SOURCES.ayah));
+  it.each(["systemSmall", "systemMedium", "systemLarge"])("%s: the Arabic is whole or not there, and the ayah is always named", (family) => {
+    let whole = 0;
+    for (const e of ayahs) {
+      const p = e.props as { ar: string; name: string };
+      const all = texts(layout(plain(p), { widgetFamily: family }));
+      expect(all.some((t) => t.includes(p.name))).toBe(true);
+      if (all.includes(p.ar)) whole++;
+      else expect(all.join("")).not.toMatch(/[\u0600-\u06FF]/);
+    }
+    expect(whole).toBeGreaterThan(family === "systemSmall" ? 3 : 10);
+    expect(ayahs).toHaveLength(30);
+  });
+});
+
+it("the map draws a light for each surah", () => {
+  const layout = runtime(withFallbackColours(SOURCES.map));
+  for (const family of ["systemSmall", "systemMedium", "systemLarge"]) {
+    let lights = 0;
+    walk(layout(plain(MAPS[2]), { widgetFamily: family }), (n) => void (n.type === "Circle" && lights++));
+    expect(lights).toBe(114);
+  }
 });

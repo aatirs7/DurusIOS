@@ -1,3 +1,4 @@
+import "@/lib/refresh";
 import { ClerkProvider } from "@clerk/clerk-expo";
 import { Amiri_400Regular, Amiri_700Bold } from "@expo-google-fonts/amiri";
 import { AmiriQuran_400Regular } from "@expo-google-fonts/amiri-quran";
@@ -52,6 +53,8 @@ import { syncWordGlosses } from "@/data/wordGlosses";
    weekly re-synced records (replaced or deleted when their URL changes). */
 import { keptReciters, syncChosenSurahs, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { refreshPlace } from "@/prayer/location";
+import { useLockScreen } from "@/lib/lockScreen";
+import { usePrayerAlerts } from "@/prayer/usePrayerAlerts";
 import { MAIN_TABS } from "@/lib/fullScreen";
 import { syncMushaf } from "@/quran/mushafText";
 import { dropIndopak, dropOtherReciters, syncAllChapters, syncIndopak } from "@/quran/remote";
@@ -149,6 +152,8 @@ export default function RootLayout() {
   /* Prayer widgets and the Live Activity (build 15 on; a no-op before it). */
   usePrayerWidgets();
   useWatch();
+  usePrayerAlerts();
+  useLockScreen();
   const theme = useTheme();
   const choice = useThemeChoice((s) => s.choice);
   const migration = useDurusMigrations();
