@@ -35,6 +35,11 @@ for SIZE in "40:SE.*40mm" "49:Ultra 3|Ultra 2"; do
     [ -z "$N" ] && continue
     shoot "$U" "$S" "$N" $ARGS </dev/null || FAIL=1
   done < "$(dirname "$0")/screens.txt"
+  # Every ayah set in lines for this watch: none may change, none may be too wide.
+  limit 120 xcrun simctl launch --console-pty --terminate-running-process "$U" $ID -screen measure </dev/null > "$OUT/$S-measure.txt" 2>&1 &
+  for _ in $(seq 1 100); do grep -q MEASURED "$OUT/$S-measure.txt" && break; sleep 1; done
+  cat "$OUT/$S-measure.txt"
+  grep -q "over 0 broken 0" "$OUT/$S-measure.txt" || FAIL=1
   xcrun simctl shutdown "$U"
 done
 for F in "$OUT"/*-*.png; do sips -g pixelWidth -g pixelHeight "$F" | tr '\n' ' '; echo; done

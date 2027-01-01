@@ -1,7 +1,7 @@
 /*
   The next prayer on the watch face. Its id must start with the watch app's id.
-  This folder's name must sort before "watch": the plugin works from last to
-  first, and it puts this inside the watch app only if that exists by then.
+  This folder's name must sort after "watch": the plugin has to make the watch
+  app first, to put this inside it. The watch check fails if it did not.
 */
 /** @type {import('@bacons/apple-targets/app.plugin').Config} */
 module.exports = {
