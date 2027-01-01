@@ -47,7 +47,7 @@ export const PRACTICES: Practice[] = [
   { id: "rawatib", title: "Sunnah rawatib", line: "The sunnah prayers around the obligatory ones.", input: "count", max: 12, schedule: { kind: "daily" }, byDefault: false },
   { id: "tahajjud", title: "Tahajjud", line: "Voluntary prayer in the night, before Fajr.", input: "check", schedule: { kind: "daily" }, byDefault: false },
   { id: "witr", title: "Witr", line: "The odd prayer to close the night.", input: "check", schedule: { kind: "daily" }, byDefault: false },
-  { id: "istighfar", title: "Istighfar", line: "Asking forgiveness. Tap to count.", input: "count", schedule: { kind: "daily" }, byDefault: false },
+  { id: "istighfar", title: "Dhikr", line: "SubhanAllah, Alhamdulillah, Allahu akbar, Astaghfirullah. Tap to count.", input: "count", schedule: { kind: "daily" }, byDefault: false },
   { id: "salawat", title: "Salawat", line: "Sending blessings on the Prophet. Tap to count.", input: "count", schedule: { kind: "daily" }, byDefault: false },
   { id: "sadaqah", title: "Sadaqah", line: "Gave something today. No amounts are kept.", input: "check", schedule: { kind: "daily" }, byDefault: false },
   { id: "family", title: "Family and kin", line: "Time with family, or keeping ties of kinship.", input: "check", schedule: { kind: "daily" }, byDefault: false },

@@ -43,8 +43,8 @@ export const BENEFITS: Record<string, Benefit> = {
     source: "Sunan Abi Dawud 1416",
   },
   istighfar: {
-    why: "The Prophet, peace be upon him, asked Allah's forgiveness more than seventy times a day.",
-    source: "Sahih al-Bukhari 6307",
+    why: "The Prophet, peace be upon him, said that saying SubhanAllah, Alhamdulillah, La ilaha illa Allah and Allahu akbar was dearer to him than all that the sun rises over.",
+    source: "Sahih Muslim 2695",
   },
   salawat: {
     why: "Whoever sends blessings on the Prophet once, Allah sends blessings on them ten times.",

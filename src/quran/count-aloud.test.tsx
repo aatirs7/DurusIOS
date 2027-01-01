@@ -43,7 +43,7 @@ describe("counting aloud in Barakah", () => {
     await render(<Barakah />);
     /* Only on the two that are said. */
     expect(screen.getAllByLabelText(/listen and count/)).toHaveLength(2);
-    await act(async () => void fireEvent.press(screen.getByLabelText("Istighfar, listen and count")));
+    await act(async () => void fireEvent.press(screen.getByLabelText("Dhikr, listen and count")));
     expect(useBarakah.getState().events).toHaveLength(1);
     await act(async () => {
       for (let k = 0; k < 40; k++) mockSaid("takbir");

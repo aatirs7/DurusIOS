@@ -29,7 +29,7 @@ beforeEach(() => {
 describe("listen to count", () => {
   it("counts on from today's number and hands over only what was added", async () => {
     const onDone = jest.fn();
-    await render(<DhikrListen visible title="Istighfar" before={7} onDone={onDone} />);
+    await render(<DhikrListen visible title="Dhikr" before={7} onDone={onDone} />);
     expect(mockTally.start).toHaveBeenCalledTimes(1);
     await say("istighfar", 40);
     expect(screen.getByText("47")).toBeTruthy();
@@ -43,7 +43,7 @@ describe("listen to count", () => {
   });
 
   it("counts any phrase, and says how many of each when there are several", async () => {
-    await render(<DhikrListen visible title="Istighfar" before={0} onDone={() => undefined} />);
+    await render(<DhikrListen visible title="Dhikr" before={0} onDone={() => undefined} />);
     await say("takbir", 34);
     await say("subhan", 33);
     expect(screen.getByText("67")).toBeTruthy();
@@ -52,28 +52,28 @@ describe("listen to count", () => {
 
   it("still hands the count over when it goes away without Done, once", async () => {
     const onDone = jest.fn();
-    const v = await render(<DhikrListen visible title="Istighfar" before={0} onDone={onDone} />);
+    const v = await render(<DhikrListen visible title="Dhikr" before={0} onDone={onDone} />);
     await say("istighfar", 5);
     await act(async () => void v.unmount());
     expect(onDone.mock.calls).toEqual([[5]]);
   });
 
   it("never goes below nothing", async () => {
-    await render(<DhikrListen visible title="Istighfar" before={1} onDone={() => undefined} />);
+    await render(<DhikrListen visible title="Dhikr" before={1} onDone={() => undefined} />);
     for (let k = 0; k < 3; k++) await act(async () => void fireEvent.press(screen.getByLabelText("Take one away")));
     expect(screen.getByText("0")).toBeTruthy();
   });
 
   it("offers the download and does not touch the microphone while the model is not there", async () => {
     mockModel = "missing";
-    await render(<DhikrListen visible title="Istighfar" before={0} onDone={() => undefined} />);
+    await render(<DhikrListen visible title="Dhikr" before={0} onDone={() => undefined} />);
     expect(mockTally.start).not.toHaveBeenCalled();
     expect(screen.getByText("Durus can listen as you recite.")).toBeTruthy();
   });
 
   it("says what to do when the microphone is not allowed", async () => {
     mockTally.phase = "denied";
-    await render(<DhikrListen visible title="Istighfar" before={0} onDone={() => undefined} />);
+    await render(<DhikrListen visible title="Dhikr" before={0} onDone={() => undefined} />);
     expect(screen.getByText(/Allow the microphone for Durus in Settings/)).toBeTruthy();
   });
 });

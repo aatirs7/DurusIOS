@@ -121,10 +121,10 @@ describe("a count on a tile", () => {
   });
   it("is not lost to a tap on the tick, and can be started over and brought back from the card", async () => {
     const screen = await render(<Barakah />);
-    for (let k = 0; k < 5; k++) await act(async () => fireEvent.press(screen.getByLabelText("Istighfar, add one")));
-    await act(async () => fireEvent.press(screen.getByLabelText("Istighfar done")));
+    for (let k = 0; k < 5; k++) await act(async () => fireEvent.press(screen.getByLabelText("Dhikr, add one")));
+    await act(async () => fireEvent.press(screen.getByLabelText("Dhikr done")));
     expect(n()).toBe(6);
-    await act(async () => fireEvent(screen.getByLabelText("Istighfar, add one"), "longPress"));
+    await act(async () => fireEvent(screen.getByLabelText("Dhikr, add one"), "longPress"));
     await act(async () => fireEvent.press(screen.getByLabelText("One less")));
     expect(n()).toBe(5);
     await act(async () => fireEvent.press(screen.getByText("Start over")));
