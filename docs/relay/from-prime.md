@@ -13,6 +13,7 @@ Updated: 2027-01-01
 - The bouquet, chosen by the owner (1 Jan): the last page gathers one flower from each place and ties them. Touch one and it says what it was for. It is the picture to share, with or without their numbers.
 - The hold to grow page has no Next until the flower is grown (owner, 1 Jan). A quiet year's page has nothing to hold, so it goes on as before.
 - "Thank you from Durus!" closes the last page (owner, 1 Jan).
+- Sent to the owner only: iPhone 01a2cfbf, Android 01a2cfc1. The bouquet played on two Android emulators, no crash. Saving the new shared picture was not tried on a phone or emulator.
 - Ideas not built, waiting for the owner: planted seed, hearing the ayah, catching fireflies, letter to yourself, time of day, garden sounds.
 - To release: `wrappedGate.live` true in `src/wrapped/store.ts`, and its test. The garden is already the default.
 
