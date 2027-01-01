@@ -66,6 +66,8 @@ export type BarakahEvent = {
   day: string; // YYYY-MM-DD, local
   practiceId: string;
   value: number;
+  /* The id of the Apple Watch count this event added, so it is added once (src/watch/payload.ts). */
+  watch?: string;
 };
 
 /* ---------- days ---------- */
