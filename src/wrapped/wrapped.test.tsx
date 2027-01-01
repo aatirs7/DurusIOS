@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 
 import { claimFullScreen, resetFullScreen } from "@/lib/fullScreen";
 import { useBarakah } from "@/state/barakah";
@@ -20,6 +20,7 @@ import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
 import { Tiles } from "./Tiles";
 import { TownStory } from "./Town";
 import { Water } from "./Water";
+import { RecapPill, useRecap } from "./RecapPill";
 import { WrappedHost } from "./WrappedHost";
 
 let mockPath = "/home";
@@ -209,7 +210,7 @@ describe("when it comes", () => {
     });
   });
   afterEach(() => {
-    wrappedGate.live = false;
+    wrappedGate.live = true;
     jest.useRealTimers();
   });
   const go = async () => {
@@ -248,6 +249,45 @@ describe("when it comes", () => {
   });
 });
 
-it("is switched off in the app until the owner says yes", () => {
-  expect(wrappedGate.live).toBe(false);
+it("is out for everyone (owner, 1 Jan)", () => {
+  expect(wrappedGate.live).toBe(true);
+});
+
+describe("the way back in, under today's ayah", () => {
+  const began = (at: number | null) =>
+    act(async () => {
+      for (const s of [usePrefs, useTimeSpent, useBarakah, useSession]) (s as unknown as typeof useSession).setState({ _hydrated: true });
+      useSession.setState({ onboardedAt: at });
+      usePrefs.setState({ readLog: {} });
+      useTimeSpent.setState({ days: {}, since: null });
+      useBarakah.setState({ since: null });
+      useWrapped.setState({ seen: false });
+      useWrappedOpen.setState({ open: false });
+    });
+  const there = async (now: Date) => (await renderHook(() => useRecap(now))).result.current;
+  const DEC = new Date(2026, 11, 20).getTime();
+
+  it("is there all January for someone who began in 2026, and for nobody else", async () => {
+    await began(DEC);
+    expect(await there(new Date(2027, 0, 1))).toBe(true);
+    expect(await there(new Date(2027, 0, 31, 23))).toBe(true);
+    expect(await there(new Date(2027, 1, 1))).toBe(false);
+    expect(await there(new Date(2026, 11, 31, 23))).toBe(false);
+    await began(new Date(2027, 0, 1, 0, 5).getTime());
+    expect(await there(new Date(2027, 0, 2))).toBe(false);
+    await began(null);
+    await act(async () => usePrefs.setState({ readLog: { "2026-12-30": [5] } }));
+    expect(await there(new Date(2027, 0, 2))).toBe(true);
+  });
+
+  it("opens their own recap, as often as they like, and then it does not come by itself", async () => {
+    await began(DEC);
+    await render(<RecapPill on />);
+    for (let k = 0; k < 2; k++) {
+      await act(async () => fireEvent.press(screen.getByLabelText("Watch your 2026 recap")));
+      expect(useWrappedOpen.getState()).toMatchObject({ open: true, whose: "mine" });
+      await act(async () => useWrappedOpen.setState({ open: false }));
+    }
+    expect(useWrapped.getState().seen).toBe(true);
+  });
 });

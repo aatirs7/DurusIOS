@@ -48,6 +48,7 @@ import { CHOSEN_GLOW } from "@/theme/tokens";
 import { NameBehind } from "@/gift/NameBehind";
 import { ayahToShow, CHOSEN_MS, useExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
+import { RECAP_H, RecapPill, useRecap } from "@/wrapped/RecapPill";
 import { FONTS } from "@/theme/typography";
 import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
@@ -770,6 +771,9 @@ export default function Home() {
   /* Glitters until it has been opened: today's own by its day, a chosen one by when it was chosen. */
   const todayKey = sent ? sent.at : `${now.toDateString()} ${today.surah}:${today.ayah ?? 0}`;
   const unopened = usePrefs((st) => st._hydrated && st.todayOpened !== todayKey);
+  /* In January, the way back into the 2026 recap, under today's ayah (owner, 1 Jan). */
+  const recap = useRecap(now);
+  const chipsH = CHIP_H + (recap ? space(1.75) + RECAP_H : 0);
   const activeTop = space(1);
   /* The group stays centred while the bar is only tapped, lifting just
      enough to clear the keyboard. Once typing starts the mark and question
@@ -828,8 +832,8 @@ export default function Home() {
         <TopBar title={greetName ? `Assalamu alaikum, ${greetName}` : "Assalamu alaikum"} subtitle={hijri} guide="search" left={<BookmarksButton />} />
         <Animated.View style={spacer} />
         {/* Today's chip, centred in the room above the mark. Glass, so it grows in by scale, never by opacity. */}
-        {!active && idleTop > CHIP_H + space(4) ? (
-          <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - CHIP_H) / 2), alignItems: "center" }}>
+        {!active && idleTop > chipsH + space(recap ? 1 : 4) ? (
+          <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, top: TOP_ROW + Math.round((idleTop - chipsH) / 2), alignItems: "center", gap: space(1.75) }}>
             <Animated.View entering={still ? undefined : ZoomIn.duration(360).easing(Easing.out(Easing.cubic))}>
               <Pressable ref={spot("search.today")} accessibilityRole="button" accessibilityLabel={today.label} onPress={() => {
                   usePrefs.getState().setTodayOpened(todayKey);
@@ -873,6 +877,11 @@ export default function Home() {
                 </Glass>
               </Pressable>
             </Animated.View>
+            {recap ? (
+              <Animated.View entering={still ? undefined : ZoomIn.delay(160).duration(420).easing(Easing.out(Easing.cubic))}>
+                <RecapPill on={onScreen} />
+              </Animated.View>
+            ) : null}
           </View>
         ) : null}
         <Animated.View style={[s.head, head]} pointerEvents={fold ? "none" : "auto"}>

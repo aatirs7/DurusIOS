@@ -1,4 +1,5 @@
 import { useRouter, type Href } from "expo-router";
+import { useState } from "react";
 import { Alert, Linking, Share } from "react-native";
 
 import { Group, LinkRow } from "@/components/Group";
@@ -8,16 +9,15 @@ import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
 import { SettingsPage } from "@/settings/kit";
 import { usePrefs } from "@/state/prefs";
-import { inSeason } from "@/wrapped/figures";
-import { useMayPreview, useWrapped, useWrappedOpen, wrappedGate } from "@/wrapped/store";
+import { openRecap, useRecap } from "@/wrapped/RecapPill";
 
 /* Settings, Help and about: getting help, seeing something again, and what Durus is. */
 export default function HelpSettings() {
   const router = useRouter();
   const resetTips = usePrefs((st) => st.resetTips);
   const devTools = usePrefs((st) => st.devTools);
-  const mayPreview = useMayPreview();
-  const wrappedRow = useWrapped((st) => st.seen) && wrappedGate.live && inSeason(new Date());
+  const [now] = useState(() => new Date());
+  const recap = useRecap(now);
   return (
     <SettingsPage title="Help and about" fallback="/settings">
       <Group>
@@ -58,19 +58,13 @@ export default function HelpSettings() {
             )
           }
         />
-        {/* In January, once it is out: to see it again. */}
-        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: true, style: undefined, whose: "mine" })} /> : null}
+        {/* In January: to see it again. */}
+        {recap ? <LinkRow label="Watch your 2026 recap" chevron={false} onPress={openRecap} /> : null}
       </Group>
       <Group>
         <LinkRow label="About Durus" onPress={() => router.push("/about")} />
         <LinkRow label="Privacy policy" onPress={() => void Linking.openURL("https://durus.space/privacy")} />
       </Group>
-      {/* On the owner's account only (owner, 31 Dec: "Nobody else should be able to"). */}
-      {mayPreview ? (
-        <Group>
-          <LinkRow label="Preview the wrapped" hint="Five versions to pick from" onPress={() => router.push("/wrapped-preview" as Href)} />
-        </Group>
-      ) : null}
       {/* Hidden unless switched on by holding the version in About. All of them here, apart from everyone's settings. */}
       {devTools ? (
         <Group title="Developer">

@@ -67,7 +67,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: adb install app.apk && python3 .github/android-check/${{ startsWith(matrix.part, 'wrapped') && 'wrapped' || contains(fromJSON('["pages","drills","links","store","bundle"]'), matrix.part) && 'tour' || 'more' }}.py
+          script: adb install app.apk && python3 .github/android-check/${{ matrix.part == 'recap' && 'recap' || startsWith(matrix.part, 'wrapped') && 'wrapped' || contains(fromJSON('["pages","drills","links","store","bundle"]'), matrix.part) && 'tour' || 'more' }}.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

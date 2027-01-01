@@ -45,9 +45,7 @@ export const useWrappedOpen = create<{ open: boolean; style?: WrappedStyle; whos
 export const useMayPreview = () => useExtras((s) => s.gift?.role === "giver") || process.env.EXPO_PUBLIC_WRAPPED_PREVIEW === "1";
 
 /*
-  Off until the owner has seen it and said yes. While it is off nobody gets it,
-  whatever the date; the developer row in Settings still opens it. Turning it
-  on has to reach phones before the first of January anywhere, which is 10:00
-  UTC on 31 December. An object, so a test can turn it on.
+  Out for everyone since 1 January 2027 (owner: "go ahead release it"). Off,
+  nobody gets it, whatever the date. An object, so a test can turn it off.
 */
-export const wrappedGate = { live: false };
+export const wrappedGate = { live: true };
