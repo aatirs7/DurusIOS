@@ -17,7 +17,7 @@ import { Fade } from "./bits";
 
 /* How long each step stays before the next: long enough to be read. */
 const STEP_MS = 270;
-/* The steps go by for as long as the flower is held, and the flower grows with them. */
+/* The steps go by for as long as the flower is held, and the flower grows with them. Not cancelable: a thumb that drifts would otherwise hand its touch to the wind. */
 export function Grow<T>({ steps, size, still, ground, on, children }: { steps: T[]; size: number; still: boolean; ground: string; on: string; /* `done` once the last step is there. */ children: (step: T | null, done: boolean) => ReactNode }) {
   const ms = steps.length * STEP_MS;
   const at = (share: number) => (share >= 1 ? steps.length - 1 : Math.min(steps.length - 1, Math.floor(share * steps.length)));
@@ -58,7 +58,7 @@ export function Grow<T>({ steps, size, still, ground, on, children }: { steps: T
   const done = share >= 1;
   return (
     <View style={{ alignItems: "center", gap: space(1.5), alignSelf: "stretch" }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={done ? "A flower, grown" : "Hold to grow it"} onPressIn={start} onPressOut={stop} onAccessibilityTap={all} accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={all} hitSlop={20} style={{ width: size, height: size }}>
+      <Pressable cancelable={false} accessibilityRole="button" accessibilityLabel={done ? "A flower, grown" : "Hold to grow it"} onPressIn={start} onPressOut={stop} onAccessibilityTap={all} accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={all} hitSlop={20} style={{ width: size, height: size }}>
         <Animated.View pointerEvents="none" style={st}>
           <PageBloom pageKey="read" size={size} still={still} />
         </Animated.View>

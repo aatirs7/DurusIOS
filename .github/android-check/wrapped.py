@@ -20,7 +20,7 @@ NEXT = (0.5, 0.92, 0.5, 0.92, 60)
 DOOR = (0.74, 0.92, 0.74, 0.92, 60)
 # Each one: its place in the list, what is done on a page before moving on, and how many pages.
 PLAY = {
-    "garden": (0.153, [(0.3, 0.3, 0.3, 0.3, 60), (0.5, 0.35, 0.5, 0.35, 1800), (0.7, 0.35, 0.4, 0.45, 500), NEXT], 6),
+    "garden": (0.153, [(0.3, 0.7, 0.6, 0.71, 400), NEXT], 11),
     "guess": (0.251, [(0.5, 0.7, 0.55, 0.5, 600), (0.5, 0.55, 0.5, 0.55, 60), NEXT, NEXT], 6),
     "road": (0.348, [(0.8, 0.55, 0.3, 0.55, 500), (0.4, 0.7, 0.4, 0.7, 60), NEXT], 5),
     "kind": (0.446, [(0.5, 0.7, 0.5, 0.45, 600), (0.42, 0.7, 0.5, 0.45, 600), (0.5, 0.92, 0.5, 0.92, 1600), NEXT], 7),
@@ -36,6 +36,9 @@ for scale in ("window_animation_scale", "transition_animation_scale", "animator_
 adb("shell", "am", "force-stop", PKG)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120)
 time.sleep(12)
+
+# The garden was picked (owner, 31 Dec), so only it is played; take this line out to play them all.
+PLAY = {"garden": PLAY["garden"]}
 
 for name, (row, play, pages) in PLAY.items():
     adb("shell", "am", "force-stop", PKG)
@@ -61,6 +64,15 @@ for name, (row, play, pages) in PLAY.items():
             time.sleep(1.2)
         time.sleep(1.5)
         shot(f"{name}-{page}")
+        # The flower that is held, and one of the four that are picked.
+        if name == "garden" and page == 2:
+            swipe(0.5, 0.34, 0.51, 0.345, 5500)
+            time.sleep(1)
+            shot("garden-grown")
+        if name == "garden" and page == (7 if PART == "wrapped-full" else 6):
+            swipe(0.7, 0.43, 0.7, 0.43, 60)
+            time.sleep(2.5)
+            shot("garden-picked")
         if not alive(f"{name}, page {page}"):
             break
     if name == "doors":

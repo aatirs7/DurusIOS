@@ -600,19 +600,24 @@ const AIR: Partial<Record<PageKey, { kind: Kind; n: number; colors: string[] }>>
   wish: { kind: "firefly", n: 15, colors: ["#FFF0A6", "#D6FFC0"] },
 };
 
+/* What a worklet may branch on is a number. */
+const KIND = { petal: 0, butterfly: 1, firefly: 2 } as const;
+const MOVE = { still: 0, drift: 1, hang: 2, wind: 3, float: 4, shine: 5 } as const;
+
 function Mote({ k, kind, color, t, w, h, still }: { k: number; kind: Kind; color: string; t: SharedValue<number>; w: number; h: number; still: boolean }) {
+  const sort = KIND[kind];
   const a = rnd(k, 41);
   const b = rnd(k, 42);
   const s = kind === "petal" ? 9 + 5 * b : kind === "butterfly" ? 20 + 6 * b : 22 + 14 * b;
   const st = useAnimatedStyle(() => {
     /* Without motion each rests where it is a little way in. */
     const now = still ? 4 + k : t.value;
-    if (kind === "petal") {
+    if (sort === 0) {
       const q = (now * (0.055 + 0.03 * b) + a) % 1;
       const fade = Math.min(1, Math.min(q * 8, (1 - q) * 5));
       return { opacity: fade * 0.9, transform: [{ translateX: w * (1.02 - 1.05 * b - 0.3 * q) + Math.sin(now * 0.9 + k * 2) * 16 }, { translateY: h * (0.16 + 0.76 * q) }, { rotate: `${now * 46 + k * 60}deg` }, { scaleX: 0.55 + 0.45 * Math.cos(now * 1.3 + k) }] };
     }
-    if (kind === "butterfly") {
+    if (sort === 1) {
       /* A wide, wandering round over the plants. */
       const p = now * (0.17 + 0.05 * b) + a * 6.28;
       return { opacity: 1, transform: [{ translateX: w * (0.5 + 0.42 * Math.sin(p)) - s / 2 }, { translateY: h * (0.79 + 0.045 * Math.sin(p * 2.3 + k) + 0.008 * Math.sin(now * 3 + k)) }, { rotate: `${14 * Math.cos(p)}deg` }, { scaleX: 0.32 + 0.68 * Math.abs(Math.cos(now * 5.2 + k)) }] };
@@ -668,6 +673,7 @@ const Painted = memo(function Painted({ k, n, w, h, dark }: { k: PageKey; n: num
 
 function LayerView({ k, n, i, at, t, gust, w, h, dark, still }: { k: PageKey; n: number; i: number; at: SharedValue<number>; t: SharedValue<number>; gust: SharedValue<number>; w: number; h: number; dark: boolean; still: boolean }) {
   const { move, top, by = 1 } = PLACES[k]![n];
+  const how = MOVE[move];
   const st = useAnimatedStyle(() => {
     const off = Math.min(1, Math.abs(at.value - i));
     const now = still ? 0 : t.value + n * 1.7 + i;
@@ -679,21 +685,21 @@ function LayerView({ k, n, i, at, t, gust, w, h, dark, still }: { k: PageKey; n:
     let sx = 1;
     let sy = 1;
     let o = Math.max(0, 1 - off);
-    if (move === "drift") x = Math.sin(now * 0.16) * 30 * by + gust.value * 14;
-    if (move === "hang") {
+    if (how === 1) x = Math.sin(now * 0.16) * 30 * by + gust.value * 14;
+    if (how === 2) {
       lean = (Math.sin(now * 0.9) * 1.6 + gust.value * 9) * by;
       y = -off * 30 + Math.sin(now * 0.7) * 1.5;
     }
-    if (move === "wind") {
+    if (how === 3) {
       /* Long breaths with short ones in them, and a finger's push on top. */
       lean = (Math.sin(now * 0.8) * 1.5 + Math.sin(now * 2.1) * 0.55 - gust.value * 9) * by;
       sy = 1 - off * 0.35;
     }
-    if (move === "float") {
+    if (how === 4) {
       y = rise + Math.sin(now * 0.9) * 3;
       x = Math.sin(now * 0.5) * 4 + gust.value * 9;
     }
-    if (move === "shine") {
+    if (how === 5) {
       sx = 1 + 0.07 * Math.sin(now * 1.3) + 0.03 * Math.sin(now * 3.1);
       o *= 0.72 + 0.28 * Math.sin(now * 1.9);
     }

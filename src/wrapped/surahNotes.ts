@@ -86,7 +86,7 @@ export const SURAH_NOTES: readonly string[] = [
   "Ayahs 8 and 9 speak of people who give away food they love, and want no thanks for it.",
   "One line comes back ten times, a warning to those who deny that Day.",
   "It opens with a question, then points to the earth, the mountains, our sleep and the sky.",
-  "Ayahs 40 and 41 promise the Garden to whoever feared standing before their Lord and held back.",
+  "Ayahs 40 and 41 promise the Garden to whoever feared standing before their Lord and resisted their desires.",
   "It begins with a blind man who came to learn.",
   "It says \u201cwhen\u201d twelve times before it says what will happen, in ayah 14.",
   "Ayahs 10 to 12 speak of the noble ones who watch over us and write down what we do.",
