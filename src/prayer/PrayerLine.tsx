@@ -5,7 +5,6 @@ import Svg, { Path } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
-import { useExtras } from "@/state/extras";
 import { usePrayer } from "@/state/prayer";
 import { useTheme } from "@/theme/useTheme";
 
@@ -24,8 +23,6 @@ export function PrayerLine() {
   const day = usePrayerDay();
   const theme = useTheme();
   const router = useRouter();
-  /* On the owner's phone first (owner, 1 Jan: "push the ota to me"). Drop this to release it. */
-  const qibla = useExtras((s) => s.gift?.role === "giver");
   const setPlace = usePrayer((s) => s.setPlace);
   const [state, setState] = useState<"idle" | "busy" | "denied" | "failed">("idle");
   const find = useCallback(async () => {
@@ -70,7 +67,6 @@ export function PrayerLine() {
         </Text>
       </Pressable>
       {/* The Qibla finder (owner, 1 Jan: here, where the next prayer is). */}
-      {qibla ? (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Find the Qibla"
@@ -85,7 +81,6 @@ export function PrayerLine() {
           Qibla
         </Text>
       </Pressable>
-      ) : null}
       </View>
     );
   }
