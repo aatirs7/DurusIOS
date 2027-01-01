@@ -74,7 +74,7 @@ function made(): Handles | null {
   return handles;
 }
 
-function settings(): { place: Place; method: Method; asr: AsrRule } | null {
+export function prayerSettings(): { place: Place; method: Method; asr: AsrRule } | null {
   const st = usePrayer.getState();
   if (!st.place) return null;
   return { place: st.place, method: st.method ?? methodFor(st.place.country), asr: st.asr ?? asrFor(st.place.country) };
@@ -214,7 +214,7 @@ async function syncOnce(now: number): Promise<void> {
   /* The Barakah log must be loaded, or the dots would be written blank over real marks. */
   if (!useBarakah.getState()._hydrated) return;
   await takeWidgetTaps(h);
-  const s = settings();
+  const s = prayerSettings();
   const events = useBarakah.getState().events;
   const tz = zone();
   const withMarks = (date: Date, props: PrayerProps): { date: Date; props: PrayerProps } => {
@@ -255,7 +255,7 @@ async function syncOnce(now: number): Promise<void> {
 */
 async function syncLive(now: number): Promise<void> {
   const h = made();
-  const s = settings();
+  const s = prayerSettings();
   if (!h) return;
   const on = usePrayer.getState().live && s !== null;
   let running: ReturnType<Handles["live"]["getInstances"]> = [];

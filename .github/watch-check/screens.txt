@@ -1,0 +1,19 @@
+home -screen home -sample YES
+empty -screen home
+list -screen list -sample YES
+fatihah -screen read -surah 1
+baqara-282-top -screen read -surah 2 -ayah 282
+baqara-282-middle -screen read -surah 2 -ayah 282 -skip 14
+baqara-282-end -screen read -surah 2 -ayah 282 -skip 32
+pause-sign -screen read -surah 2 -ayah 2
+sajda -screen read -surah 7 -ayah 206
+low-marks -screen read -surah 50 -ayah 7 -skip 3
+close-marks -screen read -surah 35 -ayah 43 -skip 2
+high-marks -screen read -surah 43 -ayah 58
+last-ayah -screen read -surah 2 -ayah 286
+last -screen read -surah 114 -ayah 1
+dhikr -screen dhikr -sample YES -count 32
+dhikr-large -screen dhikr -sample YES -count 1284
+prayer -screen prayer -sample YES
+prayer-empty -screen prayer
+faces -screen faces

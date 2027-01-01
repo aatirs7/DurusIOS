@@ -1,0 +1,18 @@
+Pod::Spec.new do |s|
+  s.name           = 'DurusWatchLink'
+  s.version        = '1.0.0'
+  s.summary        = 'Passes JSON between Durus on iPhone and on Apple Watch.'
+  s.license        = 'UNLICENSED'
+  s.author         = 'Durus'
+  s.homepage       = 'https://durus.space'
+  s.platforms      = { :ios => '15.1' }
+  s.swift_version  = '5.9'
+  s.source         = { :path => '.' }
+  s.static_framework = true
+
+  s.dependency 'ExpoModulesCore'
+  s.frameworks     = 'WatchConnectivity'
+
+  s.source_files = '**/*.swift'
+  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
+end

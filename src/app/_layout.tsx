@@ -67,6 +67,7 @@ import { useStorageStuck } from "@/state/safeStorage";
 import { useSession } from "@/state/session";
 import { useThemeChoice } from "@/state/theme";
 import { usePrayerWidgets } from "@/widgets/usePrayerWidgets";
+import { useWatch } from "@/watch/useWatch";
 import { tokenCache } from "@/lib/tokenCache";
 import { useLaunchUpdate } from "@/lib/launchUpdate";
 import { useLiveUpdates, useUpdateSplash } from "@/lib/updates";
@@ -151,6 +152,7 @@ async function startAgain(): Promise<void> {
 export default function RootLayout() {
   /* Prayer widgets and the Live Activity (build 15 on; a no-op before it). */
   usePrayerWidgets();
+  useWatch();
   usePrayerAlerts();
   useLockScreen();
   const theme = useTheme();
