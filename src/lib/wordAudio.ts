@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 import { clockMs } from "./listenSpeed";
+import { nextBuild } from "./nextBuild";
 
 /*
   Word audio for the Quranic Words track: the capability check, and nothing
@@ -86,6 +87,7 @@ type Player = {
   /* Speed, keeping the pitch (expo-audio corrects it unless told not to). */
   setPlaybackRate?(rate: number, pitchCorrectionQuality?: "low" | "medium" | "high"): void;
   playbackRate?: number;
+  setActiveForLockScreen?(active: boolean, about?: object, options?: object): void;
 };
 type Audio = typeof import("expo-audio");
 
@@ -181,10 +183,57 @@ export function newBuild(): boolean {
   }
 }
 
-async function playbackMode(audio: Audio) {
+/*
+  The lock screen and AirPods buttons (January build, iPhone). iOS shows them
+  only for an app whose sound does not mix with others', so a recitation asks
+  for that there, and everything else (a word, a clip) mixes as before. What
+  the buttons do is decided in src/lib/recitation.ts.
+*/
+export type LockScreen = { title: string; artist: string; next: boolean; previous: boolean };
+export type LockCommand = "play" | "pause" | "toggle" | "next" | "previous";
+let lock: LockScreen | null = null;
+let onCommand: ((c: LockCommand) => void) | null = null;
+const heard = new WeakSet<Player>();
+export const lockScreenReady = () => Platform.OS === "ios" && nextBuild();
+
+function showLock() {
+  const p = player;
+  if (!p?.setActiveForLockScreen || !lockScreenReady()) return;
+  try {
+    if (!heard.has(p)) {
+      heard.add(p);
+      (p as unknown as { addListener(e: string, f: (s: { command?: LockCommand }) => void): Sub }).addListener("remoteCommand", (e) => {
+        if (p === player && e.command) onCommand?.(e.command);
+      });
+    }
+    if (lock) p.setActiveForLockScreen(true, { title: lock.title, artist: lock.artist }, { remoteEvents: true, showNext: lock.next, showPrevious: lock.previous });
+    else p.setActiveForLockScreen(false);
+  } catch {
+    /* It plays without them. */
+  }
+}
+export function setLockScreen(next: LockScreen | null) {
+  if (next === lock || (next && lock && next.title === lock.title && next.artist === lock.artist && next.next === lock.next && next.previous === lock.previous)) return;
+  lock = next;
+  showLock();
+}
+export function onLockCommand(f: (c: LockCommand) => void) {
+  onCommand = f;
+}
+/* Whether sound is coming out now: a phone call stops it without telling anyone here. */
+export function audioSounding(): boolean {
+  return player?.playing === true;
+}
+
+/* How the session was last set: alone, or mixing with other apps. */
+let alone = false;
+const wantsAlone = (id: string | undefined) => id === "recitation" && lockScreenReady();
+
+async function playbackMode(audio: Audio, byItself: boolean) {
   const base = { playsInSilentMode: true, allowsRecording: false, shouldPlayInBackground: newBuild(), shouldRouteThroughEarpiece: false };
   await audio.setAudioModeAsync({ ...base, interruptionMode: "doNotMix" }).catch(() => undefined);
-  await audio.setAudioModeAsync({ ...base, interruptionMode: "mixWithOthers" }).catch(() => undefined);
+  if (!byItself) await audio.setAudioModeAsync({ ...base, interruptionMode: "mixWithOthers" }).catch(() => undefined);
+  alone = byItself;
 }
 
 /* Drop the current sound's timers and listeners; silence it unless a new sound is about to replace it. */
@@ -283,6 +332,8 @@ export function startSound(url: string, o: Start = {}): boolean {
   const audio = lib();
   if (!audio || micOpen) return false;
   /* The mode has to be set first: silence the old sound now rather than let it run on meanwhile. */
+  const byItself = wantsAlone(o.owner?.id);
+  if (byItself !== alone) dirty = true;
   halt(o.owner?.id ?? null, !dirty);
   owner = o.owner ?? null;
   const my = gen;
@@ -303,6 +354,8 @@ export function startSound(url: string, o: Start = {}): boolean {
         player.replace(url);
       }
       const p = player;
+      /* The buttons follow the sound from one player to the other. */
+      if (lock) showLock();
       /* Shared, so a loop left on would play the next sound for ever. */
       if (p.loop || o.loop) p.loop = o.loop === true;
       rate = speed;
@@ -456,7 +509,7 @@ export function startSound(url: string, o: Start = {}): boolean {
     }
   };
   if (dirty) {
-    void playbackMode(audio).then(() => {
+    void playbackMode(audio, byItself).then(() => {
       dirty = false;
       go();
     });
@@ -526,7 +579,7 @@ export function resumeAudio(): boolean {
     }
   };
   if (dirty) {
-    void playbackMode(audio).then(() => {
+    void playbackMode(audio, wantsAlone(owner?.id)).then(() => {
       dirty = false;
       go();
     });

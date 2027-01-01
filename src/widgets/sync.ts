@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 
 import { asrFor, methodFor, type AsrRule, type Method, type Place } from "@/prayer/times";
 import { momentAt, placeholder, timeline } from "@/prayer/timeline";
@@ -6,9 +7,13 @@ import { dayKey } from "@/lib/time";
 import { useBarakah } from "@/state/barakah";
 import { WIDGET_LOOKS } from "@/theme/tokens";
 import { usePrayer } from "@/state/prayer";
+import { usePrefs } from "@/state/prefs";
+import { useQuranStatus } from "@/state/quranStatus";
+import { nextBuild } from "@/lib/nextBuild";
 
 import { dayNumber, hadithTimeline } from "./hadith";
-import { dailyHadithLayout, nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
+import { ayahTimeline, mapTimeline } from "./quran";
+import { dailyAyahLayout, dailyHadithLayout, memorizationMapLayout, nextPrayerActivity, prayerSkyLayout, prayerTimesLayout, type PrayerProps } from "./layouts";
 import { marksFor, widgetTaps } from "./marks";
 import { withFallbackColours } from "./splice";
 import { byFamily, CUSTOM, designFor, hadithDress, styled } from "./style";
@@ -186,11 +191,11 @@ export function syncHadithWidget(now: number = Date.now()): void {
 }
 
 /* Brings the widgets and the Live Activity up to date. Safe to call often. */
-export function syncPrayerWidgets(now?: number): void {
+export function syncPrayerWidgets(now?: number): Promise<void> {
   syncHadithWidget(now ?? Date.now());
   if (running) {
     again = true;
-    return;
+    return running;
   }
   running = (async () => {
     do {
@@ -200,6 +205,7 @@ export function syncPrayerWidgets(now?: number): void {
   })().finally(() => {
     running = null;
   });
+  return running;
 }
 
 async function syncOnce(now: number): Promise<void> {
@@ -279,6 +285,40 @@ export function liveAvailable(): boolean {
 }
 
 /* The widget studio, open to everyone with widgets (owner, 19 Dec: "let's launch widget studio and the announcement"). */
+/*
+  The ayah of the day and the memorization map, in the widget extension from
+  the January build. Each is written when what it shows has changed.
+*/
+const extra: Partial<Record<"DailyAyah" | "MemorizationMap", { widget: InstanceType<WidgetsModule["Widget"]>; was: string }>> = {};
+
+function write(kind: "DailyAyah" | "MemorizationMap", layout: unknown, entries: { date: Date; props: object }[]): void {
+  const w = widgets();
+  if (!w) return;
+  const was = JSON.stringify(entries.map((e, i) => [i ? e.date.getTime() : 0, e.props]));
+  const had = extra[kind];
+  if (had?.was === was) return;
+  const widget = had?.widget ?? w.createWidget(kind, withFallbackColours(layout as string) as never);
+  widget.updateTimeline(entries as never);
+  extra[kind] = { widget, was };
+}
+
+export async function syncExtraWidgets(now: number = Date.now()): Promise<void> {
+  if (!nextBuild() || Platform.OS !== "ios" || !widgets()) return;
+  const dress = hadithDress(widgetPick(), usePrayer.getState().widgetStyle ?? null);
+  try {
+    if (useQuranStatus.getState()._hydrated) write("MemorizationMap", memorizationMapLayout, mapTimeline(now).map((e) => ({ date: e.date, props: { ...e.props, ...dress } })));
+  } catch {
+    /* It keeps its last entries. */
+  }
+  try {
+    if (!usePrefs.getState()._hydrated) return;
+    const entries = await ayahTimeline(now);
+    write("DailyAyah", dailyAyahLayout, entries.map((e) => ({ date: e.date, props: { ...e.props, ...dress } })));
+  } catch {
+    /* It keeps its last entries. */
+  }
+}
+
 export function studioOpen(): boolean {
   return widgetsAvailable();
 }

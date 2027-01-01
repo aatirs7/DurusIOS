@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { marginMs, speedOf } from "@/lib/listenSpeed";
-import { endAudioLoop, pauseAudio, playThen, prepareSound, resumeAudio, seekAudio, setAudioRate, stopAudio, stopAudioAt } from "@/lib/wordAudio";
+import { audioSounding, endAudioLoop, pauseAudio, playThen, prepareSound, resumeAudio, seekAudio, setAudioRate, stopAudio, stopAudioAt, type LockCommand } from "@/lib/wordAudio";
 import { usePrefs } from "@/state/prefs";
 
 /*
@@ -41,6 +41,8 @@ let pending: (() => void) | null = null;
 let relap: (() => void) | null = null;
 /* The translation aloud was turned on, off or to another voice: the run goes on from where it is (owner, 29 Dec: it began again). */
 let revoice: (() => void) | null = null;
+/* One ayah on or back, for the lock screen and AirPods. */
+let hop: ((by: 1 | -1) => void) | null = null;
 const listeners = new Set<() => void>();
 
 /*
@@ -126,6 +128,13 @@ function set(next: Recitation | null) {
   state = next;
   if (!next) word = undefined;
   for (const f of listeners) f();
+}
+
+/* Told whenever what is being recited changes. */
+export function onRecitation(f: (at: Recitation | null) => void): () => void {
+  const tell = () => f(state);
+  listeners.add(tell);
+  return () => void listeners.delete(tell);
 }
 
 export function getRecitation(): Recitation | null {
@@ -237,6 +246,8 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   let now: "ayah" | "said" | "whole" | null = null;
   /* Moves on with every sound, so the end of one already left is let go. */
   let turn = 0;
+  /* Moved by a button: places still reported from where it was are let go for a moment. */
+  let moved: { from: number; to: number; at: number } | null = null;
   relap = null;
   const end = () => {
     if (my !== run) return;
@@ -268,8 +279,9 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   };
 
   const step = async (ayah: number) => {
+    const mine = turn;
     const sound = await source(ayah).catch(() => null);
-    if (my !== run) return;
+    if (my !== run || mine !== turn) return;
     /* A voice with no files of its own, whose translation was turned off while this was asked for. */
     if (!sound && spoke && !voice && fits(recording, ayah)) return whenPlaying(() => playWhole(recording!, ayah));
     if (!sound) return end();
@@ -310,8 +322,9 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
     if (to === null) return done();
     /* The translation was turned off on the way: back into the one recording, which does not cut between ayahs. */
     if (!spoke || voice || !whole) return void step(to);
+    const mine = turn;
     const go = (w: WholeSurah | null) => {
-      if (my !== run) return;
+      if (my !== run || mine !== turn) return;
       if (voice || !fits(w, to)) return void step(to);
       if (state && !state.playing) set({ ...state, ayah: to, speaking: undefined });
       whenPlaying(() => playWhole(w, to));
@@ -399,6 +412,11 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
       ...(!loop && next !== Infinity ? { stopAt: ownEnd(w) } : {}),
       onTime: (ms) => {
         if (my !== run || mine !== turn || !state) return;
+        if (moved) {
+          const there = ms >= moved.from - 400 && ms < moved.to;
+          if (!there && Date.now() - moved.at < TURN_WAIT_MS) return;
+          moved = null;
+        }
         const speed = recitationSpeed();
         if (ms < turnAt(next, speed)) turned = 0;
         else if (loop && !voice) {
@@ -490,6 +508,36 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
   };
   revoice = () => void change();
 
+  hop = (by) => {
+    if (my !== run || !state) return;
+    const here = state.ayah;
+    /* The basmala before it: on, to the first ayah. */
+    if (here === 0 && by < 0) return;
+    let to = here === 0 ? from : here + by;
+    if (to > last) {
+      if (!loop) return;
+      to = from;
+    } else if (to < from) to = loop ? last : from;
+    pending = null;
+    const w = fits(recording, to) ? recording : null;
+    if (now === "whole" && w?.seek) {
+      moved = { from: w.starts[to - 1], to: w.starts[to] ?? Infinity, at: Date.now() };
+      word = wordAt(w.words?.[to - 1], 0);
+      set({ ...state, ayah: to, playing: true });
+      stopAudioAt(voice ? ayahEnd(w, to) : ownEnd(w));
+      seekAudio(w.starts[to - 1]);
+      resumeAudio();
+      return;
+    }
+    turn++;
+    now = null;
+    pauseAudio();
+    word = 1;
+    set({ ...state, ayah: to, playing: true, speaking: undefined });
+    if (w && !voice) playWhole(w, to);
+    else void step(to);
+  };
+
   const start = async () => {
     if (aloud && usePrefs.getState().spoken) await change();
     if (my !== run) return;
@@ -499,14 +547,16 @@ export function playRecitation(mode: Recitation["mode"], surah: number, from: nu
       ? (only ? getWhole() : Promise.race([getWhole(), new Promise<null>((r) => setTimeout(() => r(null), WHOLE_WAIT_MS))])).then((w) => (fits(w, from) ? w : null))
       : Promise.resolve(null);
     const opening = intro ? await intro().catch(() => null) : null;
-    if (my !== run) return;
+    /* `turn` has moved on: a button already took it further. */
+    if (my !== run || turn) return;
     const main = async () => {
       const w = await wholeSoon;
-      if (my !== run) return;
+      if (my !== run || turn) return;
       whenPlaying(() => (w && !voice ? playWhole(w) : void step(from)));
     };
     if (!opening) return void main();
     whenPlaying(() => {
+      if (turn) return;
       if (!playOnce(opening, () => void main(), follow(0))) return end();
       /* What follows the basmala loads while it plays. */
       ready(wholeSoon.then((w) => w?.url ?? source(from)));
@@ -530,6 +580,15 @@ export function resumeRecitation() {
     return go();
   }
   if (resumeAudio()) set({ ...state, playing: true });
+}
+
+/* A button on the lock screen or AirPods. After a phone call the sound has stopped though nobody paused it here, so play starts it again. */
+export function recitationCommand(c: LockCommand) {
+  if (!state) return;
+  if (c === "next" || c === "previous") return hop?.(c === "next" ? 1 : -1);
+  if (c === "pause" || (c === "toggle" && state.playing && audioSounding())) return pauseRecitation();
+  if (state.playing) resumeAudio();
+  else resumeRecitation();
 }
 
 /* A new speed chosen while something plays, or is paused: it goes on from where it is. */

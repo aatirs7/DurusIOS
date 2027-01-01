@@ -697,3 +697,135 @@ export const dailyHadithLayout = (p: HadithWidgetProps, env: WidgetEnvironment) 
     return <Text>Open Durus</Text>;
   }
 };
+
+/* ---------- Ayah of the day (January build) ---------- */
+
+/*
+  The same well loved ayah Search shows that day. Quran text is never cut
+  short: where the ayah does not fit the widget, the widget names it and a tap
+  opens it. The translation is there only when it fits whole too. `letters`
+  counts the Arabic without its marks, which take no width.
+*/
+export type AyahWidgetProps = HadithWidgetProps & { ar?: string; letters?: number; en?: string; by?: string; name?: string; link?: string };
+
+export const dailyAyahLayout = (p: AyahWidgetProps, env: WidgetEnvironment) => {
+  "widget";
+  try {
+    const has = !!(p && p.ar && p.name);
+    const fam = env ? env.widgetFamily : "";
+    const name = has ? String(p.name) : "Open Durus for today's ayah";
+    const link = (p && p.link) || "durus://";
+    const en = has && p.en ? String(p.en) : "";
+    if (fam === "accessoryInline") return <Text>{name}</Text>;
+    if (fam !== "systemSmall" && fam !== "systemMedium" && fam !== "systemLarge") {
+      if (fam === "accessoryCircular") return <Text modifiers={[font({ size: 11, weight: "semibold" }), multilineTextAlignment("center")]}>{name}</Text>;
+      return (
+        <VStack modifiers={[widgetURL(link)]} alignment="leading" spacing={1}>
+          <Text modifiers={[font({ size: 14, weight: "semibold" }), lineLimit(1)]}>{name}</Text>
+          {has ? <Text modifiers={[font({ size: 12 }), lineLimit(3)]}>{en && en.length <= 72 ? en : "Ayah of the day. Tap to read."}</Text> : null}
+        </VStack>
+      );
+    }
+    const sky = (p && p.look && p.looks && p.looks[p.look]) || (p && p.pick && p.looks && p.looks[p.pick]) || (p && p.sky) || { top: "@sky.top@", low: "@sky.low@", ink: "@sky.ink@", soft: "@sky.soft@", glow: "@sky.glow@" };
+    const fx = (p && p.fx) || {};
+    const small = fam === "systemSmall";
+    const large = fam === "systemLarge";
+    const n = (p && p.letters) || 0;
+    const size = !has ? 0 : small ? (n <= 24 ? 19 : 0) : large ? (n <= 40 ? 30 : n <= 75 ? 25 : n <= 110 ? 21 : n <= 160 ? 18 : 0) : n <= 24 ? 25 : n <= 42 ? 20 : n <= 72 ? 17 : 0;
+    const room = large ? (n <= 75 ? 230 : n <= 110 ? 150 : 0) : small ? 0 : n <= 24 ? 110 : n <= 42 ? 80 : 0;
+    const shown = size > 0 && en && en.length <= room;
+    return (
+      <ZStack modifiers={[widgetURL(link)]}>
+        <Rectangle
+          modifiers={[
+            foregroundStyle({
+              type: "linearGradient",
+              colors: [sky.top, fx.blend === "solid" ? sky.top : sky.low],
+              startPoint: { x: fx.blend === "slant" ? 0 : 0.5, y: 0 },
+              endPoint: { x: fx.blend === "slant" ? 1 : 0.5, y: 1 },
+            }),
+          ]}
+        />
+        {fx.motif && fx.motif !== "hour" ? <Image systemName={fx.motif as never} size={large ? 170 : 104} color={sky.glow} modifiers={[opacity(fx.strong ? 0.26 : 0.13)]} /> : null}
+        <VStack spacing={large ? 10 : 4} modifiers={[padding({ all: small ? 10 : 14 })]}>
+          {size > 0 ? <Text modifiers={[font({ family: "AmiriQuran-Regular", size: size }), foregroundStyle(sky.ink), multilineTextAlignment("center")]}>{String(p.ar)}</Text> : null}
+          {shown ? <Text modifiers={[font({ size: large ? 15 : 12.5 }), foregroundStyle(sky.ink), multilineTextAlignment("center")]}>{en}</Text> : null}
+          {size > 0 ? null : <Text modifiers={[font({ size: small ? 17 : 24, weight: "semibold", design: "serif" }), foregroundStyle(sky.ink), multilineTextAlignment("center")]}>{name}</Text>}
+          <Text modifiers={[font({ size: small ? 10.5 : 11.5, weight: "medium" }), foregroundStyle(size > 0 ? sky.glow : sky.soft), multilineTextAlignment("center"), lineLimit(2)]}>
+            {size > 0 ? (shown && p.by ? name + ", " + String(p.by) : name) : has ? "Ayah of the day. Tap to read." : "Durus"}
+          </Text>
+        </VStack>
+      </ZStack>
+    );
+  } catch (e) {
+    return <Text>Open Durus</Text>;
+  }
+};
+
+/* ---------- Memorization map (January build): a light for each surah, as bright as what is known of it ---------- */
+
+/* `cells`: how much of each of the 114 surahs is known by heart, 0 to 1. */
+export type MapWidgetProps = HadithWidgetProps & { cells?: number[]; surahs?: number; ayahs?: number };
+
+export const memorizationMapLayout = (p: MapWidgetProps, env: WidgetEnvironment) => {
+  "widget";
+  try {
+    const cells = (p && p.cells) || [];
+    const has = cells.length === 114;
+    const surahs = (p && p.surahs) || 0;
+    const ayahs = (p && p.ayahs) || 0;
+    const fam = env ? env.widgetFamily : "";
+    const line = !has ? "Open Durus" : surahs > 0 ? surahs + (surahs === 1 ? " surah" : " surahs") + " by heart" : ayahs > 0 ? ayahs + (ayahs === 1 ? " ayah" : " ayahs") + " by heart" : "Recite a surah to light it";
+    if (fam === "accessoryInline") return <Text>{line}</Text>;
+    if (fam !== "systemSmall" && fam !== "systemMedium" && fam !== "systemLarge") {
+      const count = surahs > 0 ? surahs : ayahs;
+      if (fam === "accessoryCircular" && has && count > 0) {
+        return (
+          <VStack modifiers={[widgetURL("durus://map")]} spacing={0}>
+            <Text modifiers={[font({ size: 22, weight: "bold", design: "rounded" }), lineLimit(1)]}>{String(count)}</Text>
+            <Text modifiers={[font({ size: 9, weight: "medium" }), lineLimit(1)]}>{surahs > 0 ? (surahs === 1 ? "surah" : "surahs") : ayahs === 1 ? "ayah" : "ayahs"}</Text>
+          </VStack>
+        );
+      }
+      return <Text modifiers={[font({ size: 11, weight: "semibold" }), multilineTextAlignment("center"), widgetURL("durus://map")]}>{fam === "accessoryCircular" && has ? "Durus" : line}</Text>;
+    }
+    const sky = (p && p.look && p.looks && p.looks[p.look]) || (p && p.pick && p.looks && p.looks[p.pick]) || (p && p.sky) || { top: "@sky.top@", low: "@sky.low@", ink: "@sky.ink@", soft: "@sky.soft@", glow: "@sky.glow@" };
+    const fx = (p && p.fx) || {};
+    const large = fam === "systemLarge";
+    const cols = fam === "systemMedium" ? 19 : 12;
+    const dot = large ? 20 : fam === "systemMedium" ? 12 : 8.5;
+    const gap = large ? 4 : fam === "systemMedium" ? 3 : 2;
+    const rows: number[][] = [];
+    if (has) for (let i = 0; i < 114; i += cols) rows.push(cells.slice(i, i + cols));
+    return (
+      <ZStack modifiers={[widgetURL("durus://map")]}>
+        <Rectangle
+          modifiers={[
+            foregroundStyle({
+              type: "linearGradient",
+              colors: [sky.top, fx.blend === "solid" ? sky.top : sky.low],
+              startPoint: { x: fx.blend === "slant" ? 0 : 0.5, y: 0 },
+              endPoint: { x: fx.blend === "slant" ? 1 : 0.5, y: 1 },
+            }),
+          ]}
+        />
+        <VStack spacing={large ? 14 : 6}>
+          {has ? (
+            <VStack spacing={gap}>
+              {rows.map((row, r) => (
+                <HStack key={"r" + r} spacing={gap}>
+                  {row.map((v, c) => (
+                    <Circle key={"c" + c} modifiers={[foregroundStyle(v > 0 ? sky.glow : sky.ink), opacity(v > 0 ? 0.35 + 0.65 * v : 0.16), frame({ width: dot, height: dot })]} />
+                  ))}
+                </HStack>
+              ))}
+            </VStack>
+          ) : null}
+          <Text modifiers={[font({ size: large ? 17 : 11.5, weight: "semibold", design: "rounded" }), foregroundStyle(sky.ink), lineLimit(1)]}>{line}</Text>
+        </VStack>
+      </ZStack>
+    );
+  } catch (e) {
+    return <Text>Open Durus</Text>;
+  }
+};

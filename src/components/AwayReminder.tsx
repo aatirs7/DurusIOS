@@ -18,7 +18,8 @@ export function awayNudge(st: { lastRead: { surah: number; ayah: number } | null
 /* Lays the away nudge down as Durus leaves the screen and takes it off as it comes back (src/lib/notifications.ts). */
 export function AwayReminder() {
   useEffect(() => {
-    void cancelAway();
+    /* Started behind the scenes to refresh the widgets: still away. */
+    if (AppState.currentState !== "background") void cancelAway();
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") void cancelAway();
       else if (state === "background") {

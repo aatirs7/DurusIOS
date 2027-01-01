@@ -152,10 +152,25 @@ index 39d4918..fbc1c5c 100644
      let bundleIdentifier = props?.bundleIdentifier;
      if (!bundleIdentifier) {
 diff --git a/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js b/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
-index 4cbe4da..770ca53 100644
+index 4cbe4da..c15a3eb 100644
 --- a/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
 +++ b/node_modules/expo-widgets/plugin/build/withWidgetSourceFiles.js
-@@ -69,7 +69,9 @@ const createIndexSwift = (widgets, targetPath) => {
+@@ -56,10 +56,13 @@ const withWidgetSourceFiles = (config, { widgets, targetName, onFilesGenerated,
+             'com.apple.security.application-groups': [groupIdentifier],
+         };
+         fs.writeFileSync(entitlementsPath, plist_1.default.build(entitlementsContent));
++        // Durus patch: the Quran's font, for the ayah of the day.
++        const fontPath = path.join(targetDirectory, 'AmiriQuran.ttf');
++        fs.copyFileSync(require.resolve('@expo-google-fonts/amiri-quran/400Regular/AmiriQuran_400Regular.ttf', { paths: [config.modRequest.projectRoot] }), fontPath);
+         const infoPlistPath = createInfoPlist(groupIdentifier, targetDirectory);
+         const indexSwiftPath = createIndexSwift(widgets, targetDirectory);
+         const widgetSwiftPaths = widgets.map((widget) => createWidgetSwift(widget, targetDirectory));
+-        onFilesGenerated([entitlementsPath, infoPlistPath, indexSwiftPath, ...widgetSwiftPaths]);
++        onFilesGenerated([fontPath, entitlementsPath, infoPlistPath, indexSwiftPath, ...widgetSwiftPaths]);
+         return config;
+     },
+ ]);
+@@ -69,7 +72,9 @@ const createIndexSwift = (widgets, targetPath) => {
      const numberOfBundles = Math.ceil(numberOfWidgets / 4);
      let output = `import WidgetKit
  import SwiftUI
@@ -165,7 +180,7 @@ index 4cbe4da..770ca53 100644
  `;
      if (numberOfWidgets > 0) {
          for (let i = 0; i < numberOfBundles; i++) {
-@@ -104,6 +106,80 @@ struct ExportWidgets${index}: WidgetBundle {
+@@ -104,6 +109,80 @@ struct ExportWidgets${index}: WidgetBundle {
      ${!isLastChunk ? `ExportWidgets${index + 1}().body` : `WidgetLiveActivity()`}
    }
  }`;
@@ -246,7 +261,7 @@ index 4cbe4da..770ca53 100644
  const widgetSwift = (widget) => `import WidgetKit
  import SwiftUI
  internal import ExpoWidgets
-@@ -112,7 +188,9 @@ struct ${widget.name}: Widget {
+@@ -112,7 +191,9 @@ struct ${widget.name}: Widget {
    let name: String = "${widget.name}"
  
    var body: some WidgetConfiguration {
@@ -257,3 +272,27 @@ index 4cbe4da..770ca53 100644
        WidgetsEntryView(entry: entry)
      }
      .configurationDisplayName("${widget.displayName}")
+@@ -129,6 +210,10 @@ const infoPlist = (groupIdentifier) => `<?xml version="1.0" encoding="UTF-8"?>
+ 		<key>NSExtensionPointIdentifier</key>
+ 		<string>com.apple.widgetkit-extension</string>
+ 	</dict>
++  <key>UIAppFonts</key>
++  <array>
++    <string>AmiriQuran.ttf</string>
++  </array>
+   <key>ExpoWidgetsAppGroupIdentifier</key>
+   <string>${groupIdentifier}</string>
+ </dict>
+diff --git a/node_modules/expo-widgets/plugin/build/xcode/withTargetXcodeProject.js b/node_modules/expo-widgets/plugin/build/xcode/withTargetXcodeProject.js
+index ca91138..d0492fc 100644
+--- a/node_modules/expo-widgets/plugin/build/xcode/withTargetXcodeProject.js
++++ b/node_modules/expo-widgets/plugin/build/xcode/withTargetXcodeProject.js
+@@ -40,6 +40,8 @@ const withTargetXcodeProject = (config, { targetName, bundleIdentifier, deployme
+         productFile,
+         widgetFiles: swiftWidgetFiles,
+     });
++    // Durus patch: the font is a resource of the extension.
++    xcodeProject.addBuildPhase(getFileUris().filter((file) => file.endsWith('.ttf')), 'PBXResourcesBuildPhase', 'Resources', targetUuid);
+     (0, addPbxGroup_1.addPbxGroup)(xcodeProject, {
+         targetName,
+         widgetFiles: getFileUris(),

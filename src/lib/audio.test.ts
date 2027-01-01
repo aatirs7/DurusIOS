@@ -672,6 +672,8 @@ describe("recitation", () => {
       expect(looped).toHaveLength(1);
       expect(getRecitation()).toMatchObject({ mode: "loop", ayah: 2 });
       playAudio("word.mp3");
+      /* A word mixes with other apps' sound and a recitation does not, so the session is set first. */
+      await settle();
       expect([fakePlayer, fakeSpare].some((p) => (p as { loop?: boolean }).loop === true)).toBe(false);
     });
   });

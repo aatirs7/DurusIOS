@@ -2,6 +2,8 @@ import { Platform } from "react-native";
 
 import { lessonLabel } from "@/engine/books";
 import { activeSlots } from "@/engine/reminders";
+import { nextBuild } from "@/lib/nextBuild";
+import { alertWords, type AlertSound, type PrayerAlert } from "@/prayer/alerts";
 
 /*
   Local notifications only. No push, no VAPID, no server, no cron.
@@ -48,13 +50,13 @@ function ensureHandler(N: NotificationsModule) {
   handlerSet = true;
   try {
     N.setNotificationHandler({
-      handleNotification: async () => ({
+      handleNotification: async (n) => ({
         shouldShowBanner: true,
         shouldShowList: true,
         /* No sound and no badge, the same as the scheduled ones. A reminder is
            a nudge, not an alarm, and a badge is a count the app would then be
-           editorialising with. */
-        shouldPlaySound: false,
+           editorialising with. A prayer alert sounds here as it does outside. */
+        shouldPlaySound: !!n?.request?.identifier?.startsWith(PRAYER) && !n.request.identifier.endsWith("-none"),
         shouldSetBadge: false,
       }),
     });
@@ -204,11 +206,14 @@ export function planReminders(config: ReminderSettings): SlotPlan[] {
 }
 
 const PREFIX = "durus-slot-";
+/* A prayer alert: durus-prayer-<which>-<when>-<sound>. The identifier says all there is to it, so one already waiting is left alone. */
+const PRAYER = "durus-prayer-";
 const TEST = "-test";
 
 /* The page a reminder is about, from its identifier (so reminders scheduled by older versions work too). Null: the app just opens. */
 export function reminderPage(identifier: string): string | null {
   if (identifier.startsWith(AWAY)) return identifier.slice(AWAY.length) || "/home";
+  if (identifier.startsWith(PRAYER)) return "/barakah";
   return identifier.startsWith(`${PREFIX}adhkar`) ? "/adhkar/morning" : identifier.startsWith(`${PREFIX}again`) ? "/map" : null;
 }
 
@@ -304,7 +309,7 @@ export async function applyReminders(plans: SlotPlan[], dated: DatedPlan[] = [])
 
   try {
     for (const r of await N.getAllScheduledNotificationsAsync())
-      if (!r.identifier.startsWith(AWAY) && !r.identifier.endsWith(TEST)) await N.cancelScheduledNotificationAsync(r.identifier);
+      if (!r.identifier.startsWith(AWAY) && !r.identifier.startsWith(PRAYER) && !r.identifier.endsWith(TEST)) await N.cancelScheduledNotificationAsync(r.identifier);
     if (plans.length === 0 && dated.length === 0) return true;
 
     await ensureChannel(N);
@@ -344,6 +349,75 @@ export async function applyReminders(plans: SlotPlan[], dated: DatedPlan[] = [])
         trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: plan.at, channelId: Platform.OS === "android" ? CHANNEL : undefined },
       });
     }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* The adhan's file, in the App Store build (app.json, expo-notifications). Older builds have only the phone's own sound. */
+const ADHAN = "adhan.wav";
+export const adhanAvailable = nextBuild;
+
+/* Android keeps a sound with its channel for good, so each sound has its own. */
+async function prayerChannel(N: NotificationsModule, sound: AlertSound): Promise<string | undefined> {
+  if (Platform.OS !== "android") return undefined;
+  const id = `prayer-${sound}`;
+  await N.setNotificationChannelAsync(id, {
+    name: sound === "adhan" ? "Prayer times, adhan" : sound === "phone" ? "Prayer times" : "Prayer times, silent",
+    importance: sound === "none" ? N.AndroidImportance.DEFAULT : N.AndroidImportance.HIGH,
+    sound: sound === "adhan" && adhanAvailable() ? ADHAN : sound === "none" ? null : "default",
+  });
+  return id;
+}
+
+function prayerRequest(N: NotificationsModule, a: PrayerAlert, channelId: string | undefined, seconds?: number): import("expo-notifications").NotificationRequestInput {
+  return {
+    identifier: `${PRAYER}${a.prayer}-${a.at}-${a.sound}`,
+    content: {
+      ...alertWords(a.prayer),
+      sound: a.sound === "none" ? false : a.sound === "adhan" && adhanAvailable() ? ADHAN : "default",
+      /* Comes through a Focus, where the build may ask for that; anyone can turn it off in iOS Settings. */
+      ...(nextBuild() ? { interruptionLevel: "timeSensitive" as const } : {}),
+    },
+    trigger: seconds
+      ? { type: N.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId }
+      : { type: N.SchedulableTriggerInputTypes.DATE, date: a.at, channelId },
+  };
+}
+
+let laying: Promise<boolean> = Promise.resolve(true);
+/* The prayer alerts that should be waiting, and no others. One at a time: two at once could each take off what the other laid. */
+export function applyPrayerAlerts(alerts: PrayerAlert[]): Promise<boolean> {
+  return (laying = laying.then(() => layAlerts(alerts)));
+}
+async function layAlerts(alerts: PrayerAlert[]): Promise<boolean> {
+  const N = load();
+  if (!N) return false;
+  try {
+    const waiting = new Set((await N.getAllScheduledNotificationsAsync()).map((r) => r.identifier).filter((id) => id.startsWith(PRAYER) && !id.endsWith(TEST)));
+    const wanted = new Map(alerts.map((a) => [`${PRAYER}${a.prayer}-${a.at}-${a.sound}`, a]));
+    for (const id of waiting) if (!wanted.has(id)) await N.cancelScheduledNotificationAsync(id);
+    const fresh = [...wanted].filter(([id]) => !waiting.has(id));
+    if (fresh.length === 0) return true;
+    ensureHandler(N);
+    const channel = await prayerChannel(N, alerts[0].sound);
+    for (const [, a] of fresh) await N.scheduleNotificationAsync(prayerRequest(N, a, channel));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* Settings: hear it, five seconds on. */
+export async function sendTestAlert(sound: AlertSound, prayer = 3): Promise<boolean> {
+  const N = load();
+  if (!N || !(await requestPermission())) return false;
+  try {
+    ensureHandler(N);
+    const channel = await prayerChannel(N, sound);
+    const r = prayerRequest(N, { at: 0, prayer, sound }, channel, 5);
+    await N.scheduleNotificationAsync({ ...r, identifier: `${PRAYER}${prayer}-0-${sound}${TEST}` });
     return true;
   } catch {
     return false;

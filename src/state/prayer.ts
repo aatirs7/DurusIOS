@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import type { AlertSound } from "@/prayer/alerts";
 import type { AsrRule, Method, Place } from "@/prayer/times";
 import type { Designs, WidgetStyle } from "@/widgets/style";
 
@@ -26,6 +27,13 @@ type PrayerState = Hydratable & {
   /* A design for each kind of widget (style.ts Slot). Absent: every kind wears the shared one above. No new store version. */
   widgetDesigns?: Designs | null;
   setWidgetDesigns: (designs: Designs | null) => void;
+  /* Alerts at prayer times (src/prayer/alerts.ts). Absent: off, all five, the adhan. No new store version. */
+  alerts?: boolean;
+  setAlerts: (on: boolean) => void;
+  alertSound?: AlertSound;
+  setAlertSound: (s: AlertSound) => void;
+  alertPrayers?: number[];
+  setAlertPrayers: (p: number[]) => void;
   setPlace: (p: Place | null) => void;
   setMethod: (m: Method | null) => void;
   setAsr: (a: AsrRule | null) => void;
@@ -45,6 +53,9 @@ export const usePrayer = create<PrayerState>()(
       setMethod: (method) => set({ method }),
       setAsr: (asr) => set({ asr }),
       setLive: (live) => set({ live }),
+      setAlerts: (alerts) => set({ alerts }),
+      setAlertSound: (alertSound) => set({ alertSound }),
+      setAlertPrayers: (alertPrayers) => set({ alertPrayers }),
       widgetLook: null,
       setWidgetLook: (widgetLook) => set({ widgetLook }),
       widgetStyle: null,
