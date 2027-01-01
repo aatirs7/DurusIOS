@@ -59,7 +59,7 @@ export default function HelpSettings() {
           }
         />
         {/* In January, once it is out: to see it again. */}
-        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: true, style: undefined, light: false })} /> : null}
+        {wrappedRow ? <LinkRow label="Your first days with Durus" chevron={false} onPress={() => useWrappedOpen.setState({ open: true, style: undefined, whose: "mine" })} /> : null}
       </Group>
       <Group>
         <LinkRow label="About Durus" onPress={() => router.push("/about")} />

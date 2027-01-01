@@ -80,21 +80,21 @@ describe.each([["tiles", Tiles], ["town", TownStory], ["water", Water]] as const
   });
 });
 
-it("keeps worship off the other versions' picture", () => {
-  expect(pagesFor(busy())).toContain("good");
+it("never counts good deeds (owner, 31 Dec), and keeps worship off the other versions' picture", () => {
+  expect(pagesFor(busy())).not.toContain("good");
   expect(pictureLines(busy()).join(" ")).not.toMatch(/good|deed|prayer|adhkar/i);
 });
 
 it("opens the version that was picked in the preview", async () => {
-  await act(async () => useWrappedOpen.setState({ open: true, style: "water", light: true }));
+  await act(async () => useWrappedOpen.setState({ open: true, style: "water", whose: "light" }));
   await render(<WrappedHost />);
   expect(screen.getByText("Drop by drop")).toBeTruthy();
-  await act(async () => useWrappedOpen.setState({ open: false, style: undefined, light: false }));
+  await act(async () => useWrappedOpen.setState({ open: false, style: undefined, whose: undefined }));
 });
 
 it("keeps worship off the picture", () => {
   const f = figuresOf({ readLog: {}, spent: { "2026-12-20": { read: 7200, listen: 0, recite: 0 } }, passedAt: {}, barakah: [1, 2, 3, 4].map((d) => ({ day: `2026-12-2${d}`, practiceId: "fajr", value: 1 })), words: 0, share: 0, began: [] });
-  expect(pagesFor(f)).toContain("good");
+  expect(pagesFor(f)).not.toContain("good");
   expect(shareLines(f)).toEqual(["2 hours with the Quran"]);
 });
 

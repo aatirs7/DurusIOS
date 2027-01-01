@@ -190,7 +190,7 @@ export function pictureLines(f: Figures): string[] {
 }
 
 /* Share and Done, and the picture itself: 360 by 640, `art` behind the words. */
-export function Ending({ f, ink, bg, on, onDone, art, ground, words, name }: { f: Figures; ink: string; bg: string; on: { bg: string; ink: string }; onDone: () => void; art: ReactNode; ground: string; words: string; name: string }) {
+export function Ending({ f, ink, bg, on, onDone, art, ground, words, title, name }: { f: Figures; ink: string; bg: string; on: { bg: string; ink: string }; onDone: () => void; art: ReactNode; ground: string; words: string; /* On the picture, in place of "My first days". */ title?: string; name: string }) {
   const [numbers, setNumbers] = useState(false);
   const [sharing, setSharing] = useState(false);
   const lines = pictureLines(f);
@@ -227,18 +227,18 @@ export function Ending({ f, ink, bg, on, onDone, art, ground, words, name }: { f
             if (ok) tally("wrapped:shared");
           }}
         >
-          <PictureWords lines={numbers ? lines : []} color={words} />
+          <PictureWords lines={numbers ? lines : []} color={words} title={title} />
         </Picture>
       ) : null}
     </>
   );
 }
 
-export function PictureWords({ lines, color }: { lines: string[]; color: string }) {
+export function PictureWords({ lines, color, title = "My first days\nwith Durus" }: { lines: string[]; color: string; title?: string }) {
   return (
     <View style={{ alignItems: "center", paddingTop: 52, paddingHorizontal: 28, gap: 10 }}>
       <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 34, lineHeight: 40, color, textAlign: "center" }}>
-        {"My first days\nwith Durus"}
+        {title}
       </Text>
       {(lines.length > 0 ? lines : ["Here from the very beginning"]).map((x) => (
         <Text key={x} allowFontScaling={false} style={{ fontSize: 17, lineHeight: 23, color, textAlign: "center" }}>

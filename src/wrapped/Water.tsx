@@ -168,7 +168,7 @@ function body(k: Key, q: P): ReactNode {
           <Big ink={ink} size={small ? 42 : 50}>
             Drop by drop
           </Big>
-          <Line ink={ink}>This is what you read, what you learned and the good you did in your first days. Hold the button on each page to pour it in.</Line>
+          <Line ink={ink}>This is what you read and what you learned in your first days. Hold the button on each page to pour it in.</Line>
         </>
       );
     case "days":
@@ -243,7 +243,7 @@ function body(k: Key, q: P): ReactNode {
               </Word>
             ))}
           </View>
-          <Big ink={ink}>{x ? `You know ${plainNumber(x.count)} words of the Quran` : ten!.percent > 0 ? `These ten words are ${ten!.percent}% of the Quran` : "Ten words you will meet again and again"}</Big>
+          <Big ink={ink}>{x ? `You know ${plainNumber(x.count)} words of the Quran` : "Ten words you will meet again and again"}</Big>
           <Line ink={ink}>{x ? x.line : INSTEAD.words.line}</Line>
         </>
       );

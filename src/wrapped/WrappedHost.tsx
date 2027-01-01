@@ -7,8 +7,12 @@ import { count } from "@/lib/usage";
 import { useExtras } from "@/state/extras";
 
 import { myFigures, ready } from "./collect";
-import { figuresOf, inSeason, LAUNCH_DAY } from "./figures";
-import { LookHost } from "./looks/LookHost";
+import { inSeason } from "./figures";
+import { Doors } from "./five/Doors";
+import { Guess } from "./five/Guess";
+import { KindOfReader } from "./five/Kind";
+import { Road } from "./five/Road";
+import { lightMine, myMine, sampleMine } from "./mine";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
 import { Story } from "./Story";
 import { Tiles } from "./Tiles";
@@ -42,7 +46,7 @@ function useComesOnce() {
         if (myFigures().first === null || !claimFullScreen()) return;
         useWrapped.setState({ seen: true });
         count("wrapped:shown");
-        useWrappedOpen.setState({ open: true, style: undefined, light: false });
+        useWrappedOpen.setState({ open: true, style: undefined, whose: "mine" });
       }, WAIT_MS);
     };
     look();
@@ -54,28 +58,28 @@ function useComesOnce() {
   }, []);
 }
 
-const STORIES = { garden: Story, tiles: Tiles, town: TownStory, water: Water };
-const lightYear = () => figuresOf({ readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: [LAUNCH_DAY] });
+const OLDER = { garden: Story, tiles: Tiles, town: TownStory, water: Water };
+const NEWER = { guess: Guess, road: Road, kind: KindOfReader, doors: Doors };
+const WHOSE = { mine: myMine, light: lightMine, full: sampleMine };
 const close = () => useWrappedOpen.setState({ open: false });
 
 export function WrappedHost() {
   useComesOnce();
   const router = useRouter();
   const open = useWrappedOpen((s) => s.open);
-  const light = useWrappedOpen((s) => !!s.light);
-  const Telling = STORIES[useWrappedOpen((s) => s.style) ?? "garden"];
-  const f = useMemo(() => (open ? (light ? lightYear() : myFigures()) : null), [open, light]);
-  if (!f) return <LookHost />;
+  const whose = useWrappedOpen((s) => s.whose ?? "mine");
+  const style = useWrappedOpen((s) => s.style) ?? "garden";
+  const m = useMemo(() => (open ? WHOSE[whose]() : null), [open, whose]);
+  if (!m) return null;
+  const onRead = (surah: number, ayah: number) => {
+    close();
+    router.push(`/surah/${surah}?ayah=${ayah}`);
+  };
+  const Older = style in OLDER ? OLDER[style as keyof typeof OLDER] : null;
+  const Newer = style in NEWER ? NEWER[style as keyof typeof NEWER] : null;
   return (
     <Modal visible animationType="fade" onRequestClose={close} statusBarTranslucent>
-        <Telling
-          f={f}
-          onDone={close}
-          onRead={(surah, ayah) => {
-            close();
-            router.push(`/surah/${surah}?ayah=${ayah}`);
-          }}
-        />
+      {Older ? <Older f={m.f} onDone={close} onRead={onRead} /> : Newer ? <Newer m={m} onDone={close} onRead={onRead} /> : null}
     </Modal>
   );
 }

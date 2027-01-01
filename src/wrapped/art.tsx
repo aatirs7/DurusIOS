@@ -198,12 +198,13 @@ function FlowerShell({ shell, k, w, h, still }: { shell: (typeof SHELLS)[number]
 }
 
 /* Fireworks that open as flowers over the garden (owner, 28 Dec). Each goes up once. */
-export function FlowerFireworks({ w, h, still }: { w: number; h: number; still: boolean }) {
+export function FlowerFireworks({ w, h, still, more = [] }: { w: number; h: number; still: boolean; /* Sent up by a touch, where it was. */ more?: { id: number; x: number; y: number }[] }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="flower-fireworks">
       {(still ? SHELLS.slice(0, 3) : SHELLS).map((s, k) => (
         <FlowerShell key={k} shell={s} k={k} w={w} h={h} still={still} />
       ))}
+      {still ? null : more.map((m) => <FlowerShell key={m.id} shell={{ ...SHELLS[m.id % SHELLS.length], x: m.x, y: m.y, r: 0.2, at: 0 }} k={100 + (m.id % 997)} w={w} h={h} still={false} />)}
     </View>
   );
 }

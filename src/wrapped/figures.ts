@@ -113,7 +113,6 @@ export function pagesFor(f: Figures): PageKey[] {
     ...(f.surah !== null ? (["surah"] as const) : []),
     "words",
     "heart",
-    ...(f.good >= ENOUGH.good ? (["good"] as const) : []),
     "flower",
     "wish",
     "end",

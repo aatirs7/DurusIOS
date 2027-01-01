@@ -31,15 +31,16 @@ export const useWrapped = create<WrappedState>()(
   ),
 );
 
-/* The directions there are (owner, 30 Dec: to pick from). "garden" is the first one, and what comes by itself until another is chosen. */
-export type WrappedStyle = "garden" | "tiles" | "town" | "water";
-/* The five new ones (owner, 31 Dec: "completely new ones", on their phone only). */
-export type LookName = "paper" | "silk" | "marble" | "glass" | "glow";
-/* `light`: a preview with next to no numbers, as someone who hardly used Durus would see it. */
-export const useWrappedOpen = create<{ open: boolean; style?: WrappedStyle; light?: boolean }>(() => ({ open: false }));
-/* A new look, opened from its preview, and whose story it tells: this phone's, someone's who hardly used Durus, or a full example. */
+/*
+  The versions there are, for the owner to pick from. Each has its own content
+  and its own way of being played with (owner, 31 Dec: "different content in
+  each version"). "garden" is the first one ever, and what comes by itself
+  until another is chosen; the last three are the ones shown beside it then.
+*/
+export type WrappedStyle = "garden" | "guess" | "road" | "kind" | "doors" | "tiles" | "town" | "water";
+/* Whose story a preview tells: this phone's, someone's who hardly used Durus, or a full example. */
 export type Whose = "mine" | "light" | "full";
-export const useLookOpen = create<{ look: LookName | null; whose: Whose }>(() => ({ look: null, whose: "mine" }));
+export const useWrappedOpen = create<{ open: boolean; style?: WrappedStyle; whose?: Whose }>(() => ({ open: false }));
 /* Who may see the new looks before one is picked: the owner's account, which the server knows, or a test build. */
 export const useMayPreview = () => useExtras((s) => s.gift?.role === "giver") || process.env.EXPO_PUBLIC_WRAPPED_PREVIEW === "1";
 

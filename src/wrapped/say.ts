@@ -15,7 +15,7 @@ export function factOf(k: FactKey, f: Figures): Fact | null {
     const n = f.pages.length;
     return { count: f.ayahs, unit: f.ayahs === 1 ? "ayah read" : "ayahs read", line: n > 1 ? `They come from ${n} different pages of the Quran.` : "Every one of them counts." };
   }
-  if (k === "words") return has.words(f) ? { count: f.words, unit: "words of the Quran you know", line: `They come up so often that they are ${Math.floor(f.share * 100)}% of all its words.` } : null;
+  if (k === "words") return has.words(f) ? { count: f.words, unit: "words of the Quran you know", line: "Listen for them the next time you pray." } : null;
   if (k === "heart") return has.heart(f) ? { count: f.byHeart, unit: f.byHeart === 1 ? "ayah by heart" : "ayahs by heart", line: "Said from memory, nothing in front of you." } : null;
   return f.good >= ENOUGH.good ? { count: f.good, unit: "good deeds", line: "Every prayer, adhkar and good deed you marked on the Barakah page. Which ones stays between you and Allah." } : null;
 }

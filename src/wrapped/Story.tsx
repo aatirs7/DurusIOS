@@ -22,7 +22,7 @@ import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 import { BLOOMS, CREAM, CREAM_INK, hourAt, ShareArt, FlowerFireworks, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
-import { knownFaces, tenCommon } from "./collect";
+import { Grow, Meanings, Spin } from "./five/garden";
 import { DAYS, has, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
 import { useWrapped, type FlowerKey } from "./store";
 
@@ -76,25 +76,13 @@ function Num({ n, unit, hour }: { n: string; unit: string; hour: Hour }) {
     </View>
   );
 }
-function Words({ faces, hour }: { faces: string[]; hour: Hour }) {
-  return (
-    <View style={{ flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "center", columnGap: space(2.25), rowGap: 0 }}>
-      {faces.map((x, k) => (
-        <Text key={x} selectable={false} style={{ fontFamily: FONTS.quran, fontSize: [30, 24, 34, 26][k % 4], lineHeight: 62, color: k % 3 === 2 ? hour.soft : hour.ink, writingDirection: "rtl" }}>
-          {x}
-        </Text>
-      ))}
-    </View>
-  );
-}
-
 function Open({ hour, still }: PageProps) {
   return (
     <>
       <Line hour={hour}>Your 2026 in Durus</Line>
       <Big hour={hour} size={40}>{"A look back at\nyour first days"}</Big>
       <Later ms={1200} still={still}>
-        <Line hour={hour}>What you read, what you learned and the good you did in the app this year, a page at a time. Then something to take into 2027.</Line>
+        <Line hour={hour}>What you read and what you learned, a page at a time. Touch the sky first.</Line>
       </Later>
     </>
   );
@@ -160,11 +148,10 @@ function Time({ f, hour, still, w }: PageProps) {
   const t = timeWords(f.minutes);
   return (
     <>
-      <PageBloom pageKey="read" size={Math.min(170, w * 0.45)} still={still} />
-      <Num n={t.n} unit={t.unit} hour={hour} />
-      <Later ms={900} still={still}>
-        <Line hour={hour}>with the Quran: reading, listening and reciting. Every minute counts.</Line>
-      </Later>
+      <Grow to={Number(t.n)} size={Math.min(190, w * 0.5)} still={still} ground={CREAM} on={CREAM_INK}>
+        {(n) => <Num n={String(n)} unit={t.unit} hour={hour} />}
+      </Grow>
+      <Line hour={hour}>with the Quran: reading, listening and reciting.</Line>
     </>
   );
 }
@@ -172,10 +159,12 @@ function Time({ f, hour, still, w }: PageProps) {
 function Ayahs({ f, hour, still, w }: PageProps) {
   return (
     <>
-      <Sunflower pages={f.pages} size={Math.min(270, w * 0.72)} still={still} />
+      <Spin still={still}>
+        <Sunflower pages={f.pages} size={Math.min(290, w * 0.78)} still={still} />
+      </Spin>
       <Big hour={hour}>{has.ayahs(f) ? `${f.ayahs.toLocaleString("en-US")} ${f.ayahs === 1 ? "ayah" : "ayahs"} read` : "604 pages, all yours to discover"}</Big>
       <Later ms={1300} still={still}>
-        <Line hour={hour}>{has.ayahs(f) ? "The seeds are the pages of the Quran. The bright ones are pages you have read from." : "Every seed here is a page of the Quran. Each one you read from lights up."}</Line>
+        <Line hour={hour}>{has.ayahs(f) ? "The seeds are the pages of the Quran, and the bright ones are yours. Turn it with your finger." : "Every seed here is a page of the Quran. Each one you read from lights up."}</Line>
       </Later>
     </>
   );
@@ -196,13 +185,12 @@ function Surah({ f, hour, still }: PageProps) {
 }
 
 function WordsPage({ f, hour, still }: PageProps) {
-  const faces = useMemo(() => knownFaces(12), []);
   return (
     <>
-      <Words faces={faces} hour={hour} />
+      <Meanings known hour={hour} still={still} />
       <Big hour={hour}>{`You know ${f.words.toLocaleString("en-US")} words of the Quran`}</Big>
       <Later ms={1000} still={still}>
-        <Line hour={hour}>{`They come up so often that they are ${Math.floor(f.share * 100)}% of all its words.`}</Line>
+        <Line hour={hour}>Listen for them the next time you pray.</Line>
       </Later>
     </>
   );
@@ -215,18 +203,6 @@ function Heart({ f, hour, still, w }: PageProps) {
       <Num n={f.byHeart.toLocaleString("en-US")} unit={f.byHeart === 1 ? "ayah by heart" : "ayahs by heart"} hour={hour} />
       <Later ms={900} still={still}>
         <Line hour={hour}>Said from memory, with nothing in front of you.</Line>
-      </Later>
-    </>
-  );
-}
-
-function Good({ f, hour, still, w }: PageProps) {
-  return (
-    <>
-      <PageBloom pageKey="barakah" size={Math.min(170, w * 0.45)} still={still} />
-      <Num n={f.good.toLocaleString("en-US")} unit="good deeds" hour={hour} />
-      <Later ms={900} still={still}>
-        <Line hour={hour}>That is how many times you marked a prayer, adhkar or another good deed on the Barakah page. Which ones stays between you and Allah.</Line>
       </Later>
     </>
   );
@@ -255,13 +231,12 @@ function Kawthar({ hour, still, h }: PageProps) {
 }
 
 function Common({ hour, still }: PageProps) {
-  const ten = useMemo(tenCommon, []);
   return (
     <>
-      <Words faces={ten.faces} hour={hour} />
-      <Big hour={hour}>{ten.percent > 0 ? `These ten words are ${ten.percent}% of the Quran` : "Ten words you will meet again and again"}</Big>
+      <Meanings known={false} hour={hour} still={still} />
+      <Big hour={hour}>{"Ten words you will meet again and again"}</Big>
       <Later ms={1000} still={still}>
-        <Line hour={hour}>You may know some of them already. Learn the rest, and you will hear them everywhere.</Line>
+        <Line hour={hour}>Learn these, and you will hear them everywhere.</Line>
       </Later>
     </>
   );
@@ -444,6 +419,13 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
   useEffect(() => {
     at.value = withTiming(page, { duration: still ? 0 : 1100, easing: Easing.inOut(Easing.cubic) });
   }, [page, still, at]);
+  /* On the first page a touch sends up a flower there; the button goes on. */
+  const [more, setMore] = useState<{ id: number; x: number; y: number }[]>([]);
+  const touch = (x: number, y: number) => {
+    if (page > 0) return go(x < w * 0.25 ? -1 : 1);
+    haptics.select();
+    setMore((o) => [...o.slice(-4), { id: Date.now(), x: x / w, y: Math.min(0.24, y / h) }]);
+  };
   const go = (d: number) => {
     const next = page + d;
     if (next < 0 || next >= n) return;
@@ -475,7 +457,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
     surah: <Surah {...p} />,
     words: has.words(f) ? <WordsPage {...p} /> : <Common {...p} />,
     heart: has.heart(f) ? <Heart {...p} /> : <Kawthar {...p} />,
-    good: <Good {...p} />,
+    good: null,
     flower: <FlowerPage {...p} english={english} />,
     wish: <Wish {...p} />,
     end: <End {...p} onDone={onDone} onRead={onRead} />,
@@ -484,12 +466,12 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
   return (
     <View style={{ flex: 1, backgroundColor: hour.mid, overflow: "hidden" }} accessibilityViewIsModal>
       {pages.map((k, i) => (Math.abs(i - page) <= 1 ? <SkyPage key={k} hour={hourAt(i, n, theme.dark)} i={i} at={at} w={w} h={h} /> : null))}
-      {page === 0 ? <FlowerFireworks w={w} h={h} still={still} /> : null}
+      {page === 0 ? <FlowerFireworks w={w} h={h} still={still} more={more} /> : null}
       {last ? <Sunrise w={w} h={h} still={still} /> : null}
       <Meadow page={0} short={0.5} still={still} count={Math.ceil(((far.current + 1) / n) * 35)} />
 
       {/* Tap on for the next page, on the left edge for the one before. */}
-      <Pressable accessible={false} style={{ flex: 1 }} onPress={(e) => go(e.nativeEvent.pageX < w * 0.25 ? -1 : 1)}>
+      <Pressable accessible={false} style={{ flex: 1 }} onPress={(e) => touch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
         <View style={{ paddingTop: insets.top + space(1), paddingHorizontal: space(2.5), gap: space(1.5) }}>
           <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: n, now: page + 1 }} style={{ flexDirection: "row", gap: 4 }}>
             {pages.map((k, i) => (
@@ -515,7 +497,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: space(3), paddingVertical: space(1.5) }}
           >
-            <Pressable accessible={false} onPress={(e) => go(e.nativeEvent.pageX < w * 0.25 ? -1 : 1)} style={{ width: inner, flexGrow: 1, alignItems: "center", justifyContent: "center", gap: space(2) }}>
+            <Pressable accessible={false} onPress={(e) => touch(e.nativeEvent.pageX, e.nativeEvent.pageY)} style={{ width: inner, flexGrow: 1, alignItems: "center", justifyContent: "center", gap: space(2) }}>
               {body[pages[page]]}
             </Pressable>
           </ScrollView>

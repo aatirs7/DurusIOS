@@ -283,7 +283,7 @@ function body(k: Key, q: P, glaze: string[]): ReactNode {
             <Giant text="26" ink={p.pop} w={w} max={h * 0.185} />
           </View>
           <Later ms={700} still={still}>
-            <Line ink={p}>What you read, what you learned and the good you did. At the end, a star made from your own numbers.</Line>
+            <Line ink={p}>What you read and what you learned. At the end, a star made from your own numbers.</Line>
           </Later>
         </>
       );
@@ -352,7 +352,7 @@ function body(k: Key, q: P, glaze: string[]): ReactNode {
       return (
         <>
           <Faces faces={ten.faces} p={p} />
-          <Big ink={p}>{ten.percent > 0 ? `These ten words are ${ten.percent}% of the Quran` : "Ten words you will meet again and again"}</Big>
+          <Big ink={p}>{"Ten words you will meet again and again"}</Big>
           <Line ink={p}>{INSTEAD.words.line}</Line>
         </>
       );

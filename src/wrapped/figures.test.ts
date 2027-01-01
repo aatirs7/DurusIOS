@@ -26,7 +26,7 @@ it("says each number from its threshold, and not a step before", () => {
     share: 0.05,
     began: [],
   };
-  expect(pagesFor(figuresOf(at)).slice(3, -3)).toEqual(["time", "ayahs", "surah", "words", "heart", "good"]);
+  expect(pagesFor(figuresOf(at)).slice(3, -3)).toEqual(["time", "ayahs", "surah", "words", "heart"]);
   expect(Object.values(has).every((x) => x(figuresOf(at)))).toBe(true);
   const under: Raw = {
     readLog: {},
