@@ -229,7 +229,8 @@
                 "systemSmall",
                 "systemMedium",
                 "systemLarge",
-                "accessoryRectangular"
+                "accessoryRectangular",
+                "accessoryInline"
               ],
               "contentMarginsDisabled": true
             },
@@ -241,7 +242,9 @@
                 "systemSmall",
                 "systemMedium",
                 "systemLarge",
-                "accessoryCircular"
+                "accessoryCircular",
+                "accessoryRectangular",
+                "accessoryInline"
               ],
               "contentMarginsDisabled": true
             }
