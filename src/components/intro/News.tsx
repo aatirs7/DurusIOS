@@ -1,7 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, Modal, Pressable, useWindowDimensions, View } from "react-native";
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
@@ -16,7 +16,7 @@ import { MARGIN, space } from "@/theme/layout";
 import { WIDGET_LOOKS, WIDGET_PAINTS, WIDGET_SKIES, withAlpha, type Hex, type WidgetSky } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
-import { Layer, Rise, useRun } from "./core";
+import { Rise, useRun } from "./core";
 
 /*
   What's new, full screen (owner, 1 Jan: "fullscreen, clean, nice, not like the
@@ -333,6 +333,11 @@ function Widgets({ w, h }: Box) {
 }
 
 /* ---------- The watch: reading, dhikr, the next prayer, one after the other ---------- */
+/* One face of the watch: gone before the next comes, so two are never read through each other. */
+function Turn({ j, at, children }: { j: number; at: SharedValue<number>; children: ReactNode }) {
+  const a = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (0.5 - Math.abs(at.value - j)) / 0.1)) }));
+  return <Animated.View style={[{ position: "absolute" }, a]}>{children}</Animated.View>;
+}
 function Watch({ w, h }: Box) {
   const cw = Math.min(w * 0.62, h * 0.52);
   const ch = cw * 1.2;
@@ -357,7 +362,7 @@ function Watch({ w, h }: Box) {
       <View style={{ position: "absolute", left: w / 2 + cw / 2 - 2, top: h / 2 - ch * 0.24, width: cw * 0.055, height: ch * 0.17, borderRadius: 5, backgroundColor: WIDGET_PAINTS.slate.soft }} />
       <View style={{ width: cw, height: ch, borderRadius: cw * 0.29, padding: 3, backgroundColor: WIDGET_PAINTS.slate.soft }}>
         <View style={{ flex: 1, borderRadius: cw * 0.28, backgroundColor: c.top, alignItems: "center", justifyContent: "center" }}>
-          <Layer j={0} at={at}>
+          <Turn j={0} at={at}>
             <View style={shell}>
               <Arabic maxFontSizeMultiplier={1} style={{ fontFamily: QURAN, fontSize: cw * 0.13, lineHeight: cw * 0.3, color: c.ink }}>
                 {AYAHS["1:1"]}
@@ -366,8 +371,8 @@ function Watch({ w, h }: Box) {
                 {SURAHS[0].en}
               </Text>
             </View>
-          </Layer>
-          <Layer j={1} at={at}>
+          </Turn>
+          <Turn j={1} at={at}>
             <View style={shell}>
               <Text allowFontScaling={false} style={{ color: c.ink, fontSize: cw * 0.42, lineHeight: cw * 0.5, textAlign: "center" }}>
                 33
@@ -376,8 +381,8 @@ function Watch({ w, h }: Box) {
                 Tap to count
               </Text>
             </View>
-          </Layer>
-          <Layer j={2} at={at}>
+          </Turn>
+          <Turn j={2} at={at}>
             <View style={shell}>
               <Text allowFontScaling={false} style={{ color: c.glow, fontFamily: FONTS.uiMedium, fontSize: cw * 0.13, lineHeight: cw * 0.17, textAlign: "center" }}>
                 Maghrib
@@ -389,7 +394,7 @@ function Watch({ w, h }: Box) {
                 5:31 PM
               </Text>
             </View>
-          </Layer>
+          </Turn>
         </View>
       </View>
     </View>
