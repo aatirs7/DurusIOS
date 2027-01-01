@@ -4,7 +4,7 @@ Written 30 December 2026, 7 pm Eastern. The relay (`from-prime.md`) has the deta
 
 ## Where things stand, 31 Dec 2026, night (read this first)
 
-Everything is committed, pushed and sent. Last code commit c674a88; iPhone update f84c21d1, Android e307bdc9. Nothing is half done.
+Everything is committed, pushed and sent. iPhone update 01a2ced6, Android 01a2ced7. One small wording fix in `src/wrapped/five/Kind.tsx` (commit 9875823) goes with the next update.
 
 Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looking back, smooth surah arrows, voice search through a pause, five Wrapped versions, redone that night with their own content (owner only, `src/wrapped/five/` and the garden in `Story.tsx`), Istighfar renamed Dhikr, listen to count (owner only), Recite or Describe, the recitation model from our own release `tilawa-v3-copy` (never delete it).
 

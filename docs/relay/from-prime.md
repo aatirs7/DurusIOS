@@ -9,6 +9,8 @@ Updated: 2026-12-31
 - The garden: the first one, back, with more to touch. Guess first: questions about your year, poured with a finger. The road: a walk past the surahs you were in. What kind of reader are you: drops into a ball of liquid. Sixteen doors: one for each day since launch.
 - Each works for a full year and a quiet one. No percentages, no good deeds.
 - Settings, Help and about, "Preview the wrapped". Tiles, Night town and Water are listed under them for comparing. Off for everyone else until a pick and a yes.
+- Sent: iPhone 01a2ced6, Android 01a2ced7. All five opened and played on an Android emulator with no crash, full year and quiet year. Not seen on an iPhone yet.
+- Found on the way: on Android the last word of a short ayah could be cut off. Fixed, and seen whole on the emulator in Wrapped. The same change was made in the quiz, Recite to find and the search preview, not looked at there.
 
 **Istighfar is now Dhikr in Barakah (31 Dec)**
 - Any of four phrases counts. Its card has a new hadith, Sahih Muslim 2695, for the owner to look over.
