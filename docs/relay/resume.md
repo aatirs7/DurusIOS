@@ -2,7 +2,7 @@
 
 Written 30 December 2026, 7 pm Eastern. The relay (`from-prime.md`) has the detail of each piece; this is the short way back in.
 
-## Where things stand, 31 Dec 2026, night (read this first)
+## Where things stand, 1 Jan 2027, just after midnight (read this first)
 
 Everything is committed, pushed and sent. iPhone update 01a2ced6, Android 01a2ced7. One small wording fix in `src/wrapped/five/Kind.tsx` (commit 9875823) goes with the next update.
 
@@ -10,7 +10,7 @@ Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looki
 
 Next, each waiting on the owner:
 1. They say 33 of each dhikr on their phone. If the numbers are right and they say yes: `aloudGate.everyone` to true in `src/recite/aloud.ts`, and change the test "is the owner only" in `src/quran/count-aloud.test.tsx`. If not: `scripts/dhikr-bench`, pushed to the branch `dhikr-bench`.
-2. They pick a Wrapped style and content (can be from two versions), then a yes: `wrappedGate.live` in `src/wrapped/store.ts`, with the picked one as the default in `WrappedHost.tsx`. To try any version on the emulator: `.github/android-check/wrapped.py`.
+2. Wrapped: the garden is picked (`src/wrapped/Story.tsx`, places in `scenes.tsx`, flowers in `flowers.tsx`). Waiting for which of the seven ideas in the relay to add, and for "release it": then `wrappedGate.live` in `src/wrapped/store.ts` and its test.
 3. They try Describe.
 4. Forbidden prayer times: talk first, build nothing until they say so.
 5. No iPhone build until the owner gives permission.

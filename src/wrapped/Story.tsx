@@ -263,7 +263,9 @@ function Kawthar({ hour, still, h }: PageProps) {
       </View>
       <Later ms={1200} still={still}>
         <Big hour={hour} size={26}>That&apos;s a whole surah</Big>
-        <Line hour={hour}>Al-Kawthar, the shortest one. Three ayahs, and you have read it from beginning to end.</Line>
+        <View style={{ paddingHorizontal: space(2.5) }}>
+          <Line hour={hour}>Al-Kawthar, the shortest one. Three ayahs, and you have read it from beginning to end.</Line>
+        </View>
       </Later>
     </>
   );
