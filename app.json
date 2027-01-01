@@ -11,7 +11,11 @@
       "supportsTablet": false,
       "requireFullScreen": true,
       "bundleIdentifier": "com.elysiumventures.durus",
-      "entitlements": { "com.apple.developer.applesignin": ["Default"] },
+      "associatedDomains": ["applinks:durus.space"],
+      "entitlements": {
+        "com.apple.developer.applesignin": ["Default"],
+        "com.apple.developer.usernotifications.time-sensitive": true
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
@@ -114,7 +118,9 @@
       "expo-sqlite",
       [
         "expo-secure-store",
-        { "faceIDPermission": "Durus does not use Face ID. Your sign-in is kept in your iPhone keychain." }
+        {
+          "faceIDPermission": "Durus does not use Face ID. Your sign-in is kept in your iPhone keychain."
+        }
       ],
       [
         "expo-splash-screen",
@@ -124,12 +130,15 @@
           "backgroundColor": "#f6f4ef"
         }
       ],
-      "./plugins/withoutPushEntitlement",
       [
         "expo-notifications",
         {
           "icon": "./assets/brand/android-notification-icon.png",
-          "color": "#2A4A8B"
+          "color": "#2A4A8B",
+          "mode": "production",
+          "sounds": [
+            "./assets/sounds/adhan.wav"
+          ]
         }
       ],
       "expo-web-browser",
@@ -207,13 +216,39 @@
               "supportedFamilies": [
                 "systemSmall",
                 "systemMedium",
+                "systemLarge",
                 "accessoryRectangular"
+              ],
+              "contentMarginsDisabled": true
+            },
+            {
+              "name": "DailyAyah",
+              "displayName": "Ayah of the day",
+              "description": "One ayah each day, in Arabic with its meaning.",
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
+                "systemLarge",
+                "accessoryRectangular"
+              ],
+              "contentMarginsDisabled": true
+            },
+            {
+              "name": "MemorizationMap",
+              "displayName": "Memorization map",
+              "description": "The surahs you know by heart, lit as you learn them.",
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
+                "systemLarge",
+                "accessoryCircular"
               ],
               "contentMarginsDisabled": true
             }
           ]
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,

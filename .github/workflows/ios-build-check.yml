@@ -1,0 +1,53 @@
+name: iPhone build check
+
+# Compiles the whole iPhone app, its widgets and the watch app on a Mac,
+# unsigned, for the simulator. It proves the native code compiles. Nothing is
+# signed, and nothing goes to Apple or to a phone.
+
+on:
+  push:
+    branches: [ios-build-check]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Packages
+        run: npx --yes npm@10.9.3 ci --no-audit --no-fund
+      - name: The adhan, if it is not in the repo yet
+        run: |
+          mkdir -p out
+          if [ ! -f assets/sounds/adhan.wav ]; then
+            mkdir -p assets/sounds
+            curl -sSfL --retry 3 -A "ios-build-check/1.0" -o "$RUNNER_TEMP/a.mp3" "https://upload.wikimedia.org/wikipedia/commons/7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3"
+            echo "971bced4b0bf6067358afc78cac6e9d219226c19  $RUNNER_TEMP/a.mp3" | shasum -c -
+            afconvert -f WAVE -d LEI16@22050 -c 1 "$RUNNER_TEMP/a.mp3" "$RUNNER_TEMP/a.wav"
+            python3 .github/ios-build/adhan.py "$RUNNER_TEMP/a.wav" assets/sounds/adhan.wav
+            cp assets/sounds/adhan.wav out/
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: made
+          path: out
+          if-no-files-found: ignore
+          retention-days: 5
+      - name: Make the Xcode project
+        run: |
+          CI=1 npx expo prebuild -p ios
+          /usr/libexec/PlistBuddy -c Print ios/Durus/Info.plist
+          cat ios/Durus/Durus.entitlements
+          xcodebuild -list -workspace ios/Durus.xcworkspace
+      - name: Compile
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Durus.xcworkspace -scheme Durus -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -60; tail -40 build.log; exit 1; }
+          tail -5 build.log
+          A=$(ls -d dd/Build/Products/Release-iphonesimulator/*.app | head -1); ls "$A" "$A/PlugIns" "$A/Watch" 2>/dev/null; du -sh "$A"

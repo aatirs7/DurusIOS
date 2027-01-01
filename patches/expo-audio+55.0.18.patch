@@ -1,0 +1,200 @@
+diff --git a/node_modules/expo-audio/ios/AudioRecords.swift b/node_modules/expo-audio/ios/AudioRecords.swift
+index 31a7e96..079cace 100644
+--- a/node_modules/expo-audio/ios/AudioRecords.swift
++++ b/node_modules/expo-audio/ios/AudioRecords.swift
+@@ -63,6 +63,10 @@ struct Metadata: Record {
+ struct LockScreenOptions: Record {
+   @Field var showSeekForward: Bool = false
+   @Field var showSeekBackward: Bool = false
++  // Durus patch: the buttons are told to JavaScript, which knows what comes next.
++  @Field var remoteEvents: Bool = false
++  @Field var showNext: Bool = false
++  @Field var showPrevious: Bool = false
+ }
+ 
+ enum BitRateStrategy: String, Enumerable {
+diff --git a/node_modules/expo-audio/ios/MediaController.swift b/node_modules/expo-audio/ios/MediaController.swift
+index b13872f..b5600b3 100644
+--- a/node_modules/expo-audio/ios/MediaController.swift
++++ b/node_modules/expo-audio/ios/MediaController.swift
+@@ -12,6 +12,10 @@ class MediaController {
+   private var currentArtworkUrl: URL?
+   private var cachedArtwork: MPMediaItemArtwork?
+ 
++  // Durus patch: each button is connected once, and told to JavaScript when asked for.
++  private var targets: [(MPRemoteCommand, Any)] = []
++  private var options: LockScreenOptions?
++
+   func setActivePlayer(_ player: AudioPlayer?, options: LockScreenOptions? = nil) {
+     if let previous = activePlayer, previous.id != player?.id {
+       previous.isActiveForLockScreen = false
+@@ -39,7 +43,7 @@ class MediaController {
+ 
+     nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = player.duration
+     nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = player.currentTime
+-    nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = player.isPlaying ? player.ref.rate : 1.0
++    nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = player.isPlaying ? player.ref.rate : 0.0 // Durus patch: paused means still
+     nowPlayingInfo[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
+ 
+     if let userMetadata = player.metadata {
+@@ -129,100 +133,91 @@ class MediaController {
+     .resume()
+   }
+ 
+-  private func enableRemoteCommands(options: LockScreenOptions?) {
+-    remoteCommandCenter.playCommand.addTarget { [weak self] _ in
+-      guard let player = self?.activePlayer else {
+-        return .commandFailed
+-      }
+-
+-      player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
+-      return .success
++  // Durus patch: true when the button was handed to JavaScript.
++  private func tell(_ command: String, _ player: AudioPlayer) -> Bool {
++    guard options?.remoteEvents == true else {
++      return false
+     }
++    player.emit(event: "remoteCommand", arguments: ["command": command])
++    return true
++  }
+ 
+-    remoteCommandCenter.pauseCommand.addTarget { [weak self] _ in
++  private func connect(_ command: MPRemoteCommand, _ run: @escaping (AudioPlayer, MPRemoteCommandEvent) -> Void) {
++    let target = command.addTarget { [weak self] event in
+       guard let player = self?.activePlayer else {
+         return .commandFailed
+       }
+-
+-      player.ref.pause()
++      run(player, event)
+       return .success
+     }
++    targets.append((command, target))
++  }
+ 
+-    remoteCommandCenter.togglePlayPauseCommand.addTarget { [weak self] _ in
+-      guard let player = self?.activePlayer else {
+-        return .commandFailed
+-      }
+-
++  private func connectOnce() {
++    guard targets.isEmpty else {
++      return
++    }
++    let center = remoteCommandCenter
++    connect(center.playCommand) { [weak self] player, _ in
++      if self?.tell("play", player) == true { return }
++      player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
++    }
++    connect(center.pauseCommand) { [weak self] player, _ in
++      player.ref.pause()
++      _ = self?.tell("pause", player)
++    }
++    connect(center.togglePlayPauseCommand) { [weak self] player, _ in
++      if self?.tell("toggle", player) == true { return }
+       if player.isPlaying {
+         player.ref.pause()
+       } else {
+         player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
+       }
+-      return .success
+     }
+-
+-    remoteCommandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
+-      guard let player = self?.activePlayer,
+-      let event = event as? MPChangePlaybackPositionCommandEvent else {
+-        return .commandFailed
+-      }
+-
+-      let seekTime = CMTime(seconds: event.positionTime, preferredTimescale: 1)
+-      player.ref.seek(to: seekTime)
+-
+-      return .success
++    connect(center.nextTrackCommand) { [weak self] player, _ in
++      _ = self?.tell("next", player)
+     }
+-
+-    remoteCommandCenter.skipForwardCommand.preferredIntervals = [10.0]
+-    remoteCommandCenter.skipForwardCommand.addTarget { [weak self] event in
+-      guard let player = self?.activePlayer,
+-      let event = event as? MPSkipIntervalCommandEvent else {
+-        return .commandFailed
+-      }
+-
+-      let currentTime = player.ref.currentTime()
+-      let seekTime = currentTime + CMTime(seconds: event.interval, preferredTimescale: 1)
+-      player.ref.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
+-
+-      return .success
++    connect(center.previousTrackCommand) { [weak self] player, _ in
++      _ = self?.tell("previous", player)
+     }
+-
+-    remoteCommandCenter.skipBackwardCommand.preferredIntervals = [10.0]
+-    remoteCommandCenter.skipBackwardCommand.addTarget { [weak self] event in
+-      guard let player = self?.activePlayer,
+-      let event = event as? MPSkipIntervalCommandEvent else {
+-        return .commandFailed
+-      }
+-
+-      let currentTime = player.ref.currentTime()
+-      let seekTime = currentTime - CMTime(seconds: event.interval, preferredTimescale: 1)
+-      player.ref.seek(to: seekTime, toleranceBefore: .zero, toleranceAfter: .zero)
+-
+-      return .success
++    connect(center.changePlaybackPositionCommand) { player, event in
++      guard let event = event as? MPChangePlaybackPositionCommandEvent else { return }
++      player.ref.seek(to: CMTime(seconds: event.positionTime, preferredTimescale: 1))
++    }
++    connect(center.skipForwardCommand) { player, event in
++      guard let event = event as? MPSkipIntervalCommandEvent else { return }
++      let time = player.ref.currentTime() + CMTime(seconds: event.interval, preferredTimescale: 1)
++      player.ref.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
+     }
++    connect(center.skipBackwardCommand) { player, event in
++      guard let event = event as? MPSkipIntervalCommandEvent else { return }
++      let time = player.ref.currentTime() - CMTime(seconds: event.interval, preferredTimescale: 1)
++      player.ref.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
++    }
++  }
+ 
++  private func enableRemoteCommands(options: LockScreenOptions?) {
++    self.options = options
++    connectOnce()
++    let ours = options?.remoteEvents == true
++    remoteCommandCenter.skipForwardCommand.preferredIntervals = [10.0]
++    remoteCommandCenter.skipBackwardCommand.preferredIntervals = [10.0]
+     remoteCommandCenter.playCommand.isEnabled = true
+     remoteCommandCenter.pauseCommand.isEnabled = true
+     remoteCommandCenter.togglePlayPauseCommand.isEnabled = true
+-    remoteCommandCenter.changePlaybackPositionCommand.isEnabled = true
++    remoteCommandCenter.changePlaybackPositionCommand.isEnabled = !ours
++    remoteCommandCenter.nextTrackCommand.isEnabled = ours && options?.showNext == true
++    remoteCommandCenter.previousTrackCommand.isEnabled = ours && options?.showPrevious == true
+     remoteCommandCenter.skipForwardCommand.isEnabled = options?.showSeekForward ?? false
+     remoteCommandCenter.skipBackwardCommand.isEnabled = options?.showSeekBackward ?? false
+   }
+ 
+   private func disableRemoteCommands() {
+-    remoteCommandCenter.playCommand.isEnabled = false
+-    remoteCommandCenter.pauseCommand.isEnabled = false
+-    remoteCommandCenter.togglePlayPauseCommand.isEnabled = false
+-    remoteCommandCenter.changePlaybackPositionCommand.isEnabled = false
+-    remoteCommandCenter.skipForwardCommand.isEnabled = false
+-    remoteCommandCenter.skipBackwardCommand.isEnabled = false
+-
+-    // Remove event targets
+-    remoteCommandCenter.playCommand.removeTarget(self)
+-    remoteCommandCenter.pauseCommand.removeTarget(self)
+-    remoteCommandCenter.togglePlayPauseCommand.removeTarget(self)
+-    remoteCommandCenter.changePlaybackPositionCommand.removeTarget(self)
+-    remoteCommandCenter.skipForwardCommand.removeTarget(self)
+-    remoteCommandCenter.skipBackwardCommand.removeTarget(self)
++    for (command, target) in targets {
++      command.isEnabled = false
++      command.removeTarget(target)
++    }
++    targets = []
++    options = nil
+   }
+ }
