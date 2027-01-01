@@ -731,7 +731,7 @@ export const dailyAyahLayout = (p: AyahWidgetProps, env: WidgetEnvironment) => {
     const small = fam === "systemSmall";
     const large = fam === "systemLarge";
     const n = (p && p.letters) || 0;
-    const size = !has ? 0 : small ? (n <= 24 ? 19 : 0) : large ? (n <= 40 ? 30 : n <= 75 ? 25 : n <= 110 ? 21 : n <= 160 ? 18 : 0) : n <= 24 ? 25 : n <= 42 ? 20 : n <= 72 ? 17 : 0;
+    const size = !has ? 0 : small ? (n <= 24 ? 19 : n <= 40 ? 15 : 0) : large ? (n <= 40 ? 30 : n <= 75 ? 25 : n <= 110 ? 21 : n <= 170 ? 18 : 0) : n <= 24 ? 25 : n <= 42 ? 20 : n <= 72 ? 17 : n <= 101 ? 14 : 0;
     const room = large ? (n <= 75 ? 230 : n <= 110 ? 150 : 0) : small ? 0 : n <= 24 ? 110 : n <= 42 ? 80 : 0;
     const shown = size > 0 && en && en.length <= room;
     return (

@@ -1,6 +1,6 @@
 import { usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Modal, Pressable, View } from "react-native";
+import { AppState, Modal, Pressable, ScrollView, View } from "react-native";
 import { create } from "zustand";
 
 import { GlassButton } from "@/components/Glass";
@@ -23,7 +23,11 @@ import { useTheme } from "@/theme/useTheme";
   when what it says is in the build. It comes before the other full screens.
 */
 const WAIT_MS = 2000;
-const LINES: { title: string; body: string }[] = [{ title: "Listen with your phone locked", body: "The recitation keeps playing when you leave Durus or lock your phone." }];
+const LINES: { title: string; body: string }[] = [
+  { title: "Listen with your phone locked", body: "Pause or change ayah from the Lock Screen or your AirPods." },
+  { title: "The adhan at prayer times", body: "Turn on Prayer alerts in Settings, under Prayer times." },
+  { title: "Two new widgets", body: "An ayah each day, and a map of the surahs you know by heart." },
+];
 
 export const useWhatsNew = create<{ open: boolean }>(() => ({ open: false }));
 
@@ -110,7 +114,7 @@ export function WhatsNew() {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={hide} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: withAlpha(c.ink, 0.35), justifyContent: "center", paddingHorizontal: MARGIN }} accessibilityViewIsModal>
-        <View style={{ borderRadius: RADIUS.card, backgroundColor: c.paper, padding: space(3), gap: space(2), alignItems: "center" }}>
+        <ScrollView bounces={false} style={{ flexGrow: 0, maxHeight: "86%", borderRadius: RADIUS.card, backgroundColor: c.paper }} contentContainerStyle={{ padding: space(3), gap: space(2), alignItems: "center" }}>
           <Text variant="eyebrow" color="lapis" style={{ textAlign: "center" }}>
             {"What\u2019s new"}
           </Text>
@@ -133,7 +137,7 @@ export function WhatsNew() {
           <View style={{ alignSelf: "stretch" }}>
             <GlassButton primary label="Got it" onPress={hide} />
           </View>
-        </View>
+        </ScrollView>
       </View>
     </Modal>
   );

@@ -46,8 +46,33 @@ jobs:
           cat ios/Durus/Durus.entitlements
           xcodebuild -list -workspace ios/Durus.xcworkspace
       - name: Compile
+        env:
+          # Not a real key: enough for the app to start. Nobody can sign in with it.
+          EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
         run: |
           set -o pipefail
           xcodebuild -workspace ios/Durus.xcworkspace -scheme Durus -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -60; tail -40 build.log; exit 1; }
           tail -5 build.log
           A=$(ls -d dd/Build/Products/Release-iphonesimulator/*.app | head -1); ls "$A" "$A/PlugIns" "$A/Watch" 2>/dev/null; du -sh "$A"
+          ls "$A/PlugIns/ExpoWidgetsTarget.appex"; plutil -p "$A/PlugIns/ExpoWidgetsTarget.appex/Info.plist" | grep -A3 UIAppFonts
+          ls "$A" | grep adhan.wav
+          echo "APP=$A" >> "$GITHUB_ENV"
+      - name: Open it on a simulator
+        run: |
+          mkdir -p shots
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if 'iPhone' in x['name'] and 'Pro' in x['name'] and 'Max' not in x['name']))")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" "$APP"
+          xcrun simctl launch "$ID" com.elysiumventures.durus; sleep 25
+          xcrun simctl io "$ID" screenshot shots/1-open.png
+          xcrun simctl openurl "$ID" "durus://surah/112" || true; sleep 8
+          xcrun simctl io "$ID" screenshot shots/2-link.png
+          echo "still running: $(xcrun simctl spawn "$ID" launchctl list | grep -c com.elysiumventures.durus)"
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -iE "durus|ExpoWidgets" || echo "no crash reports"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 5
