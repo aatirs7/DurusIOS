@@ -68,7 +68,7 @@ export default function HelpSettings() {
       {/* On the owner's account only (owner, 31 Dec: "Nobody else should be able to"). */}
       {mayPreview ? (
         <Group>
-          <LinkRow label="Preview the wrapped" hint="Five new looks to pick from" onPress={() => router.push("/wrapped-preview" as Href)} />
+          <LinkRow label="Preview the wrapped" hint="Five versions to pick from" onPress={() => router.push("/wrapped-preview" as Href)} />
         </Group>
       ) : null}
       {/* Hidden unless switched on by holding the version in About. All of them here, apart from everyone's settings. */}

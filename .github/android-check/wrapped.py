@@ -5,7 +5,7 @@ PART: "wrapped-full" tells an example with everything in it, "wrapped-light" a q
 import re
 import time
 
-from phone import PART, PKG, adb, alive, finish, go, looks_right, nodes, open_app, problems, setup, shot, tap_words
+from phone import PART, PKG, adb, alive, finish, open_app, setup, shot
 
 SIZE = [0, 0]
 
@@ -15,15 +15,17 @@ def swipe(x1, y1, x2, y2, ms):
     adb("shell", "input", "swipe", str(int(x1 * w)), str(int(y1 * h)), str(int(x2 * w)), str(int(y2 * h)), str(ms))
 
 
-# What is done on each page before moving on.
+# A screen that keeps moving cannot be read, so everything is pressed by its place on a Pixel 7.
+NEXT = (0.5, 0.92, 0.5, 0.92, 60)
+DOOR = (0.74, 0.92, 0.74, 0.92, 60)
+# Each one: its place in the list, what is done on a page before moving on, and how many pages.
 PLAY = {
-    "The garden": [(0.3, 0.3, 0.3, 0.3, 60), (0.5, 0.35, 0.5, 0.35, 1800), (0.7, 0.35, 0.4, 0.45, 500)],
-    "Guess first": [(0.5, 0.7, 0.55, 0.5, 600)],
-    "The road": [(0.8, 0.55, 0.3, 0.55, 500), (0.4, 0.7, 0.4, 0.7, 60)],
-    "What kind of reader are you?": [(0.5, 0.7, 0.5, 0.45, 600), (0.42, 0.7, 0.5, 0.45, 600), (0.5, 0.92, 0.5, 0.92, 1600)],
-    "Sixteen doors": [(0.6, 0.5, 0.6, 0.5, 60)],
+    "garden": (0.153, [(0.3, 0.3, 0.3, 0.3, 60), (0.5, 0.35, 0.5, 0.35, 1800), (0.7, 0.35, 0.4, 0.45, 500), NEXT], 11),
+    "guess": (0.251, [(0.5, 0.7, 0.55, 0.5, 600), (0.5, 0.55, 0.5, 0.55, 60), NEXT, NEXT], 9),
+    "road": (0.348, [(0.8, 0.55, 0.3, 0.55, 500), (0.4, 0.7, 0.4, 0.7, 60), NEXT], 8),
+    "kind": (0.446, [(0.5, 0.7, 0.5, 0.45, 600), (0.42, 0.7, 0.5, 0.45, 600), (0.5, 0.92, 0.5, 0.92, 1600), NEXT], 8),
+    "doors": (0.525, [DOOR], 15),
 }
-ON = ["Start", "Start walking", "That\u2019s my guess", "Next", "Walk on", "Next door", "Al-Mulk", "Al-Kahf", "An-Nahl", "Al-Kawthar", "Reading", "Patience"]
 
 open_app()
 setup()
@@ -35,43 +37,39 @@ adb("shell", "am", "force-stop", PKG)
 adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120)
 time.sleep(12)
 
-for name, play in PLAY.items():
+for name, (row, play, pages) in PLAY.items():
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity", timeout=120)
     time.sleep(10)
-    go("wrapped-preview", 5)
-    tap_words("Show an example with everything in it" if PART == "wrapped-full" else "Show a light year")
+    adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", "durus://wrapped-preview", PKG)
+    time.sleep(5)
+    which = 0.7225 if PART == "wrapped-full" else 0.787
+    swipe(0.829, which, 0.829, which, 60)
     time.sleep(1)
-    if not tap_words(name):
-        problems.append(f"Not in the list: {name}")
-        shot(f"{name}-missing")
-        continue
+    shot(f"{name}-list")
+    swipe(0.3, row, 0.3, row, 60)
     time.sleep(4)
     shot(f"{name}-open")
     if not alive(f"opening {name}"):
         continue
-    moved = 0
-    for page in range(12):
+    if name == "doors":
+        swipe(0.6, 0.5, 0.6, 0.5, 60)
+        time.sleep(3)
+    for page in range(pages):
         for p in play:
             swipe(*p)
-            time.sleep(0.6)
+            time.sleep(1.2)
         time.sleep(1.5)
         shot(f"{name}-{page}")
         if not alive(f"{name}, page {page}"):
             break
-        words = {(t or d).strip() for t, d, *_ in nodes()}
-        if "Done" in words:
-            tap_words("Done")
-            time.sleep(2)
-            shot(f"{name}-done")
-            alive(f"closing {name}")
-            break
-        hit = tap_words(*ON)
-        moved += bool(hit)
-        print(name, page, hit, flush=True)
-        time.sleep(2.5)
-    looks_right(name)
-    if not moved:
-        problems.append(f"Could not get past the first page: {name}")
+    if name == "doors":
+        swipe(0.35, 0.92, 0.35, 0.92, 60)
+        time.sleep(3)
+        shot("doors-all-open")
+        swipe(0.5, 0.92, 0.5, 0.92, 1900)
+        time.sleep(3)
+        shot("doors-2027")
+        alive("the end of the doors")
 print(adb("shell", "dumpsys", "meminfo", PKG).decode(errors="replace")[:1500], flush=True)
 finish()
