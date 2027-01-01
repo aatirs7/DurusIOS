@@ -1,4 +1,5 @@
 import { canShowGloss, WORDS } from "@/data/wordsContent";
+import { wordsMap } from "@/data/wordsMap";
 import { reciterName } from "@/quran/reciters";
 import { SURAHS } from "@/quran/tanzil";
 import { ayahForDisplay, globalIndex, refOf } from "@/quran/text";
@@ -108,6 +109,30 @@ const byFreq = () =>
     .filter((w) => /^[a-z' -]{3,16}$/i.test(w.english) && !/^(the|that|those|this|these|from|with|which|who|when|then|indeed|except|upon|what|they|them|have|were|was|whom|into|like|over|not|and|for|but|you|your|our|his|her|him|will|until|before|after|between|among|because|why|how)\b/i.test(w.english));
 /* The most frequent words that say something by themselves, whether known or not. None until the meanings have come from Quran Foundation: they are fetched, never in the app. */
 export const plainWords = (n: number): Word[] => byFreq().slice(0, n).map(({ arabic, english }) => ({ arabic, english }));
+
+/*
+  The words they met most in the ayahs they read, the most met first, and how
+  often: an ayah read on three days counts three times. Not the little joining
+  words (in, from, that), which would be all ten of them for everybody. None
+  for someone who has not met ten yet.
+*/
+export type Met = Word & { times: number };
+export function mostMet(seen: Record<number, number>, n = 10): Met[] {
+  const p = wordsMap();
+  if (!p) return [];
+  const times = new Map<number, number>();
+  for (const [at, days] of Object.entries(seen)) {
+    const g = Number(at);
+    for (let i = p.ayahStart[g]; i < p.ayahStart[g + 1]; i++) {
+      for (const l of [p.first[i], p.second[i]]) if (l >= 0 && WORDS.lemmas[l].kind === "content") times.set(l, (times.get(l) ?? 0) + days);
+    }
+  }
+  if (times.size < n) return [];
+  return [...times]
+    .sort((a, b) => b[1] - a[1] || WORDS.lemmas[b[0]].freq - WORDS.lemmas[a[0]].freq)
+    .slice(0, n)
+    .map(([l, t]) => ({ arabic: WORDS.lemmas[l].face, english: canShowGloss(WORDS.lemmas[l].gloss) ? WORDS.lemmas[l].gloss.text : "", times: t }));
+}
 
 export function myMine(): Mine {
   const p = usePrefs.getState();

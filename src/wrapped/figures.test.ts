@@ -1,4 +1,4 @@
-import { DAYS, ENOUGH, figuresOf, has, inSeason, LAUNCH_DAY, pagesFor, timeWords, type Raw } from "./figures";
+import { climb, DAYS, ENOUGH, figuresOf, has, inSeason, LAUNCH_DAY, pagesFor, timeWords, type Raw } from "./figures";
 
 const none: Raw = { readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: [] };
 const upTo = (n: number) => Array.from({ length: n }, (_, k) => k);
@@ -61,6 +61,17 @@ it("comes in January 2027 only", () => {
   expect(inSeason(new Date(2026, 11, 31, 23, 59))).toBe(false);
   expect(inSeason(new Date(2027, 0, 1, 0, 0))).toBe(true);
   expect(inSeason(new Date(2027, 1, 1))).toBe(false);
+});
+
+it("climbs to the time in round steps, longer each time, and ends on it", () => {
+  const said = (m: number) => climb(m).map((x) => `${x.n} ${x.unit}`);
+  expect(said(1)).toEqual(["5 seconds", "15 seconds", "30 seconds", "1 minute"]);
+  expect(said(60)).toEqual(["5 seconds", "15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes", "20 minutes", "30 minutes", "45 minutes", "1 hour"]);
+  for (const m of [7, 20, 59, 90, 119, 180, 2500, 9000]) {
+    const t = timeWords(m);
+    expect(said(m).filter((x) => x === `${t.n} ${t.unit}`)).toHaveLength(1);
+    expect(said(m).at(-1)).toBe(`${t.n} ${t.unit}`);
+  }
 });
 
 it("says time plainly", () => {

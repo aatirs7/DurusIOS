@@ -8,9 +8,13 @@ import { useQuranStatus } from "@/state/quranStatus";
 import { useSession } from "@/state/session";
 import { useTimeSpent } from "@/state/timeSpent";
 
-import { figuresOf, pagesFor } from "./figures";
+import { globalIndex } from "@/quran/text";
+
+import { figuresOf, pagesFor, timeWords } from "./figures";
 import { pictureLines } from "./kit";
+import { mostMet, sampleMine } from "./mine";
 import { shareLines, Story } from "./Story";
+import { SURAH_NOTES } from "./surahNotes";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
 import { Tiles } from "./Tiles";
 import { TownStory } from "./Town";
@@ -46,6 +50,80 @@ it("tells a light year without a zero or a word of blame, to the end", async () 
   expect(screen.queryByLabelText("Put my reading numbers on the picture")).toBeNull();
   await act(async () => fireEvent.press(screen.getByLabelText("Done")));
   expect(done).toHaveBeenCalled();
+});
+
+it("tells a full year to the end: the time grown by holding, the surah with its note, the words met most", async () => {
+  jest.useFakeTimers();
+  const done = jest.fn();
+  const f = sampleMine().f;
+  await render(<Story f={f} onDone={done} onRead={jest.fn()} />);
+  const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+  const clean = () => {
+    const said = words(screen.toJSON());
+    expect(said).not.toMatch(/(^|[^\d:,.])0([^\d:]|$)|%/);
+    expect(said).not.toMatch(/missed|only read|streak|out of|less than|haven't|deeds? you/i);
+    return said;
+  };
+  const all: string[] = [];
+  const n = pagesFor(f).length;
+  for (let k = 0; k < n; k++) {
+    clean();
+    const hold = screen.queryByLabelText("Hold to grow it");
+    if (hold) {
+      await act(async () => void fireEvent(hold, "pressIn"));
+      await wait(700);
+      await act(async () => void fireEvent(hold, "pressOut"));
+      expect(clean()).toContain("Keep holding");
+      expect(words(screen.toJSON())).toMatch(/seconds/);
+      await act(async () => void fireEvent(hold, "pressIn"));
+      await wait(6000);
+      expect(words(screen.toJSON())).toContain(`${timeWords(f.minutes).n} ${timeWords(f.minutes).unit}`);
+    }
+    await wait(5000);
+    all.push(clean());
+    if (k < n - 1) await act(async () => fireEvent.press(screen.getByLabelText(k === 0 ? "Start" : "Next")));
+  }
+  const said = all.join(" ");
+  expect(said).toContain("with the Quran: reading, listening and reciting.");
+  expect(said).toContain(SURAH_NOTES[67]);
+  expect(said).toContain("You were in it on 4 different days.");
+  expect(said).toContain("The ten words you saw the most");
+  expect(said).toContain(`${f.byHeart} ayahs by heart`);
+  await act(async () => fireEvent.press(screen.getByLabelText("Done")));
+  expect(done).toHaveBeenCalled();
+  jest.useRealTimers();
+});
+
+it("gives each page a place of its own, and each flower its ayah", async () => {
+  await act(async () => useWrapped.setState({ flower: null }));
+  const f = sampleMine().f;
+  await render(<Story f={f} onDone={jest.fn()} onRead={jest.fn()} />);
+  const pages = pagesFor(f);
+  for (let k = 0; k < pages.indexOf("flower"); k++) {
+    if (k > 0) expect(screen.getByTestId(`place-${pages[k]}`, { includeHiddenElements: true })).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByLabelText(k === 0 ? "Start" : "Next")));
+  }
+  for (const [name, at] of [["Hope", "39:53"], ["Patience", "2:153"], ["Gratitude", "2:152"], ["Peace", "13:28"]]) {
+    await act(async () => fireEvent.press(screen.getByLabelText(name)));
+    expect(words(screen.toJSON())).toContain(at);
+    await act(async () => fireEvent.press(screen.getByText("Pick another")));
+  }
+  expect(useWrapped.getState().flower).toBeNull();
+});
+
+describe("the words met most", () => {
+  const seenIn = (days: number, s: number, n: number) => Object.fromEntries(Array.from({ length: n }, (_, k) => [globalIndex(s, k + 1), days]));
+  it("counts them in the ayahs read, once for each day, without the small ones", () => {
+    const met = mostMet(seenIn(2, 55, 78));
+    expect(met).toHaveLength(10);
+    const fav = met.find((x) => x.arabic === "ءَالَآءِ") ?? met.find((x) => x.times === 62);
+    expect(fav?.times).toBe(62);
+    expect(met.map((x) => x.times)).toEqual(met.map((x) => x.times).sort((a, b) => b - a));
+  });
+  it("says nothing of ten for someone who has not met ten", () => {
+    expect(mostMet({})).toEqual([]);
+    expect(mostMet(seenIn(5, 112, 4))).toEqual([]);
+  });
 });
 
 const light = () => figuresOf({ readLog: {}, spent: {}, passedAt: {}, barakah: [], words: 0, share: 0, began: ["2026-12-28"] });

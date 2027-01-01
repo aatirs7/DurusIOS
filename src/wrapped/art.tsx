@@ -7,7 +7,7 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 import { Flower } from "@/onboarding/Garden";
 import { BLOOMS, STEMS } from "@/onboarding/Quiet";
 
-import { DAYS } from "./figures";
+import { DAYS, type PageKey } from "./figures";
 
 /*
   The wrapped is one day: it opens in the dark before Fajr and ends at the
@@ -41,12 +41,14 @@ const NIGHT: Hour[] = [
   { top: "#232C62", mid: "#74506F", low: "#C98658", ...PALE_INK },
 ];
 
-/* The hour of page `i` of `n`: the first is always the night, the last always sunrise. */
-export function hourAt(i: number, n: number, dark: boolean): Hour {
-  const set = dark ? NIGHT : DAY;
-  if (i >= n - 1) return set[set.length - 1];
-  return set[Math.round((i * (set.length - 2)) / Math.max(1, n - 2))];
-}
+/* Every page has an hour of its own (owner, 31 Dec: the background was repetitive): these three are between the others. */
+const MORE: Partial<Record<PageKey, [Hour, Hour]>> = {
+  ayahs: [{ top: "#74B4E4", mid: "#C3E1EE", low: "#F7E9B4", ...DARK_INK }, { top: "#0E2C4C", mid: "#2A5068", low: "#6E6A48", ...PALE_INK }],
+  heart: [{ top: "#D79AB4", mid: "#EDC2BC", low: "#F7DCBC", ...DARK_INK }, { top: "#2C163F", mid: "#583054", low: "#80505C", ...PALE_INK }],
+  wish: [{ top: "#0B1C38", mid: "#123A4C", low: "#1F5C56", ...PALE_INK }, { top: "#050F1C", mid: "#0A2230", low: "#133B3A", ...PALE_INK }],
+};
+const AT: Record<PageKey, number> = { open: 0, days: 1, early: 2, time: 3, ayahs: 3, surah: 4, words: 5, heart: 5, good: 5, flower: 6, wish: 7, end: 8 };
+export const hourOf = (k: PageKey, dark: boolean): Hour => MORE[k]?.[dark ? 1 : 0] ?? (dark ? NIGHT : DAY)[AT[k]];
 
 /* Only high in the sky, clear of the words. */
 const STARS = Array.from({ length: 46 }, (_, k) => ({ x: (k * 0.618034) % 1, y: (((k * 7919) % 97) / 97) * 0.24, r: 0.6 + ((k * 7) % 5) * 0.28, o: 0.35 + ((k * 13) % 7) * 0.09 }));

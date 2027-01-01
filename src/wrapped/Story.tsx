@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { PanResponder, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, { Easing, FadeIn, FadeOut, useReducedMotion, useSharedValue, withSequence, withTiming, type SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -21,17 +21,23 @@ import { FONTS } from "@/theme/typography";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
-import { BLOOMS, CREAM, CREAM_INK, hourAt, ShareArt, FlowerFireworks, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
-import { Grow, Meanings, Spin } from "./five/garden";
-import { DAYS, has, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
+import { BLOOMS, CREAM, CREAM_INK, hourOf, ShareArt, FlowerFireworks, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
+import { useClock } from "./five/bits";
+import { Bloom, Grow, Meanings, Spin } from "./five/garden";
+import { climb, DAYS, has, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
+import { GardenFlower } from "./flowers";
+import { useCountUp } from "./kit";
+import { mostMet, type Met } from "./mine";
+import { SURAH_NOTES } from "./surahNotes";
+import { hasPlace, Place } from "./scenes";
 import { useWrapped, type FlowerKey } from "./store";
 
 /*
   The first days with Durus (owner, 28 Dec): a year in review in the way of
   Spotify's, for an app that was only out for the last 16 days of it. One day,
-  from the dark before Fajr to the first sunrise of 2027, with one garden that
-  grows through it and ends full for everyone. What it may say about a person
-  is decided in ./figures.
+  from the dark before Fajr to the first sunrise of 2027, with a place of its
+  own for every page (./scenes) and a garden that is full at the end for
+  everyone. What it may say about a person is decided in ./figures.
 */
 
 /* Chosen by its name, never dealt out: a flower is not an omen. */
@@ -62,9 +68,9 @@ function Later({ children, ms, still }: { children: ReactNode; ms: number; still
     </Animated.View>
   );
 }
-function Num({ n, unit, hour }: { n: string; unit: string; hour: Hour }) {
+function Num({ n, unit, hour, like = n }: { n: string; unit: string; hour: Hour; /* Sized for this one, so a number counting up keeps its size. */ like?: string }) {
   /* Sized by its length, never by adjustsFontSizeToFit: inside a centred box iPhone shrinks that to nothing (owner, 28 Dec). */
-  const size = n.length <= 3 ? 92 : 72;
+  const size = like.length <= 3 ? 92 : 72;
   return (
     <View accessible accessibilityLabel={`${n} ${unit}`} style={{ alignSelf: "stretch" }}>
       <Text style={{ fontFamily: FONTS.uiMedium, fontSize: size, lineHeight: Math.round(size * 1.1), color: hour.ink, textAlign: "center" }}>
@@ -145,14 +151,18 @@ function Time({ f, hour, still, w }: PageProps) {
       </>
     );
   }
-  const t = timeWords(f.minutes);
   return (
-    <>
-      <Grow to={Number(t.n)} size={Math.min(190, w * 0.5)} still={still} ground={CREAM} on={CREAM_INK}>
-        {(n) => <Num n={String(n)} unit={t.unit} hour={hour} />}
-      </Grow>
-      <Line hour={hour}>with the Quran: reading, listening and reciting.</Line>
-    </>
+    <Grow steps={climb(f.minutes)} size={Math.min(190, w * 0.5)} still={still} ground={CREAM} on={CREAM_INK}>
+      {(t, done) => (
+        <>
+          {t ? <Num n={t.n} unit={t.unit} hour={hour} /> : null}
+          {/* Let go of half way, the number is not theirs yet. Two lines' room all along, so the flower stays under the finger. */}
+          <View style={{ height: 54 }}>
+            <Line hour={hour}>{done ? "with the Quran: reading, listening and reciting." : t ? "Keep holding" : "It grows with your time with the Quran."}</Line>
+          </View>
+        </>
+      )}
+    </Grow>
   );
 }
 
@@ -170,18 +180,42 @@ function Ayahs({ f, hour, still, w }: PageProps) {
   );
 }
 
-function Surah({ f, hour, still }: PageProps) {
+function Surah({ f, hour, still, h }: PageProps) {
   const x = SURAHS[(f.surah ?? 1) - 1];
   return (
     <>
       <Line hour={hour}>The one you kept coming back to</Line>
-      <Arabic style={{ fontSize: 60, lineHeight: 118, color: hour.ink, textAlign: "center" }}>{x.ar}</Arabic>
+      <Arabic style={{ fontSize: h < 700 ? 46 : 60, lineHeight: h < 700 ? 84 : 118, color: hour.ink, textAlign: "center" }}>{x.ar}</Arabic>
       <Big hour={hour}>{x.en}</Big>
       <Later ms={900} still={still}>
-        <Line hour={hour}>{x.meaning}</Line>
+        <Line hour={hour}>{f.surahDays >= 2 ? `${x.meaning}. You were in it on ${f.surahDays} different days.` : x.meaning}</Line>
+      </Later>
+      <Later ms={1900} still={still}>
+        <View style={{ alignSelf: "stretch", borderRadius: 24, paddingVertical: space(2), paddingHorizontal: space(2.5), gap: space(0.5), backgroundColor: withAlpha(CREAM, hour.night ? 0.16 : 0.5) }}>
+          <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: hour.ink, textAlign: "center" }}>Did you know?</Text>
+          <Text style={{ fontSize: 18, lineHeight: 26, color: hour.ink, textAlign: "center" }}>{SURAH_NOTES[f.surah ?? 1]}</Text>
+        </View>
       </Later>
     </>
   );
+}
+
+/* The ten they met most in what they read. */
+function MetPage({ f, hour, still, met, h }: PageProps & { met: Met[] }) {
+  return (
+    <>
+      <Big hour={hour} size={h < 700 ? 25 : 30}>The ten words you saw the most</Big>
+      <Meanings known={false} met={met} small={h < 700} hour={hour} still={still} />
+      <Later ms={1000} still={still}>
+        <Line hour={hour}>{`Leaving out small ones like “in” and “from”.${has.words(f) ? ` You already know ${f.words.toLocaleString("en-US")} words of the Quran.` : ""}`}</Line>
+      </Later>
+    </>
+  );
+}
+function TenWords(p: PageProps) {
+  /* Worked out when the page is reached, not as the wrapped opens. */
+  const met = useMemo(() => mostMet(p.f.seen), [p.f.seen]);
+  return met.length > 0 ? <MetPage {...p} met={met} /> : has.words(p.f) ? <WordsPage {...p} /> : <Common {...p} />;
 }
 
 function WordsPage({ f, hour, still }: PageProps) {
@@ -197,12 +231,17 @@ function WordsPage({ f, hour, still }: PageProps) {
 }
 
 function Heart({ f, hour, still, w }: PageProps) {
+  /* A longer way for a larger number. */
+  const ms = Math.min(3600, 1800 + f.byHeart * 40);
+  const n = useCountUp(f.byHeart, still, 500, ms);
   return (
     <>
-      <PageBloom pageKey="progress" size={Math.min(170, w * 0.45)} still={still} />
-      <Num n={f.byHeart.toLocaleString("en-US")} unit={f.byHeart === 1 ? "ayah by heart" : "ayahs by heart"} hour={hour} />
-      <Later ms={900} still={still}>
-        <Line hour={hour}>Said from memory, with nothing in front of you.</Line>
+      <Bloom bloom="progress" size={Math.min(210, w * 0.56)} ms={ms} wait={500} still={still} />
+      <Num n={n.toLocaleString("en-US")} like={f.byHeart.toLocaleString("en-US")} unit={f.byHeart === 1 ? "ayah by heart" : "ayahs by heart"} hour={hour} />
+      <Later ms={ms} still={still}>
+        <View style={{ paddingHorizontal: space(3) }}>
+          <Line hour={hour}>Said from memory, with nothing in front of you.</Line>
+        </View>
       </Later>
     </>
   );
@@ -261,7 +300,7 @@ function Choice({ label, on, hour, onPress, children }: { label: string; on: boo
   );
 }
 
-function FlowerPage({ hour, still, english }: PageProps & { english: Record<string, string> }) {
+function FlowerPage({ hour, still, w, h, english, t }: PageProps & { english: Record<string, string>; t: SharedValue<number> }) {
   const flower = useWrapped((s) => s.flower);
   const translationId = usePrefs((st) => st.translationId) ?? 20;
   const x = FLOWER.find((y) => y.key === flower);
@@ -271,13 +310,21 @@ function FlowerPage({ hour, still, english }: PageProps & { english: Record<stri
       <>
         <Big hour={hour}>Pick a flower to take into 2027</Big>
         <Line hour={hour}>Each one comes with an ayah.</Line>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: space(1.5) }}>
-          {FLOWER.map((y) => (
-            <View key={y.key} style={{ width: 138 }}>
-              <Choice label={y.name} on={false} hour={hour} onPress={() => useWrapped.setState({ flower: y.key })}>
-                <PageBloom pageKey={y.bloom} size={74} still={still} />
-              </Choice>
-            </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: space(1), rowGap: space(1) }}>
+          {FLOWER.map((y, i) => (
+            <Pressable
+              key={y.key}
+              accessibilityRole="button"
+              accessibilityLabel={y.name}
+              onPress={() => {
+                haptics.select();
+                useWrapped.setState({ flower: y.key });
+              }}
+              style={{ width: Math.min(160, w * 0.46), alignItems: "center", gap: space(0.5), paddingVertical: space(0.5) }}
+            >
+              <GardenFlower k={y.key} size={h < 700 ? 104 : 128} wait={450 + i * 260} still={still} t={t} />
+              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 18, color: hour.ink, textAlign: "center" }}>{y.name}</Text>
+            </Pressable>
           ))}
         </View>
       </>
@@ -285,7 +332,7 @@ function FlowerPage({ hour, still, english }: PageProps & { english: Record<stri
   }
   return (
     <Animated.View key={x.key} entering={still ? undefined : FadeIn.duration(500)} style={{ alignItems: "center", gap: space(1.5) }}>
-      <PageBloom pageKey={x.bloom} size={96} still={still} />
+      <GardenFlower k={x.key} size={h < 700 ? 112 : 150} still={still} t={t} />
       <Big hour={hour} size={26}>{x.name}</Big>
       <Text selectable={false} style={{ fontFamily: FONTS.quran, fontSize: x.key === "hope" ? 21 : 25, lineHeight: x.key === "hope" ? 45 : 53, color: hour.ink, textAlign: "center", writingDirection: "rtl" }}>
         {ayahForDisplay(globalIndex(x.at[0], x.at[1]))}
@@ -412,13 +459,27 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
   const pages = useMemo(() => pagesFor(f), [f]);
   const n = pages.length;
   const [page, setPage] = useState(0);
-  /* The garden never shrinks when going back. */
-  const far = useRef(0);
-  far.current = Math.max(far.current, page);
   const at = useSharedValue(0);
   useEffect(() => {
     at.value = withTiming(page, { duration: still ? 0 : 1100, easing: Easing.inOut(Easing.cubic) });
   }, [page, still, at]);
+  /* One wind for the whole walk. A finger drawn across leans the plants with it; let go, they swing back. */
+  const t = useClock(still);
+  const gust = useSharedValue(0);
+  const push = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, m) => Math.abs(m.dx) > 8 && Math.abs(m.dx) > Math.abs(m.dy) * 1.3,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_, m) => {
+          gust.value = withTiming(Math.max(-1, Math.min(1, m.dx / 150)), { duration: 120 });
+        },
+        onPanResponderRelease: () => {
+          gust.value = withSequence(withTiming(-gust.value * 0.35, { duration: 620, easing: Easing.inOut(Easing.sin) }), withTiming(0, { duration: 900, easing: Easing.inOut(Easing.sin) }));
+        },
+      }),
+    [gust],
+  );
   /* On the first page a touch sends up a flower there; the button goes on. */
   const [more, setMore] = useState<{ id: number; x: number; y: number }[]>([]);
   const touch = (x: number, y: number) => {
@@ -444,7 +505,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
     };
   }, [translationId]);
 
-  const hour = hourAt(page, n, theme.dark);
+  const hour = hourOf(pages[page], theme.dark);
   const last = page === n - 1;
   const inner = Math.min(w - space(3) * 2, 460);
   const p: PageProps = { f, hour, still, w: inner, h };
@@ -455,20 +516,26 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
     time: <Time {...p} />,
     ayahs: <Ayahs {...p} />,
     surah: <Surah {...p} />,
-    words: has.words(f) ? <WordsPage {...p} /> : <Common {...p} />,
+    words: <TenWords {...p} />,
     heart: has.heart(f) ? <Heart {...p} /> : <Kawthar {...p} />,
     good: null,
-    flower: <FlowerPage {...p} english={english} />,
+    flower: <FlowerPage {...p} english={english} t={t} />,
     wish: <Wish {...p} />,
     end: <End {...p} onDone={onDone} onRead={onRead} />,
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: hour.mid, overflow: "hidden" }} accessibilityViewIsModal>
-      {pages.map((k, i) => (Math.abs(i - page) <= 1 ? <SkyPage key={k} hour={hourAt(i, n, theme.dark)} i={i} at={at} w={w} h={h} /> : null))}
+    <View style={{ flex: 1, backgroundColor: hour.mid, overflow: "hidden" }} accessibilityViewIsModal {...push.panHandlers}>
+      {pages.map((k, i) => (Math.abs(i - page) <= 1 ? <SkyPage key={k} hour={hourOf(k, theme.dark)} i={i} at={at} w={w} h={h} /> : null))}
       {page === 0 ? <FlowerFireworks w={w} h={h} still={still} more={more} /> : null}
       {last ? <Sunrise w={w} h={h} still={still} /> : null}
-      <Meadow page={0} short={0.5} still={still} count={Math.ceil(((far.current + 1) / n) * 35)} />
+      {pages.map((k, i) => (Math.abs(i - page) <= 1 ? <Place key={k} k={k} i={i} at={at} t={t} gust={gust} w={w} h={h} dark={theme.dark} live={i === page} still={still} /> : null))}
+      {/* The meadow at both ends of the walk: young on the first page, full at sunrise. */}
+      {hasPlace(pages[page]) ? null : (
+        <Animated.View key={last ? "full" : "young"} pointerEvents="none" exiting={still ? undefined : FadeOut.duration(500)} style={StyleSheet.absoluteFill}>
+          <Meadow page={0} short={0.5} still={still} count={last ? 35 : 14} />
+        </Animated.View>
+      )}
 
       {/* Tap on for the next page, on the left edge for the one before. */}
       <Pressable accessible={false} style={{ flex: 1 }} onPress={(e) => touch(e.nativeEvent.pageX, e.nativeEvent.pageY)}>
@@ -493,7 +560,11 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
         </View>
 
         <Animated.View key={pages[page]} entering={still ? undefined : FadeIn.delay(250).duration(700)} exiting={still ? undefined : FadeOut.duration(200)} style={{ flex: 1 }}>
+          {/* Still unless a page is taller than the phone: iPhone lets even a page that fits be dragged about (owner, 31 Dec). */}
           <ScrollView
+            bounces={false}
+            alwaysBounceVertical={false}
+            overScrollMode="never"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: space(3), paddingVertical: space(1.5) }}
           >

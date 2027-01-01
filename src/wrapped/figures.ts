@@ -41,6 +41,10 @@ export type Figures = {
   /* Mushaf pages an ayah was read on. */
   pages: number[];
   surah: number | null;
+  /* On how many days they were in it. */
+  surahDays: number;
+  /* On how many days each ayah was read, by its place in the Quran. */
+  seen: Record<number, number>;
   words: number;
   share: number;
   byHeart: number;
@@ -56,11 +60,13 @@ const inYear = (day: string) => day.startsWith(`${YEAR}-`);
 
 export function figuresOf(r: Raw): Figures {
   const ayahs = new Set<number>();
+  const seen: Record<number, number> = {};
   const surahDays = new Map<number, { days: Set<string>; ayahs: number }>();
   for (const [day, list] of Object.entries(r.readLog)) {
     if (!inYear(day)) continue;
     for (const g of list) {
       ayahs.add(g);
+      seen[g] = (seen[g] ?? 0) + 1;
       const s = refOf(g).surah;
       const x = surahDays.get(s) ?? { days: new Set<string>(), ayahs: 0 };
       x.days.add(day);
@@ -84,6 +90,8 @@ export function figuresOf(r: Raw): Figures {
     ayahs: ayahs.size,
     pages: [...new Set([...ayahs].map(pageOf))].sort((a, b) => a - b),
     surah: top ? top[0] : null,
+    surahDays: top ? top[1].days.size : 0,
+    seen,
     words: r.words,
     share: r.share,
     byHeart: Object.values(r.passedAt).filter((at) => inYear(dayOf(at))).length,
@@ -124,6 +132,18 @@ export function timeWords(minutes: number): { n: string; unit: string } {
   if (minutes < 60) return { n: String(minutes), unit: minutes === 1 ? "minute" : "minutes" };
   const h = Math.floor(minutes / 60);
   return { n: String(h), unit: h === 1 ? "hour" : "hours" };
+}
+
+/*
+  The time as it climbs while the flower is held (owner, 31 Dec: "5 seconds,
+  1 minute, 20 minutes, 30 minutes"): round steps, each one longer than the
+  last, and the person's own time as the end of them.
+*/
+const STEPS = [5, 15, 30, ...[1, 2, 5, 10, 20, 30, 45].map((m) => m * 60), ...[1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300].map((h) => h * 3600)];
+export function climb(minutes: number): { n: string; unit: string }[] {
+  /* Hours are said rounded down, so the steps stop short of the hour said. */
+  const end = (minutes < 60 ? minutes : Math.floor(minutes / 60) * 60) * 60;
+  return [...STEPS.filter((s) => s < end).map((s) => (s < 60 ? { n: String(s), unit: "seconds" } : timeWords(s / 60))), timeWords(minutes)];
 }
 
 /* When it may come by itself: January 2027 by the phone's clock, for people who began in 2026. */

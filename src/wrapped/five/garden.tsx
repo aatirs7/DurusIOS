@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanResponder, Pressable, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
 import { Text } from "@/components/Text";
 import { WORDS_ATTRIBUTION } from "@/data/wordsContent";
@@ -10,14 +10,17 @@ import { space } from "@/theme/layout";
 import { FONTS } from "@/theme/typography";
 
 import { knownFaces, tenCommon } from "../collect";
-import { myMine, plainWords } from "../mine";
+import { myMine, plainWords, type Met, type Word } from "../mine";
 import { Fade } from "./bits";
 
 /* The garden's pages that are played with: a flower grown by holding, one turned by a finger, and words that say what they mean. */
 
-const GROW_MS = 2200;
-/* The number climbs for as long as the flower is held, and the flower with it. */
-export function Grow({ to, size, still, ground, on, children }: { to: number; size: number; still: boolean; ground: string; on: string; children: (n: number) => ReactNode }) {
+/* How long each step stays before the next: long enough to be read. */
+const STEP_MS = 270;
+/* The steps go by for as long as the flower is held, and the flower grows with them. */
+export function Grow<T>({ steps, size, still, ground, on, children }: { steps: T[]; size: number; still: boolean; ground: string; on: string; /* `done` once the last step is there. */ children: (step: T | null, done: boolean) => ReactNode }) {
+  const ms = steps.length * STEP_MS;
+  const at = (share: number) => (share >= 1 ? steps.length - 1 : Math.min(steps.length - 1, Math.floor(share * steps.length)));
   const [share, setShare] = useState(still ? 1 : 0);
   const g = useSharedValue(still ? 1 : 0);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
@@ -31,13 +34,13 @@ export function Grow({ to, size, still, ground, on, children }: { to: number; si
     haptics.select();
     const from = share;
     const t0 = Date.now();
-    let tick = Math.floor(from * 10);
+    let tick = at(from);
     timer.current = setInterval(() => {
-      const s = Math.min(1, from + (Date.now() - t0) / GROW_MS);
+      const s = Math.min(1, from + (Date.now() - t0) / ms);
       g.value = withTiming(s, { duration: 60, easing: Easing.linear });
       setShare(s);
-      if (Math.floor(s * 10) > tick) {
-        tick = Math.floor(s * 10);
+      if (at(s) > tick) {
+        tick = at(s);
         haptics.select();
       }
       if (s >= 1) {
@@ -60,15 +63,14 @@ export function Grow({ to, size, still, ground, on, children }: { to: number; si
           <PageBloom pageKey="read" size={size} still={still} />
         </Animated.View>
       </Pressable>
-      {share > 0 ? (
-        children(Math.max(1, Math.round(to * share)))
-      ) : (
+      {share > 0 ? null : (
         <View style={{ height: 132, alignItems: "center", justifyContent: "center" }}>
           <View pointerEvents="none" style={{ borderRadius: 24, height: 48, paddingHorizontal: space(3), justifyContent: "center", backgroundColor: ground }}>
             <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 17, color: on, textAlign: "center" }}>Hold the flower to grow it</Text>
           </View>
         </View>
       )}
+      {children(share > 0 ? steps[at(share)] : null, done)}
     </View>
   );
 }
@@ -121,15 +123,32 @@ export function Spin({ still, children }: { still: boolean; children: ReactNode 
   );
 }
 
+/* Starts as a small bud and turns open while the number beside it counts up; both stop together. */
+export function Bloom({ bloom, size, ms, wait, still }: { bloom: string; size: number; ms: number; wait: number; still: boolean }) {
+  const g = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (!still) g.value = withDelay(wait, withTiming(1, { duration: ms, easing: Easing.out(Easing.cubic) }));
+  }, [g, ms, wait, still]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: 0.12 + 0.88 * g.value }, { rotate: `${(g.value - 1) * 540}deg` }] }));
+  return (
+    <Animated.View pointerEvents="none" style={[{ width: size, height: size }, st]}>
+      <PageBloom pageKey={bloom} size={size} still />
+    </Animated.View>
+  );
+}
+
 /* Words of the Quran; a touched one stands out and its meaning is told under them. */
-export function Meanings({ known, hour, still }: { known: boolean; hour: { ink: string; soft: string }; still: boolean }) {
-  const list = useMemo(() => {
+export function Meanings({ known, met, small, hour, still }: { known: boolean; small?: boolean; /* The ones they met most, in place of the others: the first is the largest. */ met?: Met[]; hour: { ink: string; soft: string }; still: boolean }) {
+  const list = useMemo((): (Word & { times?: number })[] => {
+    if (met) return met;
     const mine = known ? myMine().words : [];
     const list = mine.length >= 3 ? mine.slice(0, 10) : plainWords(10);
     /* No meanings on this phone yet: the words by themselves. */
     return list.length >= 3 ? list : (known ? knownFaces(10) : tenCommon().faces).map((arabic) => ({ arabic, english: "" }));
-  }, [known]);
-  const told = list[0]?.english !== "";
+  }, [known, met]);
+  /* Some may have come without a meaning: those still say how often. */
+  const meant = list.some((x) => x.english !== "");
+  const told = meant || !!met;
   const [on, setOn] = useState<number | null>(null);
   return (
     <View style={{ alignItems: "center", alignSelf: "stretch" }}>
@@ -146,18 +165,21 @@ export function Meanings({ known, hour, still }: { known: boolean; hour: { ink: 
               setOn(k);
             }}
           >
-            <Text selectable={false} style={{ fontFamily: FONTS.quran, fontSize: [32, 27, 36, 29][k % 4], lineHeight: 64, color: hour.ink, opacity: on === null || on === k ? 1 : 0.45, writingDirection: "rtl" }}>
+            <Text selectable={false} style={{ fontFamily: FONTS.quran, fontSize: met ? (small ? 33 - k : 42 - Math.round(k * 1.9)) : [32, 27, 36, 29][k % 4], lineHeight: met ? (small ? 58 : 72) : 64, color: hour.ink, opacity: on === null || on === k ? 1 : 0.45, writingDirection: "rtl" }}>
               {x.arabic}
             </Text>
           </Pressable>
         ))}
       </View>
-      <View style={{ height: 62, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
-        {on === null && told ? <Text style={{ fontSize: 18, color: hour.soft, textAlign: "center" }}>Touch a word to see what it means</Text> : null}
+      <View style={{ height: met ? 76 : 62, alignSelf: "stretch", alignItems: "center", justifyContent: "center" }}>
+        {on === null && told ? <Text style={{ fontSize: 18, color: hour.soft, textAlign: "center" }}>{meant ? "Touch a word to see what it means" : "Touch a word to see how often you met it"}</Text> : null}
         {on !== null ? (
           <Fade k={on} still={still} wait={0}>
-            <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 25, color: hour.ink, textAlign: "center" }}>{list[on].english}</Text>
-            <Text style={{ fontSize: 11, color: hour.soft, textAlign: "center" }}>{WORDS_ATTRIBUTION}</Text>
+            <View style={{ alignItems: "center" }}>
+              {list[on].english ? <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 24, color: hour.ink, textAlign: "center" }}>{list[on].english}</Text> : null}
+              {list[on].times ? <Text style={{ fontSize: 16, color: hour.soft, textAlign: "center" }}>{`You met it ${list[on].times === 1 ? "once" : `${list[on].times?.toLocaleString("en-US")} times`}`}</Text> : null}
+              {list[on].english ? <Text style={{ fontSize: 11, color: hour.soft, textAlign: "center" }}>{WORDS_ATTRIBUTION}</Text> : null}
+            </View>
           </Fade>
         ) : null}
       </View>
