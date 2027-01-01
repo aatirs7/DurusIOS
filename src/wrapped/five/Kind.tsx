@@ -29,7 +29,7 @@ export const KINDS: Record<Kind, { name: string; line: string; next: string; col
   listener: { name: "The Listener", line: "You pressed play and let it in. For you the Quran is a voice first.", next: "In 2027, choose one surah and keep coming back to it until you know what comes next.", color: "#52C7D9", deep: "#14627F" },
   reader: { name: "The Reader", line: "You like the page in front of you, one ayah after the other.", next: "In 2027, pick a surah you’ve never opened and read it from beginning to end.", color: "#FFC65C", deep: "#C2681C" },
   reciter: { name: "The Reciter", line: "You don’t only read it, you say it out loud.", next: "In 2027, take one short surah and say it until it feels like yours.", color: "#FF8C72", deep: "#B8323F" },
-  keeper: { name: "The Keeper", line: "You learn it by heart, so you carry it with you everywhere.", next: "In 2027, add one more surah to the ones you already carry.", color: "#8FD07A", deep: "#2C7A4B" },
+  keeper: { name: "The Keeper", line: "You learn it by heart, so you carry it with you everywhere.", next: "In 2027, take one more surah to heart, an ayah at a time.", color: "#8FD07A", deep: "#2C7A4B" },
   finder: { name: "The Word Finder", line: "You want to know what it says. Word by word, it’s opening up for you.", next: "In 2027, listen for the words you know when you pray.", color: "#C79BFF", deep: "#6A3BB5" },
 };
 export type Drop = { label: string; color: string; kind?: Kind; mood?: string; surah?: number };
@@ -39,7 +39,7 @@ const SURAH_COLORS = ["#FFC65C", "#52C7D9", "#FF8C72"];
 export const MOODS: Drop[] = [
   { label: "Calm", color: "#7FD8E8", mood: "calm" },
   { label: "Guidance", color: "#FFD76E", mood: "guidance" },
-  { label: "Understanding", color: "#C79BFF", mood: "understanding" },
+  { label: "Meaning", color: "#C79BFF", mood: "meaning" },
   { label: "Hope", color: "#FF9DB5", mood: "hope" },
 ];
 const count = (n: number, one: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : `${one}s`}`;

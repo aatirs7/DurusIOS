@@ -122,9 +122,10 @@ export function Giant({ text, ink, w, max, label }: { text: string; ink: string;
 }
 
 /* Quran text, verbatim, in its own node. */
+/* Every line of Arabic takes the whole row: as narrow as its words, Android cuts the last one off. */
 export function Ayah({ at, ink, size = 26 }: { at: readonly [number, number]; ink: string; size?: number }) {
   return (
-    <Text selectable={false} style={{ fontFamily: FONTS.quran, fontSize: size, lineHeight: Math.round(size * 2.1), color: ink, textAlign: "center", writingDirection: "rtl" }}>
+    <Text selectable={false} style={{ alignSelf: "stretch", fontFamily: FONTS.quran, fontSize: size, lineHeight: Math.round(size * 2.1), color: ink, textAlign: "center", writingDirection: "rtl" }}>
       {ayahForDisplay(globalIndex(at[0], at[1]))}
     </Text>
   );
@@ -132,7 +133,7 @@ export function Ayah({ at, ink, size = 26 }: { at: readonly [number, number]; in
 export function Kawthar({ ink, small }: { ink: string; small: boolean }) {
   const x = surahForDisplay(108);
   return (
-    <View>
+    <View style={{ alignSelf: "stretch" }}>
       {[x.basmala, ...x.ayahs].map((a, k) =>
         a ? (
           <Text key={k} selectable={false} style={{ fontFamily: FONTS.quran, fontSize: k === 0 ? 20 : small ? 25 : 29, lineHeight: k === 0 ? 42 : small ? 50 : 60, color: ink, textAlign: "center", writingDirection: "rtl" }}>

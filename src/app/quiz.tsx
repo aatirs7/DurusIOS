@@ -29,7 +29,7 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 const useStyles = makeStyles((t) => ({
   body: { flexGrow: 1, alignItems: "center", gap: space(2), paddingVertical: space(2), paddingHorizontal: space(3) },
   center: { textAlign: "center" },
-  ayah: { fontFamily: FONTS.quran, fontSize: 26, lineHeight: 54, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
+  ayah: { alignSelf: "stretch", fontFamily: FONTS.quran, fontSize: 26, lineHeight: 54, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
   options: { width: "100%", gap: space(1) },
   option: { minHeight: 54, borderRadius: RADIUS.field, alignItems: "center", justifyContent: "center", paddingHorizontal: space(2), paddingVertical: space(1.25), overflow: "hidden" },
   foot: { gap: space(1), paddingBottom: space(1), paddingHorizontal: space(3) },

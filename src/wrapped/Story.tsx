@@ -213,7 +213,7 @@ function Kawthar({ hour, still, h }: PageProps) {
   return (
     <>
       <Line hour={hour}>Let&apos;s read one together</Line>
-      <View style={{ gap: space(0.5) }}>
+      <View style={{ alignSelf: "stretch", gap: space(0.5) }}>
         {[x.basmala, ...x.ayahs].map((a, k) =>
           a ? (
             <Text key={k} selectable={false} style={{ fontFamily: FONTS.quran, fontSize: k === 0 ? 20 : h < 700 ? 26 : 30, lineHeight: k === 0 ? 42 : h < 700 ? 50 : 62, color: hour.ink, textAlign: "center", writingDirection: "rtl" }}>

@@ -72,7 +72,7 @@ export function Hold({ label, ms = 1100, p, bg, fill, ink, onFull }: { label: st
 export function Name({ ar, ink, size = 64 }: { ar: string; ink: string; size?: number }) {
   const z = ar.length > 9 ? size * 0.76 : size;
   return (
-    <Arabic variant="title" allowFontScaling={false} style={{ color: ink, textAlign: "center", fontSize: z, lineHeight: Math.round(z * 1.8) }}>
+    <Arabic variant="title" allowFontScaling={false} style={{ alignSelf: "stretch", color: ink, textAlign: "center", fontSize: z, lineHeight: Math.round(z * 1.8) }}>
       {arabicLine(ar)}
     </Arabic>
   );

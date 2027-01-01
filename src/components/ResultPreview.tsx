@@ -34,7 +34,7 @@ const useStyles = makeStyles((t) => ({
   scrim: { backgroundColor: t.dark ? "rgba(8,10,16,0.55)" : "rgba(20,30,60,0.28)" },
   wrap: { flex: 1, justifyContent: "center", padding: space(2.5) },
   card: { borderRadius: 28, padding: space(2.5), gap: space(1.5), maxHeight: "86%" },
-  ar: { fontFamily: FONTS.quran, fontSize: 34, lineHeight: 64, color: t.colors.lapis, textAlign: "center", writingDirection: "rtl" },
+  ar: { alignSelf: "stretch", fontFamily: FONTS.quran, fontSize: 34, lineHeight: 64, color: t.colors.lapis, textAlign: "center", writingDirection: "rtl" },
   ayah: { fontFamily: FONTS.quran, fontSize: 22, lineHeight: 44, color: t.colors.ink, textAlign: "right", writingDirection: "rtl" },
   box: { borderRadius: 16, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.rule, padding: space(1.5), gap: space(0.5) },
   rel: { paddingVertical: space(1), gap: 2, borderTopWidth: 1, borderTopColor: t.colors.rule },
