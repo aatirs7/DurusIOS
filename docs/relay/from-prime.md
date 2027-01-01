@@ -4,6 +4,7 @@ Updated: 2027-01-01
 
 ## Now
 
+**Qibla finder, on the owner's phone first (1 Jan).** A small Qibla button beside the next prayer time in Barakah opens a dial that closes as you turn and goes green when you face the Kaaba. It works by a normal update. Only the owner's account sees the button for now; everyone else after they have tried it. The same page is in the next iPhone build.
 - **The next iPhone build is being made ready (1 Jan), on the branch `next-build`.** Nothing has been built for Apple or sent: that waits for the owner's go. Written so far: lock screen and AirPods buttons, prayer alerts with the adhan, alerts through Focus, two new widgets (ayah of the day, memorization map), widgets that refresh without opening the app, app icon shortcuts, durus.space/surah links (the site's side is live), the What's new screen and the store text. All 1,715 tests pass. A cloud Mac is compiling it, unsigned. An Apple Watch app is being built separately, so the build can go without it. None of it has run on a real iPhone, and Android does not have these parts yet.
 - Question for the owner: who has an Apple Watch and can test on TestFlight? Without a tester the watch app should wait.
 
