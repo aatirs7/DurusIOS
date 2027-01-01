@@ -65,7 +65,11 @@ func clock(_ date: Date) -> String {
 
 /* "3:14", with no AM or PM, for the small round places on a watch face. */
 func shortClock(_ date: Date) -> String {
-  date.formatted(Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute())
+  let format = DateFormatter()
+  format.dateFormat = (DateFormatter.dateFormat(fromTemplate: "jmm", options: 0, locale: .current) ?? "h:mm")
+    .replacingOccurrences(of: "a", with: "")
+    .trimmingCharacters(in: .whitespaces)
+  return format.string(from: date)
 }
 
 /* The next prayer on the watch face, in each of its four shapes. */

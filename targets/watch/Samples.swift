@@ -31,7 +31,7 @@ enum Samples {
   /* Fills the store, and says which page to open. */
   static func start() -> [Page] {
     if args.bool(forKey: "sample") {
-      Store.shared.sample(place: ReadPlace(surah: 2, ayah: 255, at: 1), prayers: prayers, total: 340)
+      Store.shared.sample(place: ReadPlace(surah: 2, ayah: 255, at: 1), prayers: prayers, total: 340 + number("count", 0))
     }
     return screen == "list" ? [.surahs] : screen == "prayer" ? [.prayer] : []
   }
@@ -73,8 +73,9 @@ private struct MeasureView: View {
 
   var body: some View {
     GeometryReader { box in
-      Text(said).font(.caption2).task {
-        let setting = Setting(size: (box.size.width * 0.165).rounded(), width: box.size.width - 12)
+      Text(said).font(.caption2).task(id: box.size.width) {
+        guard box.size.width > 0 else { return }
+        let setting = Setting(screen: box.size.width)
         said = await Task.detached { await measure(setting) }.value
         print(said)
       }
@@ -82,6 +83,8 @@ private struct MeasureView: View {
   }
 
   private func measure(_ setting: Setting) async -> String {
+    let began = Date.now
+    var widths: [String: CGFloat] = [:]
     var broken = 0
     var over = 0
     var widest: CGFloat = 0
@@ -90,7 +93,7 @@ private struct MeasureView: View {
     for n in 1...114 {
       let surah = await Quran.surah(n)
       for (i, ayah) in surah.ayahs.enumerated() {
-        let lines = setting.lines(ayah)
+        let lines = setting.lines(ayah, &widths)
         if lines.joined(separator: " ") != ayah { broken += 1 }
         for line in lines {
           let w = setting.measure(line)
@@ -99,6 +102,7 @@ private struct MeasureView: View {
           let font = CTFontCreateWithName(Setting.face as CFString, setting.size, nil)
           let run = NSAttributedString(string: line, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
           let ink = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(run), .useGlyphPathBounds)
+          guard ink.maxY.isFinite, ink.minY.isFinite else { continue }
           let had = reach["\(n):\(i + 1)"] ?? (0, 0)
           reach["\(n):\(i + 1)"] = (max(had.0, ink.maxY), min(had.1, ink.minY))
         }
@@ -106,7 +110,7 @@ private struct MeasureView: View {
     }
     let high = reach.sorted { $0.value.0 > $1.value.0 }.prefix(5).map { "\($0.key) \(String(format: "%.2f", $0.value.0 / setting.size))" }
     let low = reach.sorted { $0.value.1 < $1.value.1 }.prefix(5).map { "\($0.key) \(String(format: "%.2f", $0.value.1 / setting.size))" }
-    return "MEASURED size \(setting.size) width \(setting.width) widest \(widest) over \(over) broken \(broken) high \(high) low \(low)"
+    return "MEASURED size \(setting.size) width \(setting.width) widest \(widest) over \(over) broken \(broken) high \(high) low \(low) seconds \(Date.now.timeIntervalSince(began))"
   }
 }
 #endif

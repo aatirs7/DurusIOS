@@ -40,71 +40,117 @@ struct SurahListView: View {
   }
 }
 
-/* One surah, ayah after ayah. The crown scrolls it. */
+/*
+  One surah, ayah after ayah. The crown scrolls it.
+
+  Every row's height is known before it is shown, so the surah opens at exactly
+  the ayah asked for (a lazy stack guesses, and lands several ayahs off). Only
+  the rows near the screen are drawn.
+*/
 struct ReaderView: View {
   @EnvironmentObject private var store: Store
   let surah: Int
   let start: Int
-  /* Lines left out at the top, for pictures of the middle of a long ayah. */
+  /* Lines left out of the first ayah shown, for pictures of the middle of a long one. */
   var skip = 0
 
-  @State private var text: SurahText?
+  @State private var page: SetSurah?
   @State private var top: Int?
 
   var body: some View {
     GeometryReader { box in
-      if let text {
-        let width = box.size.width - 12
-        let setting = Setting(size: (box.size.width * 0.165).rounded(), width: width)
-        ScrollView {
-          LazyVStack(spacing: 0) {
-            ForEach(1...text.ayahs.count, id: \.self) { ayah in
-              VStack(spacing: 0) {
-                if ayah == 1, let basmala = text.basmala {
-                  AyahView(text: basmala, setting: setting).foregroundStyle(Ink.saffron)
-                }
-                AyahView(text: text.ayahs[ayah - 1], setting: setting, skip: ayah == start ? skip : 0)
-                Text(String(ayah))
-                  .font(.system(size: 13, weight: .medium))
-                  .foregroundStyle(Ink.inkSoft)
-                  .padding(.top, 2)
-                  .padding(.bottom, 12)
+      Group {
+        if let page {
+          ScrollView {
+            VStack(spacing: 0) {
+              ForEach(1...page.ayahs.count, id: \.self) { ayah in
+                row(page, ayah)
               }
-              .frame(maxWidth: .infinity)
             }
+            .scrollTargetLayout()
           }
-          .scrollTargetLayout()
+          .scrollPosition(id: $top, anchor: .top)
+          .onChange(of: top) { _, ayah in
+            if let ayah { store.read(surah: surah, ayah: ayah) }
+          }
+          .mask { foot }
+        } else {
+          ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .scrollPosition(id: $top, anchor: .top)
-        .onChange(of: top) { _, ayah in
-          if let ayah { store.read(surah: surah, ayah: ayah) }
-        }
-      } else {
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+      .task(id: box.size.width) {
+        guard box.size.width > 0 else { return }
+        let at = min(max(1, top ?? start), Quran.surahs[surah - 1].ayahs)
+        let set = await SetSurah.make(surah, Setting(screen: box.size.width), skip: skip, at: at)
+        guard !Task.isCancelled else { return }
+        top = at
+        page = set
+        store.read(surah: surah, ayah: at)
       }
     }
     .background(Ink.paper.ignoresSafeArea())
     .navigationTitle(Quran.surahs[surah - 1].en)
     .navigationBarTitleDisplayMode(.inline)
-    .task {
-      if text != nil { return }
-      let read = await Quran.surah(surah)
-      top = min(max(1, start), read.ayahs.count)
-      text = read
-      store.read(surah: surah, ayah: top ?? 1)
-    }
     .onDisappear { Phone.shared.sendPlace() }
+  }
+
+  /* Lines fade out above the round corners, which would cut their ends. */
+  private var foot: some View {
+    VStack(spacing: 0) {
+      Color.black.ignoresSafeArea(edges: .top)
+      LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+    }
+  }
+
+  private func row(_ page: SetSurah, _ ayah: Int) -> some View {
+    let near = top ?? start
+    return VStack(spacing: 0) {
+      if (near - 4...near + 8).contains(ayah) {
+        if ayah == 1, !page.basmala.isEmpty {
+          LinesView(lines: page.basmala, setting: page.setting).foregroundStyle(Ink.saffron)
+          Spacer().frame(height: page.setting.gap)
+        }
+        LinesView(lines: page.ayahs[ayah - 1], setting: page.setting).foregroundStyle(Ink.ink)
+        Text(String(ayah))
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(Ink.inkSoft)
+          .frame(height: page.setting.number)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .frame(height: page.height(ayah), alignment: .top)
   }
 }
 
-struct AyahView: View {
-  let text: String
+/* A surah set in lines for this watch. */
+struct SetSurah {
   let setting: Setting
-  var skip = 0
+  let basmala: [String]
+  let ayahs: [[String]]
+
+  static func make(_ n: Int, _ setting: Setting, skip: Int, at: Int) async -> SetSurah {
+    let text = await Quran.surah(n)
+    return await Task.detached(priority: .userInitiated) {
+      var widths: [String: CGFloat] = [:]
+      var ayahs = text.ayahs.map { setting.lines($0, &widths) }
+      ayahs[at - 1].removeFirst(min(skip, ayahs[at - 1].count - 1))
+      return SetSurah(setting: setting, basmala: text.basmala.map { setting.lines($0, &widths) } ?? [], ayahs: ayahs)
+    }.value
+  }
+
+  func height(_ ayah: Int) -> CGFloat {
+    let head = ayah == 1 && !basmala.isEmpty ? CGFloat(basmala.count) * setting.line + setting.gap : 0
+    return head + CGFloat(ayahs[ayah - 1].count) * setting.line + setting.number
+  }
+}
+
+struct LinesView: View {
+  let lines: [String]
+  let setting: Setting
 
   var body: some View {
     VStack(spacing: 0) {
-      ForEach(Array(setting.lines(text).dropFirst(skip).enumerated()), id: \.offset) { _, line in
+      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
         /* Each line keeps its full height and only stands closer to the next, so no mark is cut. */
         Text(line)
           .font(.custom(Setting.face, fixedSize: setting.size))
@@ -114,6 +160,6 @@ struct AyahView: View {
     }
     .environment(\.layoutDirection, .rightToLeft)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(text)
+    .accessibilityLabel(lines.joined(separator: " "))
   }
 }

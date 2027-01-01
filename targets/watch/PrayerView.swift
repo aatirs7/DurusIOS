@@ -9,7 +9,7 @@ struct PrayerView: View {
       if let prayers = store.prayers, let next = prayers.next(after: now.date) {
         GeometryReader { box in
           ScrollView {
-            day(prayers, next, box.size.width / 184)
+            day(next, box.size.width / 184)
               .frame(maxWidth: .infinity, minHeight: box.size.height)
           }
         }
@@ -23,12 +23,12 @@ struct PrayerView: View {
       }
     }
     .background(Ink.paper.ignoresSafeArea())
-    .navigationTitle("Prayer")
+    .navigationTitle(store.prayers.map(\.place).flatMap { $0.isEmpty ? nil : $0 } ?? "Prayer")
     .navigationBarTitleDisplayMode(.inline)
   }
 
   /* `k` grows the letters with the watch. */
-  private func day(_ prayers: Prayers, _ next: NextPrayer, _ k: CGFloat) -> some View {
+  private func day(_ next: NextPrayer, _ k: CGFloat) -> some View {
     VStack(spacing: 0) {
       Text(next.name).font(.system(size: 17 * k, weight: .semibold)).foregroundStyle(Ink.saffron)
       Text(timerInterval: next.from...next.at, countsDown: true)
@@ -45,9 +45,6 @@ struct PrayerView: View {
         .font(.system(size: 15 * k, weight: i == next.index ? .semibold : .regular))
         .foregroundStyle(i == next.index ? Ink.lapis : Ink.inkSoft)
         .padding(.vertical, 1)
-      }
-      if !prayers.place.isEmpty {
-        Text(prayers.place).font(.caption2).foregroundStyle(Ink.inkSoft).lineLimit(1).padding(.top, 6 * k)
       }
     }
   }

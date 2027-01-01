@@ -11,12 +11,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: watch-check
-  cancel-in-progress: true
-
 jobs:
   watch:
+    concurrency:
+      group: watch-check-watch
+      cancel-in-progress: true
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -58,6 +57,9 @@ jobs:
           retention-days: 5
 
   iphone:
+    concurrency:
+      group: watch-check-iphone
+      cancel-in-progress: true
     runs-on: macos-26
     timeout-minutes: 75
     steps:

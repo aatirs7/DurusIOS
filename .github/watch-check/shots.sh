@@ -25,7 +25,7 @@ shoot() { # udid, size name, picture name, launch arguments
 }
 
 FAIL=0
-for SIZE in "40:SE.*40mm" "49:Ultra 3|Ultra 2"; do
+for SIZE in "40:SE 3 .40mm" "49:Ultra 3 "; do
   S="${SIZE%%:*}"; T=$(pick "${SIZE#*:}")
   echo "== $S $T"
   U=$(xcrun simctl create "durus-$S" "$T" "$RT") || { FAIL=1; continue; }
