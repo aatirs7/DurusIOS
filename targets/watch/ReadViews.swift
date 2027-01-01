@@ -153,22 +153,26 @@ struct SetSurah {
   let setting: Setting
   /* The ayah to open at. */
   let at: Int
-  let basmala: [String]
-  let ayahs: [[String]]
+  let basmala: [SetLine]
+  let ayahs: [[SetLine]]
 
   static func make(_ n: Int, _ setting: Setting, skip: Int, at: Int) async -> SetSurah {
     let text = await Quran.surah(n)
     return await Task.detached(priority: .userInitiated) {
-      var widths: [String: CGFloat] = [:]
-      var ayahs = text.ayahs.map { setting.lines($0, &widths) }
+      var known: [String: Setting.Reach] = [:]
+      var ayahs = text.ayahs.map { setting.lines($0, &known) }
       ayahs[at - 1].removeFirst(min(skip, ayahs[at - 1].count - 1))
-      return SetSurah(setting: setting, at: at, basmala: text.basmala.map { setting.lines($0, &widths) } ?? [], ayahs: ayahs)
+      return SetSurah(setting: setting, at: at, basmala: text.basmala.map { setting.lines($0, &known) } ?? [], ayahs: ayahs)
     }.value
   }
 
+  private func tall(_ lines: [SetLine]) -> CGFloat {
+    lines.reduce(0) { $0 + setting.line + $1.extra }
+  }
+
   func height(_ ayah: Int) -> CGFloat {
-    let head = ayah == 1 && !basmala.isEmpty ? CGFloat(basmala.count) * setting.line + setting.gap : 0
-    return head + CGFloat(ayahs[ayah - 1].count) * setting.line + setting.number
+    let head = ayah == 1 && !basmala.isEmpty ? tall(basmala) + setting.gap : 0
+    return head + tall(ayahs[ayah - 1]) + setting.number
   }
 
   /* The ayah this far down the surah. */
@@ -183,21 +187,22 @@ struct SetSurah {
 }
 
 struct LinesView: View {
-  let lines: [String]
+  let lines: [SetLine]
   let setting: Setting
 
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
         /* Each line keeps its full height and only stands closer to the next, so no mark is cut. */
-        Text(line)
+        Text(line.text)
           .font(.custom(Setting.face, fixedSize: setting.size))
           .fixedSize()
           .frame(width: setting.width, height: setting.line)
+          .padding(.bottom, line.extra)
       }
     }
     .environment(\.layoutDirection, .rightToLeft)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(lines.joined(separator: " "))
+    .accessibilityLabel(lines.map(\.text).joined(separator: " "))
   }
 }

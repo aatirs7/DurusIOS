@@ -53,44 +53,50 @@ struct Setting: Equatable {
     width = screen - 12
   }
 
-  func measure(_ text: String) -> CGFloat {
+  /* A word's width, and how far its marks reach above and below the line it stands on. */
+  struct Reach { var width: CGFloat; var up: CGFloat; var down: CGFloat }
+
+  func measure(_ text: String) -> Reach {
     let font = CTFontCreateWithName(Self.face as CFString, size, nil)
     let run = NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
-    return CTLineGetTypographicBounds(CTLineCreateWithAttributedString(run), nil, nil, nil)
+    let line = CTLineCreateWithAttributedString(run)
+    let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+    /* A space has no ink. */
+    let drawn = ink.maxY.isFinite && ink.minY.isFinite
+    return Reach(width: CTLineGetTypographicBounds(line, nil, nil, nil), up: drawn ? max(0, ink.maxY) : 0, down: drawn ? max(0, -ink.minY) : 0)
   }
 
-  /*
-    Swift counts a space and the pause sign on it as one character, so a pause
-    sign stays with the word before it. Joined with spaces, the lines are the
-    ayah again.
-  */
-  func lines(_ ayah: String, _ widths: inout [String: CGFloat]) -> [String] {
-    func wide(_ word: String) -> CGFloat {
-      if let known = widths[word] { return known }
-      let w = measure(word)
-      widths[word] = w
-      return w
+  /* Joined with spaces, the lines are the ayah again. `known` keeps each word's measure for the next ayah. */
+  func lines(_ ayah: String, _ known: inout [String: Reach]) -> [SetLine] {
+    func reach(_ word: String) -> Reach {
+      if let had = known[word] { return had }
+      let r = measure(word)
+      known[word] = r
+      return r
     }
-    let space = wide(" ")
-    var out: [String] = []
-    var now = ""
-    var used: CGFloat = 0
+    let space = reach(" ").width
+    var out: [(text: String, reach: Reach)] = []
     for part in ayah.split(separator: " ", omittingEmptySubsequences: false) {
       let word = String(part)
-      let w = wide(word)
-      if now.isEmpty {
-        now = word
-        used = w
-      } else if used + space + w <= width {
-        now += " " + word
-        used += space + w
+      let r = reach(word)
+      if let last = out.last, last.reach.width + space + r.width <= width {
+        out[out.count - 1] = (
+          last.text + " " + word,
+          Reach(width: last.reach.width + space + r.width, up: max(last.reach.up, r.up), down: max(last.reach.down, r.down))
+        )
       } else {
-        out.append(now)
-        now = word
-        used = w
+        out.append((word, r))
       }
     }
-    if !now.isEmpty { out.append(now) }
-    return out
+    return out.indices.map { i in
+      let need = i + 1 < out.count ? out[i].reach.down + out[i + 1].reach.up + 1 : 0
+      return SetLine(text: out[i].text, extra: max(0, need - line).rounded(.up))
+    }
   }
+}
+
+/* One line, and the room added under it where its low marks would run into the next line's high ones. */
+struct SetLine: Equatable {
+  let text: String
+  let extra: CGFloat
 }

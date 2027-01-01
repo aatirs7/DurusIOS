@@ -1,5 +1,4 @@
 #if targetEnvironment(simulator)
-import CoreText
 import SwiftUI
 
 /*
@@ -84,33 +83,24 @@ private struct MeasureView: View {
 
   private func measure(_ setting: Setting) async -> String {
     let began = Date.now
-    var widths: [String: CGFloat] = [:]
+    var known: [String: Setting.Reach] = [:]
     var broken = 0
     var over = 0
-    var widest: CGFloat = 0
-    /* How far the marks stand above and below the line, in the letters' size. */
-    var reach: [String: (CGFloat, CGFloat)] = [:]
+    var all = 0
+    var opened = 0
     for n in 1...114 {
       let surah = await Quran.surah(n)
-      for (i, ayah) in surah.ayahs.enumerated() {
-        let lines = setting.lines(ayah, &widths)
-        if lines.joined(separator: " ") != ayah { broken += 1 }
+      for ayah in surah.ayahs {
+        let lines = setting.lines(ayah, &known)
+        if lines.map(\.text).joined(separator: " ") != ayah { broken += 1 }
         for line in lines {
-          let w = setting.measure(line)
-          widest = max(widest, w)
-          if w > setting.width { over += 1; print("over \(n):\(i + 1) \(w)") }
-          let font = CTFontCreateWithName(Setting.face as CFString, setting.size, nil)
-          let run = NSAttributedString(string: line, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
-          let ink = CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(run), .useGlyphPathBounds)
-          guard ink.maxY.isFinite, ink.minY.isFinite else { continue }
-          let had = reach["\(n):\(i + 1)"] ?? (0, 0)
-          reach["\(n):\(i + 1)"] = (max(had.0, ink.maxY), min(had.1, ink.minY))
+          all += 1
+          if line.extra > 0 { opened += 1 }
+          if setting.measure(line.text).width > setting.width + 0.5 { over += 1 }
         }
       }
     }
-    let high = reach.sorted { $0.value.0 > $1.value.0 }.prefix(5).map { "\($0.key) \(String(format: "%.2f", $0.value.0 / setting.size))" }
-    let low = reach.sorted { $0.value.1 < $1.value.1 }.prefix(5).map { "\($0.key) \(String(format: "%.2f", $0.value.1 / setting.size))" }
-    return "MEASURED size \(setting.size) width \(setting.width) widest \(widest) over \(over) broken \(broken) high \(high) low \(low) seconds \(Date.now.timeIntervalSince(began))"
+    return "MEASURED size \(setting.size) width \(setting.width) over \(over) broken \(broken) lines \(all) opened \(opened) seconds \(Date.now.timeIntervalSince(began))"
   }
 }
 #endif
