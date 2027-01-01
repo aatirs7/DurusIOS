@@ -162,8 +162,12 @@ describe("the practices, four to a page", () => {
     expect(more.getByLabelText("Dhikr, add one")).toBeTruthy();
   });
   it("names the page it is on", async () => {
+    usePrefs.setState({ practicesSwiped: undefined });
     const screen = await show(five);
+    expect(screen.getByText("Swipe sideways for more")).toBeTruthy();
     await act(async () => fireEvent.scroll(screen.getByTestId("practice-pages"), { nativeEvent: { contentOffset: { x: 5000, y: 0 } } }));
     expect(screen.getByLabelText(/^Page 2 of 2/)).toBeTruthy();
+    /* Once they have done it, the words go for good. */
+    expect(screen.queryByText("Swipe sideways for more")).toBeNull();
   });
 });

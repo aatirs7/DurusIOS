@@ -138,7 +138,8 @@ const useStyles = makeStyles((t) => ({
   },
   /* The pages run to the screen's edges, so a tile slides off the screen and is not cut at the margin. */
   pages: { flex: 1, marginHorizontal: -MARGIN },
-  dots: { flexDirection: "row", justifyContent: "center", gap: 7, paddingBottom: space(1.25) },
+  /* One height with the words or without, so the squares do not move when the words go. */
+  dots: { height: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginBottom: 4 },
   pageDot: { width: 7, height: 7, borderRadius: 4 },
   /*
     A row shares the spare room but is never shorter than what its tiles
@@ -424,6 +425,8 @@ export default function Barakah() {
   const readingGoal = usePrefs((st) => st.readingGoal) ?? 10;
   const setReadingGoal = usePrefs((st) => st.setReadingGoal);
   const lastRead = usePrefs((st) => st.lastRead);
+  const swiped = usePrefs((st) => st.practicesSwiped) ?? false;
+  const setSwiped = usePrefs((st) => st.setPracticesSwiped);
   const readOn = (d: string) => readLog[d]?.length ?? 0;
   const [day, setDay] = useState(today);
   /* Today's prayer times, once a place is set (src/prayer). */
@@ -839,7 +842,11 @@ export default function Barakah() {
             style={s.pages}
             onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}
             scrollEventThrottle={32}
-            onScroll={(e) => setPage(Math.max(0, Math.round(e.nativeEvent.contentOffset.x / Math.max(1, winW))))}
+            onScroll={(e) => {
+              const to = Math.max(0, Math.round(e.nativeEvent.contentOffset.x / Math.max(1, winW)));
+              setPage(to);
+              if (to > 0 && !swiped) setSwiped();
+            }}
           >
             {pages.map((rows, n) => (
               <View key={n} style={[{ width: winW }, room > 0 && { height: room }]}>
@@ -871,6 +878,11 @@ export default function Barakah() {
             {pages.map((_, n) => (
               <View key={n} style={[s.pageDot, { backgroundColor: n === at ? theme.colors.lapis : theme.colors.inkFaint, opacity: n === at ? 1 : 0.5 }]} />
             ))}
+            {swiped ? null : (
+              <Text bare variant="label" color="inkSoft" style={{ paddingLeft: 3 }}>
+                Swipe sideways for more
+              </Text>
+            )}
           </View>
         ) : null}
 
@@ -1152,6 +1164,9 @@ export default function Barakah() {
               </Pressable>
             </View>
           </View>
+          <Text variant="label" color="inkSoft" style={{ textAlign: "center", paddingVertical: space(1) }}>
+            With more than four, swipe sideways on Barakah to see the rest.
+          </Text>
           {PRACTICES.map((p) => {
             const on = tracked.includes(p.id);
             return (

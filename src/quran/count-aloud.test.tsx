@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import Barakah from "@/app/(tabs)/barakah";
 import AdhkarWalk from "@/app/adhkar/[time]";
 import { adhkarOn } from "@/barakah/adhkar";
+import { aloudGate } from "@/recite/aloud";
 import { localToday, useBarakah } from "@/state/barakah";
 
 jest.mock("expo-router", () => ({
@@ -62,13 +63,24 @@ describe("counting aloud in Barakah", () => {
 });
 
 describe("who sees it", () => {
-  it("is the owner only, until they have tried it on a phone and said yes", async () => {
+  const look = async () => {
     mockMine = false;
     await render(<Barakah />);
-    expect(screen.queryAllByLabelText(/listen and count/)).toHaveLength(0);
+    const squares = screen.queryAllByLabelText(/listen and count/).length;
     await screen.unmount();
     await render(<AdhkarWalk />);
-    expect(screen.queryByLabelText("Listen and count")).toBeNull();
+    return [squares, screen.queryAllByLabelText("Listen and count").length];
+  };
+  it("is everyone", async () => {
+    expect(await look()).toEqual([2, 1]);
+  });
+  it("can be taken back to the owner only", async () => {
+    aloudGate.everyone = false;
+    try {
+      expect(await look()).toEqual([0, 0]);
+    } finally {
+      aloudGate.everyone = true;
+    }
   });
 });
 

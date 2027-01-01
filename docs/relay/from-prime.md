@@ -6,8 +6,12 @@ Updated: 2027-01-01
 
 **Barakah: four practices to a page, more to the side (1 Jan)**
 - The owner, on a friend's screenshot: with five practices the squares scrolled up and down and were cut off. Now four show at once, and more are a swipe to the side, with dots under them. A phone too short for two rows shows one row to a page.
-- Looked at in a browser at four phone sizes, and all tests pass. Not yet seen on a phone.
-- The friend has no microphone on Dhikr because listen and count is still on the owner's account only. The owner was asked whether to give it to everyone.
+- Looked at in a browser at four phone sizes, and all tests pass. Not yet seen on a phone. Sent: iPhone 01a2d303, Android 01a2d305.
+- A short note says so (owner): "Swipe sideways for more" by the dots until they have done it once, and a line in Choose practices.
+
+**Listen and count is on for everyone (owner, 1 Jan: "turn mic on for everyone")**
+- The microphone on Dhikr and Salawat, in the card a long press opens, and in the morning and evening adhkar. The first use downloads the listening model.
+- Tried on recordings only. No count through a real phone's microphone has been reported yet. To take it back: `aloudGate.everyone` in `src/recite/aloud.ts`.
 
 **The 2026 recap is released (owner, 1 Jan: "go ahead release it")**
 - It opens by itself once in January 2027, for people who began in 2026.

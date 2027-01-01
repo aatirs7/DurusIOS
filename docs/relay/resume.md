@@ -9,7 +9,7 @@ Everything is committed, pushed and sent. iPhone update 01a2ced6, Android 01a2ce
 Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looking back, smooth surah arrows, voice search through a pause, five Wrapped versions, redone that night with their own content (owner only, `src/wrapped/five/` and the garden in `Story.tsx`), Istighfar renamed Dhikr, listen to count (owner only), Recite or Describe, the recitation model from our own release `tilawa-v3-copy` (never delete it).
 
 Next, each waiting on the owner:
-1. They say 33 of each dhikr on their phone. If the numbers are right and they say yes: `aloudGate.everyone` to true in `src/recite/aloud.ts`, and change the test "is the owner only" in `src/quran/count-aloud.test.tsx`. If not: `scripts/dhikr-bench`, pushed to the branch `dhikr-bench`.
+1. Listen to count is on for everyone (owner, 1 Jan). Still wanted: 33 of each dhikr said on a real phone, and the numbers. If they are wrong: `scripts/dhikr-bench`, pushed to the branch `dhikr-bench`; `aloudGate.everyone` in `src/recite/aloud.ts` takes it back.
 2. The 2026 recap is released (1 Jan). Nothing waiting. Left to do some time: remove the versions not picked (`src/wrapped/five/` except `garden.tsx` and `bits.tsx`, Tiles, Town, Water, `wrapped-preview.tsx`).
 3. They try Describe.
 4. Forbidden prayer times: talk first, build nothing until they say so.

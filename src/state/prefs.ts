@@ -39,6 +39,9 @@ type PrefsState = Hydratable & {
   setMushafZoom: (z: number) => void;
   /* Which today's ayah was last opened from its chip (28 Dec); until then the chip glitters. */
   todayOpened?: string;
+  /* Has gone sideways to more practices on Barakah (1 Jan); until then a few words by the dots say how. Read with ??. */
+  practicesSwiped?: boolean;
+  setPracticesSwiped: () => void;
   setTodayOpened: (key: string) => void;
   /* The reader's quick options bar, folded down to one round button. */
   readerBarHidden: boolean;
@@ -195,6 +198,7 @@ export const usePrefs = create<PrefsState>()(
       setMushafTajweed: (mushafTajweed) => set({ mushafTajweed }),
       setMushafZoom: (mushafZoom) => set({ mushafZoom }),
       setTodayOpened: (todayOpened) => set({ todayOpened }),
+      setPracticesSwiped: () => set({ practicesSwiped: true }),
       gardenLook: "bloomGarden",
       setGardenLook: (gardenLook) => set({ gardenLook }),
       setReaderBarHidden: (readerBarHidden) => set({ readerBarHidden }),
