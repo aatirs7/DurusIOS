@@ -4,6 +4,9 @@ Updated: 2027-01-01
 
 ## Now
 
+- **The next iPhone build is being made ready (1 Jan), on the branch `next-build`.** Nothing has been built for Apple or sent: that waits for the owner's go. Written so far: lock screen and AirPods buttons, prayer alerts with the adhan, alerts through Focus, two new widgets (ayah of the day, memorization map), widgets that refresh without opening the app, app icon shortcuts, durus.space/surah links (the site's side is live), the What's new screen and the store text. All 1,715 tests pass. A cloud Mac is compiling it, unsigned. An Apple Watch app is being built separately, so the build can go without it. None of it has run on a real iPhone, and Android does not have these parts yet.
+- Question for the owner: who has an Apple Watch and can test on TestFlight? Without a tester the watch app should wait.
+
 **Barakah: four practices to a page, more to the side (1 Jan)**
 - The owner, on a friend's screenshot: with five practices the squares scrolled up and down and were cut off. Now four show at once, and more are a swipe to the side, with dots under them. A phone too short for two rows shows one row to a page.
 - Looked at in a browser at four phone sizes, and all tests pass. Not yet seen on a phone. Sent: iPhone 01a2d303, Android 01a2d305.
