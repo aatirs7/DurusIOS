@@ -7,6 +7,9 @@ baqara-282-middle -screen read -surah 2 -ayah 282 -skip 14
 baqara-282-end -screen read -surah 2 -ayah 282 -skip 32
 pause-sign -screen read -surah 2 -ayah 2
 sajda -screen read -surah 7 -ayah 206
+low-marks -screen read -surah 50 -ayah 7
+high-marks -screen read -surah 43 -ayah 58
+last-ayah -screen read -surah 2 -ayah 286
 last -screen read -surah 114 -ayah 1
 dhikr -screen dhikr -sample YES -count 32
 dhikr-large -screen dhikr -sample YES -count 1284

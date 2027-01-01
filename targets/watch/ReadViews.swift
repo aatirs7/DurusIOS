@@ -55,35 +55,56 @@ struct ReaderView: View {
   var skip = 0
 
   @State private var page: SetSurah?
-  @State private var top: Int?
+  /* The ayah at the top of the screen. */
+  @State private var top = 1
+  /* True once the surah stands at the ayah asked for. Until then nothing is noted as read. */
+  @State private var placed = false
 
   var body: some View {
     GeometryReader { box in
       Group {
         if let page {
-          ScrollView {
-            VStack(spacing: 0) {
-              ForEach(1...page.ayahs.count, id: \.self) { ayah in
-                row(page, ayah)
+          ScrollViewReader { scroll in
+            ScrollView {
+              VStack(spacing: 0) {
+                ForEach(1...page.ayahs.count, id: \.self) { ayah in
+                  row(page, ayah).id(ayah)
+                }
               }
+              .background(
+                GeometryReader { all in
+                  Color.clear.preference(key: Scrolled.self, value: -all.frame(in: .named("surah")).minY)
+                }
+              )
             }
-            .scrollTargetLayout()
+            .coordinateSpace(name: "surah")
+            .onPreferenceChange(Scrolled.self) { y in
+              let ayah = page.ayah(at: y + page.setting.line / 2)
+              if ayah == top { return }
+              top = ayah
+              if placed { store.read(surah: surah, ayah: ayah) }
+            }
+            .mask { foot }
+            .opacity(placed ? 1 : 0)
+            .task(id: page.setting) {
+              /* Asked twice: the first can come before the rows are laid out. */
+              for _ in 0..<2 {
+                scroll.scrollTo(page.at, anchor: .top)
+                try? await Task.sleep(for: .milliseconds(80))
+              }
+              placed = true
+            }
           }
-          .scrollPosition(id: $top, anchor: .top)
-          .onChange(of: top) { _, ayah in
-            if let ayah { store.read(surah: surah, ayah: ayah) }
-          }
-          .mask { foot }
         } else {
           ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       }
       .task(id: box.size.width) {
         guard box.size.width > 0 else { return }
-        let at = min(max(1, top ?? start), Quran.surahs[surah - 1].ayahs)
+        let at = min(max(1, placed ? top : start), Quran.surahs[surah - 1].ayahs)
         let set = await SetSurah.make(surah, Setting(screen: box.size.width), skip: skip, at: at)
         guard !Task.isCancelled else { return }
-        top = at
+        placed = false
         page = set
         store.read(surah: surah, ayah: at)
       }
@@ -97,15 +118,15 @@ struct ReaderView: View {
   /* Lines fade out above the round corners, which would cut their ends. */
   private var foot: some View {
     VStack(spacing: 0) {
-      Color.black.ignoresSafeArea(edges: .top)
-      LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 14)
+      Color.black
+      LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 28)
     }
+    .ignoresSafeArea()
   }
 
   private func row(_ page: SetSurah, _ ayah: Int) -> some View {
-    let near = top ?? start
-    return VStack(spacing: 0) {
-      if (near - 4...near + 8).contains(ayah) {
+    VStack(spacing: 0) {
+      if (top - 4...top + 8).contains(ayah) {
         if ayah == 1, !page.basmala.isEmpty {
           LinesView(lines: page.basmala, setting: page.setting).foregroundStyle(Ink.saffron)
           Spacer().frame(height: page.setting.gap)
@@ -122,9 +143,16 @@ struct ReaderView: View {
   }
 }
 
+private struct Scrolled: PreferenceKey {
+  static let defaultValue: CGFloat = 0
+  static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
+}
+
 /* A surah set in lines for this watch. */
 struct SetSurah {
   let setting: Setting
+  /* The ayah to open at. */
+  let at: Int
   let basmala: [String]
   let ayahs: [[String]]
 
@@ -134,13 +162,23 @@ struct SetSurah {
       var widths: [String: CGFloat] = [:]
       var ayahs = text.ayahs.map { setting.lines($0, &widths) }
       ayahs[at - 1].removeFirst(min(skip, ayahs[at - 1].count - 1))
-      return SetSurah(setting: setting, basmala: text.basmala.map { setting.lines($0, &widths) } ?? [], ayahs: ayahs)
+      return SetSurah(setting: setting, at: at, basmala: text.basmala.map { setting.lines($0, &widths) } ?? [], ayahs: ayahs)
     }.value
   }
 
   func height(_ ayah: Int) -> CGFloat {
     let head = ayah == 1 && !basmala.isEmpty ? CGFloat(basmala.count) * setting.line + setting.gap : 0
     return head + CGFloat(ayahs[ayah - 1].count) * setting.line + setting.number
+  }
+
+  /* The ayah this far down the surah. */
+  func ayah(at y: CGFloat) -> Int {
+    var foot: CGFloat = 0
+    for ayah in 1...ayahs.count {
+      foot += height(ayah)
+      if y < foot { return ayah }
+    }
+    return ayahs.count
   }
 }
 
