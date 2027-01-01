@@ -11,8 +11,8 @@ import type { PageKey } from "./figures";
   repetitive, add some more uniqueness"). One walk through a day, and every
   page a place of its own: lavender in the mist, a gate at first light, a
   cherry branch, a field of sunflowers, wheat, a pond, climbing roses, lights
-  strung up at night, a wood with fireflies. The first and last pages keep the
-  meadow. Everything stands low, or at the very top, clear of the words; what
+  strung up at night, a wood with fireflies. The first page keeps the
+  meadow, and the last is open hills for the bouquet (./bouquet). Everything stands low, or at the very top, clear of the words; what
   repeats is drawn as one path for each colour, so a page is few nodes.
 */
 
@@ -26,14 +26,14 @@ const mixed = (a: string, b: string, t: number) =>
   `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("")}`;
 
 /* An ellipse turned by `deg`, as a path. */
-function oval(x: number, y: number, rx: number, ry: number, deg = 0): string {
+export function oval(x: number, y: number, rx: number, ry: number, deg = 0): string {
   const a = (deg * Math.PI) / 180;
   const dx = Math.cos(a) * rx;
   const dy = Math.sin(a) * rx;
   return `M${f1(x - dx)} ${f1(y - dy)}A${f1(rx)} ${f1(ry)} ${f1(deg)} 1 0 ${f1(x + dx)} ${f1(y + dy)}A${f1(rx)} ${f1(ry)} ${f1(deg)} 1 0 ${f1(x - dx)} ${f1(y - dy)}Z`;
 }
 /* Petals around a middle. */
-function petals(x: number, y: number, r: number, n: number, wide: number, rot = 0, flat = 1): string {
+export function petals(x: number, y: number, r: number, n: number, wide: number, rot = 0, flat = 1): string {
   return Array.from({ length: n }, (_, k) => {
     const a = rot + (k * 360) / n;
     const t = (a * Math.PI) / 180;
@@ -398,7 +398,7 @@ const Pond = {
 };
 
 /* ---------- Roses climbing both sides ---------- */
-function rose(x: number, y: number, r: number): [string, string, string] {
+export function rose(x: number, y: number, r: number): [string, string, string] {
   const ring = (n: number, d: number, s: number, t: number) => Array.from({ length: n }, (_, k) => oval(x + Math.cos(t + (k * Math.PI * 2) / n) * r * d, y + Math.sin(t + (k * Math.PI * 2) / n) * r * d, r * s, r * s * 0.86, k * 72)).join("");
   return [ring(6, 0.56, 0.48, 0.2), ring(5, 0.33, 0.37, 0.7), ring(3, 0.13, 0.22, 0.1)];
 }
@@ -542,6 +542,22 @@ const Wood = {
   },
 };
 
+/* ---------- The last page: open hills under the sunrise, kept quiet for the bouquet ---------- */
+const Hills = {
+  back: ({ w, h, c, id }: Draw) => (
+    <>
+      <Land d={ridge(w, h, h * 0.82, h * 0.06, 1, 2.2)} top={c("#E9C79C")} low={c("#F1D9A8")} from={0.76} w={w} h={h} id={`${id}a`} />
+      <Land d={ridge(w, h, h * 0.89, h * 0.05, 1, 5)} top={c("#D5CF92")} low={c("#B7C987")} from={0.84} w={w} h={h} id={`${id}b`} />
+    </>
+  ),
+  front: ({ w, h, u, c }: Draw) => (
+    <>
+      <Path d={Array.from({ length: 70 }, (_, k) => blade(rnd(k, 2) * w, h + 4, (16 + rnd(k, 3) * 26) * u, (rnd(k, 4) - 0.5) * 16 * u)).join("")} stroke={c("#8FAE68")} strokeWidth={1.8 * u} strokeLinecap="round" fill="none" />
+      <Path d={Array.from({ length: 16 }, (_, k) => petals(rnd(k, 7) * w, h - (8 + rnd(k, 8) * 30) * u, 5.5 * u, 5, 0.3, k * 31)).join("")} fill={c("#FFF6E4")} />
+    </>
+  ),
+};
+
 /*
   Each place in layers, far to near, and how each one moves (owner, 31 Dec:
   "a little more dynamic, they're all very static"). Nothing is redrawn to
@@ -585,6 +601,7 @@ const PLACES: Partial<Record<PageKey, Layer[]>> = {
     { draw: Lights.near, move: "wind", top: 0.86, by: 1.5 },
   ],
   wish: [{ draw: Wood.back, move: "still", top: 0.48 }, { draw: Wood.front, move: "wind", top: 0.8 }, { draw: Wood.near, move: "wind", top: 0.88, by: 1.6 }],
+  end: [{ draw: Hills.back, move: "still", top: 0.74 }, { draw: Hills.front, move: "wind", top: 0.93, by: 1.6 }],
 };
 export const hasPlace = (k: PageKey) => k in PLACES;
 

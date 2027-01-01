@@ -37,7 +37,7 @@ const LILY = "M0 0C-15 -12 -14 -32 0 -48C14 -32 15 -12 0 0Z";
 const WIDE = (r: number, w: number) => `M0 0C${-w} ${-r * 0.3} ${-w * 1.05} ${-r} 0 ${-r}C${w * 1.05} ${-r} ${w} ${-r * 0.3} 0 0Z`;
 const SPEAR = (r: number, w: number) => `M0 0C${-w} ${-r * 0.35} ${-w} ${-r * 0.72} 0 ${-r}C${w} ${-r * 0.72} ${w} ${-r * 0.35} 0 0Z`;
 
-function Outer({ k, id }: { k: FlowerKey; id: string }) {
+export function Outer({ k, id }: { k: FlowerKey; id: string }) {
   if (k === "hope")
     return (
       <>
@@ -92,7 +92,7 @@ function Outer({ k, id }: { k: FlowerKey; id: string }) {
     </>
   );
 }
-function Inner({ k, id }: { k: FlowerKey; id: string }) {
+export function Inner({ k, id }: { k: FlowerKey; id: string }) {
   if (k === "hope")
     return (
       <>

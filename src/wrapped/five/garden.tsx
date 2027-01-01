@@ -18,11 +18,11 @@ import { Fade } from "./bits";
 /* How long each step stays before the next: long enough to be read. */
 const STEP_MS = 270;
 /* The steps go by for as long as the flower is held, and the flower grows with them. Not cancelable: a thumb that drifts would otherwise hand its touch to the wind. */
-export function Grow<T>({ steps, size, still, ground, on, children }: { steps: T[]; size: number; still: boolean; ground: string; on: string; /* `done` once the last step is there. */ children: (step: T | null, done: boolean) => ReactNode }) {
+export function Grow<T>({ steps, size, still, grown = false, onGrown, ground, on, children }: { steps: T[]; size: number; still: boolean; /* Grown before, on a page come back to. */ grown?: boolean; onGrown?: () => void; ground: string; on: string; /* `done` once the last step is there. */ children: (step: T | null, done: boolean) => ReactNode }) {
   const ms = steps.length * STEP_MS;
   const at = (share: number) => (share >= 1 ? steps.length - 1 : Math.min(steps.length - 1, Math.floor(share * steps.length)));
-  const [share, setShare] = useState(still ? 1 : 0);
-  const g = useSharedValue(still ? 1 : 0);
+  const [share, setShare] = useState(still || grown ? 1 : 0);
+  const g = useSharedValue(still || grown ? 1 : 0);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);
   const stop = () => {
@@ -56,6 +56,11 @@ export function Grow<T>({ steps, size, still, ground, on, children }: { steps: T
   };
   const st = useAnimatedStyle(() => ({ transform: [{ scale: 0.34 + 0.66 * g.value }, { rotate: `${(1 - g.value) * -70}deg` }] }));
   const done = share >= 1;
+  const tell = useRef(onGrown);
+  tell.current = onGrown;
+  useEffect(() => {
+    if (done) tell.current?.();
+  }, [done]);
   return (
     <View style={{ alignItems: "center", gap: space(1.5), alignSelf: "stretch" }}>
       <Pressable cancelable={false} accessibilityRole="button" accessibilityLabel={done ? "A flower, grown" : "Hold to grow it"} onPressIn={start} onPressOut={stop} onAccessibilityTap={all} accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={all} hitSlop={20} style={{ width: size, height: size }}>

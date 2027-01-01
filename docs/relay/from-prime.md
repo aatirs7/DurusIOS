@@ -10,7 +10,10 @@ Updated: 2027-01-01
 - A "Did you know?" on the surah they came back to. 114 new lines in Durus's own words (`src/wrapped/surahNotes.ts`), from each surah's own text only. The owner was asked to have someone knowledgeable read them.
 - The constant motion is the owner's ask for this screen ("more dynamic"), an exception to no idle loops.
 - Played to the end on two Android emulators, no crash. Not yet confirmed on an iPhone: smoothness, and that pages no longer drag.
-- Seven more ideas are listed for the owner (planted seed, bouquet to share, hearing the ayah, catching fireflies, letter to yourself, time of day, garden sounds). Build none until they choose.
+- The bouquet, chosen by the owner (1 Jan): the last page gathers one flower from each place and ties them. Touch one and it says what it was for. It is the picture to share, with or without their numbers.
+- The hold to grow page has no Next until the flower is grown (owner, 1 Jan). A quiet year's page has nothing to hold, so it goes on as before.
+- "Thank you from Durus!" closes the last page (owner, 1 Jan).
+- Ideas not built, waiting for the owner: planted seed, hearing the ayah, catching fireflies, letter to yourself, time of day, garden sounds.
 - To release: `wrappedGate.live` true in `src/wrapped/store.ts`, and its test. The garden is already the default.
 
 **Wrapped: five versions, each with its own content (31 Dec, night), owner's account only**

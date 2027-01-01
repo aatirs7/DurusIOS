@@ -21,7 +21,8 @@ import { FONTS } from "@/theme/typography";
 import { withAlpha } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
-import { BLOOMS, CREAM, CREAM_INK, hourOf, ShareArt, FlowerFireworks, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
+import { CREAM, CREAM_INK, hourOf, ShareArt, FlowerFireworks, SkyPage, Sunflower, Sunrise, useCountDown, YearDots, type Hour } from "./art";
+import { Bouquet, BouquetArt, stemsOf } from "./bouquet";
 import { useClock } from "./five/bits";
 import { Bloom, Grow, Meanings, Spin } from "./five/garden";
 import { climb, DAYS, has, LAUNCH_DAY, pagesFor, timeWords, type Figures, type PageKey } from "./figures";
@@ -36,8 +37,8 @@ import { useWrapped, type FlowerKey } from "./store";
   The first days with Durus (owner, 28 Dec): a year in review in the way of
   Spotify's, for an app that was only out for the last 16 days of it. One day,
   from the dark before Fajr to the first sunrise of 2027, with a place of its
-  own for every page (./scenes) and a garden that is full at the end for
-  everyone. What it may say about a person is decided in ./figures.
+  own for every page (./scenes) and a bouquet of them all at the end, as
+  full for everyone. What it may say about a person is decided in ./figures.
 */
 
 /* Chosen by its name, never dealt out: a flower is not an omen. */
@@ -133,7 +134,7 @@ function Early({ f, hour, still, w }: PageProps) {
 
 /* 99:7, for a year with no minutes counted: the least good is never lost. */
 const ATOM = globalIndex(99, 7);
-function Time({ f, hour, still, w }: PageProps) {
+function Time({ f, hour, still, w, grown, onGrown }: PageProps & { grown: boolean; onGrown: () => void }) {
   if (!has.time(f)) {
     return (
       <>
@@ -152,7 +153,7 @@ function Time({ f, hour, still, w }: PageProps) {
     );
   }
   return (
-    <Grow steps={climb(f.minutes)} size={Math.min(190, w * 0.5)} still={still} ground={CREAM} on={CREAM_INK}>
+    <Grow grown={grown} onGrown={onGrown} steps={climb(f.minutes)} size={Math.min(190, w * 0.5)} still={still} ground={CREAM} on={CREAM_INK}>
       {(t, done) => (
         <>
           {t ? <Num n={t.n} unit={t.unit} hour={hour} /> : null}
@@ -378,16 +379,18 @@ export function shareLines(f: Figures): string[] {
   ].filter((x): x is string => x !== null);
 }
 
-function End({ f, hour, still, onDone, onRead }: PageProps & { onDone: () => void; onRead: (surah: number, ayah: number) => void }) {
+function End({ f, hour, still, h, pages, t, gust, onDone, onRead }: PageProps & { pages: PageKey[]; t: SharedValue<number>; gust: SharedValue<number>; onDone: () => void; onRead: (surah: number, ayah: number) => void }) {
   const wishes = useWrapped((s) => s.wishes);
   const flower = FLOWER.find((y) => y.key === useWrapped.getState().flower);
+  const stems = useMemo(() => stemsOf(f, pages, flower?.key ?? null, wishes), [f, pages, flower, wishes]);
+  const [said, setSaid] = useState<string | null>(null);
   const [withNumbers, setWithNumbers] = useState(false);
   const [sharing, setSharing] = useState(false);
   const lines = shareLines(f);
   const shown = withNumbers ? lines : [];
   return (
     <>
-      <Big hour={hour} size={36}>{`And that was only the first ${DAYS} days`}</Big>
+      <Big hour={hour} size={h < 700 ? 20 : 30}>{`And that was only the first ${DAYS} days`}</Big>
       <Later ms={900} still={still}>
         <Line hour={hour}>
           {wishes.length > 0
@@ -395,7 +398,15 @@ function End({ f, hour, still, onDone, onRead }: PageProps & { onDone: () => voi
             : "2027 is our first whole year together. We can't wait to see what it holds, in sha Allah."}
         </Line>
       </Later>
-      <Later ms={1600} still={still}>
+      <Bouquet stems={stems} height={h < 700 ? 158 : Math.min(330, h * 0.355)} still={still} t={t} gust={gust} onSay={setSaid} />
+      <Later ms={3000} still={still}>
+        <View style={{ alignItems: "center", gap: space(0.25) }}>
+          <Big hour={hour} size={24}>Thank you from Durus!</Big>
+          {/* Two lines' room, so nothing moves when a flower speaks. */}
+          <View style={{ height: 46, justifyContent: "center" }}>
+            <Text style={{ fontSize: 16, lineHeight: 22, color: said ? hour.ink : hour.soft, textAlign: "center" }}>{said ?? "Touch a flower to remember its page"}</Text>
+          </View>
+        </View>
         <View style={{ flexDirection: "row", gap: space(1.25), justifyContent: "center" }}>
           <Choice label={sharing ? "Making it" : "Share"} on={false} hour={hour} onPress={() => setSharing(true)} />
           <Choice label="Done" on hour={hour} onPress={onDone} />
@@ -422,7 +433,11 @@ function End({ f, hour, still, onDone, onRead }: PageProps & { onDone: () => voi
           height={640}
           ground={CREAM}
           name="durus-first-days"
-          art={<ShareArt w={360} h={640} petal={BLOOMS[flower?.bloom ?? "search"].petal} />}
+          art={
+            <ShareArt w={360} h={640} low={shown.length > 0}>
+              <BouquetArt stems={stems} />
+            </ShareArt>
+          }
           onDone={(ok) => {
             setSharing(false);
             if (ok) count("wrapped:shared");
@@ -437,7 +452,7 @@ function End({ f, hour, still, onDone, onRead }: PageProps & { onDone: () => voi
 
 export function ShareWords({ lines }: { lines: string[] }) {
   return (
-    <View style={{ alignItems: "center", paddingTop: 64, paddingHorizontal: 28, gap: 14 }}>
+    <View style={{ alignItems: "center", paddingTop: lines.length > 0 ? 50 : 64, paddingHorizontal: 28, gap: lines.length > 0 ? 7 : 14 }}>
       <Text allowFontScaling={false} style={{ fontFamily: FONTS.uiMedium, fontSize: 34, lineHeight: 41, color: CREAM_INK, textAlign: "center" }}>
         {"My first days\nwith Durus"}
       </Text>
@@ -482,6 +497,9 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
       }),
     [gust],
   );
+  /* The flower is grown before the walk goes on (owner, 1 Jan): no Next, and no tap past it, until then. */
+  const [grown, setGrown] = useState(false);
+  const held = pages[page] === "time" && has.time(f) && !grown;
   /* On the first page a touch sends up a flower there; the button goes on. */
   const [more, setMore] = useState<{ id: number; x: number; y: number }[]>([]);
   const touch = (x: number, y: number) => {
@@ -491,7 +509,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
   };
   const go = (d: number) => {
     const next = page + d;
-    if (next < 0 || next >= n) return;
+    if (next < 0 || next >= n || (d > 0 && held)) return;
     haptics.select();
     setPage(next);
   };
@@ -515,7 +533,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
     open: <Open {...p} />,
     days: <Days {...p} />,
     early: <Early {...p} />,
-    time: <Time {...p} />,
+    time: <Time {...p} grown={grown} onGrown={() => setGrown(true)} />,
     ayahs: <Ayahs {...p} />,
     surah: <Surah {...p} />,
     words: <TenWords {...p} />,
@@ -523,7 +541,7 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
     good: null,
     flower: <FlowerPage {...p} english={english} t={t} />,
     wish: <Wish {...p} />,
-    end: <End {...p} onDone={onDone} onRead={onRead} />,
+    end: <End {...p} pages={pages} t={t} gust={gust} onDone={onDone} onRead={onRead} />,
   };
 
   return (
@@ -532,10 +550,10 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
       {page === 0 ? <FlowerFireworks w={w} h={h} still={still} more={more} /> : null}
       {last ? <Sunrise w={w} h={h} still={still} /> : null}
       {pages.map((k, i) => (Math.abs(i - page) <= 1 ? <Place key={k} k={k} i={i} at={at} t={t} gust={gust} w={w} h={h} dark={theme.dark} live={i === page} still={still} /> : null))}
-      {/* The meadow at both ends of the walk: young on the first page, full at sunrise. */}
+      {/* The meadow at the start of the walk. */}
       {hasPlace(pages[page]) ? null : (
-        <Animated.View key={last ? "full" : "young"} pointerEvents="none" exiting={still ? undefined : FadeOut.duration(500)} style={StyleSheet.absoluteFill}>
-          <Meadow page={0} short={0.5} still={still} count={last ? 35 : 14} />
+        <Animated.View pointerEvents="none" exiting={still ? undefined : FadeOut.duration(500)} style={StyleSheet.absoluteFill}>
+          <Meadow page={0} short={0.5} still={still} count={14} />
         </Animated.View>
       )}
 
@@ -577,11 +595,13 @@ export function Story({ f, onDone, onRead }: { f: Figures; onDone: () => void; o
         </Animated.View>
 
         {/* Room for the garden, with the way on standing in it. */}
-        <View style={{ height: Math.round(h * 0.15) + insets.bottom, justifyContent: "flex-end", alignItems: "center", paddingBottom: insets.bottom + space(1.5) }}>
-          {last ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel={page === 0 ? "Start" : "Next"} onPress={() => go(1)} hitSlop={8} style={{ borderRadius: 24, height: 48, paddingHorizontal: space(4), justifyContent: "center", backgroundColor: CREAM }}>
-              <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: CREAM_INK }}>{page === 0 ? "Start" : "Next"}</Text>
-            </Pressable>
+        <View style={{ height: (last ? space(1.5) : Math.round(h * 0.15)) + insets.bottom, justifyContent: "flex-end", alignItems: "center", paddingBottom: insets.bottom + space(1.5) }}>
+          {last || held ? null : (
+            <Animated.View key={pages[page] === "time" ? "grown" : "next"} entering={still || pages[page] !== "time" ? undefined : FadeIn.duration(500)}>
+              <Pressable accessibilityRole="button" accessibilityLabel={page === 0 ? "Start" : "Next"} onPress={() => go(1)} hitSlop={8} style={{ borderRadius: 24, height: 48, paddingHorizontal: space(4), justifyContent: "center", backgroundColor: CREAM }}>
+                <Text style={{ fontFamily: FONTS.uiMedium, fontSize: 16, color: CREAM_INK }}>{page === 0 ? "Start" : "Next"}</Text>
+              </Pressable>
+            </Animated.View>
           )}
         </View>
       </Pressable>

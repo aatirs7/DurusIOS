@@ -13,6 +13,7 @@ import { globalIndex } from "@/quran/text";
 import { figuresOf, pagesFor, timeWords } from "./figures";
 import { pictureLines } from "./kit";
 import { mostMet, sampleMine } from "./mine";
+import { stemsOf } from "./bouquet";
 import { shareLines, Story } from "./Story";
 import { SURAH_NOTES } from "./surahNotes";
 import { useWrapped, useWrappedOpen, wrappedGate } from "./store";
@@ -70,6 +71,8 @@ it("tells a full year to the end: the time grown by holding, the surah with its 
     clean();
     const hold = screen.queryByLabelText("Hold to grow it");
     if (hold) {
+      /* No way past it before it is grown. */
+      expect(screen.queryByLabelText("Next")).toBeNull();
       await act(async () => void fireEvent(hold, "pressIn"));
       await wait(700);
       await act(async () => void fireEvent(hold, "pressOut"));
@@ -89,6 +92,12 @@ it("tells a full year to the end: the time grown by holding, the surah with its 
   expect(said).toContain("You were in it on 4 different days.");
   expect(said).toContain("The ten words you saw the most");
   expect(said).toContain(`${f.byHeart} ayahs by heart`);
+  /* The bouquet: one flower for each place, each remembering its page. */
+  expect(said).toContain("Thank you from Durus!");
+  for (const x of stemsOf(f, pagesFor(f), null, [])) {
+    await act(async () => fireEvent.press(screen.getByLabelText(x.says)));
+    expect(screen.getByText(x.says)).toBeTruthy();
+  }
   await act(async () => fireEvent.press(screen.getByLabelText("Done")));
   expect(done).toHaveBeenCalled();
   jest.useRealTimers();
@@ -101,6 +110,7 @@ it("gives each page a place of its own, and each flower its ayah", async () => {
   const pages = pagesFor(f);
   for (let k = 0; k < pages.indexOf("flower"); k++) {
     if (k > 0) expect(screen.getByTestId(`place-${pages[k]}`, { includeHiddenElements: true })).toBeTruthy();
+    if (pages[k] === "time") await act(async () => void fireEvent(screen.getByLabelText("Hold to grow it"), "accessibilityTap"));
     await act(async () => fireEvent.press(screen.getByLabelText(k === 0 ? "Start" : "Next")));
   }
   for (const [name, at] of [["Hope", "39:53"], ["Patience", "2:153"], ["Gratitude", "2:152"], ["Peace", "13:28"]]) {
@@ -109,6 +119,14 @@ it("gives each page a place of its own, and each flower its ayah", async () => {
     await act(async () => fireEvent.press(screen.getByText("Pick another")));
   }
   expect(useWrapped.getState().flower).toBeNull();
+});
+
+it("ties as full a bouquet for a quiet year, with nothing in it they did not do", () => {
+  const f = light();
+  const stems = stemsOf(f, pagesFor(f), "hope", ["Reading"]);
+  expect(stems.map((x) => x.page)).toEqual(["days", "early", "time", "ayahs", "words", "heart", "flower", "wish"]);
+  const said = stems.map((x) => x.says).join(" ");
+  expect(said).not.toMatch(/(^|[^\d:,.])0([^\d:]|$)|ayahs? read|by heart|hours|minutes|came back/);
 });
 
 describe("the words met most", () => {

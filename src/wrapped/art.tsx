@@ -1,11 +1,11 @@
 /* eslint-disable no-restricted-syntax -- painted illustration: the sky, seed and flower colours are artwork, not UI tokens. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { Flower } from "@/onboarding/Garden";
-import { BLOOMS, STEMS } from "@/onboarding/Quiet";
+import { BLOOMS } from "@/onboarding/Quiet";
 
 import { DAYS, type PageKey } from "./figures";
 
@@ -78,17 +78,17 @@ function SkyArt({ hour, id, w, h }: { hour: Hour; id: string; w: number; h: numb
   );
 }
 
-/* The sun coming up behind the flowers on the last page. */
+/* The sun coming up on the last page, until it stands behind the bouquet. Not behind words: pale ones vanish in it. */
 export function Sunrise({ w, h, still }: { w: number; h: number; still: boolean }) {
   const g = useSharedValue(still ? 1 : 0);
   useEffect(() => {
     if (!still) g.value = withDelay(500, withTiming(1, { duration: 3200, easing: Easing.out(Easing.cubic) }));
   }, [still, g]);
-  const up = h * 0.2;
+  const up = h * 0.32;
   const st = useAnimatedStyle(() => ({ opacity: g.value, transform: [{ translateY: (1 - g.value) * up }] }));
   const d = w * 1.5;
   return (
-    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: (w - d) / 2, bottom: h * 0.25 - d / 2, width: d, height: d }, st]}>
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: (w - d) / 2, bottom: h * 0.52 - d / 2, width: d, height: d }, st]}>
       <Svg width={d} height={d}>
         <Defs>
           <RadialGradient id="wsun" cx="50%" cy="50%" r="50%">
@@ -313,11 +313,12 @@ export function Sunflower({ pages, size, still }: { pages: number[]; size: numbe
   );
 }
 
-/* ---------- The picture to share: the sunrise and the full garden, still ---------- */
+/* ---------- The picture to share: the sunrise, and the bouquet over open hills ---------- */
 
-/* Svg nodes, not views: it is drawn inside the picture's own Svg. */
-export function ShareArt({ w, h, petal }: { w: number; h: number; petal: string }) {
+/* Svg nodes, not views: it is drawn inside the picture's own Svg. `children` is the bouquet, in its box 300 by 330. */
+export function ShareArt({ w, h, low = false, children }: { w: number; h: number; /* Smaller and lower, under the lines of numbers. */ low?: boolean; children: ReactNode }) {
   const hour = DAY[DAY.length - 1];
+  const s = (h * (low ? 0.475 : 0.52)) / 330;
   return (
     <>
       <Defs>
@@ -333,19 +334,10 @@ export function ShareArt({ w, h, petal }: { w: number; h: number; petal: string 
         </RadialGradient>
       </Defs>
       <Rect width={w} height={h} fill="url(#wshare)" />
-      <Circle cx={w / 2} cy={h * 0.8} r={w * 0.7} fill="url(#wsharesun)" />
-      {STEMS.map((s, k) => {
-        const tall = s.tall * h * 0.6;
-        const x = s.x * w;
-        const y = h - tall;
-        const r = s.r * (w / 390);
-        return (
-          <G key={k}>
-            <Path d={`M${x} ${h} Q${x + (k % 2 ? 6 : -6)} ${h - tall / 2} ${x} ${y}`} stroke="#5E8B4A" strokeWidth={2} fill="none" />
-            <Flower x={x} y={y} r={r} rot={s.rot} petal={k % 4 === 0 ? petal : s.color} edge={k % 4 === 0 ? petal : s.color} />
-          </G>
-        );
-      })}
+      <Circle cx={w / 2} cy={h * 0.68} r={w * 0.72} fill="url(#wsharesun)" />
+      <Path d={`M0 ${h * 0.87}C${w * 0.25} ${h * 0.82} ${w * 0.45} ${h * 0.9} ${w * 0.68} ${h * 0.86}S${w * 0.92} ${h * 0.84} ${w} ${h * 0.86}V${h}H0Z`} fill="#DDD09A" />
+      <Path d={`M0 ${h * 0.94}C${w * 0.3} ${h * 0.9} ${w * 0.6} ${h * 0.96} ${w} ${h * 0.91}V${h}H0Z`} fill="#BFCB8C" />
+      <G transform={`translate(${w / 2 - 150 * s} ${h * (low ? 0.5 : 0.455)}) scale(${s})`}>{children}</G>
     </>
   );
 }
