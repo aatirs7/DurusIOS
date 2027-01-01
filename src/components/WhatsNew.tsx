@@ -27,6 +27,7 @@ const LINES: { title: string; body: string }[] = [
   { title: "Listen with your phone locked", body: "Pause or change ayah from the Lock Screen or your AirPods." },
   { title: "The adhan at prayer times", body: "Turn on Prayer alerts in Settings, under Prayer times." },
   { title: "Two new widgets", body: "An ayah each day, and a map of the surahs you know by heart." },
+  { title: "On your Apple Watch", body: "Read the Quran, count your dhikr and see the next prayer." },
 ];
 
 export const useWhatsNew = create<{ open: boolean }>(() => ({ open: false }));
