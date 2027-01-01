@@ -38,6 +38,7 @@ jobs:
           grep -n "warning:" sim.log | grep targets/ | sort -u | head -30 || true
           A=sim/Release-watchsimulator/DurusWatch.app
           ls "$A"; ls "$A/PlugIns"; du -sh "$A"
+          test -f "$A/PrivacyInfo.xcprivacy"; test -f "$A/PlugIns/DurusComplication.appex/PrivacyInfo.xcprivacy"
           plutil -p "$A/Info.plist"
           plutil -p "$A/PlugIns/DurusComplication.appex/Info.plist"
       - name: Compile for a real watch
