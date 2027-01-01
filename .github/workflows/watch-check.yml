@@ -26,8 +26,10 @@ jobs:
           node-version: 22.19.0
       - name: Packages
         run: npx --yes npm@10.9.3 ci --no-audit --no-fund
+      # The adhan is not in the repo yet: any short sound stands in for it here.
       - name: Make the Xcode project
         run: |
+          [ -f assets/sounds/adhan.wav ] || { mkdir -p assets/sounds; afconvert -f WAVE -d LEI16@22050 -c 1 /System/Library/Sounds/Glass.aiff assets/sounds/adhan.wav; }
           CI=1 npx expo prebuild -p ios --no-install 2>&1 | tee prebuild.log
           if grep -q "could not find watchOS app target" prebuild.log; then echo "the complication is not inside the watch app"; exit 1; fi
           xcodebuild -version
@@ -67,6 +69,7 @@ jobs:
           node-version: 22.19.0
       - name: Packages
         run: npx --yes npm@10.9.3 ci --no-audit --no-fund
+      # The adhan is not in the repo yet: any short sound stands in for it here.
       - name: Make the Xcode project
         run: |
           [ -f assets/sounds/adhan.wav ] || { mkdir -p assets/sounds; afconvert -f WAVE -d LEI16@22050 -c 1 /System/Library/Sounds/Glass.aiff assets/sounds/adhan.wav; }
