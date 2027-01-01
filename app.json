@@ -173,9 +173,9 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Durus uses your approximate location only to work out prayer times and name your city. Durus never sends it to its servers.",
-          "locationAlwaysAndWhenInUsePermission": "Durus uses your approximate location only to work out prayer times and name your city. Durus never sends it to its servers.",
-          "locationAlwaysPermission": "Durus uses your approximate location only to work out prayer times and name your city. Durus never sends it to its servers."
+          "locationWhenInUsePermission": "Durus uses your approximate location only to work out prayer times and the direction of the Qibla, and to name your city. Durus never sends it to its servers.",
+          "locationAlwaysAndWhenInUsePermission": "Durus uses your approximate location only to work out prayer times and the direction of the Qibla, and to name your city. Durus never sends it to its servers.",
+          "locationAlwaysPermission": "Durus uses your approximate location only to work out prayer times and the direction of the Qibla, and to name your city. Durus never sends it to its servers."
         }
       ],
       [

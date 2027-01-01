@@ -35,7 +35,7 @@ export const haptics = {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   },
 
-  /** A press and hold has landed: every long press in the app. */
+  /** A press and hold has landed: every long press in the app. Also, once, when the phone comes round to the Qibla. */
   hold() {
     if (!enabled) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});

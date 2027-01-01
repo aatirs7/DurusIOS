@@ -1,10 +1,12 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Linking, Pressable } from "react-native";
+import { Linking, Pressable, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { Text } from "@/components/Text";
 import { haptics } from "@/lib/haptics";
 import { usePrayer } from "@/state/prayer";
+import { useTheme } from "@/theme/useTheme";
 
 import { canLocate, locate } from "./location";
 import { PRAYER_NAMES } from "./times";
@@ -19,6 +21,8 @@ import { clock, until, usePrayerDay } from "./usePrayerDay";
 */
 export function PrayerLine() {
   const day = usePrayerDay();
+  const theme = useTheme();
+  const router = useRouter();
   const setPlace = usePrayer((s) => s.setPlace);
   const [state, setState] = useState<"idle" | "busy" | "denied" | "failed">("idle");
   const find = useCallback(async () => {
@@ -43,8 +47,10 @@ export function PrayerLine() {
   }, [setup, day, find]);
   if (day) {
     return (
-      /* Wrong town? A tap looks again (owner, 17 Dec). */
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+      {/* Wrong town? A tap looks again (owner, 17 Dec). */}
       <Pressable
+        style={{ flexShrink: 1 }}
         accessibilityRole="button"
         accessibilityHint="Tap to look up where you are again"
         disabled={state === "busy" || !canLocate()}
@@ -60,6 +66,22 @@ export function PrayerLine() {
           }`}
         </Text>
       </Pressable>
+      {/* The Qibla finder (owner, 1 Jan: here, where the next prayer is). */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Find the Qibla"
+        hitSlop={{ top: 10, bottom: 10, left: 4, right: 12 }}
+        onPress={() => router.push("/qibla" as never)}
+        style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 13, paddingVertical: 5, paddingHorizontal: 10, backgroundColor: theme.colors.lapisWash }}
+      >
+        <Svg width={11} height={11} viewBox="0 0 24 24">
+          <Path d="M12 2l8 19-8-4.5-8 4.5z" fill={theme.colors.lapis} />
+        </Svg>
+        <Text variant="label" color="lapis" maxFontSizeMultiplier={1.15} style={{ fontSize: 12, lineHeight: 16 }}>
+          Qibla
+        </Text>
+      </Pressable>
+      </View>
     );
   }
   if (!canLocate()) return null;
