@@ -54,6 +54,7 @@ import { syncWordGlosses } from "@/data/wordGlosses";
 import { keptReciters, syncChosenSurahs, syncOfflineRecitation } from "@/quran/offlineAudio";
 import { refreshPlace } from "@/prayer/location";
 import { useLockScreen } from "@/lib/lockScreen";
+import { useSeen } from "@/lib/seen";
 import { usePrayerAlerts } from "@/prayer/usePrayerAlerts";
 import { MAIN_TABS } from "@/lib/fullScreen";
 import { syncMushaf } from "@/quran/mushafText";
@@ -235,8 +236,10 @@ export default function RootLayout() {
     nothing is waiting. Time passing changes which slots deserve a notification
     even when the user has done nothing at all.
   */
+  /* Woken by iOS only to refresh the widgets, nobody is looking: nothing opens, downloads or counts as a visit until somebody is. */
+  const seen = useSeen();
   useEffect(() => {
-    if (!boot?.ok) return;
+    if (!boot?.ok || !seen) return;
     const profileId = boot.profileId;
     void syncReminders(db, profileId);
     /* What Read underlines and the Map lights, from the first screen on. */
@@ -300,7 +303,7 @@ export default function RootLayout() {
       unsub();
       sub.remove();
     };
-  }, [boot]);
+  }, [boot, seen]);
 
   const failure =
     migration.phase === "failed"
@@ -311,7 +314,7 @@ export default function RootLayout() {
 
   const booted = !!boot?.ok && hydrated && (fontsLoaded || !!fontError);
   /* A new update is waited for here, behind the splash, for a short while at most (src/lib/launchUpdate.ts). */
-  const launch = useLaunchUpdate(booted);
+  const launch = useLaunchUpdate(booted && seen);
   const ready = booted && launch.open;
 
   /*

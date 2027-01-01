@@ -1,20 +1,22 @@
 diff --git a/node_modules/expo-audio/ios/AudioRecords.swift b/node_modules/expo-audio/ios/AudioRecords.swift
-index 31a7e96..079cace 100644
+index 31a7e96..8dd2516 100644
 --- a/node_modules/expo-audio/ios/AudioRecords.swift
 +++ b/node_modules/expo-audio/ios/AudioRecords.swift
-@@ -63,6 +63,10 @@ struct Metadata: Record {
+@@ -63,6 +63,12 @@ struct Metadata: Record {
  struct LockScreenOptions: Record {
    @Field var showSeekForward: Bool = false
    @Field var showSeekBackward: Bool = false
 +  // Durus patch: the buttons are told to JavaScript, which knows what comes next.
 +  @Field var remoteEvents: Bool = false
 +  @Field var showNext: Bool = false
++  // Play at once here too, before JavaScript hears of it.
++  @Field var playNatively: Bool = false
 +  @Field var showPrevious: Bool = false
  }
  
  enum BitRateStrategy: String, Enumerable {
 diff --git a/node_modules/expo-audio/ios/MediaController.swift b/node_modules/expo-audio/ios/MediaController.swift
-index b13872f..b5600b3 100644
+index b13872f..7e15942 100644
 --- a/node_modules/expo-audio/ios/MediaController.swift
 +++ b/node_modules/expo-audio/ios/MediaController.swift
 @@ -12,6 +12,10 @@ class MediaController {
@@ -83,7 +85,7 @@ index b13872f..b5600b3 100644
 +    }
 +    let center = remoteCommandCenter
 +    connect(center.playCommand) { [weak self] player, _ in
-+      if self?.tell("play", player) == true { return }
++      if self?.tell("play", player) == true && self?.options?.playNatively != true { return }
 +      player.play(at: Float(player.currentRate > 0 ? player.currentRate : 1.0))
 +    }
 +    connect(center.pauseCommand) { [weak self] player, _ in
