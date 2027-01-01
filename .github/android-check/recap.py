@@ -5,7 +5,7 @@ It should come by itself, once; then the pill under today's ayah opens it again.
 import re
 import time
 
-from phone import PKG, adb, alive, finish, looks_right, nodes, open_app, problems, setup, shot
+from phone import PKG, adb, alive, finish, looks_right, nodes, open_app, problems, setup, shot, tap_words
 
 
 def day(mmdd, year):
@@ -57,9 +57,17 @@ motion("0")
 reopen(14)
 shot("january-home-second-opening")
 looks_right("home in January")
+# An announcement or the rating screen may have this opening; the recap itself may not come twice.
+if any("2026 in durus" in t.lower() for t, *_ in nodes()):
+    problems.append("The recap came by itself twice")
+for _ in range(3):
+    if not tap_words("Maybe later", "Not now", "Got it"):
+        break
+    time.sleep(3)
+shot("january-home-clear")
 pill = [b for t, d, _, b in nodes() if "watch your 2026 recap" in (t + d).lower()]
 if not pill:
-    problems.append("No pill under today's ayah, or the recap came twice")
+    problems.append("No pill under today's ayah")
 else:
     for n in (1, 2):
         b = pill[0]

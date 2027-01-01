@@ -4,7 +4,14 @@ Updated: 2027-01-01
 
 ## Now
 
-**Wrapped: the owner picked the garden (31 Dec, night). Off for everyone until they say release it**
+**The 2026 recap is released (owner, 1 Jan: "go ahead release it")**
+- It opens by itself once in January 2027, for people who began in 2026.
+- A pill under today's ayah on Search, "Watch your 2026 recap", opens it again as often as they like, all January. Also in Settings, Help and about. It ends with January because the phone keeps about 60 days of reading.
+- Seen on an Android emulator with the date moved from December to January: not there in December, came by itself on January 2, and the pill was there after. The test is `.github/android-check/recap.py`.
+- To switch it off: `wrappedGate.live` in `src/wrapped/store.ts`.
+- The "Preview the wrapped" row is gone from Settings. The other versions are still in the code, unused; they can be removed.
+
+**How the garden got here (31 Dec to 1 Jan)**
 - Every page now has its own place: lavender, a garden gate, a cherry branch, sunflowers, wheat, a pond, climbing roses, lanterns, a wood with fireflies. Plants sway and lean when a finger is drawn across.
 - The held flower counts up in steps (5 seconds, 1 minute, 20 minutes, 1 hour). The ten words are the ones seen most in the ayahs read. The ayahs by heart flower spins open as the number climbs. Four different flowers to pick from, no squares around them.
 - A "Did you know?" on the surah they came back to. 114 new lines in Durus's own words (`src/wrapped/surahNotes.ts`), from each surah's own text only. The owner was asked to have someone knowledgeable read them.
@@ -15,7 +22,6 @@ Updated: 2027-01-01
 - "Thank you from Durus!" closes the last page (owner, 1 Jan).
 - Sent to the owner only: iPhone 01a2cfbf, Android 01a2cfc1. The bouquet played on two Android emulators, no crash. Saving the new shared picture was not tried on a phone or emulator.
 - Ideas not built, waiting for the owner: planted seed, hearing the ayah, catching fireflies, letter to yourself, time of day, garden sounds.
-- To release: `wrappedGate.live` true in `src/wrapped/store.ts`, and its test. The garden is already the default.
 
 **Wrapped: five versions, each with its own content (31 Dec, night), owner's account only**
 - The owner found the last five static and all the same. They are gone, cut paper included: it crashed on their phone, cause not proven.

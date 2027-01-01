@@ -10,7 +10,7 @@ Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looki
 
 Next, each waiting on the owner:
 1. They say 33 of each dhikr on their phone. If the numbers are right and they say yes: `aloudGate.everyone` to true in `src/recite/aloud.ts`, and change the test "is the owner only" in `src/quran/count-aloud.test.tsx`. If not: `scripts/dhikr-bench`, pushed to the branch `dhikr-bench`.
-2. Wrapped: the garden is picked (`src/wrapped/Story.tsx`, places in `scenes.tsx`, flowers in `flowers.tsx`). The bouquet is in (`bouquet.tsx`). Waiting for whether to add any other idea in the relay, and for "release it": then `wrappedGate.live` in `src/wrapped/store.ts` and its test.
+2. The 2026 recap is released (1 Jan). Nothing waiting. Left to do some time: remove the versions not picked (`src/wrapped/five/` except `garden.tsx` and `bits.tsx`, Tiles, Town, Water, `wrapped-preview.tsx`).
 3. They try Describe.
 4. Forbidden prayer times: talk first, build nothing until they say so.
 5. No iPhone build until the owner gives permission.
