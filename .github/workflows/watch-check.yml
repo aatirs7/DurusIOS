@@ -38,7 +38,7 @@ jobs:
           grep -n "warning:" sim.log | grep targets/ | sort -u | head -30 || true
           A=sim/Release-watchsimulator/DurusWatch.app
           ls "$A"; ls "$A/PlugIns"; du -sh "$A"
-          test -f "$A/PrivacyInfo.xcprivacy"; test -f "$A/PlugIns/DurusComplication.appex/PrivacyInfo.xcprivacy"
+          test -f "$A/PlugIns/DurusComplication.appex/PrivacyInfo.xcprivacy"
           plutil -p "$A/Info.plist"
           plutil -p "$A/PlugIns/DurusComplication.appex/Info.plist"
       - name: Compile for a real watch
@@ -87,6 +87,9 @@ jobs:
           test -d "$A/Watch/DurusWatch.app/PlugIns/DurusComplication.appex"
           test -d "$A/PlugIns/ExpoWidgetsTarget.appex"
           test ! -d "$A/PlugIns/DurusComplication.appex"
+          # The pod install gives the watch app the phone's privacy manifest.
+          grep -q 1C8F.1 <(plutil -convert xml1 -o - "$A/Watch/DurusWatch.app/PrivacyInfo.xcprivacy")
+          test -f "$A/Watch/DurusWatch.app/PlugIns/DurusComplication.appex/PrivacyInfo.xcprivacy"
       - name: Open the iPhone app, and the two apps together
         timeout-minutes: 45
         run: bash .github/watch-check/pair.sh dd/Build/Products/Release-iphonesimulator/Durus.app pair
