@@ -144,3 +144,26 @@ describe("a count on a tile", () => {
     expect(screen.getByText("Day by day")).toBeTruthy();
   });
 });
+
+describe("the practices, four to a page", () => {
+  const five = ["fajr", "morningAdhkar", "eveningAdhkar", "quran", "istighfar"];
+  const show = async (tracked: string[]) => {
+    useBarakah.setState({ _hydrated: true, events: [], tracked, since: localToday() });
+    return render(<Barakah />);
+  };
+  it("stays one still page up to four, and goes sideways past that", async () => {
+    const four = await show(five.slice(0, 4));
+    expect(four.queryByLabelText(/^Page 1 of/)).toBeNull();
+    expect(four.getByTestId("practice-pages").props.scrollEnabled).toBe(false);
+    await four.unmount();
+    const more = await show(five);
+    expect(more.getByLabelText(/^Page 1 of 2/)).toBeTruthy();
+    expect(more.getByTestId("practice-pages").props).toMatchObject({ horizontal: true, pagingEnabled: true, scrollEnabled: true });
+    expect(more.getByLabelText("Dhikr, add one")).toBeTruthy();
+  });
+  it("names the page it is on", async () => {
+    const screen = await show(five);
+    await act(async () => fireEvent.scroll(screen.getByTestId("practice-pages"), { nativeEvent: { contentOffset: { x: 5000, y: 0 } } }));
+    expect(screen.getByLabelText(/^Page 2 of 2/)).toBeTruthy();
+  });
+});

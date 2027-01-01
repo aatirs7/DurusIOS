@@ -54,8 +54,8 @@ import { MARGIN, RADIUS, space } from "@/theme/layout";
 import { makeStyles, useTheme } from "@/theme/useTheme";
 
 /*
-  Barakah: small daily practices, done consistently. One screen, no scrolling
-  for the usual handful of practices.
+  Barakah: small daily practices, done consistently. One screen: four practices
+  to a page, and more than four are a swipe to the side.
 
   The day's ring and the last seven days sit at the top; the practices are a
   grid of glass tiles beneath, each one a control. Tap a tile to tick it.
@@ -136,10 +136,14 @@ const useStyles = makeStyles((t) => ({
     paddingTop: space(1.75),
     paddingBottom: space(1.25),
   },
+  /* The pages run to the screen's edges, so a tile slides off the screen and is not cut at the margin. */
+  pages: { flex: 1, marginHorizontal: -MARGIN },
+  dots: { flexDirection: "row", justifyContent: "center", gap: 7, paddingBottom: space(1.25) },
+  pageDot: { width: 7, height: 7, borderRadius: 4 },
   /*
     A row shares the spare room but is never shorter than what its tiles
     hold: squeezed, the line under each title was cut off (iPhone 15, and any
-    phone with larger text; 18 Dec). If the rows cannot all fit, they scroll.
+    phone with larger text; 18 Dec). A page holds only the rows that fit.
   */
   row: {
     flexGrow: 1,
@@ -470,10 +474,20 @@ export default function Barakah() {
     [today],
   );
 
-  const { height: winH } = useWindowDimensions();
+  const { height: winH, width: winW } = useWindowDimensions();
   /* Less padding in the tiles where the screen is not tall. */
   const snug = winH < 900;
-  const [fit, setFit] = useState({ view: 0, content: 0 });
+  /* The room the tiles have, and the most room in which two rows were found not to fit. */
+  const [room, setRoom] = useState(0);
+  const [tooShort, setTooShort] = useState(0);
+  const [twoRows, setTwoRows] = useState(0);
+  /* Looked at once the page has settled: the room is known a moment before the rows are laid out in it. */
+  useEffect(() => {
+    if (room <= 0 || twoRows <= room + 1) return;
+    const t = setTimeout(() => setTooShort((was) => Math.max(was, room)), 60);
+    return () => clearTimeout(t);
+  }, [room, twoRows]);
+  const [page, setPage] = useState(0);
 
   if (!hydrated) return null;
 
@@ -615,19 +629,27 @@ export default function Barakah() {
     );
   };
 
-  const rows: Practice[][] = [];
-  for (let k = 0; k < due.length; k += 2) rows.push(due.slice(k, k + 2));
+  /*
+    Four to a page, and more pages to the side (owner, 1 Jan: more than four
+    used to scroll up and down, cut off under the pills and the prayers). A
+    phone too short for two rows holds one row to a page instead.
+  */
+  const perPage = room > 0 && room <= tooShort ? 2 : 4;
+  const pages: Practice[][][] = [];
+  for (let k = 0; k < due.length; k += perPage) {
+    const four = due.slice(k, k + perPage);
+    pages.push(four.length > 2 ? [four.slice(0, 2), four.slice(2)] : [four]);
+  }
+  const paged = pages.length > 1;
+  const at = Math.min(page, Math.max(0, pages.length - 1));
   /*
     The roomy header is for tall phones only. On a 6.1 inch phone (852pt, an
     iPhone 15) it left the tiles too little room and their second line was
-    cut off, so there the header gives its space to the tiles, and a phone
-    shorter still may scroll them.
+    cut off, so there the header gives its space to the tiles.
   */
-  const tall = winH >= 900;
-  const roomy = rows.length <= 2 && tall;
-  const ringSize = roomy ? 148 : rows.length <= 2 ? (winH >= 800 ? 120 : 104) : rows.length === 3 ? 120 : 100;
-  /* Measured, not guessed: the tiles scroll whenever they are taller than their window. */
-  const scrolls = rows.length > 2 || fit.content > fit.view + 1;
+  const roomy = winH >= 900;
+  /* By how many are due, never by how many pages there are: that would change the room, and the room decides the pages. */
+  const ringSize = roomy ? 148 : winH >= 840 ? 120 : due.length > 2 ? 92 : 104;
 
   return (
     <TabSafe style={s.safe}>
@@ -672,10 +694,8 @@ export default function Barakah() {
           </Pressable>
         </View>
 
-        {/* A roomy header while there are few practices; it gives the space
-            back as more are chosen, so the tiles never need to scroll. */}
         <View
-          style={[s.hero, { paddingTop: roomy ? space(4) : space(2), paddingBottom: roomy ? space(2.5) : space(1.5) }]}
+          style={[s.hero, { paddingTop: roomy ? space(4) : space(winH >= 840 ? 2 : 1), paddingBottom: roomy ? space(2.5) : space(winH >= 840 ? 1.5 : 1) }]}
         >
           <View ref={spot("barakah.ring")} collapsable={false} style={{ alignItems: "center", justifyContent: "center" }}>
             <BarakahRing
@@ -802,35 +822,57 @@ export default function Barakah() {
           ) : null}
         </View>
 
-        {/* Scrolls only when so many practices are chosen that they cannot fit. */}
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={s.grid}
-          showsVerticalScrollIndicator={false}
-          onLayout={(e) => {
-            const view = e.nativeEvent.layout.height;
-            setFit((f) => (Math.abs(f.view - view) < 1 ? f : { ...f, view }));
-          }}
-          onContentSizeChange={(_w, content) => setFit((f) => (Math.abs(f.content - content) < 1 ? f : { ...f, content }))}
-          scrollEnabled={scrolls}
-          bounces={scrolls}
-        >
-          {due.length === 0 ? (
-            <Text bare
-              color="inkSoft"
-              style={{ textAlign: "center", paddingTop: space(4) }}
-            >
-              Nothing tracked for this day. Choose practices below.
+        {due.length === 0 ? (
+          <View style={{ flex: 1 }}>
+            <Text bare color="inkSoft" style={{ textAlign: "center", paddingTop: space(4) }}>
+              Nothing tracked for this day. Choose practices above.
             </Text>
-          ) : (
-            rows.map((r, k) => (
-              <View key={k} style={s.row}>
-                {r.map(tile)}
-                {r.length === 1 ? <View style={{ flex: 1 }} /> : null}
+          </View>
+        ) : (
+          <ScrollView
+            testID="practice-pages"
+            horizontal
+            pagingEnabled
+            scrollEnabled={paged}
+            bounces={paged}
+            showsHorizontalScrollIndicator={false}
+            style={s.pages}
+            onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}
+            scrollEventThrottle={32}
+            onScroll={(e) => setPage(Math.max(0, Math.round(e.nativeEvent.contentOffset.x / Math.max(1, winW))))}
+          >
+            {pages.map((rows, n) => (
+              <View key={n} style={[{ width: winW }, room > 0 && { height: room }]}>
+                {/* Moves up and down only if very large text makes even one row too tall. */}
+                <ScrollView
+                  nestedScrollEnabled
+                  scrollEnabled={room > 0 && room <= tooShort}
+                  bounces={false}
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={[s.grid, { paddingHorizontal: MARGIN }]}
+                  onContentSizeChange={(_w, h) => {
+                    if (rows.length > 1 && n === 0) setTwoRows(h);
+                  }}
+                >
+                  {rows.map((r, k) => (
+                    <View key={k} style={s.row}>
+                      {r.map(tile)}
+                      {/* One left over keeps its place in the grid, but has a later page's row to itself. */}
+                      {r.length === 1 && !(n > 0 && rows.length === 1) ? <View style={{ flex: 1 }} /> : null}
+                    </View>
+                  ))}
+                </ScrollView>
               </View>
-            ))
-          )}
-        </ScrollView>
+            ))}
+          </ScrollView>
+        )}
+        {paged ? (
+          <View accessible accessibilityLabel={`Page ${at + 1} of ${pages.length} of your practices. Swipe sideways for more.`} style={s.dots}>
+            {pages.map((_, n) => (
+              <View key={n} style={[s.pageDot, { backgroundColor: n === at ? theme.colors.lapis : theme.colors.inkFaint, opacity: n === at ? 1 : 0.5 }]} />
+            ))}
+          </View>
+        ) : null}
 
         <Glass style={s.prayers}>
           {/* The next prayer and where, or the line that asks for a place (src/prayer). */}
