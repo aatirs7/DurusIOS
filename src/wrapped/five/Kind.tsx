@@ -390,7 +390,7 @@ export function KindOfReader({ m, onDone, onRead }: { m: Mine; onDone: () => voi
                 <>
                   <Line ink={INK}>You are</Line>
                   <Big ink={INK} size={small ? 48 : 60}>{who.name}</Big>
-                  <Line ink={INK}>{steps[0].own || steps[2].own ? who.line : who.wish}</Line>
+                  <Line ink={INK}>{steps[who === KINDS.keeper || who === KINDS.finder ? 2 : 0].own ? who.line : who.wish}</Line>
                   <Kept m={m} surah={steps[1].drops[put[1] ?? 0].surah} onRead={onRead} />
                 </>
               )}
