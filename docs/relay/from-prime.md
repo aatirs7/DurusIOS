@@ -4,11 +4,22 @@ Updated: 2026-12-31
 
 ## Now
 
+**Wrapped: five versions, each with its own content (31 Dec, night), owner's account only**
+- The owner found the last five static and all the same. They are gone, cut paper included: it crashed on their phone, cause not proven.
+- The garden: the first one, back, with more to touch. Guess first: questions about your year, poured with a finger. The road: a walk past the surahs you were in. What kind of reader are you: drops into a ball of liquid. Sixteen doors: one for each day since launch.
+- Each works for a full year and a quiet one. No percentages, no good deeds.
+- Settings, Help and about, "Preview the wrapped". Tiles, Night town and Water are listed under them for comparing. Off for everyone else until a pick and a yes.
+
+**Istighfar is now Dhikr in Barakah (31 Dec)**
+- Any of four phrases counts. Its card has a new hadith, Sahih Muslim 2695, for the owner to look over.
+
+**Forbidden prayer times (Samir's idea): to talk about, nothing built**
+
 **Recite or Describe (31 Dec, night)**
 - The Recite to find page has two words at the top. Recite works as before. Describe: say in English what an ayah is about, and Search opens with it. It opens on Recite every time. Sent: iPhone f84c21d1, Android e307bdc9. Not seen on a phone yet.
 
 **Listen to count (31 Dec, evening): on the owner's account only**
-- Say dhikr aloud and Durus counts it. A small microphone on the Istighfar and Salawat squares and in the card a long press opens; and one at the top of the morning and evening adhkar, where it counts each one and turns the page.
+- Say dhikr aloud and Durus counts it. A small microphone on the Dhikr and Salawat squares and in the card a long press opens; and one at the top of the morning and evening adhkar, where it counts each one and turns the page.
 - Any of six phrases counts: Astaghfirullah, SubhanAllah, Alhamdulillah, Allahu akbar, La ilaha illa Allah, salawat. Nothing is recorded and nothing leaves the phone.
 - Tested on recordings of real people: istighfar 15 of 15; a tasbih of SubhanAllah, Alhamdulillah and Allahu akbar gave 34, 34 and 35, about one over; every one of the 23 adhkar heard exactly once. 11 minutes of ordinary talk, Quran and noise gave one false count.
 - Weak spots: fast, slurred "Allahu akbar" was checked on one voice only, the one it was tuned on. Clips of SubhanAllah with the start cut off are often missed (80 of 96 runs right).
@@ -21,9 +32,6 @@ Updated: 2026-12-31
 
 **Voice search no longer stops at a short pause (31 Dec)**
 - It waits five seconds after the last word, and carries on through pauses.
-
-**Wrapped: five new looks, on the owner's phone (31 Dec)**
-- Cut paper, Silk, Marbled paint, Glass, Glow, with a new, shorter story. Settings, Help and about, "Preview the wrapped". Only the owner's account has that row. Off for everyone else until a pick and a yes; any time in January is fine.
 
 **Barakah and the reader (31 Dec)**
 - Unticking a counted practice no longer loses its count. Tahajjud is a new practice. "Looking back" replaces "This month": prayers and practices over 7 days, 30 days or a month.

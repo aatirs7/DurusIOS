@@ -6,13 +6,14 @@ Written 30 December 2026, 7 pm Eastern. The relay (`from-prime.md`) has the deta
 
 Everything is committed, pushed and sent. Last code commit c674a88; iPhone update f84c21d1, Android e307bdc9. Nothing is half done.
 
-Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looking back, smooth surah arrows, voice search through a pause, five Wrapped looks (owner only), listen to count (owner only), Recite or Describe, the recitation model from our own release `tilawa-v3-copy` (never delete it).
+Sent today, none of it seen on a phone: count survives its tick, Tahajjud, Looking back, smooth surah arrows, voice search through a pause, five Wrapped versions, redone that night with their own content (owner only, `src/wrapped/five/` and the garden in `Story.tsx`), Istighfar renamed Dhikr, listen to count (owner only), Recite or Describe, the recitation model from our own release `tilawa-v3-copy` (never delete it).
 
 Next, each waiting on the owner:
 1. They say 33 of each dhikr on their phone. If the numbers are right and they say yes: `aloudGate.everyone` to true in `src/recite/aloud.ts`, and change the test "is the owner only" in `src/quran/count-aloud.test.tsx`. If not: `scripts/dhikr-bench`, pushed to the branch `dhikr-bench`.
-2. They pick a Wrapped look, then a yes: `wrappedGate.live` in `src/wrapped/store.ts`, with the picked look as the one shown.
+2. They pick a Wrapped style and content (can be from two versions), then a yes: `wrappedGate.live` in `src/wrapped/store.ts`, with the picked one as the default in `WrappedHost.tsx`. To try any version on the emulator: `.github/android-check/wrapped.py`.
 3. They try Describe.
-4. No iPhone build until the owner gives permission.
+4. Forbidden prayer times: talk first, build nothing until they say so.
+5. No iPhone build until the owner gives permission.
 
 Do not edit project files while an update is bundling.
 
