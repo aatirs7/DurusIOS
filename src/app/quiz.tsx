@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 
 import { Arabic } from "@/components/Arabic";
 import { BackBar } from "@/components/BackBar";
@@ -29,7 +29,8 @@ import { makeStyles, useTheme } from "@/theme/useTheme";
 const useStyles = makeStyles((t) => ({
   body: { flexGrow: 1, alignItems: "center", gap: space(2), paddingVertical: space(2), paddingHorizontal: space(3) },
   center: { textAlign: "center" },
-  ayah: { alignSelf: "stretch", fontFamily: FONTS.quran, fontSize: 26, lineHeight: 54, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
+  /* The whole row on Android: as narrow as its words, it cuts the last one off. */
+  ayah: { alignSelf: Platform.OS === "android" ? "stretch" : undefined, fontFamily: FONTS.quran, fontSize: 26, lineHeight: 54, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
   options: { width: "100%", gap: space(1) },
   option: { minHeight: 54, borderRadius: RADIUS.field, alignItems: "center", justifyContent: "center", paddingHorizontal: space(2), paddingVertical: space(1.25), overflow: "hidden" },
   foot: { gap: space(1), paddingBottom: space(1), paddingHorizontal: space(3) },

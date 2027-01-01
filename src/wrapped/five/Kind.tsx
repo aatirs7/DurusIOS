@@ -25,12 +25,12 @@ const INK: Ink = { ink: "#FFF7EC", soft: "#F1DDE0" };
 const GROUND = ["#3A1236", "#5B1B45", "#8E2F55"];
 
 export type Kind = "listener" | "reader" | "reciter" | "keeper" | "finder";
-export const KINDS: Record<Kind, { name: string; line: string; next: string; color: string; deep: string }> = {
-  listener: { name: "The Listener", line: "You pressed play and let it in. For you the Quran is a voice first.", next: "In 2027, choose one surah and keep coming back to it until you know what comes next.", color: "#52C7D9", deep: "#14627F" },
-  reader: { name: "The Reader", line: "You like the page in front of you, one ayah after the other.", next: "In 2027, pick a surah you’ve never opened and read it from beginning to end.", color: "#FFC65C", deep: "#C2681C" },
-  reciter: { name: "The Reciter", line: "You don’t only read it, you say it out loud.", next: "In 2027, take one short surah and say it until it feels like yours.", color: "#FF8C72", deep: "#B8323F" },
-  keeper: { name: "The Keeper", line: "You learn it by heart, so you carry it with you everywhere.", next: "In 2027, take one more surah to heart, an ayah at a time.", color: "#8FD07A", deep: "#2C7A4B" },
-  finder: { name: "The Word Finder", line: "You want to know what it says. Word by word, it’s opening up for you.", next: "In 2027, listen for the words you know when you pray.", color: "#C79BFF", deep: "#6A3BB5" },
+export const KINDS: Record<Kind, { name: string; line: string; next: string; /* For who picked it, with nothing yet to show for it. */ wish: string; color: string; deep: string }> = {
+  listener: { name: "The Listener", line: "You pressed play and let it in. For you the Quran is a voice first.", next: "In 2027, choose one surah and keep coming back to it until you know what comes next.", wish: "For you, the Quran is a voice first. Press play and let it in.", color: "#52C7D9", deep: "#14627F" },
+  reader: { name: "The Reader", line: "You like the page in front of you, one ayah after the other.", next: "In 2027, pick a surah you’ve never opened and read it from beginning to end.", wish: "You’d like the page in front of you, one ayah after the other.", color: "#FFC65C", deep: "#C2681C" },
+  reciter: { name: "The Reciter", line: "You don’t only read it, you say it out loud.", next: "In 2027, take one short surah and say it until it feels like yours.", wish: "You don’t only want to read it. You want to say it out loud.", color: "#FF8C72", deep: "#B8323F" },
+  keeper: { name: "The Keeper", line: "You learn it by heart, so you carry it with you everywhere.", next: "In 2027, take one surah to heart, an ayah at a time.", wish: "You want to carry it with you, by heart.", color: "#8FD07A", deep: "#2C7A4B" },
+  finder: { name: "The Word Finder", line: "You want to know what it says. Word by word, it’s opening up for you.", next: "In 2027, learn a few words and listen for them when you pray.", wish: "You want to know what it says, word by word.", color: "#C79BFF", deep: "#6A3BB5" },
 };
 export type Drop = { label: string; color: string; kind?: Kind; mood?: string; surah?: number };
 export type Step = { ask: string; line: string; drops: Drop[]; own: boolean };
@@ -390,7 +390,7 @@ export function KindOfReader({ m, onDone, onRead }: { m: Mine; onDone: () => voi
                 <>
                   <Line ink={INK}>You are</Line>
                   <Big ink={INK} size={small ? 48 : 60}>{who.name}</Big>
-                  <Line ink={INK}>{who.line}</Line>
+                  <Line ink={INK}>{steps[0].own || steps[2].own ? who.line : who.wish}</Line>
                   <Kept m={m} surah={steps[1].drops[put[1] ?? 0].surah} onRead={onRead} />
                 </>
               )}

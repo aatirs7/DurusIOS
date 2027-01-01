@@ -15,7 +15,7 @@ Next, each waiting on the owner:
 4. Forbidden prayer times: talk first, build nothing until they say so.
 5. No iPhone build until the owner gives permission.
 
-Do not edit project files while an update is bundling.
+Do not edit project files while an update is bundling. After any bundle made with `EXPO_PUBLIC_WRAPPED_PREVIEW=1` (test channel only), the next production update must have `--clear-cache`, or the switch can go out to everyone.
 
 ## State
 - `main` holds everything finished. No build, update, watch or local server was running at the stop.

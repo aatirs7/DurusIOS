@@ -49,7 +49,7 @@ afterEach(() => {
   fillIn(false);
 });
 
-describe.each([["light", lightMine], ["full", sampleMine]] as const)("a %s year", (_, year) => {
+describe.each([["light", lightMine], ["full", sampleMine]] as const)("a %s year", (kind, year) => {
   it("is guessed to the end", async () => {
     const q = p();
     await render(<Guess m={year()} {...q} />);
@@ -97,7 +97,10 @@ describe.each([["light", lightMine], ["full", sampleMine]] as const)("a %s year"
       await press("Next");
     }
     await tap("Hold to see");
-    expect(clean()).toContain("The Keeper");
+    const said = clean();
+    expect(said).toContain("The Keeper");
+    /* A quiet year is never told it did what it only wished for. */
+    expect(said).toContain(kind === "light" ? "You want to carry it with you, by heart." : "You learn it by heart");
     await wait(800);
     await press("Next");
     clean();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Platform, Modal, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -48,7 +48,8 @@ const useStyles = makeStyles((t) => ({
   card: { alignSelf: "stretch", borderRadius: 32, paddingVertical: space(2.5), paddingHorizontal: space(2.5), gap: space(1), backgroundColor: withAlpha(t.colors.surface, 0.24) },
   open: { minHeight: 44, marginTop: space(1), paddingHorizontal: space(3), borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.lapis },
   start: { minHeight: 44, paddingHorizontal: space(2), alignItems: "center", justifyContent: "center" },
-  ayah: { alignSelf: "stretch", fontFamily: FONTS.quran, fontSize: 30, lineHeight: 62, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
+  /* The whole row on Android: as narrow as its words, it cuts the last one off. */
+  ayah: { alignSelf: Platform.OS === "android" ? "stretch" : undefined, fontFamily: FONTS.quran, fontSize: 30, lineHeight: 62, color: t.colors.ink, textAlign: "center", writingDirection: "rtl" },
 }));
 
 type Mode = "recite" | "describe";
