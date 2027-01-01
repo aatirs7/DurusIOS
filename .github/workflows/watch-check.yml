@@ -85,3 +85,13 @@ jobs:
           test -d "$A/Watch/DurusWatch.app/PlugIns/DurusComplication.appex"
           test -d "$A/PlugIns/ExpoWidgetsTarget.appex"
           test ! -d "$A/PlugIns/DurusComplication.appex"
+      - name: The two apps hear each other
+        timeout-minutes: 20
+        run: bash .github/watch-check/pair.sh dd/Build/Products/Release-iphonesimulator/Durus.app pair
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pair
+          path: pair
+          if-no-files-found: ignore
+          retention-days: 5
