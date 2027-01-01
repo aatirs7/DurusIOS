@@ -1,0 +1,84 @@
+name: Apple Watch check
+
+# Compiles the watch app on a Mac, unsigned, and takes a picture of each of its
+# screens on the smallest and the largest watch. The second job compiles the
+# whole iPhone app with the watch app inside. Nothing is signed or sent to Apple.
+
+on:
+  push:
+    branches: [watch-check]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-check
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Packages
+        run: npx --yes npm@10.9.3 ci --no-audit --no-fund
+      - name: Make the Xcode project
+        run: |
+          CI=1 npx expo prebuild -p ios --no-install 2>&1 | tee prebuild.log
+          if grep -q "could not find watchOS app target" prebuild.log; then echo "the complication is not inside the watch app"; exit 1; fi
+          xcodebuild -version
+          xcodebuild -list -project ios/Durus.xcodeproj
+      - name: Compile for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Durus.xcodeproj -target DurusWatch -configuration Release -sdk watchsimulator SYMROOT="$PWD/sim" OBJROOT="$PWD/sim-obj" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -nE "error:|BUILD FAILED" sim.log | head -60; tail -30 sim.log; exit 1; }
+          grep -n "warning:" sim.log | grep targets/ | sort -u | head -30 || true
+          A=sim/Release-watchsimulator/DurusWatch.app
+          ls "$A"; ls "$A/PlugIns"; du -sh "$A"
+          plutil -p "$A/Info.plist"
+          plutil -p "$A/PlugIns/DurusComplication.appex/Info.plist"
+      - name: Compile for a real watch
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Durus.xcodeproj -target DurusWatch -configuration Release -sdk watchos SYMROOT="$PWD/dev" OBJROOT="$PWD/dev-obj" CODE_SIGNING_ALLOWED=NO build > dev.log 2>&1 || { grep -nE "error:|BUILD FAILED" dev.log | head -60; tail -30 dev.log; exit 1; }
+          lipo -info dev/Release-watchos/DurusWatch.app/DurusWatch
+      - name: Pictures
+        timeout-minutes: 25
+        run: bash .github/watch-check/shots.sh sim/Release-watchsimulator/DurusWatch.app shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 5
+
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Packages
+        run: npx --yes npm@10.9.3 ci --no-audit --no-fund
+      - name: Make the Xcode project
+        run: |
+          [ -f assets/sounds/adhan.wav ] || { mkdir -p assets/sounds; afconvert -f WAVE -d LEI16@22050 -c 1 /System/Library/Sounds/Glass.aiff assets/sounds/adhan.wav; }
+          CI=1 npx expo prebuild -p ios
+          xcodebuild -list -workspace ios/Durus.xcworkspace
+      # No -sdk here: it would force the iPhone's SDK on the watch app.
+      - name: Compile
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Durus.xcworkspace -scheme Durus -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -60; tail -40 build.log; exit 1; }
+          A=dd/Build/Products/Release-iphonesimulator/Durus.app
+          ls "$A/PlugIns" "$A/Watch" "$A/Watch/DurusWatch.app/PlugIns"; du -sh "$A"
+          test -d "$A/Watch/DurusWatch.app/PlugIns/DurusComplication.appex"
+          test -d "$A/PlugIns/ExpoWidgetsTarget.appex"
+          test ! -d "$A/PlugIns/DurusComplication.appex"

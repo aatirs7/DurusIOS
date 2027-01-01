@@ -55,3 +55,6 @@ store.review.local.json
 
 # Google Play service account key for eas submit (the owner's, never committed)
 play-service-account.json
+
+# The watch targets' colors and icon, written by expo prebuild
+/targets/*/Assets.xcassets

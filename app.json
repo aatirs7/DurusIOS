@@ -248,7 +248,8 @@
           ]
         }
       ],
-      "expo-background-task"
+      "expo-background-task",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,
