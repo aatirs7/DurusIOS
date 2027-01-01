@@ -51,7 +51,8 @@ export default function QiblaPage() {
 
   const size = Math.min(width - MARGIN * 2, 360, height * 0.46);
   const where = bearing === null ? "" : `${Math.round(bearing)}° ${pointName(bearing)}`;
-  const say = facing ? "You are facing the Qibla" : on ? `Turn ${turn > 0 ? "right" : "left"}` : state === "none" ? "This device has no compass" : "Finding north";
+  const say = facing ? "You are facing the Qibla" : on ? "Turn until the ring closes" : state === "none" ? "This device has no compass" : "Finding north";
+  /* An unsure compass is said even when lined up: that is when it matters. */
   const hint = !on
     ? state === "none"
       ? "Use the direction above with any compass."
@@ -60,10 +61,12 @@ export default function QiblaPage() {
       ? "Your compass is unsure. Move the phone in a figure eight, away from metal."
       : q.rough
         ? "Close, but may be a few degrees off until your location is found."
-        : "Hold the phone flat, away from metal.";
+        : facing
+          ? " "
+          : "Hold the phone flat, away from metal.";
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.paper }}>
+    <View style={{ flex: 1, overflow: "hidden", backgroundColor: theme.colors.paper }}>
       <Breath calm words="page" />
       <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + space(2), paddingHorizontal: MARGIN }}>
         <BackBar fallback="/barakah" />
