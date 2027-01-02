@@ -56,7 +56,7 @@ export type Sky = { top: string; low: string; ink: string; soft: string; glow: s
 
 /* One moment's view of the day, computed in the app (sync.ts) for each timeline entry. */
 /* The effects and choices made in the widget studio (src/widgets/style.ts widgetFx). Every part is optional. */
-export type Fx = { blend?: string; motif?: string; strong?: boolean; font?: string; big?: boolean; left?: boolean; noDots?: boolean; noPlace?: boolean; noIcon?: boolean; noList?: boolean; noNext?: boolean; noCount?: boolean; hijri?: boolean; noSub?: boolean; noTitle?: boolean; noSource?: boolean; ar?: boolean; lockTop?: string; lockAr?: boolean; lockNoCount?: boolean; lockCircle?: string; lockInline?: string };
+export type Fx = { blend?: string; motif?: string; strong?: boolean; font?: string; big?: boolean; left?: boolean; noDots?: boolean; noPlace?: boolean; noIcon?: boolean; noList?: boolean; noNext?: boolean; noCount?: boolean; hijri?: boolean; noSub?: boolean; noTitle?: boolean; noSource?: boolean; noEn?: boolean; ar?: boolean; lockTop?: string; lockAr?: boolean; lockNoCount?: boolean; lockCircle?: string; lockInline?: string };
 
 export type PrayerProps = {
   place: string;
@@ -733,7 +733,7 @@ export const dailyAyahLayout = (p: AyahWidgetProps, env: WidgetEnvironment) => {
     const n = (p && p.letters) || 0;
     const size = !has ? 0 : small ? (n <= 24 ? 19 : n <= 40 ? 15 : 0) : large ? (n <= 40 ? 30 : n <= 75 ? 25 : n <= 110 ? 21 : n <= 170 ? 18 : 0) : n <= 24 ? 25 : n <= 42 ? 20 : n <= 72 ? 17 : n <= 101 ? 14 : 0;
     const room = large ? (n <= 75 ? 160 : n <= 110 ? 150 : 0) : small ? 0 : n <= 24 ? 90 : n <= 42 ? 80 : 0;
-    const shown = size > 0 && en && en.length <= room;
+    const shown = size > 0 && en && !fx.noEn && en.length <= room;
     return (
       <ZStack modifiers={[widgetURL(link)]}>
         <Rectangle

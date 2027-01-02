@@ -11,6 +11,9 @@ jest.mock("react-native-safe-area-context", () => {
 });
 jest.mock("expo-router", () => ({ useRouter: () => ({ canGoBack: () => false, back: jest.fn(), replace: jest.fn() }) }));
 
+/* The January build, which has the ayah and map widgets. */
+jest.mock("@/widgets/sync", () => ({ extraWidgetsAvailable: () => true, hadithWidgetAvailable: () => true }));
+
 const designs = () => usePrayer.getState().widgetDesigns ?? null;
 const press = async (label: string) => act(async () => fireEvent.press(screen.getByLabelText(label)));
 
@@ -37,13 +40,27 @@ it("gives each kind of widget a design of its own", async () => {
   await act(async () => fireEvent.press(screen.getByText("Your own")));
   await press("Plum background");
   await act(async () => fireEvent.press(screen.getByText("Slant")));
-  await press("Sky");
+  await press("Prayer sky");
   await press("Lapis");
   expect(designs()).toEqual({
     wide: { look: "sage", style: null },
     small: { look: "custom", style: { paint: "plum", blend: "slant" } },
     sky: { look: "lapis", style: null },
   });
+});
+
+it("designs the ayah of the day and the memorization map", async () => {
+  await render(<WidgetStudio />);
+  await press("Quran & Hadith");
+  expect(screen.getByLabelText(/^Ayah of the day widget\. ./)).toBeTruthy();
+  await press("Sage");
+  await press("Translation");
+  await act(async () => fireEvent.press(screen.getByText("Map")));
+  expect(screen.getByLabelText(/^Memorization map widget\. ./)).toBeTruthy();
+  /* Nothing is offered that the map would not show. */
+  expect(screen.queryByLabelText("Night mark")).toBeNull();
+  await press("Rose");
+  expect(designs()).toEqual({ ayah: { look: "sage", style: { hideEnglish: true } }, map: { look: "rose", style: null } });
 });
 
 it("puts one design on every widget when asked", async () => {

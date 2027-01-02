@@ -302,10 +302,20 @@ function write(kind: "DailyAyah" | "MemorizationMap", layout: unknown, entries: 
   extra[kind] = { widget, was };
 }
 
+export function extraWidgetsAvailable(): boolean {
+  return nextBuild() && Platform.OS === "ios" && widgets() !== null;
+}
+
 export async function syncExtraWidgets(now: number = Date.now()): Promise<void> {
-  if (!nextBuild() || Platform.OS !== "ios" || !widgets()) return;
-  const dress = hadithDress(widgetPick(), usePrayer.getState().widgetStyle ?? null);
+  if (!extraWidgetsAvailable()) return;
+  /* Each wears its own design from the widget studio, or the shared one. */
+  const dressOf = (slot: "ayah" | "map") => {
+    const st = usePrayer.getState();
+    const d = designFor(slot, st.widgetDesigns ?? null, widgetPick(), st.widgetStyle ?? null);
+    return hadithDress(d.look, d.style);
+  };
   try {
+    const dress = dressOf("map");
     if (useQuranStatus.getState()._hydrated) write("MemorizationMap", memorizationMapLayout, mapTimeline(now).map((e) => ({ date: e.date, props: { ...e.props, ...dress } })));
   } catch {
     /* It keeps its last entries. */
@@ -313,6 +323,8 @@ export async function syncExtraWidgets(now: number = Date.now()): Promise<void> 
   try {
     if (!usePrefs.getState()._hydrated) return;
     const entries = await ayahTimeline(now);
+    /* Read after the wait, so a color picked meanwhile is the one written. */
+    const dress = dressOf("ayah");
     write("DailyAyah", dailyAyahLayout, entries.map((e) => ({ date: e.date, props: { ...e.props, ...dress } })));
   } catch {
     /* It keeps its last entries. */

@@ -42,6 +42,8 @@ export type WidgetStyle = {
   /* Daily hadith: its heading, and its source line. */
   hideTitle?: boolean;
   hideSource?: boolean;
+  /* Ayah of the day: its translation. */
+  hideEnglish?: boolean;
   /* The prayers' names in Arabic. */
   arabic?: boolean;
   /*
@@ -114,6 +116,7 @@ export type WidgetFx = {
   noSub: boolean;
   noTitle: boolean;
   noSource: boolean;
+  noEn: boolean;
   ar: boolean;
   /* Empty: as it was (the Hijri date; time; the prayer and its time). */
   lockTop: string;
@@ -146,6 +149,7 @@ export function widgetFx(style: WidgetStyle | null | undefined): WidgetFx | null
     noSub: style.hideSub === true,
     noTitle: style.hideTitle === true,
     noSource: style.hideSource === true,
+    noEn: style.hideEnglish === true,
     ar: style.arabic === true,
     lockTop: ["city", "both", "none"].includes(style.lockTop ?? "") ? (style.lockTop as string) : "",
     lockAr: style.lockArabic === true,
@@ -168,10 +172,10 @@ export function chosenSky(look: string | null | undefined, style: WidgetStyle | 
   color across all my widgets? Can't you change it per widget"). The App
   Store build cannot tell two widgets of the same kind apart (that needs
   Edit Widget, in the next build), but each kind and size can have its own:
-  the small prayer times, the wide and large ones, the Prayer sky, and the
-  daily hadith. A kind with no design of its own wears the shared one.
+  the small prayer times, the wide and large ones, the Prayer sky, the daily
+  hadith, and (January build) the ayah of the day and the memorization map. A kind with no design of its own wears the shared one.
 */
-export type Slot = "small" | "wide" | "sky" | "hadith";
+export type Slot = "small" | "wide" | "sky" | "hadith" | "ayah" | "map";
 export type Design = { look: string | null; style: WidgetStyle | null };
 export type Designs = Partial<Record<Slot, Design>>;
 
@@ -179,7 +183,9 @@ export const SLOTS: { value: Slot; label: string; name: string }[] = [
   { value: "wide", label: "Wide", name: "Prayer times, wide and large" },
   { value: "small", label: "Small", name: "Prayer times, small" },
   { value: "sky", label: "Sky", name: "Prayer sky" },
+  { value: "ayah", label: "Ayah", name: "Ayah of the day" },
   { value: "hadith", label: "Hadith", name: "Daily hadith" },
+  { value: "map", label: "Map", name: "Memorization map" },
 ];
 
 const knownLook = (k: unknown): string | null => (typeof k === "string" && (k === CUSTOM || WIDGET_LOOKS[k]) ? k : null);
@@ -215,7 +221,7 @@ export function byFamily(kind: "times" | "sky", designs: Designs | null | undefi
   return Object.keys(out).length ? out : null;
 }
 
-/* What the daily hadith's Home Screen card wears: Paper unless a look is chosen in the app (it has no sky of the hour). */
+/* What the daily hadith, ayah and map cards wear on the Home Screen: Paper unless a look is chosen in the app (they have no sky of the hour). */
 export function hadithDress(look: string | null | undefined, style: WidgetStyle | null | undefined): Record<string, unknown> {
   const plain = (s: WidgetSky) => ({ top: s.top, low: s.low, ink: s.ink, soft: s.soft, glow: s.glow });
   const looks: Record<string, unknown> = {};

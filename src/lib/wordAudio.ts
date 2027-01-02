@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { Asset } from "expo-asset";
 import { Platform } from "react-native";
 
 import { clockMs } from "./listenSpeed";
@@ -196,9 +197,29 @@ let onCommand: ((c: LockCommand) => void) | null = null;
 const heard = new WeakSet<Player>();
 export const lockScreenReady = () => Platform.OS === "ios" && nextBuild();
 
+/* The app's icon, as the picture beside the ayah on the lock screen (owner, 2 Jan). In the app already, so it is there with no connection. */
+let art: string | undefined;
+let artAsked = false;
+function askArt() {
+  if (artAsked) return;
+  artAsked = true;
+  void (async () => {
+    try {
+       
+      const icon = Asset.fromModule(require("../../assets/brand/icon.png") as number);
+      await icon.downloadAsync();
+      art = icon.localUri ?? undefined;
+      if (art && lock) showLock();
+    } catch {
+      /* The lock screen shows its plain square. */
+    }
+  })();
+}
+
 function showLock() {
   const p = player;
   if (!p?.setActiveForLockScreen || !lockScreenReady()) return;
+  askArt();
   try {
     if (!heard.has(p)) {
       heard.add(p);
@@ -206,7 +227,7 @@ function showLock() {
         if (p === player && e.command) onCommand?.(e.command);
       });
     }
-    if (lock) p.setActiveForLockScreen(true, { title: lock.title, artist: lock.artist }, { remoteEvents: true, showNext: lock.next, showPrevious: lock.previous });
+    if (lock) p.setActiveForLockScreen(true, { title: lock.title, artist: lock.artist, ...(art ? { artworkUrl: art } : {}) }, { remoteEvents: true, showNext: lock.next, showPrevious: lock.previous });
     else p.setActiveForLockScreen(false);
   } catch {
     /* It plays without them. */

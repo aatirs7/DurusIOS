@@ -9,7 +9,7 @@ import { usePrayer } from "@/state/prayer";
 import { WIDGET_PAINTS, WIDGET_SKIES, withAlpha, type WidgetSky } from "@/theme/tokens";
 import { FONTS } from "@/theme/typography";
 
-import type { PrayerProps } from "./layouts";
+import type { AyahWidgetProps, MapWidgetProps, PrayerProps } from "./layouts";
 import { chosenSky, type WidgetStyle } from "./style";
 
 /*
@@ -523,6 +523,63 @@ export function MockHadith({ text, source, sky, w, h, style }: { text: string; s
           {text}
         </RNText>
         {style?.hideSource ? null : <T style={{ fontFamily: FONTS.uiRegular, fontSize: 10.5 * k, color: sky.soft }}>{source}</T>}
+      </View>
+    </Card>
+  );
+}
+
+/* Today's ayah, sized as the wide widget sizes it (layouts.tsx dailyAyahLayout): an ayah too long to fit whole is named, never cut. */
+export function MockAyah({ ayah, sky, w, h, style }: { ayah: AyahWidgetProps; sky: WidgetSky; w: number; h: number; style?: WidgetStyle | null }) {
+  const k = w / 330;
+  const n = ayah.letters ?? 0;
+  const size = n <= 24 ? 25 : n <= 42 ? 20 : n <= 72 ? 17 : n <= 101 ? 14 : 0;
+  const room = n <= 24 ? 90 : n <= 42 ? 80 : 0;
+  const en = size > 0 && ayah.en && !style?.hideEnglish && ayah.en.length <= room ? ayah.en : "";
+  const name = ayah.name ?? "";
+  return (
+    <Card label={`Ayah of the day widget. ${name}`} w={w} h={h} r={22 * k} sky={sky}>
+      <SkyFill sky={sky} style={style} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 4 * k, padding: 14 * k }}>
+        {size > 0 ? (
+          <RNText allowFontScaling={false} style={{ alignSelf: "stretch", fontFamily: FONTS.quran, fontSize: size * k, lineHeight: size * 1.95 * k, color: sky.ink, textAlign: "center", writingDirection: "rtl" }}>
+            {ayah.ar}
+          </RNText>
+        ) : (
+          <RNText allowFontScaling={false} style={{ ...letters("serif", "serif"), fontSize: 24 * k, lineHeight: 30 * k, color: sky.ink, textAlign: "center" }}>
+            {name}
+          </RNText>
+        )}
+        {en ? (
+          <RNText allowFontScaling={false} style={{ fontFamily: FONTS.uiRegular, fontSize: 12.5 * k, lineHeight: 16 * k, color: sky.ink, textAlign: "center" }}>
+            {en}
+          </RNText>
+        ) : null}
+        <RNText allowFontScaling={false} numberOfLines={2} style={{ fontFamily: FONTS.uiMedium, fontSize: 11.5 * k, color: size > 0 ? sky.glow : sky.soft, textAlign: "center" }}>
+          {size > 0 ? (en && ayah.by ? `${name}, ${ayah.by}` : name) : "Ayah of the day. Tap to read."}
+        </RNText>
+      </View>
+    </Card>
+  );
+}
+
+/* The learner's own memorization map, as the wide widget lays it out. */
+export function MockMap({ map, sky, w, h, style }: { map: MapWidgetProps; sky: WidgetSky; w: number; h: number; style?: WidgetStyle | null }) {
+  const k = w / 330;
+  const cells = map.cells ?? [];
+  const surahs = map.surahs ?? 0;
+  const ayahs = map.ayahs ?? 0;
+  const line = surahs > 0 ? `${surahs} ${surahs === 1 ? "surah" : "surahs"} by heart` : ayahs > 0 ? `${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"} by heart` : "Recite a surah to light it";
+  const cols = 19;
+  return (
+    <Card label={`Memorization map widget. ${line}`} w={w} h={h} r={22 * k} sky={sky}>
+      <SkyFill sky={sky} style={{ blend: style?.blend }} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 * k }}>
+        <Svg width={(cols * 15 - 3) * k} height={87 * k} viewBox={`0 0 ${cols * 15 - 3} 87`}>
+          {cells.map((v, i) => (
+            <Circle key={i} cx={(i % cols) * 15 + 6} cy={Math.floor(i / cols) * 15 + 6} r={6} fill={v > 0 ? sky.glow : sky.ink} opacity={v > 0 ? 0.35 + 0.65 * v : 0.16} />
+          ))}
+        </Svg>
+        <T style={{ ...letters("rounded", "rounded"), fontSize: 11.5 * k, color: sky.ink }}>{line}</T>
       </View>
     </Card>
   );

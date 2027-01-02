@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
@@ -17,16 +17,18 @@ import { FONTS } from "@/theme/typography";
 import { useTheme } from "@/theme/useTheme";
 import { pickHadith } from "@/widgets/hadith";
 import { LOOK_NAMES } from "@/widgets/LookPicker";
-import { LookSwatch, MockHadith, MockLock, MockMedium, MockSky, MockSmall, mockDressed, mockMoment, mockSky } from "@/widgets/Mock";
+import { LookSwatch, MockAyah, MockHadith, MockLock, MockMap, MockMedium, MockSky, MockSmall, mockDressed, mockMoment, mockSky } from "@/widgets/Mock";
+import type { AyahWidgetProps, MapWidgetProps } from "@/widgets/layouts";
 import { BLENDS, CUSTOM, LETTERS, MOTIFS, SLOTS, chosenSky, customSky, designFor, type Slot, type WidgetStyle } from "@/widgets/style";
-import { hadithWidgetAvailable } from "@/widgets/sync";
+import { ayahTimeline, mapTimeline } from "@/widgets/quran";
+import { extraWidgetsAvailable, hadithWidgetAvailable } from "@/widgets/sync";
 
 /*
   The widget studio (owner, 19 Dec: "a build our own widget place in the
   app"). Everything about how the widgets look is here and nowhere else.
 
   One screen that never scrolls (owner: "I don't want to scroll down so far
-  deep"): which widget at the top, the widget as it will look under it, and
+  deep"): where the widget goes at the top, the widget as it will look under it, and
   the choices below in pages swiped sideways (Colors, Effects, Show,
   Letters). Each kind of widget keeps a design of its own; the Lock Screen
   has its own page, where iOS sets the colours. Every choice is kept at once
@@ -111,6 +113,21 @@ export default function WidgetStudio() {
     return () => clearInterval(id);
   }, []);
 
+  /* What the ayah and map widgets hold today: the very entries sent to them. */
+  const extras = extraWidgetsAvailable();
+  const [ayah, setAyah] = useState<AyahWidgetProps | null>(null);
+  useEffect(() => {
+    if (!extras) return;
+    let on = true;
+    ayahTimeline(Date.now())
+      .then((e) => on && setAyah(e[0].props as AyahWidgetProps))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [extras]);
+  const map = useMemo(() => (tab === "map" ? (mapTimeline(Date.now())[0].props as MapWidgetProps) : null), [tab]);
+
   const slot: Slot = tab === "lock" ? "wide" : tab;
   const { look, style } = designFor(slot, designs, sharedLook, sharedStyle);
   const [paintMode, setPaintMode] = useState<"ready" | "own">(look === CUSTOM ? "own" : "ready");
@@ -151,7 +168,7 @@ export default function WidgetStudio() {
     st.setWidgetStyle({ ...(st.widgetStyle ?? {}), ...patch });
   };
 
-  const pages: Page[] = tab === "lock" ? ["card", "circle", "line"] : tab === "sky" ? ["colors", "effects", "show"] : ["colors", "effects", "show", "letters"];
+  const pages: Page[] = tab === "lock" ? ["card", "circle", "line"] : tab === "map" ? ["colors", "effects"] : tab === "sky" || tab === "ayah" ? ["colors", "effects", "show"] : ["colors", "effects", "show", "letters"];
   const pickTab = (t: Tab) => {
     haptics.select();
     setTab(t);
@@ -172,13 +189,20 @@ export default function WidgetStudio() {
   const w = Math.min(width - MARGIN * 2, 340);
   const h = w * 0.47;
   const own = look === CUSTOM;
+  /* These rest on Paper: only the prayer widgets follow the sky of the hour. */
+  const still = tab === "hadith" || tab === "ayah" || tab === "map";
   const mine = customSky(style);
   const hadith = pickHadith(new Date(now));
   const marks = [1, 1, 0, 0, 0];
-  const kinds: { value: Tab; label: string }[] = [
-    ...SLOTS.filter((x) => x.value !== "hadith" || hadithWidgetAvailable()).map((x) => ({ value: x.value as Tab, label: x.label })),
-    { value: "lock", label: "Lock Screen" },
+  /* Sorted by where a widget goes (owner, 2 Jan: "why does sky have its own tab ... Hadith and Quran same tab"). */
+  const verses: Tab[] = [...(extras ? (["ayah"] as const) : []), ...(hadithWidgetAvailable() ? (["hadith"] as const) : []), ...(extras ? (["map"] as const) : [])];
+  const groups: { label: string; slots: Tab[] }[] = [
+    { label: "Wide", slots: ["wide"] },
+    { label: "Small", slots: ["small", "sky"] },
+    ...(verses.length ? [{ label: "Quran & Hadith", slots: verses }] : []),
+    { label: "Lock Screen", slots: ["lock"] },
   ];
+  const group = groups.find((g) => g.slots.includes(tab)) ?? groups[0];
   const hour = new Date(now).getHours();
   const nowSky = WIDGET_SKIES[hour < 5 ? 0 : hour < 12 ? 1 : hour < 15 ? 2 : hour < 17 ? 3 : hour < 19 ? 4 : 5];
   const sw = Math.min(34, (width - MARGIN * 2 - 8 * 7) / 8 - 6);
@@ -261,7 +285,7 @@ export default function WidgetStudio() {
           {paintMode === "ready" ? (
             <View style={{ gap: space(1) }}>
               <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
-                {LOOK_NAMES.filter((l) => tab !== "hadith" || l.key !== null).map((l) => {
+                {LOOK_NAMES.filter((l) => !still || l.key !== null).map((l) => {
                   const s: WidgetSky = l.key ? WIDGET_LOOKS[l.key] : nowSky;
                   return (
                     <Ring key={l.label} label={l.label} size={sw} on={!own && (look ?? null) === l.key} onPress={() => keep(l.key, style)}>
@@ -271,8 +295,8 @@ export default function WidgetStudio() {
                 })}
               </View>
               <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
-                {own ? "Your own colors" : (LOOK_NAMES.find((l) => l.key === look)?.label ?? (tab === "hadith" ? "Paper" : "Sky of the hour"))}
-                {!own && !look && tab !== "hadith" ? ": changes with each prayer" : ""}
+                {own ? "Your own colors" : (LOOK_NAMES.find((l) => l.key === look)?.label ?? (still ? "Paper" : "Sky of the hour"))}
+                {!own && !look && !still ? ": changes with each prayer" : ""}
               </Text>
             </View>
           ) : (
@@ -315,9 +339,9 @@ export default function WidgetStudio() {
         <View style={{ gap: space(1.25) }}>
           <Label>Background</Label>
           <Segmented fill value={style?.blend ?? "fade"} options={BLENDS} onChange={(v) => set({ blend: v })} />
-          <Label>A mark behind the text</Label>
+          {tab === "map" ? null : <Label>A mark behind the text</Label>}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {MOTIFS.filter((x) => tab !== "hadith" || x.value !== "hour").map((x) => (
+            {(tab === "map" ? [] : MOTIFS).filter((x) => !still || x.value !== "hour").map((x) => (
               <Pressable
                 key={x.value}
                 accessibilityRole="radio"
@@ -342,7 +366,7 @@ export default function WidgetStudio() {
               </Pressable>
             ))}
           </View>
-          {style?.motif && style.motif !== "none" ? (
+          {tab !== "map" && style?.motif && style.motif !== "none" ? (
             <Segmented
               fill
               value={style.strong ? "strong" : "faint"}
@@ -364,6 +388,8 @@ export default function WidgetStudio() {
               { label: "Name and time", key: "hideSub", on: !style?.hideSub },
               { label: "Countdown", key: "hideCount", on: !style?.hideCount },
             ]
+          : tab === "ayah"
+            ? [{ label: "Translation", key: "hideEnglish", on: !style?.hideEnglish }]
           : tab === "hadith"
             ? [
                 { label: "Heading", key: "hideTitle", on: !style?.hideTitle },
@@ -401,6 +427,11 @@ export default function WidgetStudio() {
               />
             ))}
           </View>
+          {tab === "ayah" ? (
+            <Text variant="label" color="inkSoft" style={{ textAlign: "center" }}>
+              The translation shows on days when it fits beside the whole ayah.
+            </Text>
+          ) : null}
         </View>
       );
     }
@@ -462,33 +493,62 @@ export default function WidgetStudio() {
       {/* Which widget: on glass, the chosen one filled, so the bar reads over any background (owner: "the top is hard to see"). */}
       <View style={{ paddingHorizontal: MARGIN }}>
         <View style={{ flexDirection: "row", borderRadius: 22, padding: 4, gap: 4, borderWidth: 1, borderColor: theme.colors.rule, backgroundColor: withAlpha(theme.colors.paper, 0.75) }}>
-          {kinds.map((k) => {
-            const on = k.value === tab;
+          {groups.map((g) => {
+            const on = g.slots.includes(tab);
             return (
               <Pressable
-                key={k.value}
+                key={g.label}
                 accessibilityRole="tab"
-                accessibilityLabel={k.label}
+                accessibilityLabel={g.label}
                 accessibilityState={{ selected: on }}
-                onPress={() => pickTab(k.value)}
-                style={{ flex: 1, minHeight: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? theme.colors.lapis : "transparent" }}
+                onPress={() => (on ? undefined : pickTab(g.slots[0]))}
+                style={{ flexGrow: 1, paddingHorizontal: 6, minHeight: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? theme.colors.lapis : "transparent" }}
               >
-                <Text color={on ? "paper" : "ink"} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ textAlign: "center", fontFamily: FONTS.uiMedium, fontSize: kinds.length > 4 ? 13 : 14, lineHeight: 18 }}>
-                  {k.label}
+                <Text color={on ? "paper" : "ink"} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ textAlign: "center", fontFamily: FONTS.uiMedium, fontSize: 14, lineHeight: 18 }}>
+                  {g.label}
                 </Text>
               </Pressable>
             );
           })}
         </View>
+        {group.slots.length > 1 && !group.slots.includes("small") ? (
+          <View style={{ marginTop: space(1.25), borderRadius: 14, backgroundColor: withAlpha(theme.colors.paper, 0.85) }}>
+            <Segmented fill value={tab} options={group.slots.map((x) => ({ value: x, label: SLOTS.find((y) => y.value === x)?.label ?? "" }))} onChange={pickTab} />
+          </View>
+        ) : null}
       </View>
 
       {/* The widget as designed. */}
       {/* The widget takes the room left over, centred in it; the choices below are only as tall as they need. */}
-      <View style={{ flex: 1, minHeight: h + 24, alignItems: "center", justifyContent: "center" }} testID="studio-preview">
+      <View style={{ flex: 1, minHeight: h + (group.slots.includes("small") ? 46 : 24), alignItems: "center", justifyContent: "center" }} testID="studio-preview">
         {tab === "wide" ? <MockMedium m={m} sky={sky} now={now} w={w} marks={marks} style={style} /> : null}
-        {tab === "small" ? <MockSmall m={m} sky={sky} now={now} w={h} marks={marks} style={style} /> : null}
-        {tab === "sky" ? <MockSky m={raw} sky={sky} now={now} w={h} style={style} /> : null}
+        {group.slots.includes("small") ? (
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {(["small", "sky"] as const).map((x) => {
+              const on = x === tab;
+              const d = designFor(x, designs, sharedLook, sharedStyle);
+              const side = Math.min(h, (w - 8) / 2) - 10;
+              const name = x === "small" ? "Prayer times" : "Prayer sky";
+              return (
+                <Pressable key={x} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => (on ? undefined : pickTab(x))} style={{ alignItems: "center", gap: 6 }}>
+                  <View style={{ padding: 3, borderRadius: 24, borderWidth: 2, borderColor: on ? theme.colors.lapis : "transparent" }}>
+                    {x === "small" ? (
+                      <MockSmall m={mockDressed(raw, d.style)} sky={mockSky(raw, d.look, d.style)} now={now} w={side} marks={marks} style={d.style} />
+                    ) : (
+                      <MockSky m={raw} sky={mockSky(raw, d.look, d.style)} now={now} w={side} style={d.style} />
+                    )}
+                  </View>
+                  <Text variant="label" color={on ? "ink" : "inkSoft"} style={{ textAlign: "center" }}>
+                    {name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
         {tab === "hadith" ? <MockHadith text={hadith.text} source={hadith.source} sky={chosenSky(look, style) ?? WIDGET_LOOKS.paper} w={w} h={h} style={style} /> : null}
+        {tab === "ayah" && ayah ? <MockAyah ayah={ayah} sky={chosenSky(look, style) ?? WIDGET_LOOKS.paper} w={w} h={h} style={style} /> : null}
+        {tab === "map" && map ? <MockMap map={map} sky={chosenSky(look, style) ?? WIDGET_LOOKS.paper} w={w} h={h} style={style} /> : null}
         {tab === "lock" ? <MockLock m={raw} now={now} w={w} h={h + 20} style={sharedStyle} /> : null}
       </View>
 

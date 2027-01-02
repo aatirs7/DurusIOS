@@ -85,7 +85,7 @@ const DESIGNS: [string | null, WidgetStyle | null][] = [
   [CUSTOM, { paint: "plum", accent: "plain", blend: "solid", motif: "crescent" }],
   [null, { motif: "sun", blend: "fade", hideDots: true }],
   [null, { lockTop: "both", lockArabic: true, lockNoCount: true, lockCircle: "count", lockInline: "hijri", hideList: true, hijri: true, font: "serif", big: true, motif: "hour", strong: true }],
-  [CUSTOM, { paint: "ocean", lockTop: "none", lockCircle: "symbol", lockInline: "city", hideNext: true, hideIcon: true, hideCount: true, hideSub: true, hideTitle: true, hideSource: true }],
+  [CUSTOM, { paint: "ocean", lockTop: "none", lockCircle: "symbol", lockInline: "city", hideNext: true, hideIcon: true, hideCount: true, hideSub: true, hideTitle: true, hideSource: true, hideEnglish: true }],
 ];
 
 let ayahs: { date: Date; props: object }[] = [];
