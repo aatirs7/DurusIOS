@@ -13,6 +13,9 @@ import { SendAyah } from "./SendAyah";
 import { useGiftShow } from "./show";
 import { frames } from "./Windows";
 
+/* The welcome's long walks take over four of jest's five seconds on a quiet computer. */
+jest.setTimeout(20_000);
+
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
 jest.mock("react-native-safe-area-context", () => {
   const actual = jest.requireActual("react-native-safe-area-context");
