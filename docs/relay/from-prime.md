@@ -1,8 +1,10 @@
 # DurusIOS: relay from Prime
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 
 ## Now
+
+**The first try at the build stopped at signing (2 Jan).** The app and its widgets signed. Apple refused the id of the watch face piece because it ended in ".complication"; it is now ".watch.widgets". The owner runs the same command again.
 
 - What's new is redrawn as a full screen with six pages: the translation, listening with the phone locked, the adhan, two new widgets, the Apple Watch and the Qibla. It comes to everyone with the next build. The owner asked for it on their own phone first: it goes to their account only by a normal update (opens once by itself, then Settings, Help and about, "Preview what's new"). On their word it now begins with a "What's new in Durus" page at first light and ends with "Did we miss anything?", with buttons to suggest a feature or report a problem. Approved. The Mac check of the next iPhone build passed: it compiles with the watch app inside, opens and does not crash (simulator; the newest What's new came after it).
 
