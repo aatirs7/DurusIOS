@@ -52,6 +52,10 @@ it("comes once on the new build, a page each, back and forth, to the end", async
   await wait(2100);
   expect(open()).toBe(true);
   await size();
+  /* It says what it is before the first thing in it. */
+  expect(screen.getByText("What’s new\nin Durus")).toBeTruthy();
+  expect(screen.queryByText(NEWS[0].title)).toBeNull();
+  await press("Next");
   for (let i = 0; i < NEWS.length; i++) {
     expect(screen.getByText(NEWS[i].title)).toBeTruthy();
     if (i === 1) {
@@ -59,7 +63,7 @@ it("comes once on the new build, a page each, back and forth, to the end", async
       expect(screen.getByText(NEWS[0].title)).toBeTruthy();
       await press("Next");
     }
-    await press(i === NEWS.length - 1 ? "Got it" : "Next");
+    await press(i === NEWS.length - 1 ? "Done" : "Next");
   }
   expect(open()).toBe(false);
   await a.unmount();

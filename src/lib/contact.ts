@@ -19,6 +19,11 @@ export function reportProblem() {
   mail("Durus: a problem", `What happened:\n\n\nWhat you were doing just before:\n\n\n(A screenshot helps.)\n\n${info}\n`);
 }
 
+/* From the last page of What's new (owner, 1 Jan). */
+export function featureIdea() {
+  mail("Durus: an idea", "I wish Durus had:\n\n\n");
+}
+
 export function emailHelp() {
   mail("Durus: a question", "");
 }

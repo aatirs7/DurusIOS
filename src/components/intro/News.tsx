@@ -7,6 +7,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } f
 
 import { Arabic } from "@/components/Arabic";
 import { Text } from "@/components/Text";
+import { featureIdea, reportProblem } from "@/lib/contact";
 import { haptics } from "@/lib/haptics";
 import { linedUp } from "@/prayer/qibla";
 import { QiblaDial } from "@/prayer/QiblaDial";
@@ -28,6 +29,10 @@ import { Rise, useRun } from "./core";
 const NIGHT = WIDGET_SKIES[5];
 const WHITE: Hex = NIGHT.ink;
 const QURAN = "AmiriQuran_400Regular";
+/* The opening and the closing page: the first light over the hills. */
+const DARK = WIDGET_SKIES[0];
+const DAWN = WIDGET_SKIES[4];
+const COVER: WidgetSky = { ...NIGHT, top: DARK.top, low: DAWN.top };
 const ICON = require("../../../assets/brand/icon.png");
 
 type Box = { w: number; h: number; sky: WidgetSky };
@@ -439,6 +444,45 @@ function Qibla({ w, h }: Box) {
   );
 }
 
+/* ---------- The last page: what did we miss (owner, 1 Jan) ---------- */
+const ASKS = [
+  { label: "Suggest a feature", d: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z", go: featureIdea },
+  { label: "Report a problem", d: "M12 8v5M12 16.2v.3M4.5 5h15a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H12l-4.5 3.5V18h-3A1.5 1.5 0 0 1 3 16.5v-10A1.5 1.5 0 0 1 4.5 5z", go: reportProblem },
+];
+const MISSED = "Did we miss anything?";
+const MISSED_LINE = "Tell us what you want next, or what is not working for you.";
+function Missed({ w, h }: Box) {
+  return (
+    <View style={{ width: w, height: h * 0.74, alignItems: "center", justifyContent: "center", gap: space(1.5) }}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ color: WHITE, fontFamily: FONTS.uiMedium, fontSize: 40, lineHeight: 46, letterSpacing: -1, textAlign: "center" }}>
+        {MISSED}
+      </Text>
+      <Text maxFontSizeMultiplier={1.15} style={{ color: WHITE, fontSize: 17, lineHeight: 24, textAlign: "center", paddingBottom: space(1.5) }}>
+        {MISSED_LINE}
+      </Text>
+      {ASKS.map((x) => (
+        <Pressable
+          key={x.label}
+          accessibilityRole="button"
+          accessibilityLabel={x.label}
+          onPress={() => {
+            haptics.select();
+            x.go();
+          }}
+          style={({ pressed }) => ({ alignSelf: "stretch", minHeight: 62, borderRadius: 31, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: withAlpha(WHITE, pressed ? 0.3 : 0.16), borderWidth: 1, borderColor: withAlpha(WHITE, 0.3) })}
+        >
+          <Svg width={22} height={22} viewBox="0 0 24 24">
+            <Path d={x.d} stroke={DARK.glow} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </Svg>
+          <Text maxFontSizeMultiplier={1.15} style={{ color: WHITE, fontFamily: FONTS.uiMedium, fontSize: 17 }}>
+            {x.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /* A line goes in here only when what it says is in the build. */
 export const NEWS: { title: string; line: string; sky: WidgetSky; Art: (b: Box) => ReactNode; /* To the picture's foot, with nothing under it. */ low?: boolean }[] = [
   { title: "Hear the translation", line: "Each ayah in Arabic, then its meaning in English. Urdu is in Settings.", sky: WIDGET_SKIES[1], Art: Hear },
@@ -447,7 +491,101 @@ export const NEWS: { title: string; line: string; sky: WidgetSky; Art: (b: Box) 
   { title: "Two new widgets", line: "An ayah each day, and a light for every surah you know by heart.", sky: NIGHT, Art: Widgets },
   { title: "On your Apple Watch", line: "Read the Quran, count your dhikr and see the next prayer.", sky: WIDGET_LOOKS.ink, Art: Watch },
   { title: "Find the Qibla", line: "Turn until the ring closes. It is on Barakah, beside the next prayer.", sky: WIDGET_LOOKS.lapis, Art: Qibla },
+  { title: MISSED, line: MISSED_LINE, sky: COVER, Art: Missed },
 ];
+
+/*
+  The opening (owner, 1 Jan: "it just jumps into the first feature"): the last
+  of the night, and the first light coming up behind the hills. Next is the
+  dawn page, so the sky goes on from here. It comes up once and rests.
+*/
+const HILLS: { far: number; tone: Hex; d: (w: number, h: number) => string }[] = [
+  { far: 70, tone: DAWN.low, d: (w, h) => `M0 ${h * 0.16}C${w * 0.2} ${h * 0.02} ${w * 0.38} ${h * 0.05} ${w * 0.56} ${h * 0.17}S${w * 0.86} ${h * 0.25} ${w} ${h * 0.12}V${h}H0Z` },
+  { far: 120, tone: NIGHT.low, d: (w, h) => `M0 ${h * 0.36}C${w * 0.18} ${h * 0.36} ${w * 0.3} ${h * 0.24} ${w * 0.5} ${h * 0.31}S${w * 0.82} ${h * 0.2} ${w} ${h * 0.3}V${h}H0Z` },
+  { far: 180, tone: NIGHT.top, d: (w, h) => `M0 ${h * 0.5}C${w * 0.22} ${h * 0.4} ${w * 0.46} ${h * 0.56} ${w * 0.66} ${h * 0.48}S${w * 0.9} ${h * 0.44} ${w} ${h * 0.49}V${h}H0Z` },
+];
+
+function Hill({ i, w, h, up }: { i: number; w: number; h: number; up: SharedValue<number> }) {
+  const { far, tone, d } = HILLS[i];
+  const a = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * far }] }));
+  return (
+    <Animated.View style={[{ position: "absolute", left: 0, bottom: 0 }, a]}>
+      <Svg width={w} height={h}>
+        <Defs>
+          <LinearGradient id={`newsHill${i}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={tone} />
+            <Stop offset="1" stopColor={i === 2 ? DARK.top : HILLS[i + 1].tone} />
+          </LinearGradient>
+        </Defs>
+        <Path d={d(w, h)} fill={`url(#newsHill${i})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+function Cover({ on, w, h }: { on: boolean; w: number; h: number }) {
+  const up = useRun(1, 2600, 150, 0, "out");
+  const shown = useSharedValue(1);
+  useEffect(() => {
+    shown.value = withTiming(on ? 1 : 0, { duration: 700, easing: Easing.inOut(Easing.quad) });
+  }, [on, shown]);
+  const a = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const light = useAnimatedStyle(() => ({ opacity: up.value, transform: [{ translateY: (1 - up.value) * 110 }, { scale: 0.7 + 0.3 * up.value }] }));
+  const hills = h * 0.42;
+  const r = w * 0.95;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }, a]}>
+      <Svg width={w} height={h} style={{ position: "absolute" }}>
+        <Defs>
+          <LinearGradient id="newsCover" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={DARK.top} />
+            <Stop offset="0.3" stopColor={NIGHT.top} />
+            <Stop offset="0.5" stopColor={NIGHT.low} />
+            <Stop offset="0.66" stopColor={DAWN.top} />
+          </LinearGradient>
+        </Defs>
+        <Rect width={w} height={h} fill="url(#newsCover)" />
+      </Svg>
+      <Animated.View style={[{ position: "absolute", left: w / 2 - r, top: h - hills * 0.92 - r, width: r * 2, height: r * 2 }, light]}>
+        <Svg width={r * 2} height={r * 2}>
+          <Defs>
+            <RadialGradient id="newsDawn" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={DARK.glow} stopOpacity={0.95} />
+              <Stop offset="0.28" stopColor={WIDGET_SKIES[1].low} stopOpacity={0.55} />
+              <Stop offset="0.6" stopColor={DAWN.top} stopOpacity={0.2} />
+              <Stop offset="1" stopColor={DAWN.top} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={r} cy={r} r={r} fill="url(#newsDawn)" />
+        </Svg>
+      </Animated.View>
+      {HILLS.map((_, i) => (
+        <Hill key={i} i={i} w={w} h={hills} up={up} />
+      ))}
+    </Animated.View>
+  );
+}
+
+function Opening({ w, h }: { w: number; h: number }) {
+  const big = Math.min(92, w * 0.24, h * 0.2);
+  return (
+    <View style={{ width: w, height: h * 0.72, alignItems: "center", justifyContent: "center" }}>
+      <Rise from={0} delay={500} dur={1300} style={{ alignSelf: "stretch" }}>
+        <Arabic maxFontSizeMultiplier={1} style={{ fontSize: big, lineHeight: big * 1.9, color: DARK.glow, textAlign: "center" }}>
+          دُرُوس
+        </Arabic>
+      </Rise>
+      <Rise from={0} delay={1100} dur={1100} style={{ alignSelf: "stretch", gap: space(1.5) }}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ color: WHITE, fontFamily: FONTS.uiMedium, fontSize: 40, lineHeight: 46, letterSpacing: -1, textAlign: "center" }}>
+          {"What\u2019s new\nin Durus"}
+        </Text>
+        <Text maxFontSizeMultiplier={1.15} style={{ color: WHITE, fontSize: 17, lineHeight: 24, textAlign: "center" }}>
+          New ways to listen, read and pray.
+        </Text>
+      </Rise>
+    </View>
+  );
+}
 
 function Sky({ on, sky, id, w, h }: { on: boolean; sky: WidgetSky; id: string; w: number; h: number }) {
   const v = useSharedValue(on ? 1 : 0);
@@ -478,15 +616,18 @@ function Sky({ on, sky, id, w, h }: { on: boolean; sky: WidgetSky; id: string; w
 export function NewsFilm({ onDone }: { onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [at, setAt] = useState(0);
+  /* -1 is the opening. */
+  const [at, setAt] = useState(-1);
+  const cover = at < 0;
   const [artH, setArtH] = useState(0);
-  const { title, line, sky, Art, low } = NEWS[at];
+  const { title, line, sky, Art, low } = cover ? { ...NEWS[0], sky: COVER } : NEWS[at];
   const last = at === NEWS.length - 1;
-  const light = at >= 3;
+  const light = cover || at >= 3;
+  const pale = cover || at >= 2;
   const go = (to: number) => {
     haptics.select();
     if (to >= NEWS.length) onDone();
-    else setAt(Math.max(0, to));
+    else setAt(Math.max(-1, to));
   };
   return (
     <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={onDone} statusBarTranslucent>
@@ -495,10 +636,11 @@ export function NewsFilm({ onDone }: { onDone: () => void }) {
         {NEWS.map((n, i) => (
           <Sky key={n.title} id={`newsSky${i}`} on={i === at} sky={n.sky} w={width} h={height} />
         ))}
+        <Cover on={cover || last} w={width} h={height} />
         <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + space(1) }}>
           <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: MARGIN }}>
             <Text maxFontSizeMultiplier={1.15} style={{ color: sky.ink, fontFamily: FONTS.uiMedium }}>
-              {"What\u2019s new"}
+              {cover ? "" : "What\u2019s new"}
             </Text>
             {last ? null : (
               <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={12} onPress={() => go(NEWS.length)} style={{ minHeight: 44, justifyContent: "center" }}>
@@ -511,34 +653,36 @@ export function NewsFilm({ onDone }: { onDone: () => void }) {
 
           <View testID="news-art" style={{ flex: 1, marginTop: space(1.5) }} onLayout={(e) => setArtH(Math.round(e.nativeEvent.layout.height))}>
             {artH > 0 ? (
-              <Rise key={at} from={0} dur={650} style={{ flex: 1, alignItems: "center", justifyContent: low ? "flex-end" : "center" }}>
-                <Art w={width - MARGIN * 2} h={artH} sky={sky} />
+              <Rise key={at} from={0} dur={650} style={{ flex: 1, alignItems: "center", justifyContent: cover || last ? "flex-start" : low ? "flex-end" : "center" }}>
+                {cover ? <Opening w={width - MARGIN * 2} h={artH} /> : <Art w={width - MARGIN * 2} h={artH} sky={sky} />}
               </Rise>
             ) : null}
           </View>
 
           {/* On its own ground when the picture runs down to it. */}
           <View style={{ backgroundColor: low ? (at === 2 ? NIGHT.top : sky.low) : undefined, marginBottom: low ? -(insets.bottom + space(1)) : 0, paddingBottom: low ? insets.bottom + space(1) : 0, paddingHorizontal: MARGIN, paddingTop: space(3) }}>
-            <Rise key={at} from={0} delay={150} dur={650} style={{ minHeight: 118, gap: space(1) }}>
+            {cover ? null : (<>
+            {last ? null : <Rise key={at} from={0} delay={150} dur={650} style={{ minHeight: 118, gap: space(1) }}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ color: at === 2 ? WHITE : sky.ink, fontFamily: FONTS.uiMedium, fontSize: 29, lineHeight: 35, letterSpacing: -0.5, textAlign: "center" }}>
                 {title}
               </Text>
               <Text maxFontSizeMultiplier={1.15} style={{ color: at === 2 ? NIGHT.soft : sky.soft, fontSize: 17, lineHeight: 24, textAlign: "center" }}>
                 {line}
               </Text>
-            </Rise>
+            </Rise>}
             <View accessible accessibilityLabel={`${at + 1} of ${NEWS.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: 7, paddingVertical: space(2) }}>
               {NEWS.map((n, i) => (
-                <View key={n.title} style={{ width: i === at ? 20 : 7, height: 7, borderRadius: 4, backgroundColor: withAlpha(at >= 2 ? WHITE : sky.ink, i === at ? 1 : 0.25) }} />
+                <View key={n.title} style={{ width: i === at ? 20 : 7, height: 7, borderRadius: 4, backgroundColor: withAlpha(pale ? WHITE : sky.ink, i === at ? 1 : 0.25) }} />
               ))}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={last ? "Got it" : "Next"} onPress={() => go(at + 1)} style={{ minHeight: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: at >= 2 ? WHITE : sky.ink }}>
-              <Text maxFontSizeMultiplier={1.15} style={{ color: at >= 2 ? NIGHT.top : WHITE, fontFamily: FONTS.uiMedium, fontSize: 17 }}>
-                {last ? "Got it" : "Next"}
+            </>)}
+            <Pressable accessibilityRole="button" accessibilityLabel={last ? "Done" : "Next"} onPress={() => go(at + 1)} style={{ minHeight: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: pale ? WHITE : sky.ink }}>
+              <Text maxFontSizeMultiplier={1.15} style={{ color: pale ? NIGHT.top : WHITE, fontFamily: FONTS.uiMedium, fontSize: 17 }}>
+                {last ? "Done" : "Next"}
               </Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={at === 0} onPress={() => go(at - 1)} style={{ minHeight: 42, alignItems: "center", justifyContent: "center" }}>
-              <Text variant="label" maxFontSizeMultiplier={1.15} style={{ color: at === 0 ? "transparent" : at === 2 ? NIGHT.soft : sky.soft }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={cover} onPress={() => go(at - 1)} style={{ minHeight: 42, alignItems: "center", justifyContent: "center" }}>
+              <Text variant="label" maxFontSizeMultiplier={1.15} style={{ color: cover ? "transparent" : at === 2 ? NIGHT.soft : sky.soft }}>
                 Back
               </Text>
             </Pressable>
