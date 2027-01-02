@@ -1,10 +1,14 @@
 # DurusIOS: relay from Prime
 
-Updated: 2027-01-01
+Updated: 2027-01-02
 
 ## Now
 
+**The next iPhone build is made and uploaded to Apple (2 Jan, 2:07 am).** 1.0.1, build 23. It is for TestFlight; the App Store release is a separate yes from the owner. Before the next update goes out, next-build has to be merged into main. On the first try Apple refused the id of the watch face piece (it ended in ".complication"); it is now ".watch.widgets".
+
 - What's new is redrawn as a full screen with six pages: the translation, listening with the phone locked, the adhan, two new widgets, the Apple Watch and the Qibla. It comes to everyone with the next build. The owner asked for it on their own phone first: it goes to their account only by a normal update (opens once by itself, then Settings, Help and about, "Preview what's new"). On their word it now begins with a "What's new in Durus" page at first light and ends with "Did we miss anything?", with buttons to suggest a feature or report a problem. Approved. The Mac check of the next iPhone build passed: it compiles with the watch app inside, opens and does not crash (simulator; the newest What's new came after it).
+
+**The next iPhone build is ready to start (1 Jan, evening).** All 1,760 tests pass and a Mac compiled and opened it. The owner starts it on the laptop, since Apple asks them to sign in for the watch app. It goes to TestFlight only; the App Store release is a separate yes. Checked the same night on a Mac: the new code opens on the App Store build people have now (home, a surah, Qibla, Help, Settings, Barakah) with no crash, and so does the finished new build. So updates can go out from the new code. Not started yet at last look.
 
 **Signed out on 1 Jan, and a fix (1 Jan).** The owner was signed out a week to the hour after signing in on 25 Dec, which matches the old 7 day limit: a sign in made before the limit was changed that evening still ended after 7 days. Likely, not proven (Clerk's own record was not looked at). By 2 Jan every such sign in has ended; new ones last 7 years. Found on the way: if iOS would not read the saved sign in because the phone was locked, the app deleted it. The next build wakes up with the phone locked, so it would have signed people out. It now waits and never deletes. Sent to everyone.
 
