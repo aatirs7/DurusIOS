@@ -12,6 +12,8 @@ xcrun simctl install "$ID" "$APP" || exit 1
 xcrun simctl launch "$ID" $B; sleep 25
 xcrun simctl io "$ID" screenshot "$OUT/$N-0-first.png" 2>/dev/null
 xcrun simctl terminate "$ID" $B; sleep 2
+# The 2026 recap is marked as seen, and the place is known, so neither covers the pages.
+xcrun simctl privacy "$ID" grant location $B; xcrun simctl location "$ID" set 40.7128,-74.0060
 # Setup is marked as done, the way finishing it does.
 python3 - "$(xcrun simctl get_app_container "$ID" $B data)" <<'PY' || exit 1
 import glob, json, os, sys
@@ -19,7 +21,9 @@ m = next(iter(glob.glob(os.path.join(sys.argv[1], "Library", "**", "RCTAsyncLoca
 if not m: sys.exit("no saved state found")
 d = json.load(open(m)); s = json.loads(d["durus:session"])
 s["state"]["onboardedAt"] = 1767225600000
-d["durus:session"] = json.dumps(s); json.dump(d, open(m, "w")); print("setup marked as done")
+d["durus:session"] = json.dumps(s); 
+d["durus:wrapped"] = json.dumps({"state": {"seen": True, "flower": None, "wishes": []}, "version": 1})
+json.dump(d, open(m, "w")); print("setup marked as done")
 PY
 P=$(xcrun simctl launch "$ID" $B | awk '{print $NF}'); sleep 25
 xcrun simctl io "$ID" screenshot "$OUT/$N-1-open.png" 2>/dev/null
