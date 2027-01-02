@@ -580,7 +580,7 @@ function Missed({ w, h, onAsk }: Box) {
 
 /* A line goes in here only when what it says is in the build. */
 export const NEWS: { title: string; line: string; sky: WidgetSky; Art: (b: Box) => ReactNode; /* To the picture's foot, with nothing under it. */ low?: boolean }[] = [
-  { title: "Hear the translation", line: "Each ayah in Arabic, then its meaning in English. Urdu is in Settings.", sky: WIDGET_SKIES[1], Art: Hear },
+  { title: "Hear the translation", line: "Each ayah in Arabic, then its meaning in English. Urdu is in Settings. More languages coming soon.", sky: WIDGET_SKIES[1], Art: Hear },
   { title: "Lock it, keep listening", line: "Pause or change ayah from the Lock Screen or your AirPods.", sky: WIDGET_SKIES[2], Art: Locked, low: true },
   { title: "The adhan at prayer times", line: "Turn it on in Settings, under Prayer times.", sky: WIDGET_SKIES[4], Art: Adhan, low: true },
   { title: "Three new widgets", line: "A daily hadith for your Lock Screen, an ayah, and the surahs you know by heart.", sky: NIGHT, Art: Widgets },
