@@ -66,7 +66,8 @@ export default function HelpSettings() {
         {/* In January: to see it again. */}
         {recap ? <LinkRow label="Watch your 2026 recap" chevron={false} onPress={openRecap} /> : null}
         {/* The owner's look at it before the build that brings it (owner, 1 Jan). */}
-        {owner ? <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true })} /> : null}
+        {owner ? <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true, update: undefined, from: "start" })} /> : null}
+        {owner ? <LinkRow label="Preview the update screen" hint="What people on the old version will see" chevron={false} onPress={() => useWhatsNew.setState({ open: true, update: "look", from: "start" })} /> : null}
       </Group>
       <Group>
         <LinkRow label="About Durus" onPress={() => router.push("/about")} />

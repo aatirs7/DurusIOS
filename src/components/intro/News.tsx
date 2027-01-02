@@ -578,16 +578,36 @@ function Missed({ w, h, onAsk }: Box) {
   );
 }
 
+/* ---------- For those on the build before: nothing of it is theirs until they update ---------- */
+function Update({ w, h }: Box) {
+  const icon = Math.min(118, h * 0.24);
+  return (
+    <View style={{ width: w, height: h * 0.74, alignItems: "center", justifyContent: "center", gap: space(1.5) }}>
+      <Image source={ICON} accessibilityIgnoresInvertColors style={{ width: icon, height: icon, borderRadius: icon * 0.225, marginBottom: space(1.5) }} />
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ color: WHITE, fontFamily: FONTS.uiMedium, fontSize: 40, lineHeight: 46, letterSpacing: -1, textAlign: "center" }}>
+        {UPDATE_TO}
+      </Text>
+      <Text maxFontSizeMultiplier={1.15} style={{ color: WHITE, fontSize: 17, lineHeight: 24, textAlign: "center" }}>
+        {UPDATE_LINE}
+      </Text>
+    </View>
+  );
+}
+const UPDATE_TO = "Update to get it all";
+const UPDATE_LINE = "Everything you saved stays right here.";
+
 /* A line goes in here only when what it says is in the build. */
-export const NEWS: { title: string; line: string; sky: WidgetSky; Art: (b: Box) => ReactNode; /* To the picture's foot, with nothing under it. */ low?: boolean }[] = [
+type Page = { title: string; line: string; sky: WidgetSky; Art: (b: Box) => ReactNode; /* To the picture's foot, with nothing under it. */ low?: boolean; /* Over the hills, its words in the picture. */ hills?: boolean };
+export const NEWS: Page[] = [
   { title: "Hear the translation", line: "Each ayah in Arabic, then its meaning in English. Urdu is in Settings. More languages coming soon.", sky: WIDGET_SKIES[1], Art: Hear },
   { title: "Lock it, keep listening", line: "Pause or change ayah from the Lock Screen or your AirPods.", sky: WIDGET_SKIES[2], Art: Locked, low: true },
   { title: "The adhan at prayer times", line: "Turn it on in Settings, under Prayer times.", sky: WIDGET_SKIES[4], Art: Adhan, low: true },
   { title: "Three new widgets", line: "A daily hadith for your Lock Screen, an ayah, and the surahs you know by heart.", sky: NIGHT, Art: Widgets },
   { title: "On your Apple Watch", line: "Read the Quran, count your dhikr and see the next prayer.", sky: WIDGET_LOOKS.ink, Art: Watch },
   { title: "Find the Qibla", line: "Turn until the ring closes. It is on Barakah, beside the next prayer.", sky: WIDGET_LOOKS.lapis, Art: Qibla },
-  { title: MISSED, line: MISSED_LINE, sky: COVER, Art: Missed },
+  { title: MISSED, line: MISSED_LINE, sky: COVER, Art: Missed, hills: true },
 ];
+const WITH_UPDATE: Page[] = [...NEWS, { title: UPDATE_TO, line: UPDATE_LINE, sky: COVER, Art: Update, hills: true }];
 
 /*
   The opening (owner, 1 Jan: "it just jumps into the first feature"): the last
@@ -708,32 +728,38 @@ function Sky({ on, sky, id, w, h }: { on: boolean; sky: WidgetSky; id: string; w
   );
 }
 
-export function NewsFilm({ onDone }: { onDone: () => void }) {
+/* `update`: it ends at Update, with no Skip and no Done. `from` "end": at its last page, what came before already seen. */
+export function NewsFilm({ onDone, update, from = "start" }: { onDone: () => void; update?: { onPress: () => void; onReached?: () => void }; from?: "start" | "end" }) {
+  const pages = update ? WITH_UPDATE : NEWS;
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   /* -1 is the opening. */
-  const [at, setAt] = useState(-1);
+  const [at, setAt] = useState(from === "end" ? pages.length - 1 : -1);
   const cover = at < 0;
   /* Writing to Durus, over the last page. */
   const [ask, setAsk] = useState<FeedbackKind | null>(null);
   const [artH, setArtH] = useState(0);
-  const { title, line, sky, Art, low } = cover ? { ...NEWS[0], sky: COVER } : NEWS[at];
-  const last = at === NEWS.length - 1;
+  const { title, line, sky, Art, low, hills }: Page = cover ? { ...pages[0], sky: COVER, hills: true } : pages[at];
+  const last = at === pages.length - 1;
+  const reached = update?.onReached;
+  useEffect(() => {
+    if (last) reached?.();
+  }, [last, reached]);
   const light = cover || at >= 3;
   const pale = cover || at >= 2;
   const go = (to: number) => {
     haptics.select();
-    if (to >= NEWS.length) onDone();
+    if (to >= pages.length) (update?.onPress ?? onDone)();
     else setAt(Math.max(-1, to));
   };
   return (
-    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={ask ? () => setAsk(null) : onDone} statusBarTranslucent>
+    <Modal visible animationType="fade" presentationStyle="fullScreen" onRequestClose={ask ? () => setAsk(null) : update ? () => {} : onDone} statusBarTranslucent>
       <StatusBar style={light ? "light" : "dark"} />
       <View style={{ flex: 1, backgroundColor: sky.top, overflow: "hidden" }} accessibilityViewIsModal>
-        {NEWS.map((n, i) => (
+        {pages.map((n, i) => (
           <Sky key={n.title} id={`newsSky${i}`} on={i === at} sky={n.sky} w={width} h={height} />
         ))}
-        <Cover on={cover || last} w={width} h={height} />
+        <Cover on={!!hills} w={width} h={height} />
         {ask ? (
           <KeyboardAvoidingView behavior="padding" style={{ flex: 1, paddingTop: insets.top, paddingHorizontal: MARGIN }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={() => setAsk(null)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}>
@@ -751,8 +777,8 @@ export function NewsFilm({ onDone }: { onDone: () => void }) {
             <Text maxFontSizeMultiplier={1.15} style={{ color: sky.ink, fontFamily: FONTS.uiMedium }}>
               {cover ? "" : "What\u2019s new"}
             </Text>
-            {last ? null : (
-              <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={12} onPress={() => go(NEWS.length)} style={{ minHeight: 44, justifyContent: "center" }}>
+            {last || update ? null : (
+              <Pressable accessibilityRole="button" accessibilityLabel="Skip" hitSlop={12} onPress={onDone} style={{ minHeight: 44, justifyContent: "center" }}>
                 <Text maxFontSizeMultiplier={1.15} style={{ color: sky.soft }}>
                   Skip
                 </Text>
@@ -762,7 +788,7 @@ export function NewsFilm({ onDone }: { onDone: () => void }) {
 
           <View testID="news-art" style={{ flex: 1, marginTop: space(1.5) }} onLayout={(e) => setArtH(Math.round(e.nativeEvent.layout.height))}>
             {artH > 0 ? (
-              <Rise key={at} from={0} dur={650} style={{ flex: 1, alignItems: "center", justifyContent: cover || last ? "flex-start" : low ? "flex-end" : "center" }}>
+              <Rise key={at} from={0} dur={650} style={{ flex: 1, alignItems: "center", justifyContent: hills ? "flex-start" : low ? "flex-end" : "center" }}>
                 {cover ? <Opening w={width - MARGIN * 2} h={artH} /> : <Art w={width - MARGIN * 2} h={artH} sky={sky} onAsk={setAsk} />}
               </Rise>
             ) : null}
@@ -771,7 +797,7 @@ export function NewsFilm({ onDone }: { onDone: () => void }) {
           {/* On its own ground when the picture runs down to it. */}
           <View style={{ backgroundColor: low ? (at === 2 ? NIGHT.top : sky.low) : undefined, marginBottom: low ? -(insets.bottom + space(1)) : 0, paddingBottom: low ? insets.bottom + space(1) : 0, paddingHorizontal: MARGIN, paddingTop: space(3) }}>
             {cover ? null : (<>
-            {last ? null : <Rise key={at} from={0} delay={150} dur={650} style={{ minHeight: 118, gap: space(1) }}>
+            {hills ? null : <Rise key={at} from={0} delay={150} dur={650} style={{ minHeight: 118, gap: space(1) }}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.1} style={{ color: at === 2 ? WHITE : sky.ink, fontFamily: FONTS.uiMedium, fontSize: 29, lineHeight: 35, letterSpacing: -0.5, textAlign: "center" }}>
                 {title}
               </Text>
@@ -779,15 +805,15 @@ export function NewsFilm({ onDone }: { onDone: () => void }) {
                 {line}
               </Text>
             </Rise>}
-            <View accessible accessibilityLabel={`${at + 1} of ${NEWS.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: 7, paddingVertical: space(2) }}>
-              {NEWS.map((n, i) => (
+            <View accessible accessibilityLabel={`${at + 1} of ${pages.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: 7, paddingVertical: space(2) }}>
+              {pages.map((n, i) => (
                 <View key={n.title} style={{ width: i === at ? 20 : 7, height: 7, borderRadius: 4, backgroundColor: withAlpha(pale ? WHITE : sky.ink, i === at ? 1 : 0.25) }} />
               ))}
             </View>
             </>)}
-            <Pressable accessibilityRole="button" accessibilityLabel={last ? "Done" : "Next"} onPress={() => go(at + 1)} style={{ minHeight: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: pale ? WHITE : sky.ink }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={last ? (update ? "Update" : "Done") : "Next"} onPress={() => go(at + 1)} style={{ minHeight: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", backgroundColor: pale ? WHITE : sky.ink }}>
               <Text maxFontSizeMultiplier={1.15} style={{ color: pale ? NIGHT.top : WHITE, fontFamily: FONTS.uiMedium, fontSize: 17 }}>
-                {last ? "Done" : "Next"}
+                {last ? (update ? "Update" : "Done") : "Next"}
               </Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Back" disabled={cover} onPress={() => go(at - 1)} style={{ minHeight: 42, alignItems: "center", justifyContent: "center" }}>

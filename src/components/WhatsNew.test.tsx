@@ -10,6 +10,9 @@ import { useWhatsNew, WhatsNew } from "./WhatsNew";
 /* What's new: once, only on the build after 20, and only for somebody who used Durus before it. */
 
 let mockNew = true;
+let mockDue = false;
+const mockStore = jest.fn();
+jest.mock("@/lib/storeUpdate", () => ({ updateDue: async () => mockDue, openStore: () => mockStore() }));
 jest.mock("react-native-safe-area-context", () => ({ ...jest.requireActual("react-native-safe-area-context"), useSafeAreaInsets: () => ({ top: 20, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
 jest.mock("@/lib/wordAudio", () => ({ newBuild: () => mockNew, canPlayWordAudio: () => false }));
@@ -25,9 +28,11 @@ const open = () => useWhatsNew.getState().open;
 beforeEach(async () => {
   jest.useFakeTimers();
   mockNew = true;
+  mockDue = false;
+  mockStore.mockClear();
   resetFullScreen();
   await AsyncStorage.clear();
-  useWhatsNew.setState({ open: false });
+  useWhatsNew.setState({ open: false, update: undefined, from: undefined });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -113,4 +118,39 @@ it("on the build phones have now, opens once for the owner and for nobody else",
   expect(open()).toBe(false);
   await d.unmount();
   useExtras.setState({ gift: null, welcomed: false });
+});
+
+it("on the build before, once the new one is out: what is new, then Update, and no way past it", async () => {
+  mockNew = false;
+  mockDue = true;
+  await days(5);
+  const a = await render(<WhatsNew />);
+  await wait(100);
+  expect(open()).toBe(true);
+  await size();
+  for (let i = 0; i <= NEWS.length; i++) {
+    expect(screen.queryByLabelText("Skip")).toBeNull();
+    expect(screen.queryByLabelText("Done")).toBeNull();
+    await press("Next");
+  }
+  expect(screen.getByText("Update to get it all")).toBeTruthy();
+  await press("Update");
+  expect(mockStore).toHaveBeenCalledTimes(1);
+  expect(open()).toBe(true);
+  await a.unmount();
+  /* Opened again without updating: straight to Update. */
+  resetFullScreen();
+  useWhatsNew.setState({ open: false });
+  const b = await render(<WhatsNew />);
+  await wait(100);
+  expect(open()).toBe(true);
+  expect(screen.getByLabelText("Update")).toBeTruthy();
+  await b.unmount();
+  /* And in the new build it has been seen. */
+  mockNew = true;
+  resetFullScreen();
+  useWhatsNew.setState({ open: false });
+  await render(<WhatsNew />);
+  await wait(3000);
+  expect(open()).toBe(false);
 });
