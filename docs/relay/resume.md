@@ -1,5 +1,13 @@
 # Resume here: moving to the new laptop
 
+## Where things stand, 1 Jan 2027, evening
+
+- What's new is a full screen with six pages: `src/components/intro/News.tsx`, opened by `src/components/WhatsNew.tsx`, on `next-build` only, pushed. Its own tests, tsc and eslint pass; the full tests have not been run since. Seen in a browser only.
+- Waiting for the owner: is this the look, any wording, and is the Qibla page fine. The pictures were sent.
+- GitHub run 53217848273 (Mac check of `next-build` at f8a4a6b, before the new What's new) was still running. Look for: watch app and its complication inside Durus.app, background modes, the app opens, no crash reports.
+- Then: prove on a Mac that the new code opens on build 20's native app before any update is sent from it; run all tests; give the owner the one build command (TestFlight only; the App Store needs a separate yes).
+- No update from `next-build` code until then.
+
 Written 30 December 2026, 7 pm Eastern. The relay (`from-prime.md`) has the detail of each piece; this is the short way back in.
 
 ## Where things stand, 1 Jan 2027, just after midnight (read this first)

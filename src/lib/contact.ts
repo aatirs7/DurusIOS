@@ -1,9 +1,6 @@
-import Constants from "expo-constants";
-import { Alert, Linking, Platform } from "react-native";
+import { Alert, Linking } from "react-native";
 
-import { build, update } from "./errorReport";
-
-/* Where help and problem reports go (owner, 16 Dec). */
+/* Where questions go (owner, 16 Dec). */
 export const HELP_EMAIL = "elysiumventuresgroup@gmail.com";
 
 function mail(subject: string, body: string) {
@@ -13,12 +10,7 @@ function mail(subject: string, body: string) {
   );
 }
 
-/* Report a problem: a new email with the app's version filled in, so a screenshot can go with it. */
-export function reportProblem() {
-  const info = `Durus ${Constants.expoConfig?.version ?? ""} (build ${build()}, update ${update().slice(0, 8)}), ${Platform.OS} ${String(Platform.Version)}`;
-  mail("Durus: a problem", `What happened:\n\n\nWhat you were doing just before:\n\n\n(A screenshot helps.)\n\n${info}\n`);
-}
-
+/* A question needs an answer, so it stays an email; ideas and problems are written in the app (src/lib/feedback.ts). */
 export function emailHelp() {
   mail("Durus: a question", "");
 }

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
@@ -60,8 +61,35 @@ function useComesOnce() {
   }, []);
 }
 
+/*
+  The owner looks first, on the build phones have now (owner, 1 Jan: "put it on
+  my device"): once by itself, then from Settings, Help and about. It leaves the
+  real one unseen. Goes when the new build is out.
+*/
+const LOOKED = "durus:whatsNewLook3";
+function useOwnerLook() {
+  const tab = MAIN_TABS.includes(usePathname());
+  const owner = useExtras((st) => st.gift?.role === "giver");
+  useEffect(() => {
+    if (!owner || !tab || newBuild()) return;
+    let live = true;
+    const id = setTimeout(() => {
+      void AsyncStorage.getItem(LOOKED).then((seen) => {
+        if (!live || seen || !claimFullScreen()) return;
+        void AsyncStorage.setItem(LOOKED, "1");
+        useWhatsNew.setState({ open: true });
+      }).catch(() => {});
+    }, WAIT_MS);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [owner, tab]);
+}
+
 export function WhatsNew() {
   useComesOnce();
+  useOwnerLook();
   const open = useWhatsNew((s) => s.open);
   const { colors } = useTheme();
   if (!open) return null;

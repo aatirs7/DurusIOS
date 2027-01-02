@@ -62,6 +62,7 @@ export const SETTINGS_INDEX: readonly Found[] = [
   e("Delete my account", "account", "remove erase"),
   e("Privacy policy", "help", ""),
   e("Ask a question", "help", "contact help support email"),
+  e("Suggest a feature", "help", "idea request feedback"),
   e("Report a problem", "help", "bug feedback"),
   e("Run setup again", "help", "onboarding start over"),
   e("About Durus", "help", "version credits licenses"),

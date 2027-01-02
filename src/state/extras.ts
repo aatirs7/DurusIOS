@@ -99,6 +99,9 @@ export function knownLooks(raw: unknown): PrivateKey[] {
 /* The signed-in account's token, kept from the last refresh so an ayah's card can send without knowing about sign-in. */
 let tokenOf: (() => Promise<string | null>) | null = null;
 
+/* The token now, if somebody is signed in. */
+export const tokenNow = async (): Promise<string | null> => (await tokenOf?.().catch(() => null)) ?? null;
+
 /* Asks the server. A failure keeps what is stored: being offline must not take a look away. */
 export async function refreshExtras(getToken: () => Promise<string | null>): Promise<void> {
   tokenOf = getToken;

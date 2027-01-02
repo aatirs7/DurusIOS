@@ -4,6 +4,10 @@ Updated: 2027-01-01
 
 ## Now
 
+- What's new is redrawn as a full screen with six pages: the translation, listening with the phone locked, the adhan, two new widgets, the Apple Watch and the Qibla. It comes to everyone with the next build. The owner asked for it on their own phone first: it goes to their account only by a normal update (opens once by itself, then Settings, Help and about, "Preview what's new"). On their word it now begins with a "What's new in Durus" page at first light and ends with "Did we miss anything?", with buttons to suggest a feature or report a problem. Waiting for their yes. The Mac check of the next iPhone build passed: it compiles with the watch app inside, opens and does not crash (simulator; the newest What's new came after it).
+
+**Feedback is written inside Durus (1 Jan).** "Suggest a feature" and "Report a problem" in Settings, Help and about are a small form in the app, no email. The owner reads them on their own account in Settings, Help and about, "Messages from people". Nothing about the person is sent, so there is no way to reply. Kept on the Durus server (`/api/v1/feedback`). "Ask a question" is still an email. In What's new, the translation page now really plays, the Qibla page uses the phone's own compass, and the daily hadith is on the widgets page. iPhone only so far.
+
 **Prayer times are simply there (1 Jan).** The "Show prayer times" line is gone. The first time someone opens Barakah, the phone asks for the location by itself, and the next prayer and the Qibla button show from then on.
 
 **Qibla finder, for everyone (1 Jan).** A small Qibla button beside the next prayer time in Barakah opens a dial that closes as you turn and goes green when you face the Kaaba. The owner tried it on their phone and it is good. Not yet tried on an Android phone.

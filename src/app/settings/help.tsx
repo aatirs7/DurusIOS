@@ -4,10 +4,11 @@ import { Alert, Linking, Share } from "react-native";
 
 import { Group, LinkRow } from "@/components/Group";
 import { useWhatsNew } from "@/components/WhatsNew";
-import { emailHelp, reportProblem } from "@/lib/contact";
+import { emailHelp } from "@/lib/contact";
 import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
 import { SettingsPage } from "@/settings/kit";
+import { useExtras } from "@/state/extras";
 import { usePrefs } from "@/state/prefs";
 import { openRecap, useRecap } from "@/wrapped/RecapPill";
 
@@ -18,10 +19,14 @@ export default function HelpSettings() {
   const devTools = usePrefs((st) => st.devTools);
   const [now] = useState(() => new Date());
   const recap = useRecap(now);
+  const owner = useExtras((st) => st.gift?.role === "giver");
   return (
     <SettingsPage title="Help and about" fallback="/settings">
       <Group>
-        <LinkRow label="Report a problem" onPress={reportProblem} />
+        <LinkRow label="Suggest a feature" onPress={() => router.push("/settings/feedback?kind=idea" as Href)} />
+        <LinkRow label="Report a problem" onPress={() => router.push("/settings/feedback?kind=problem" as Href)} />
+        {/* What people wrote, for the owner alone. */}
+        {owner ? <LinkRow label="Messages from people" onPress={() => router.push("/settings/inbox" as Href)} /> : null}
         <LinkRow label="Ask a question" onPress={emailHelp} />
         {/* The log kept on this phone (src/lib/problemLog.ts). Nothing is sent unless they share it. */}
         <LinkRow
@@ -60,6 +65,8 @@ export default function HelpSettings() {
         />
         {/* In January: to see it again. */}
         {recap ? <LinkRow label="Watch your 2026 recap" chevron={false} onPress={openRecap} /> : null}
+        {/* The owner's look at it before the build that brings it (owner, 1 Jan). */}
+        {owner ? <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true })} /> : null}
       </Group>
       <Group>
         <LinkRow label="About Durus" onPress={() => router.push("/about")} />
@@ -77,7 +84,6 @@ export default function HelpSettings() {
               Alert.alert("First visit again", "Open each tab and the reader to see what a new person sees.");
             }}
           />
-          <LinkRow label="Preview what's new" chevron={false} onPress={() => useWhatsNew.setState({ open: true })} />
           <LinkRow label="Preview prompts" onPress={() => router.push("/prompts" as Href)} />
           <LinkRow label="Preview onboarding" onPress={() => router.push("/onboarding?preview=1")} />
           <LinkRow label="Record onboarding" onPress={() => router.push("/onboarding?preview=1&record=1")} />
