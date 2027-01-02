@@ -1,5 +1,15 @@
 # Resume here: moving to the new laptop
 
+## Where things stand, 1 Jan 2027, late evening (newest)
+
+- The owner approved What's new and was given the build command (PowerShell, in `DurusIOS-build`): `npx.cmd --yes eas-cli@28.5.0 build -p ios --profile production --auto-submit`. TestFlight only. They run it themselves (Apple sign in for the new watch bundle IDs). Waiting for them to say it has started; then follow it, and send a short list of things to try. The App Store release is a separate yes, and needs a friend's proof that the watch gets data, and the watch screenshots.
+- `next-build` has all of main merged, 1,760 tests pass, packing rehearsed (`build:inspect`), pushed. Mac run 53223991539 passed.
+- Running on GitHub: 53228601145 (`old-build-check`: next-build's JavaScript on build 20's native app, commit 4a5bb42) and 53228603632 (`ios-build-check`, final code). A background waiter (byv2mgo0o) saves pictures to the scratchpad `shots-<run>`. No production update from next-build's code until the first has passed; then merge next-build into main before the next update.
+- Live by update for everyone: feedback form in Settings (owner reads it in Messages from people), sign in kept when the phone is locked. Live for the owner only: What's new and the update screen previews (Settings, Help and about).
+- The forced update (`src/lib/storeUpdate.ts`) starts by itself 24 hours after the App Store lists a version above 1.0.0. The owner's look (`useOwnerLook` in `WhatsNew.tsx`, the preview rows) goes once the new build is out.
+- The owner was told to sign in again (old 7 day sign in ran out). If it happens again after that, look for another cause.
+- To do later: a playbook entry for the in-app feedback and the forced update once proven; the privacy page does not mention the feedback form yet (show the owner the wording first); look at the feedback form on Android.
+
 ## Where things stand, 1 Jan 2027, evening
 
 - What's new is a full screen with six pages: `src/components/intro/News.tsx`, opened by `src/components/WhatsNew.tsx`, on `next-build` only, pushed. Its own tests, tsc and eslint pass; the full tests have not been run since. Seen in a browser only.
