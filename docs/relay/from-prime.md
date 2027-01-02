@@ -4,7 +4,7 @@ Updated: 2027-01-01
 
 ## Now
 
-- What's new is redrawn as a full screen with six pages: the translation, listening with the phone locked, the adhan, two new widgets, the Apple Watch and the Qibla. It is on the next build's branch only. Pictures are with the owner; waiting for their yes. A check of the next iPhone build on a Mac is still running.
+- What's new is redrawn as a full screen with six pages: the translation, listening with the phone locked, the adhan, two new widgets, the Apple Watch and the Qibla. It comes to everyone with the next build. The owner asked for it on their own phone first: it goes to their account only by a normal update (opens once by itself, then Settings, Help and about, "Preview what's new"). Waiting for their yes. A check of the next iPhone build on a Mac is still running.
 
 **Prayer times are simply there (1 Jan).** The "Show prayer times" line is gone. The first time someone opens Barakah, the phone asks for the location by itself, and the next prayer and the Qibla button show from then on.
 

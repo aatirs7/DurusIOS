@@ -2,12 +2,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { resetFullScreen } from "@/lib/fullScreen";
+import { useExtras } from "@/state/extras";
 
+import { NEWS } from "./intro/News";
 import { useWhatsNew, WhatsNew } from "./WhatsNew";
 
 /* What's new: once, only on the build after 20, and only for somebody who used Durus before it. */
 
 let mockNew = true;
+jest.mock("react-native-safe-area-context", () => ({ ...jest.requireActual("react-native-safe-area-context"), useSafeAreaInsets: () => ({ top: 20, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
 jest.mock("@/lib/wordAudio", () => ({ newBuild: () => mockNew }));
 
@@ -36,22 +39,41 @@ it("does not come on the build phones have now", async () => {
   expect(open()).toBe(false);
 });
 
-it("comes once on the new build, and the voice in it can be tried", async () => {
+const press = async (label: string) => {
+  await fireEvent.press(screen.getByLabelText(label));
+  await wait(50);
+};
+/* The pictures wait to know their size, which a test never tells them by itself. */
+const size = () => act(async () => { fireEvent(screen.getByTestId("news-art"), "layout", { nativeEvent: { layout: { width: 375, height: 380, x: 0, y: 0 } } }); });
+
+it("comes once on the new build, a page each, back and forth, to the end", async () => {
   await days(5);
   const a = await render(<WhatsNew />);
   await wait(2100);
   expect(open()).toBe(true);
-  expect(screen.getByText("Off: the Arabic alone")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Try it: change to Arabic, then English"));
-  expect(screen.getByText("On: each ayah, then its translation")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Try it: change to Arabic only"));
-  expect(screen.getByText("Off: the Arabic alone")).toBeTruthy();
-  await fireEvent.press(screen.getByText("Got it"));
+  await size();
+  for (let i = 0; i < NEWS.length; i++) {
+    expect(screen.getByText(NEWS[i].title)).toBeTruthy();
+    if (i === 1) {
+      await press("Back");
+      expect(screen.getByText(NEWS[0].title)).toBeTruthy();
+      await press("Next");
+    }
+    await press(i === NEWS.length - 1 ? "Got it" : "Next");
+  }
   expect(open()).toBe(false);
   await a.unmount();
   resetFullScreen();
   await render(<WhatsNew />);
   await wait(3000);
+  expect(open()).toBe(false);
+});
+
+it("can be skipped from the first page", async () => {
+  await days(5);
+  await render(<WhatsNew />);
+  await wait(2100);
+  await press("Skip");
   expect(open()).toBe(false);
 });
 
@@ -64,4 +86,27 @@ it("never comes to somebody who began with this build", async () => {
   await render(<WhatsNew />);
   await wait(3000);
   expect(open()).toBe(false);
+});
+
+it("on the build phones have now, opens once for the owner and for nobody else", async () => {
+  mockNew = false;
+  await days(5);
+  const gift = { role: "her" } as never;
+  useExtras.setState({ gift, welcomed: true });
+  const a = await render(<WhatsNew />);
+  await wait(3000);
+  expect(open()).toBe(false);
+  await a.unmount();
+  useExtras.setState({ gift: { role: "giver" } as never });
+  const b = await render(<WhatsNew />);
+  await wait(2100);
+  expect(open()).toBe(true);
+  await act(async () => useWhatsNew.setState({ open: false }));
+  await b.unmount();
+  resetFullScreen();
+  const d = await render(<WhatsNew />);
+  await wait(3000);
+  expect(open()).toBe(false);
+  await d.unmount();
+  useExtras.setState({ gift: null, welcomed: false });
 });
