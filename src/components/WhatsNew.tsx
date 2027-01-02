@@ -66,7 +66,7 @@ function useComesOnce() {
   my device"): once by itself, then from Settings, Help and about. It leaves the
   real one unseen. Goes when the new build is out.
 */
-const LOOKED = "durus:whatsNewLook2";
+const LOOKED = "durus:whatsNewLook3";
 function useOwnerLook() {
   const tab = MAIN_TABS.includes(usePathname());
   const owner = useExtras((st) => st.gift?.role === "giver");

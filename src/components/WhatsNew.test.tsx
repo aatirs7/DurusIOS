@@ -12,7 +12,7 @@ import { useWhatsNew, WhatsNew } from "./WhatsNew";
 let mockNew = true;
 jest.mock("react-native-safe-area-context", () => ({ ...jest.requireActual("react-native-safe-area-context"), useSafeAreaInsets: () => ({ top: 20, bottom: 0, left: 0, right: 0 }) }));
 jest.mock("expo-router", () => ({ usePathname: () => "/home" }));
-jest.mock("@/lib/wordAudio", () => ({ newBuild: () => mockNew }));
+jest.mock("@/lib/wordAudio", () => ({ newBuild: () => mockNew, canPlayWordAudio: () => false }));
 
 const days = (n: number) => AsyncStorage.setItem("durus:rating", JSON.stringify({ days: Array.from({ length: n }, (_, i) => `2026-12-${String(10 + i)}`), askedAt: null }));
 const wait = (ms: number) =>

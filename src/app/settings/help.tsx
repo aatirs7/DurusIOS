@@ -4,7 +4,7 @@ import { Alert, Linking, Share } from "react-native";
 
 import { Group, LinkRow } from "@/components/Group";
 import { useWhatsNew } from "@/components/WhatsNew";
-import { emailHelp, reportProblem } from "@/lib/contact";
+import { emailHelp } from "@/lib/contact";
 import { problemReport } from "@/lib/problemLog";
 import { canRecite } from "@/recite/native";
 import { SettingsPage } from "@/settings/kit";
@@ -23,7 +23,10 @@ export default function HelpSettings() {
   return (
     <SettingsPage title="Help and about" fallback="/settings">
       <Group>
-        <LinkRow label="Report a problem" onPress={reportProblem} />
+        <LinkRow label="Suggest a feature" onPress={() => router.push("/settings/feedback?kind=idea" as Href)} />
+        <LinkRow label="Report a problem" onPress={() => router.push("/settings/feedback?kind=problem" as Href)} />
+        {/* What people wrote, for the owner alone. */}
+        {owner ? <LinkRow label="Messages from people" onPress={() => router.push("/settings/inbox" as Href)} /> : null}
         <LinkRow label="Ask a question" onPress={emailHelp} />
         {/* The log kept on this phone (src/lib/problemLog.ts). Nothing is sent unless they share it. */}
         <LinkRow
